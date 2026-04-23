@@ -16,17 +16,38 @@
     "dev:recovered": "./scripts/serve-recovered.sh",
     "ios:recovered": "./scripts/start-ios-recovered.sh",
     "start": "./scripts/serve-recovered.sh",
-    "sync:simulator": "./scripts/sync-from-simulator.sh"
+    "sync:simulator": "./scripts/sync-from-simulator.sh",
+    "lint": "eslint src",
+    "format": "prettier --write .",
+    "format:check": "prettier --check src scripts server",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
+    "bcrypt": "^6.0.0",
+    "bcryptjs": "^3.0.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.4",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/bcryptjs": "^2.4.6",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^5.0.0",
+    "@vitest/ui": "^2.1.9",
+    "eslint": "^9.39.4",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.15.0",
+    "jsdom": "^25.0.1",
+    "prettier": "^3.8.3",
     "typescript": "^5.8.2",
-    "vite": "^6.2.1"
+    "typescript-eslint": "^8.59.0",
+    "vite": "^6.2.1",
+    "vitest": "^2.1.9"
   }
 }

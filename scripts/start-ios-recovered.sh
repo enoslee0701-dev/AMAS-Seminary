@@ -1,7 +1,8 @@
 #!/bin/zsh
 set -euo pipefail
 
-ROOT="/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)"
+SCRIPT_DIR="${0:A:h}"
+ROOT="${SCRIPT_DIR:h}"
 PORT="${PORT:-4173}"
 SERVER_LOG="$ROOT/build/recovered-server.log"
 PREFERRED_DEVICE_NAME="${PREFERRED_DEVICE_NAME:-iPhone 16 Pro}"

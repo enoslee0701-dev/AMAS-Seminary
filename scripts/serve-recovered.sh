@@ -1,7 +1,8 @@
 #!/bin/zsh
 set -euo pipefail
 
-ROOT="/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)"
+SCRIPT_DIR="${0:A:h}"
+ROOT="${SCRIPT_DIR:h}"
 TARGET="$ROOT/recovered_from_simulator/public"
 PORT="${PORT:-4173}"
 

@@ -1,0 +1,5 @@
+node_modules/
+dist/
+recovered_from_simulator/
+public/recovered/
+server/data/

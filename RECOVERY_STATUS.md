@@ -1,11 +1,6 @@
 ## Recovery Status
 
-The original source tree for this workspace was deleted and could not be restored from Trash.
-
-The broken thread working directory has been repaired by recreating the target path:
-
-- `/Users/enoslee/Documents/New project`
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)`
+The original source tree for this workspace was deleted and could not be restored from Trash. Work has since been re-homed to the current repository root (paths below are relative to the repo root).
 
 ## What has been recovered
 
@@ -15,23 +10,23 @@ The broken thread working directory has been repaired by recreating the target p
 
 Recovered snapshot files:
 
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/recovered_from_simulator/public/index.html`
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/recovered_from_simulator/public/assets/index-DLMqdEsW.js`
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/public/recovered/index.html`
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/public/recovered/assets/index-DLMqdEsW.js`
+- `recovered_from_simulator/public/index.html`
+- `recovered_from_simulator/public/assets/index-DLMqdEsW.js`
+- `public/recovered/index.html`
+- `public/recovered/assets/index-DLMqdEsW.js`
 
 ## New editable source workspace
 
 The following files now exist and build successfully:
 
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/package.json`
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/vite.config.ts`
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/tsconfig.json`
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/tsconfig.app.json`
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/index.html`
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/src/main.tsx`
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/src/App.tsx`
-- `/Users/enoslee/Desktop/amas-asian-missionary-seminary (Codex)/src/styles.css`
+- `package.json`
+- `vite.config.ts`
+- `tsconfig.json`
+- `tsconfig.app.json`
+- `index.html`
+- `src/main.tsx`
+- `src/App.tsx`
+- `src/styles.css`
 
 ## Current limitation
 
