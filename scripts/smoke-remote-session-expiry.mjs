@@ -9,7 +9,7 @@ const __dirname = path.dirname(__filename);
 const workspaceRoot = path.resolve(__dirname, '..');
 const serverEntry = path.join(workspaceRoot, 'server', 'amas-api.mjs');
 const port = Number(process.env.AMAS_API_PORT ?? '8790');
-const sessionTtlMs = Number(process.env.AMAS_API_SESSION_TTL_MS ?? '180');
+const sessionTtlMs = Number(process.env.AMAS_API_SESSION_TTL_MS ?? '900');
 let cookieJar = '';
 
 function assert(condition, message) {

@@ -3,6 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import bcrypt from 'bcrypt';
+
+const passwordHashCostFactor = 12;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -433,9 +436,39 @@ const server = createServer(async (request, response) => {
 
       const users = await readUsers();
       const user = findUser(users, payload.account);
-      if (!user || user.password !== payload.password) {
+      if (!user) {
         sendError(response, 401, 'Invalid account or password.');
         return;
+      }
+
+      let passwordMatches = false;
+      let shouldUpgradeLegacyPassword = false;
+      if (typeof user.passwordHash === 'string' && user.passwordHash) {
+        passwordMatches = await bcrypt.compare(payload.password, user.passwordHash);
+      } else if (typeof user.password === 'string' && user.password) {
+        passwordMatches = user.password === payload.password;
+        shouldUpgradeLegacyPassword = passwordMatches;
+      }
+
+      if (!passwordMatches) {
+        sendError(response, 401, 'Invalid account or password.');
+        return;
+      }
+
+      let workingUsers = users;
+      if (shouldUpgradeLegacyPassword) {
+        const upgradedHash = await bcrypt.hash(payload.password, passwordHashCostFactor);
+        workingUsers = users.map((existing) => {
+          if (existing.account !== user.account) {
+            return existing;
+          }
+          const { password: _legacyPassword, ...rest } = existing;
+          return {
+            ...rest,
+            passwordHash: upgradedHash,
+          };
+        });
+        await saveUsers(workingUsers);
       }
 
       const workspaceState = await readWorkspaceState();
@@ -502,11 +535,12 @@ const server = createServer(async (request, response) => {
       const { sessions } = await getRequestSessionContext(request);
       const nextSession = buildAuthSession(payload);
       const nextSessionId = randomUUID();
+      const passwordHash = await bcrypt.hash(payload.password, passwordHashCostFactor);
       const nextUsers = [
         ...users,
         {
           account: payload.account.trim(),
-          password: payload.password,
+          passwordHash,
           degree: payload.degree,
           displayName: payload.displayName?.trim() || payload.account.trim(),
           createdAt: new Date().toISOString(),

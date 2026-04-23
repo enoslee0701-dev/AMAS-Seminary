@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import { AppDomainSnapshot, AuthSession } from '../types/app';
 import {
   AppServiceContracts,
@@ -17,11 +18,22 @@ import {
 const localGatewayStorageKey = 'amas_local_gateway_state_v1';
 const anonymousAccount = '__anonymous__';
 const localSessionTtlMs = 1000 * 60 * 60 * 12;
+const localPasswordHashCostFactor = 10;
+
+type LocalStoredUser = {
+  account: string;
+  passwordHash?: string;
+  password?: string;
+  degree: string;
+  displayName: string;
+  createdAt: string;
+};
 
 type LocalGatewayState = {
   version: 1;
   currentSession: AuthSession | null;
   snapshotsByAccount: Record<string, AppDomainSnapshot>;
+  usersByAccount: Record<string, LocalStoredUser>;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -99,13 +111,46 @@ function createSeedSnapshot(input: StudentAuthInput, snapshot?: AppDomainSnapsho
   });
 }
 
+function normalizeStoredUser(value: unknown, accountKey: string): LocalStoredUser | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+
+  const account = typeof value.account === 'string' && value.account.trim() ? value.account.trim() : accountKey;
+  const passwordHash = typeof value.passwordHash === 'string' && value.passwordHash ? value.passwordHash : undefined;
+  const legacyPassword = typeof value.password === 'string' && value.password ? value.password : undefined;
+  if (!passwordHash && !legacyPassword) {
+    return null;
+  }
+
+  return {
+    account,
+    passwordHash,
+    password: legacyPassword,
+    degree: typeof value.degree === 'string' ? value.degree : '',
+    displayName: typeof value.displayName === 'string' && value.displayName ? value.displayName : account,
+    createdAt: typeof value.createdAt === 'string' ? value.createdAt : new Date().toISOString(),
+  };
+}
+
 function normalizeLocalGatewayState(value: unknown): LocalGatewayState {
   if (!isRecord(value) || !isRecord(value.snapshotsByAccount)) {
     return {
       version: 1,
       currentSession: null,
       snapshotsByAccount: {},
+      usersByAccount: {},
     };
+  }
+
+  const usersByAccount: Record<string, LocalStoredUser> = {};
+  if (isRecord(value.usersByAccount)) {
+    for (const [account, entry] of Object.entries(value.usersByAccount)) {
+      const normalizedUser = normalizeStoredUser(entry, account);
+      if (normalizedUser) {
+        usersByAccount[account] = normalizedUser;
+      }
+    }
   }
 
   return {
@@ -114,6 +159,7 @@ function normalizeLocalGatewayState(value: unknown): LocalGatewayState {
     snapshotsByAccount: Object.fromEntries(
       Object.entries(value.snapshotsByAccount).map(([account, snapshot]) => [account, normalizeStoredSnapshot(snapshot)]),
     ),
+    usersByAccount,
   };
 }
 
@@ -148,6 +194,7 @@ function createMigratedGatewayState(): LocalGatewayState {
     snapshotsByAccount: {
       [resolveAccountKey(snapshot.authSession?.account ?? snapshot.profile.email ?? null)]: normalizeStoredSnapshot(snapshot),
     },
+    usersByAccount: {},
   } satisfies LocalGatewayState;
 
   return saveLocalGatewayState(migratedState);
@@ -201,8 +248,37 @@ export const localAppGateway: AppServiceContracts = {
     },
     async login(input) {
       const state = readLocalGatewayState();
+      const accountKey = resolveAccountKey(input.account);
+      const storedUser = state.usersByAccount[accountKey] ?? null;
+
+      let passwordMatches = false;
+      let upgradedUser: LocalStoredUser | null = null;
+      if (storedUser) {
+        if (storedUser.passwordHash) {
+          passwordMatches = await bcrypt.compare(input.password, storedUser.passwordHash);
+        } else if (typeof storedUser.password === 'string' && storedUser.password) {
+          passwordMatches = storedUser.password === input.password;
+          if (passwordMatches) {
+            const upgradedHash = await bcrypt.hash(input.password, localPasswordHashCostFactor);
+            upgradedUser = {
+              account: storedUser.account,
+              degree: storedUser.degree,
+              displayName: storedUser.displayName,
+              createdAt: storedUser.createdAt,
+              passwordHash: upgradedHash,
+            };
+          }
+        }
+      }
+
+      if (!storedUser || !passwordMatches) {
+        throw new Error('Invalid account or password.');
+      }
+
       const nextSession = buildAuthSession(input);
-      const accountKey = resolveAccountKey(nextSession.account);
+      const nextUsersByAccount = upgradedUser
+        ? { ...state.usersByAccount, [accountKey]: upgradedUser }
+        : state.usersByAccount;
       const nextState = saveLocalGatewayState({
         ...state,
         currentSession: nextSession,
@@ -210,6 +286,7 @@ export const localAppGateway: AppServiceContracts = {
           ...state.snapshotsByAccount,
           [accountKey]: createSeedSnapshot(input, state.snapshotsByAccount[accountKey]),
         },
+        usersByAccount: nextUsersByAccount,
       });
 
       return nextState.currentSession as AuthSession;
@@ -217,17 +294,30 @@ export const localAppGateway: AppServiceContracts = {
     async register(input) {
       const state = readLocalGatewayState();
       const accountKey = resolveAccountKey(input.account);
-      if (state.snapshotsByAccount[accountKey]) {
+      if (state.usersByAccount[accountKey] || state.snapshotsByAccount[accountKey]) {
         throw new Error('Account already exists.');
       }
 
+      const passwordHash = await bcrypt.hash(input.password, localPasswordHashCostFactor);
       const nextSession = buildAuthSession(input);
+      const trimmedAccount = input.account.trim();
+      const nextUser: LocalStoredUser = {
+        account: trimmedAccount,
+        passwordHash,
+        degree: input.degree,
+        displayName: input.displayName?.trim() || trimmedAccount,
+        createdAt: new Date().toISOString(),
+      };
       const nextState = saveLocalGatewayState({
         ...state,
         currentSession: nextSession,
         snapshotsByAccount: {
           ...state.snapshotsByAccount,
           [accountKey]: createSeedSnapshot(input, null, true),
+        },
+        usersByAccount: {
+          ...state.usersByAccount,
+          [accountKey]: nextUser,
         },
       });
 
