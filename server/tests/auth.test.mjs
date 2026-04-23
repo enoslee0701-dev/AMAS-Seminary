@@ -102,37 +102,6 @@ describe('POST /auth/login', () => {
     expect(response.status).toBe(400);
   });
 
-  it('upgrades a legacy plaintext user row on successful login (helper-level)', async () => {
-    // NOTE on scope: the current `users` table has no `password` column, so
-    // the route-level upgrade path cannot fire through `findUser` in
-    // production. We therefore unit-test the helper directly to cover the
-    // legacy branch. The DB upgrade side-effect (UPDATE users SET passwordHash)
-    // is still real against the test DB.
-    const legacyAccount = 'legacy@amas.local';
-    db.prepare(
-      `INSERT INTO users (account, passwordHash, displayName, role, degree, createdAt)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    ).run(legacyAccount, '', 'Legacy', 'student', 'M.Div', new Date().toISOString());
-
-    const { verifyPasswordAndUpgradeIfLegacy } = await import('../lib/auth.mjs');
-    // Simulate a legacy in-memory row with plaintext `password`.
-    const legacyUser = {
-      account: legacyAccount,
-      passwordHash: '',
-      password: 'legacy-secret',
-      role: 'student',
-      degree: 'M.Div',
-      displayName: 'Legacy',
-    };
-    const result = await verifyPasswordAndUpgradeIfLegacy(legacyUser, 'legacy-secret');
-    expect(result.matches).toBe(true);
-    expect(result.upgraded).toBe(true);
-
-    const row = db
-      .prepare('SELECT passwordHash FROM users WHERE account = ?')
-      .get(legacyAccount);
-    expect(row.passwordHash).toMatch(/^\$2[aby]\$/);
-  });
 });
 
 describe('GET /auth/session', () => {

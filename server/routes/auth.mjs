@@ -14,7 +14,7 @@ import {
   refreshAuthSession,
   saveSessionRow,
   setSessionCookie,
-  verifyPasswordAndUpgradeIfLegacy,
+  verifyPassword,
 } from '../lib/auth.mjs';
 import { loadSnapshot, normalizeSnapshot, saveSnapshot, createDefaultSnapshot } from '../lib/snapshot.mjs';
 import { authCredentialsSchema, professorApplicationSchema } from '../schemas.mjs';
@@ -63,7 +63,7 @@ export function registerAuthRoutes(app) {
     const user = findUser(payload.account);
     if (!user) return invalidCredentials(c);
 
-    const { matches } = await verifyPasswordAndUpgradeIfLegacy(user, payload.password);
+    const { matches } = await verifyPassword(user, payload.password);
     if (!matches) return invalidCredentials(c);
 
     const nextSession = buildAuthSession({ account: user.account, degree: user.degree, role: user.role });

@@ -105,25 +105,12 @@ export function updateUserDegree(account, degree) {
   db.prepare('UPDATE users SET degree = ? WHERE account = ?').run(degree, account);
 }
 
-export async function verifyPasswordAndUpgradeIfLegacy(user, password) {
-  if (!user) return { matches: false };
-  if (typeof user.passwordHash === 'string' && user.passwordHash) {
-    const matches = await bcrypt.compare(password, user.passwordHash);
-    return { matches, upgraded: false };
+export async function verifyPassword(user, password) {
+  if (!user || typeof user.passwordHash !== 'string' || !user.passwordHash) {
+    return { matches: false };
   }
-  // Defensive legacy path: current schema no longer stores plaintext, but the
-  // previous JSON-backed server did. If a stray row shows up with a plaintext
-  // `password` column/field, honor it once and upgrade to bcrypt.
-  if (typeof user.password === 'string' && user.password) {
-    const matches = user.password === password;
-    if (matches) {
-      const upgradedHash = await bcrypt.hash(password, passwordHashCostFactor);
-      const db = getDatabase();
-      db.prepare('UPDATE users SET passwordHash = ? WHERE account = ?').run(upgradedHash, user.account);
-    }
-    return { matches, upgraded: matches };
-  }
-  return { matches: false };
+  const matches = await bcrypt.compare(password, user.passwordHash);
+  return { matches };
 }
 
 // ---------------------------------------------------------------------------
