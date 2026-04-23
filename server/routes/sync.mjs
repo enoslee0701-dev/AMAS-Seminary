@@ -38,11 +38,8 @@ export function registerSyncRoutes(app) {
     }
 
     const payload = c.req.valid('json');
-    const currentAccount = session.account;
-    const payloadAccount =
-      typeof payload?.authSession?.account === 'string' ? payload.authSession.account.trim() : null;
-    const targetAccount = payloadAccount || currentAccount;
-    const user = targetAccount ? findUser(targetAccount) : null;
+    const targetAccount = session.account;
+    const user = findUser(targetAccount);
 
     saveSnapshot(targetAccount ?? anonymousAccount, normalizeSnapshot(payload), user);
 
@@ -56,8 +53,6 @@ export function registerSyncRoutes(app) {
     }
 
     const refreshedUser = targetAccount ? findUser(targetAccount) : null;
-    const responseSession =
-      session && targetAccount === session.account ? session : payload?.authSession ?? null;
-    return c.json(buildResponseSnapshot(targetAccount, refreshedUser, responseSession));
+    return c.json(buildResponseSnapshot(targetAccount, refreshedUser, session));
   });
 }
