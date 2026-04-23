@@ -1,0 +1,55 @@
+# Version control
+.git
+.gitignore
+.github
+
+# Dependencies rebuilt in-container
+node_modules
+npm-debug.log*
+
+# Build outputs
+dist
+build
+coverage
+*.tsbuildinfo
+
+# Local SQLite data + scratch dirs (Fly volume will provide /data at runtime)
+server/data
+server/.tmp-*
+
+# Frontend + simulator artifacts — not needed in the API image
+src
+public
+public/recovered
+recovered_from_simulator
+ios-shell
+ios-shell/build
+
+# Scripts that only run on dev machines
+scripts
+
+# Test + tooling configs that aren't imported at runtime
+vitest.config.ts
+vitest.setup.ts
+vite.config.ts
+tsconfig*.json
+eslint.config.js
+.prettierrc.json
+.prettierignore
+index.html
+
+# Docs, notes, and macOS cruft
+README.md
+RECOVERY_STATUS.md
+"AMAS Seminary.md"
+*.log
+.DS_Store
+
+# Local env files (never ship secrets into the image)
+.env
+.env.*
+
+# Claude / editor tooling
+.claude
+.vscode
+.idea

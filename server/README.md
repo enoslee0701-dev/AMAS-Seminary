@@ -53,6 +53,78 @@ All state lives in a single SQLite database: `server/data/amas.db`
 Migrations live in `server/migrations/*.sql` and are applied automatically
 at startup. There is no separate `db:migrate` script.
 
+## Deploy to Fly.io
+
+The repo root ships a `Dockerfile` + `fly.toml` tuned for a 256MB shared-CPU
+VM in `nrt` (Tokyo) with a 1GB volume mounted at `/data` for the SQLite
+database. First-time deploy from the repo root:
+
+```bash
+fly auth login
+fly launch --copy-config --no-deploy
+fly volumes create amas_data --size 1 --region nrt
+fly secrets set AMAS_API_ALLOWED_ORIGINS="https://<your-github-pages-host>"
+fly deploy
+```
+
+The `--copy-config` flag tells `fly launch` to use the committed `fly.toml`
+verbatim instead of prompting. `--no-deploy` is important: we need the volume
+to exist before the first machine boots, otherwise the app will crash on
+startup trying to open the SQLite file under `/data`.
+
+### Secrets & environment
+
+The CORS allow-list is the one value that MUST be set before the first
+public request. Everything else has a safe default in `fly.toml`:
+
+| Name                        | Where it's set           | Default                                    |
+| --------------------------- | ------------------------ | ------------------------------------------ |
+| `AMAS_API_ALLOWED_ORIGINS`  | `fly secrets set`        | local dev origins only                     |
+| `AMAS_API_SESSION_TTL_MS`   | `fly secrets set`        | 12h                                        |
+| `AMAS_API_PORT`             | `fly.toml` `[env]`       | `8080`                                     |
+| `AMAS_API_HOST`             | `fly.toml` `[env]`       | `0.0.0.0` (bind all, required in-container)|
+| `AMAS_API_DATA_DIR`         | `fly.toml` `[env]`       | `/data` (mounted volume)                   |
+
+Secrets only take effect on the next machine restart (`fly deploy` restarts;
+so does `fly machine restart`). If you change the allow-list without
+redeploying, the browser will keep getting 403s at the CORS layer.
+
+### Day-two ops
+
+```bash
+fly logs                       # stream structured logs from the live machine
+fly status                     # show machine state, last deploy, health
+fly ssh console                # open a shell on the running VM
+# From inside the VM:
+sqlite3 /data/amas.db          # inspect / repair the database
+```
+
+Keep in mind `fly ssh console` opens against whatever machine Fly picks; if
+you scale to multiple instances, the volume is single-writer and only one
+machine can hold it at a time.
+
+### Changing region
+
+Fly volumes are pinned to a region and cannot be migrated in place. To move
+to e.g. `sin`:
+
+1. Edit `fly.toml` → `primary_region = "sin"`.
+2. `fly volumes create amas_data --size 1 --region sin`
+3. `fly deploy`
+4. Destroy the old `nrt` volume once you've verified the new one is healthy:
+   `fly volumes list` then `fly volumes destroy <old-id>`.
+
+If you need to preserve data across the move, snapshot first:
+`fly volumes snapshots create <old-id>` → `fly volumes create --snapshot-id ...`.
+
+### Cost estimate
+
+With `auto_stop_machines = "stop"` and `min_machines_running = 0`, a single
+shared-cpu-1x / 256MB machine plus a 1GB volume fits inside Fly's free
+allowance for a low-traffic prototype (≈ $0/month). Past the free tier the
+machine costs roughly $1.94/month of on-time plus $0.15/GB/month for the
+volume, so expect $5-ish/month if the app is lightly used and you go over.
+
 ## Source layout
 
 ```

@@ -1,0 +1,98 @@
+# fly.toml — AMAS Seminary backend (Hono + better-sqlite3 on Fly.io)
+#
+# To deploy for the first time, from the repo root:
+#
+#   fly auth login
+#   fly launch --copy-config --no-deploy
+#   fly volumes create amas_data --size 1 --region nrt
+#   fly secrets set AMAS_API_ALLOWED_ORIGINS="https://<your-pages-host>"
+#   fly deploy
+#
+# To change the primary region: edit `primary_region` below AND re-create the
+# volume in the new region (volumes are pinned to a region and cannot be
+# migrated in place). See server/README.md for the full runbook.
+
+app = "amas-seminary-api"
+primary_region = "nrt"
+
+# Fly uses the Dockerfile at the repo root; no buildpack or custom builder.
+[build]
+
+[env]
+  NODE_ENV = "production"
+  AMAS_API_PORT = "8080"
+  AMAS_API_HOST = "0.0.0.0"
+  AMAS_API_DATA_DIR = "/data"
+  # Placeholder — override via `fly secrets set` before the first deploy.
+  # Comma-separated list of allowed browser origins for CORS.
+  AMAS_API_ALLOWED_ORIGINS = "https://enoslee2025-eng.github.io"
+
+# Persistent 1GB SQLite volume. Fly free tier includes 3GB total, so this is
+# well within budget. The volume is created explicitly (not via `fly launch`)
+# with `fly volumes create amas_data --size 1 --region nrt`.
+[mounts]
+  source = "amas_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    protocol = "http"
+    timeout = "5s"
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+# Legacy TCP service block kept for parity with older Fly runners. The
+# http_service block above is what Fly v2 actually uses; this mirrors the
+# same ports so `fly deploy` on either path stays consistent.
+[[services]]
+  internal_port = 8080
+  protocol = "tcp"
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+    force_https = true
+
+  [[services.ports]]
+    port = 443
+    handlers = ["tls", "http"]
+
+  [services.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+  [[services.http_checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "get"
+    path = "/health"
+    protocol = "http"
+
+# Single shared-cpu machine, 256MB RAM. Cold-start is sub-2s so
+# auto_stop_machines = "stop" is safe; the first request after idle will
+# incur a short wake-up delay.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1

@@ -1,9 +1,26 @@
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import { registerAuthRoutes } from './routes/auth.mjs';
 import { registerProfileRoutes } from './routes/profile.mjs';
 import { registerLearningRoutes } from './routes/learning.mjs';
 import { registerLibraryRoutes } from './routes/library.mjs';
 import { registerSyncRoutes } from './routes/sync.mjs';
+
+/**
+ * Parse AMAS_API_ALLOWED_ORIGINS (comma-separated) into a clean list. Falls
+ * back to the local dev origins so `npm run dev` + `npm run api` keeps working
+ * with no extra configuration.
+ */
+export function resolveAllowedOrigins() {
+  const raw = process.env.AMAS_API_ALLOWED_ORIGINS;
+  if (!raw || !raw.trim()) {
+    return ['http://127.0.0.1:4174', 'http://localhost:4174'];
+  }
+  return raw
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+}
 
 /**
  * Build the Hono app with all routes registered. Exported so tests can hit it
@@ -12,19 +29,19 @@ import { registerSyncRoutes } from './routes/sync.mjs';
 export function createApp() {
   const app = new Hono();
 
-  // CORS — echo the request origin and permit credentials so the browser can
-  // send the HttpOnly session cookie. Matches the legacy hand-rolled behavior.
-  app.use('*', async (c, next) => {
-    const origin = c.req.header('origin') ?? 'http://127.0.0.1:5173';
-    c.header('Access-Control-Allow-Origin', origin);
-    c.header('Access-Control-Allow-Credentials', 'true');
-    c.header('Access-Control-Allow-Headers', 'Content-Type');
-    c.header('Access-Control-Allow-Methods', 'GET,POST,PUT,OPTIONS');
-    if (c.req.method === 'OPTIONS') {
-      return c.body(null, 204);
-    }
-    await next();
-  });
+  // CORS — allow only origins from AMAS_API_ALLOWED_ORIGINS (comma separated).
+  // Defaults cover the local vite dev server. Credentials are permitted so the
+  // browser can send the HttpOnly session cookie, but ONLY for allowed origins.
+  const allowedOrigins = resolveAllowedOrigins();
+  app.use(
+    '*',
+    cors({
+      origin: (origin) => (allowedOrigins.includes(origin) ? origin : null),
+      credentials: true,
+      allowHeaders: ['Content-Type'],
+      allowMethods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+    }),
+  );
 
   app.get('/health', (c) => {
     const port = Number(process.env.AMAS_API_PORT ?? '8787');

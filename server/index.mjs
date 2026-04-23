@@ -5,6 +5,7 @@ import { createApp } from './app.mjs';
 import { getDatabase, resolveDataDir } from './db.mjs';
 
 const port = Number(process.env.AMAS_API_PORT ?? '8787');
+const hostname = process.env.AMAS_API_HOST ?? '127.0.0.1';
 
 // Eagerly bring up the SQLite connection + run migrations before binding.
 getDatabase();
@@ -27,6 +28,6 @@ if (strayLegacy.length > 0) {
 
 const app = createApp();
 
-serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, (info) => {
-  console.log(`AMAS API listening on http://127.0.0.1:${info.port}`);
+serve({ fetch: app.fetch, port, hostname }, (info) => {
+  console.log(`AMAS API listening on http://${hostname}:${info.port}`);
 });

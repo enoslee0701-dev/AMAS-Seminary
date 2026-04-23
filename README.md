@@ -39,3 +39,37 @@ The original editable React/TypeScript source is gone. The next development phas
 - GitHub Pages deployment is configured in `.github/workflows/deploy-pages.yml`
 - Once the repository is pushed to GitHub, enable `Settings -> Pages -> Build and deployment -> Source: GitHub Actions`
 - Production builds automatically use the repository name as the Vite `base` path, so project pages like `https://<USER>.github.io/<REPO>/` work without extra edits
+
+### Backend (Fly.io)
+
+Deployment artifacts for the API live at the repo root (`Dockerfile`,
+`.dockerignore`, `fly.toml`). See `server/README.md` for the full runbook
+(`fly launch` → `fly volumes create` → `fly secrets set` → `fly deploy`).
+
+### Production remote mode
+
+By default, GitHub Pages builds ship in **local gateway mode** — the browser
+never talks to a remote API. To point the Pages build at the deployed Fly
+backend, set two build-time environment variables and redeploy:
+
+- `VITE_APP_GATEWAY_MODE=remote`
+- `VITE_API_BASE_URL=https://amas-seminary-api.fly.dev`
+
+Both are read by `src/services/appGateway.ts` at build time, so the values
+need to be present during `npm run build` inside the GitHub Actions runner.
+The simplest way is to add repository variables under
+`Settings -> Secrets and variables -> Actions -> Variables`, then edit the
+`Build` step in `.github/workflows/deploy-pages.yml` to forward them:
+
+```yaml
+      - name: Build
+        env:
+          VITE_APP_GATEWAY_MODE: remote
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: npm run build
+```
+
+Do **not** commit the workflow change until the Fly backend is deployed and
+`AMAS_API_ALLOWED_ORIGINS` includes your GitHub Pages origin — otherwise
+every authenticated request from production will hit a CORS block.
+Switching to remote mode is a deliberate flip, not a default.
