@@ -569,6 +569,11 @@ export function CommunityView({
     conversationsRef.current = conversations;
   }, [conversations]);
 
+  const postsRef = useRef(posts);
+  useEffect(() => {
+    postsRef.current = posts;
+  }, [posts]);
+
   useEffect(() => {
     if (!courseFocus) {
       return;
@@ -583,7 +588,11 @@ export function CommunityView({
       setComposerText((current) => (current.trim() ? current : courseFocus.draft ?? ''));
     }
 
-    const relatedPost = posts.find((item) => item.courseId === courseFocus.courseId) ?? null;
+    // Read posts through a ref so new posts arriving after this intent don't
+    // re-trigger the effect; the intent is identified by courseFocus.token and
+    // should fire once per token, not once per posts update.
+    const relatedPost =
+      postsRef.current.find((item) => item.courseId === courseFocus.courseId) ?? null;
     setHighlightedPostId(relatedPost?.id ?? null);
     if (courseFocus.mode === 'compose') {
       window.requestAnimationFrame(() => {
@@ -595,10 +604,7 @@ export function CommunityView({
       });
     }
   }, [
-    courseFocus?.courseId,
-    courseFocus?.draft,
-    courseFocus?.mode,
-    courseFocus?.token,
+    courseFocus,
     setActiveCommentPostId,
     setActiveSection,
     setComposerCourseId,
