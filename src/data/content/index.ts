@@ -1,6 +1,11 @@
 // Content loader: reads Markdown+frontmatter from /content/** at build time
-// via import.meta.glob, parses with gray-matter, and exposes the same typed
-// arrays that the rest of the app imports from ../mockData.
+// via import.meta.glob, parses frontmatter with js-yaml directly, and exposes
+// the same typed arrays that the rest of the app imports from ../mockData.
+//
+// gray-matter was tried first but it pulls in Node's Buffer, which is absent
+// in the browser runtime and crashed the deployed page. Splitting the
+// `---\nyaml\n---\nbody` fence by hand is ~15 lines and keeps the bundle
+// browser-safe.
 //
 // Encoding conventions (also documented in the migration guide):
 //   - Frontmatter holds all scalar fields and any nested YAML lists/objects.
@@ -25,7 +30,7 @@
 // A parse error in any content file throws at module load time, failing
 // the build/dev server start immediately rather than shipping broken data.
 
-import matter from 'gray-matter';
+import yaml from 'js-yaml';
 import type {
   ChatMessage,
   ChatMessageRecord,
@@ -46,18 +51,27 @@ type ParsedFile = {
   body: string;
 };
 
-function parseAll(
-  files: Record<string, string>,
-): ParsedFile[] {
+function splitFrontmatter(raw: string): { yamlText: string; body: string } {
+  // Accept an optional UTF-8 BOM and either LF or CRLF line endings.
+  const normalized = raw.replace(/^\uFEFF/, '');
+  const match = normalized.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  if (!match) {
+    return { yamlText: '', body: normalized };
+  }
+  return { yamlText: match[1], body: match[2] };
+}
+
+function parseAll(files: Record<string, string>): ParsedFile[] {
   const entries = Object.entries(files).sort(([a], [b]) => a.localeCompare(b));
   return entries.map(([path, raw]) => {
+    const { yamlText, body } = splitFrontmatter(raw);
     try {
-      const parsed = matter(raw);
-      return {
-        path,
-        data: (parsed.data ?? {}) as FrontmatterRecord,
-        body: (parsed.content ?? '').trim(),
-      };
+      const parsed = yamlText ? yaml.load(yamlText) : {};
+      const data =
+        parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+          ? (parsed as FrontmatterRecord)
+          : {};
+      return { path, data, body: body.trim() };
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       throw new Error(`[content] Failed to parse frontmatter in ${path}: ${detail}`);
