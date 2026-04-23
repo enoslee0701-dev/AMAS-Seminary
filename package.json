@@ -9,7 +9,7 @@
     "dev:remote": "VITE_APP_GATEWAY_MODE=remote VITE_API_BASE_URL=http://127.0.0.1:8787 vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "api": "node ./server/amas-api.mjs",
+    "api": "node ./server/index.mjs",
     "smoke:remote": "node ./scripts/smoke-remote.mjs",
     "smoke:remote:recovery": "node ./scripts/smoke-remote-recovery.mjs",
     "smoke:remote:expiry": "node ./scripts/smoke-remote-session-expiry.mjs",
@@ -24,10 +24,15 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@hono/node-server": "^2.0.0",
+    "@hono/zod-validator": "^0.7.6",
     "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^12.9.0",
+    "hono": "^4.12.14",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "zod": "^4.3.6"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
