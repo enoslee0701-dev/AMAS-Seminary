@@ -5,6 +5,7 @@ build/
 *.log
 .env
 .env.*
+!.env.example
 coverage/
 ios/App/App/public/
 *.tsbuildinfo

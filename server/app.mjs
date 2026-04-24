@@ -5,6 +5,7 @@ import { registerProfileRoutes } from './routes/profile.mjs';
 import { registerLearningRoutes } from './routes/learning.mjs';
 import { registerLibraryRoutes } from './routes/library.mjs';
 import { registerSyncRoutes } from './routes/sync.mjs';
+import { registerVoiceRoutes } from './routes/voice.mjs';
 
 /**
  * Parse AMAS_API_ALLOWED_ORIGINS (comma-separated) into a clean list. Falls
@@ -53,6 +54,7 @@ export function createApp() {
   registerLearningRoutes(app);
   registerLibraryRoutes(app);
   registerSyncRoutes(app);
+  registerVoiceRoutes(app);
 
   app.notFound((c) => {
     return c.json({ error: `Route not found: ${c.req.method} ${new URL(c.req.url).pathname}` }, 404);

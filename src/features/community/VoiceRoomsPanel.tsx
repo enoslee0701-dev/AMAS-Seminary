@@ -17,6 +17,7 @@ import {
 } from '../../types/app';
 import { createProcessedQueueLogItem } from '../profile/profileState';
 import { useProcessedQueueLog } from '../profile/useProcessedQueueLog';
+import { useLiveKitRoom } from './useLiveKitRoom';
 
 type VoiceRoomFilter = 'all' | 'joined' | VoiceRoom['topic'];
 
@@ -412,6 +413,10 @@ export function VoiceRoomsPanel({
   const [, , appendProcessedQueueLog] = useProcessedQueueLog(storageScopeKey);
   const approvalTimersRef = useRef<number[]>([]);
   const presenceShiftIndexesRef = useRef<Record<string, number>>({});
+  // LiveKit bridge. The mock state above remains the source of truth for the
+  // UI; this hook just flips real audio on/off alongside the three relevant
+  // handlers (join, leave, toggle mic). See ./useLiveKitRoom.ts.
+  const voice = useLiveKitRoom();
 
   const currentUserIdentity = useMemo(
     () => ({
@@ -650,6 +655,8 @@ export function VoiceRoomsPanel({
             ),
           );
           appendLearningLog(`主持同意入房：${nextApprovedRoom.title}`, nextApprovedRoom.summary, '进入房间');
+          // Approval came through — spin up real audio.
+          void voice.connect(roomId);
         }
 
         approvalTimersRef.current = approvalTimersRef.current.filter((item) => item !== timer);
@@ -677,6 +684,10 @@ export function VoiceRoomsPanel({
     appendLearningLog(`加入语音房：${activeJoinedRoom.title}`, activeJoinedRoom.summary, '加入房间');
     onSelectRoomId(roomId);
     setMinimizedRoomId(null);
+    // Kick off the real LiveKit connection alongside the mock join. Fire-and-
+    // forget — the mock UI already flipped to "joined", the hook drives the
+    // separate connection-status pill.
+    void voice.connect(roomId);
   };
 
   const handleLeaveRoom = (roomId: string) => {
@@ -740,6 +751,8 @@ export function VoiceRoomsPanel({
     if (minimizedRoomId === roomId) {
       setMinimizedRoomId(null);
     }
+    // Drop the real LiveKit session in lockstep with the mock leave.
+    void voice.disconnect();
   };
 
   const handleCancelJoinRequest = (roomId: string) => {
@@ -1463,6 +1476,10 @@ export function VoiceRoomsPanel({
     );
 
     onUpdateVoiceRooms((current) => current.map((item) => (item.id === roomId ? nextRoom : item)));
+    // Mirror the mock toggle onto the real LiveKit mic. The NEW post-toggle
+    // state is the inverse of whatever `localMember.state` held before.
+    const nextMicEnabled = localMember.state !== 'speaking';
+    void voice.setMicEnabled(nextMicEnabled);
   };
 
   const handleShareRoomReminder = (room: VoiceRoom) => {
@@ -1844,6 +1861,41 @@ export function VoiceRoomsPanel({
 
             {isExpanded && (
               <div className="voice-room-detail-panel">
+                {isExpanded && room.joined && voice.status !== 'idle' && (
+                  <div className="detail-chip-row" style={{ marginBottom: '0.5rem' }}>
+                    {voice.status === 'connecting' && (
+                      <span className="post-badge" style={{ color: '#6b7280' }}>
+                        正在连接...
+                      </span>
+                    )}
+                    {voice.status === 'connected' && (
+                      <span className="post-badge" style={{ color: '#059669' }}>
+                        🎙️ 已接入实时语音
+                      </span>
+                    )}
+                    {voice.status === 'disconnected' && (
+                      <span className="post-badge" style={{ color: '#6b7280' }}>
+                        未连接
+                      </span>
+                    )}
+                    {voice.status === 'error' && (
+                      <>
+                        <span className="post-badge" style={{ color: '#dc2626' }}>
+                          {voice.error ?? '连接失败'}
+                        </span>
+                        <button
+                          type="button"
+                          className="secondary-btn compact-btn"
+                          onClick={() => {
+                            void voice.connect(room.id);
+                          }}
+                        >
+                          重试连接
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
                 <div className="profile-highlight-grid">
                   <article className="detail-summary-card">
                     <span className="detail-summary-label">主持人</span>

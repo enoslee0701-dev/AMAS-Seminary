@@ -38,6 +38,26 @@ protected-write rejection, and re-login recovery.
 The auth surface includes `POST /auth/refresh` for extending an active
 session before it expires.
 
+## Voice rooms (LiveKit)
+
+The `POST /voice/rooms/:roomId/token` route mints a short-lived JWT that the
+browser hands to [LiveKit Cloud](https://livekit.io) to open a WebRTC session.
+It is gated behind three environment variables:
+
+| Name                  | Example                                 |
+| --------------------- | --------------------------------------- |
+| `LIVEKIT_URL`         | `wss://amas-<project>.livekit.cloud`    |
+| `LIVEKIT_API_KEY`     | `APIxxxxxxxxxxxx`                       |
+| `LIVEKIT_API_SECRET`  | `your_api_secret_here`                  |
+
+Locally, drop them into `.env` (see `.env.example` at the repo root). In
+production, use `fly secrets set LIVEKIT_URL=... LIVEKIT_API_KEY=... LIVEKIT_API_SECRET=...`.
+
+Without these vars set, the token route responds `503 { error: "Voice rooms
+are not configured..." }` and the front-end degrades gracefully — the voice
+room UI still works with its mock member list, but no real audio flows. The
+rest of the app is unaffected.
+
 ## Persistence
 
 All state lives in a single SQLite database: `server/data/amas.db`
@@ -139,6 +159,7 @@ server/
     learning.mjs
     library.mjs
     sync.mjs
+    voice.mjs          -- LiveKit access token minter (feature-gated on env vars)
   lib/
     auth.mjs           -- bcrypt + session cookie helpers
     snapshot.mjs       -- snapshot normalization + per-account load/save
