@@ -294,7 +294,12 @@ export const localAppGateway: AppServiceContracts = {
     async register(input) {
       const state = readLocalGatewayState();
       const accountKey = resolveAccountKey(input.account);
-      if (state.usersByAccount[accountKey] || state.snapshotsByAccount[accountKey]) {
+      // The source of truth for "account exists" is the user row, not the
+      // snapshot row. Snapshots are also keyed by account, but anonymous
+      // browsing and legacy localStorage shapes can leave snapshot rows
+      // behind without a corresponding user — trusting them blocks
+      // legitimate registrations after the first page visit.
+      if (state.usersByAccount[accountKey]) {
         throw new Error('Account already exists.');
       }
 

@@ -115,3 +115,34 @@ describe('localAppGateway auth hashing', () => {
     expect(await bcrypt.compare(legacyPassword, upgraded?.passwordHash ?? '')).toBe(true);
   });
 });
+
+describe('register does not confuse snapshot rows with user rows', () => {
+  it('registers a fresh account even when localStorage has a leftover snapshot for it', async () => {
+    const { localAppGateway } = await import('./localAppGateway');
+    const account = `leftover-${Date.now()}@amas.local`;
+
+    // Simulate localStorage that carries a snapshot under the account key
+    // but no user row — e.g. from anonymous browsing or a legacy app version.
+    window.localStorage.setItem(
+      'amas_local_gateway_state_v1',
+      JSON.stringify({
+        version: 1,
+        currentSession: null,
+        usersByAccount: {},
+        snapshotsByAccount: {
+          [account]: { version: 1, profile: { name: '', role: '', bio: '', email: '', location: '' } },
+        },
+      }),
+    );
+
+    const session = await localAppGateway.auth.register({
+      account,
+      password: 'correct-horse',
+      degree: 'M.Div',
+      displayName: 'Fresh User',
+      mode: 'register',
+    });
+
+    expect(session.account).toBe(account);
+  });
+});
