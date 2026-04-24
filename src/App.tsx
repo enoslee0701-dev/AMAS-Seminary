@@ -73,6 +73,7 @@ function AppShell() {
             onOpenResource={nav.openResource}
             onOpenProfile={nav.openProfile}
             onOpenCommunityInbox={nav.requestCommunityInbox}
+            onSwitchTab={nav.setActiveTab}
           />
         );
       case 'courses':
