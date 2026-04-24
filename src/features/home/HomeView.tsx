@@ -8,9 +8,6 @@ import {
 } from '../../data/mockData';
 
 type HomeViewProps = {
-  // Navigation actions — the only callbacks the rewritten Home needs. Extras
-  // on the AppShell callsite (profileName, displayCourses, …) are accepted
-  // for back-compat but not consumed; marked optional via intersection below.
   onOpenCourse: (courseId: string) => void;
   onOpenResource: (resourceId: string) => void;
   onOpenProfile: () => void;
@@ -20,20 +17,6 @@ type HomeViewProps = {
     notificationId?: string;
   }) => void;
   onSwitchTab?: (tab: TabKey) => void;
-};
-
-// Allow AppShell to keep passing its existing prop bag — extra props are
-// ignored but still type-check.
-type LegacyExtras = {
-  profileName?: unknown;
-  storageScopeKey?: unknown;
-  displayCourses?: unknown;
-  continueLearningCourses?: unknown;
-  learningOverview?: unknown;
-  recentViewedResources?: unknown;
-  libraryRuntimeRecord?: unknown;
-  conversations?: unknown;
-  notifications?: unknown;
 };
 
 const toneDotClass: Record<'alert' | 'info' | 'calm', string> = {
@@ -129,8 +112,13 @@ function LeafCrossIcon() {
   );
 }
 
-export function HomeView(props: HomeViewProps & LegacyExtras) {
-  const { onOpenCourse, onOpenResource, onOpenProfile, onOpenCommunityInbox, onSwitchTab } = props;
+export function HomeView({
+  onOpenCourse,
+  onOpenResource,
+  onOpenProfile,
+  onOpenCommunityInbox,
+  onSwitchTab,
+}: HomeViewProps) {
   const [announcementsOpen, setAnnouncementsOpen] = useState(false);
 
   const openQuickEntry = (entryId: string) => {

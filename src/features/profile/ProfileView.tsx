@@ -1,24 +1,13 @@
 import { useMemo } from 'react';
-import type { SetStateAction } from 'react';
 import { DisplayCourse } from '../courses/courseState';
 import { LibraryRuntimeRecord, ProfileState } from '../../types/app';
 
-// AppShell (src/App.tsx) still hands us the full dashboard prop set from the
-// original ProfileView — workspace probes, pending replay queues, backup
-// helpers, reminder funnels, etc. The rewritten Profile tab only consumes a
-// tiny slice. Extras are accepted with an index signature so AppShell keeps
-// compiling unchanged; `onUpdateProfile` / `onOpenResource` are narrowed for
-// future use.
-type ProfileViewRequiredProps = {
+type ProfileViewProps = {
   profile: ProfileState;
   displayCourses: DisplayCourse[];
   libraryRuntimeRecord: LibraryRuntimeRecord;
   onLogout: () => void;
   onOpenCourse?: (courseId: string) => void;
-};
-type LegacyProfileProps = Record<string, unknown> & {
-  onUpdateProfile?: (value: SetStateAction<ProfileState>) => Promise<void>;
-  onOpenResource?: (resourceId: string) => void;
 };
 
 // ---------------------------------------------------------------------------
@@ -132,7 +121,7 @@ function buildWeeklyActivity(displayCourses: DisplayCourse[]): { counts: number[
 // Component
 // ---------------------------------------------------------------------------
 
-export function ProfileView(props: ProfileViewRequiredProps & LegacyProfileProps) {
+export function ProfileView(props: ProfileViewProps) {
   const { profile, displayCourses, libraryRuntimeRecord, onLogout } = props;
 
   // Course stat roll-ups. `progressValue` is rounded from completedLessonIds

@@ -1,38 +1,9 @@
 import { useMemo, useState } from 'react';
 import { libraryResources } from '../../data/mockData';
-import {
-  CommunityPostPreview,
-  LibraryCategory,
-  LibraryResource,
-  LibraryRuntimeRecord,
-  LibraryRuntimeState,
-  RuntimeSyncState,
-} from '../../types/app';
-import { DisplayCourse } from '../courses/courseState';
+import { LibraryCategory, LibraryResource } from '../../types/app';
 
-// ---- Legacy AppShell prop bag --------------------------------------------
-// The rewritten Library tab only needs a small slice of the old prop bag, but
-// AppShell still passes the full set. Accept everything, consume what we use,
-// let the rest type-check silently.
-
-type LibraryViewRequiredProps = {
+type LibraryViewProps = {
   onSelectResource: (resourceId: string | null) => void;
-  selectedResourceId: string | null;
-};
-
-type LegacyLibraryProps = {
-  storageScopeKey?: unknown;
-  runtimeRecord?: LibraryRuntimeRecord;
-  displayCourses?: DisplayCourse[];
-  onUpdateRuntime?: (
-    resourceId: string,
-    updater: (current: LibraryRuntimeState) => LibraryRuntimeState,
-    source?: 'view' | 'favorite' | 'download' | 'restore',
-  ) => void;
-  runtimeSyncState?: RuntimeSyncState | null;
-  onOpenCourse?: (courseId: string) => void;
-  onOpenCommunityCourse?: (courseId: string, options?: { mode?: 'feed' | 'compose'; draft?: string }) => void;
-  communityPosts?: CommunityPostPreview[];
   onOpenResource?: (resourceId: string) => void;
 };
 
@@ -131,7 +102,7 @@ const AiBotIcon = () => (
 
 // ---- Component -----------------------------------------------------------
 
-export function LibraryView(props: LibraryViewRequiredProps & LegacyLibraryProps) {
+export function LibraryView(props: LibraryViewProps) {
   const { onSelectResource, onOpenResource } = props;
   const [search, setSearch] = useState('');
 

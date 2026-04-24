@@ -9,18 +9,8 @@ import { CoursesView } from './features/courses/CoursesView';
 import { CommunityView } from './features/community/CommunityView';
 import { LibraryView } from './features/library/LibraryView';
 import { ProfileView } from './features/profile/ProfileView';
-import {
-  courses,
-  rebuildMilestones,
-  libraryResources,
-} from './data/mockData';
-import {
-  buildDisplayCourses,
-  getContinueLearningCourses,
-  getLearningOverview,
-} from './features/courses/courseState';
-import { getLibraryOverview, getRecentViewedResources } from './features/library/libraryState';
-import { createAppBackupPayload } from './services/appBackup';
+import { courses } from './data/mockData';
+import { buildDisplayCourses } from './features/courses/courseState';
 import { AppProviders } from './context/AppProviders';
 import { useAuth } from './context/AuthProvider';
 import { useSync } from './context/SyncProvider';
@@ -37,21 +27,12 @@ function AppShell() {
     () => buildDisplayCourses(courses, domain.courseRuntime, domain.libraryRuntime),
     [domain.courseRuntime, domain.libraryRuntime],
   );
-  const continueLearningCourses = useMemo(() => getContinueLearningCourses(displayCourses, 3), [displayCourses]);
-  const learningOverview = useMemo(() => getLearningOverview(displayCourses), [displayCourses]);
-  const recentViewedResources = useMemo(
-    () => getRecentViewedResources(libraryResources, domain.libraryRuntime),
-    [domain.libraryRuntime],
-  );
-  const libraryOverview = useMemo(() => getLibraryOverview(domain.libraryRuntime), [domain.libraryRuntime]);
   const communityUnreadCount = useMemo(
     () =>
       domain.conversations.reduce((sum, item) => sum + item.unread, 0) +
       domain.notifications.filter((item) => !item.read).length,
     [domain.conversations, domain.notifications],
   );
-
-  const getBackupPayload = () => createAppBackupPayload(domain.snapshot);
 
   const storageScopeKey = auth.session?.account ?? '';
 
@@ -60,15 +41,6 @@ function AppShell() {
       case 'home':
         return (
           <HomeView
-            profileName={domain.profile.name}
-            storageScopeKey={storageScopeKey}
-            displayCourses={displayCourses}
-            continueLearningCourses={continueLearningCourses}
-            learningOverview={learningOverview}
-            recentViewedResources={recentViewedResources}
-            libraryRuntimeRecord={domain.libraryRuntime}
-            conversations={domain.conversations}
-            notifications={domain.notifications}
             onOpenCourse={nav.openCourse}
             onOpenResource={nav.openResource}
             onOpenProfile={nav.openProfile}
@@ -118,15 +90,6 @@ function AppShell() {
       case 'library':
         return (
           <LibraryView
-            storageScopeKey={storageScopeKey}
-            runtimeRecord={domain.libraryRuntime}
-            displayCourses={displayCourses}
-            onUpdateRuntime={domain.updateLibraryRuntime}
-            runtimeSyncState={domain.librarySyncState}
-            onOpenCourse={nav.openCourse}
-            onOpenCommunityCourse={nav.focusCommunityCourse}
-            communityPosts={domain.posts}
-            selectedResourceId={nav.selectedResourceId}
             onSelectResource={nav.selectResource}
           />
         );
@@ -134,55 +97,9 @@ function AppShell() {
         return (
           <ProfileView
             profile={domain.profile}
-            storageScopeKey={storageScopeKey}
-            onUpdateProfile={domain.updateProfile}
-            workspaceStatus={sync.workspaceStatus}
-            workspaceSessionProbeStatus={sync.probeStatus}
-            workspaceSessionProbeHistoryItems={sync.probeHistory}
-            workspaceModeLabel={sync.gatewayMode === 'remote' ? '远端模式' : '本地模式'}
-            workspaceReason={sync.gatewayReason}
-            workspaceLastSyncedAt={sync.workspaceLastSyncedAt}
-            workspacePendingSync={sync.hasPendingRemoteCoreSync || sync.hasPendingRemoteCommunitySync}
-            pendingAuthReplayCount={auth.visiblePendingReplayCount}
-            pendingAuthReplayItems={auth.pendingReplayItems}
-            pendingAuthReplayHistoryItems={auth.pendingReplayHistoryItems}
-            pendingAuthReplayStatus={auth.pendingReplayStatus}
-            isReplayingPendingAuthQueue={auth.isReplayingPendingQueue}
-            isCheckingWorkspaceSession={sync.isChecking}
-            isRefreshingWorkspaceSession={sync.isRefreshing}
-            onRetryWorkspaceSync={sync.retryWorkspaceSync}
-            onCheckWorkspaceSession={sync.runRemoteProbe}
-            onRefreshWorkspaceSession={sync.refreshSession}
-            onClearWorkspaceSessionProbeHistory={sync.clearProbeHistory}
-            onReplayPendingAuthQueue={auth.replayPendingQueue}
-            onClearPendingAuthReplayQueue={auth.clearVisiblePendingReplayQueue}
-            onRetryPendingAuthReplayHistoryItem={auth.retryPendingReplayHistoryItem}
-            onClearSuccessfulPendingAuthReplayHistory={auth.clearSuccessfulPendingReplayHistory}
-            onClearPendingAuthReplayHistory={auth.clearPendingReplayHistory}
-            isRetryingWorkspaceSync={sync.isRetrying}
             displayCourses={displayCourses}
             libraryRuntimeRecord={domain.libraryRuntime}
-            rebuildMilestones={rebuildMilestones}
-            continueLearningCourses={continueLearningCourses}
-            learningOverview={learningOverview}
-            recentViewedResources={recentViewedResources}
-            communityPosts={domain.posts}
-            conversations={domain.conversations}
-            notifications={domain.notifications}
-            recentCommunityPosts={domain.posts.slice(0, 2)}
-            libraryViewedCount={libraryOverview.viewedCount}
-            libraryFavoriteCount={libraryOverview.favoriteCount}
-            createBackupPayload={getBackupPayload}
-            onRestoreBackup={domain.restoreBackup}
             onOpenCourse={nav.openCourse}
-            onOpenResource={nav.openResource}
-            onOpenCommunityCourse={nav.focusCommunityCourse}
-            onOpenCommunityInbox={nav.requestCommunityInbox}
-            onQuickCompleteCourseTask={domain.quickCompleteCourseTask}
-            onQuickAdvanceLibraryTask={domain.quickAdvanceLibraryTask}
-            onMarkConversationRead={domain.markConversationRead}
-            onMarkNotificationRead={domain.markNotificationRead}
-            onClearReminderTasks={domain.clearReminderTasks}
             onLogout={auth.logout}
           />
         );
