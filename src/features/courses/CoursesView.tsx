@@ -1,8 +1,8 @@
-import { useMemo } from 'react';
-import { courseCategories, courses } from '../../data/mockData';
+import { ReactNode, useMemo } from 'react';
+import { courses } from '../../data/mockData';
 import {
   CommunityPostPreview,
-  CourseCategory,
+  CourseDegree,
   CourseRuntimeRecord,
   CourseRuntimeState,
   LibraryRuntimeRecord,
@@ -11,7 +11,150 @@ import {
 } from '../../types/app';
 import { useScopedPersistentState } from '../../hooks/usePersistentState';
 import { CourseDetailView } from './CourseDetailView';
-import { buildDisplayCourses, DisplayCourse, getContinueLearningCourses, getLearningOverview } from './courseState';
+import { buildDisplayCourses, DisplayCourse } from './courseState';
+
+// ---- Program selector taxonomy ---------------------------------------------
+// The Courses top-level view is a program selector (全部 / 学士 / 硕士 / 博士).
+// Our data model has four degree values; M.P.Th groups under 硕士 per the
+// product brief.
+
+type ProgramFilter = 'all' | 'bachelor' | 'master' | 'doctor';
+
+const programMatches: Record<Exclude<ProgramFilter, 'all'>, CourseDegree[]> = {
+  bachelor: ['B.Th'],
+  master: ['M.Div', 'M.P.Th'],
+  doctor: ['D.Min'],
+};
+
+function filterCoursesByProgram(all: DisplayCourse[], program: ProgramFilter): DisplayCourse[] {
+  if (program === 'all') return all;
+  const degrees = programMatches[program];
+  return all.filter((course) => degrees.includes(course.degree));
+}
+
+const programHeadings: Record<ProgramFilter, { zh: string; en: string }> = {
+  all: { zh: '全部课程', en: 'ALL COURSES' },
+  bachelor: { zh: '学士课程', en: 'BACHELOR PROGRAM' },
+  master: { zh: '硕士课程', en: 'MASTER PROGRAM' },
+  doctor: { zh: '博士课程', en: 'DOCTORAL PROGRAM' },
+};
+
+// ---- Icons -----------------------------------------------------------------
+// Inline stroke-only SVGs (Lucide-inspired). Each under 500 bytes. Rendered
+// white against the gradient card.
+
+function LayersIcon() {
+  // All — stacked layers
+  return (
+    <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">
+      <path
+        d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function OpenBookIcon() {
+  // Bachelor — open book
+  return (
+    <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">
+      <path
+        d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2m0-15c2-1.5 4.5-2 8-2v13c-3.5 0-6 .5-8 2m0-15v15"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function GraduationCapIcon() {
+  // Master — graduation cap
+  return (
+    <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">
+      <path
+        d="M22 10 12 5 2 10l10 5 10-5Zm-4 2.5V17c0 1.8-2.7 3-6 3s-6-1.2-6-3v-4.5M21 11v5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function SealedDocumentIcon() {
+  // Doctoral — document with a seal/star (evokes a tassel/seal motif)
+  return (
+    <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden="true">
+      <path
+        d="M6 3h8l4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm7 0v5h5M9 19l-1.5 2.5L9 21l1 1.5 1-1.5 1.5.5L11 19m-2 0a2 2 0 1 1 4 0 2 2 0 0 1-4 0Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ChevronRightIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        d="m9 6 6 6-6 6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ChevronLeftIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        d="m15 6-6 6 6 6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+// ---- Program card data -----------------------------------------------------
+
+type ProgramCardDescriptor = {
+  key: ProgramFilter;
+  zh: string;
+  en: string;
+  variantClass: string;
+  icon: ReactNode;
+};
+
+const programCards: ProgramCardDescriptor[] = [
+  { key: 'all', zh: '全部课程', en: 'ALL COURSES', variantClass: 'courses-v2-program-card--all', icon: <LayersIcon /> },
+  { key: 'bachelor', zh: '学士课程', en: 'BACHELOR PROGRAM', variantClass: 'courses-v2-program-card--bachelor', icon: <OpenBookIcon /> },
+  { key: 'master', zh: '硕士课程', en: 'MASTER PROGRAM', variantClass: 'courses-v2-program-card--master', icon: <GraduationCapIcon /> },
+  { key: 'doctor', zh: '博士课程', en: 'DOCTORAL PROGRAM', variantClass: 'courses-v2-program-card--doctor', icon: <SealedDocumentIcon /> },
+];
+
+// ---- Component -------------------------------------------------------------
 
 export function CoursesView({
   storageScopeKey,
@@ -42,43 +185,20 @@ export function CoursesView({
   onOpenResource: (resourceId: string) => void;
   onOpenCommunityCourse: (courseId: string, options?: { mode?: 'feed' | 'compose'; draft?: string }) => void;
 }) {
-  const [activeCategory, setActiveCategory] = useScopedPersistentState<CourseCategory>(
-    'amas_courses_category',
+  // `null` = program selector page; a ProgramFilter = filtered course list.
+  const [activeProgram, setActiveProgram] = useScopedPersistentState<ProgramFilter | null>(
+    'amas_courses_program',
     storageScopeKey,
-    'all',
+    null,
   );
-  const [search, setSearch] = useScopedPersistentState('amas_courses_search', storageScopeKey, '');
 
   const displayCourses = useMemo<DisplayCourse[]>(
     () => buildDisplayCourses(courses, runtimeRecord, libraryRuntimeRecord),
     [libraryRuntimeRecord, runtimeRecord],
   );
 
-  const filteredCourses = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
-
-    return displayCourses.filter((course) => {
-      const categoryMatch = activeCategory === 'all' || course.category === activeCategory;
-      if (!categoryMatch) {
-        return false;
-      }
-
-      if (!keyword) {
-        return true;
-      }
-
-      return [course.title, course.instructor, course.summary, course.recentLessonLabel]
-        .join(' ')
-        .toLowerCase()
-        .includes(keyword);
-    });
-  }, [activeCategory, displayCourses, search]);
-
   const selectedCourse = useMemo<DisplayCourse | null>(() => {
-    if (!selectedCourseId) {
-      return null;
-    }
-
+    if (!selectedCourseId) return null;
     return displayCourses.find((course) => course.id === selectedCourseId) ?? null;
   }, [displayCourses, selectedCourseId]);
   const selectedCoursePosts = useMemo(
@@ -86,26 +206,7 @@ export function CoursesView({
     [communityPosts, selectedCourse],
   );
 
-  const highlightedCourse = filteredCourses[0] ?? null;
-  const continueLearningCourses = useMemo(() => getContinueLearningCourses(displayCourses, 2), [displayCourses]);
-  const learningOverview = useMemo(() => getLearningOverview(displayCourses), [displayCourses]);
-  const courseTopics = useMemo(
-    () =>
-      courseCategories
-        .filter((category) => category.key !== 'all')
-        .map((category) => {
-          const matches = displayCourses.filter((course) => course.category === category.key);
-          return {
-            ...category,
-            count: matches.length,
-            leadCourse: matches[0] ?? null,
-          };
-        })
-        .filter((category) => category.count > 0),
-    [displayCourses],
-  );
-  const featuredContinueCourse = continueLearningCourses[0] ?? highlightedCourse;
-
+  // Drill all the way into a single course — delegate to CourseDetailView.
   if (selectedCourse) {
     return (
       <CourseDetailView
@@ -127,51 +228,30 @@ export function CoursesView({
     );
   }
 
-  return (
-    <div className="courses-layout">
-      {highlightedCourse ? (
-        <section className={`course-hero-card tone-${highlightedCourse.coverTone}`}>
-          <div>
-            <p className="eyebrow">Academic Programs</p>
-            <h2>{highlightedCourse.title}</h2>
-            <p className="hero-copy">{highlightedCourse.summary}</p>
-          </div>
-          <div className="course-hero-meta">
-            <span>{highlightedCourse.degree}</span>
-            <span>{highlightedCourse.lessons} 课时</span>
-            <span>{highlightedCourse.progressValue}% 完成</span>
-          </div>
-          <div className="hero-actions">
-            <button type="button" className="primary-btn compact-btn" onClick={() => onSelectCourse(highlightedCourse.id)}>
-              {highlightedCourse.progressValue > 0 ? '继续当前课程' : '打开课程详情'}
-            </button>
-            {highlightedCourse.primaryLinkedResource ? (
-              <button
-                type="button"
-                className="secondary-btn compact-btn"
-                onClick={() => onOpenResource(highlightedCourse.primaryLinkedResource!.resourceId)}
-              >
-                {highlightedCourse.primaryLinkedResource.ctaLabel}
-              </button>
-            ) : featuredContinueCourse && featuredContinueCourse.id !== highlightedCourse.id ? (
-              <button type="button" className="secondary-btn compact-btn" onClick={() => onSelectCourse(featuredContinueCourse.id)}>
-                查看最近学习
-              </button>
-            ) : null}
-          </div>
-        </section>
-      ) : (
-        <section className="content-card">
-          <div className="empty-state-card">
-            <strong>当前筛选下没有课程</strong>
-            <span>可以清空关键词，或者切换课程分类继续查找。</span>
-          </div>
-        </section>
-      )}
+  // Filtered course list — the second-level view.
+  if (activeProgram) {
+    const heading = programHeadings[activeProgram];
+    const filtered = filterCoursesByProgram(displayCourses, activeProgram);
 
-      {runtimeSyncState && (
-        <section className="content-card sync-feedback-card">
-          <p className="eyebrow">Progress Sync</p>
+    return (
+      <section className="courses-v2-page">
+        <div className="courses-v2-back-bar">
+          <button
+            type="button"
+            className="courses-v2-back-btn"
+            onClick={() => setActiveProgram(null)}
+            aria-label="返回课程体系"
+          >
+            <ChevronLeftIcon />
+            <span>返回</span>
+          </button>
+          <div className="courses-v2-back-title">
+            <strong>{heading.zh}</strong>
+            <span>{heading.en}</span>
+          </div>
+        </div>
+
+        {runtimeSyncState && (
           <p
             className={`backup-feedback ${
               runtimeSyncState.tone === 'error'
@@ -183,164 +263,89 @@ export function CoursesView({
           >
             {runtimeSyncState.message}
           </p>
-        </section>
-      )}
-
-      <section className="summary-grid">
-        <article className="summary-card">
-          <span className="summary-label">课程总数</span>
-          <strong>{displayCourses.length}</strong>
-        </article>
-        <article className="summary-card">
-          <span className="summary-label">进行中</span>
-          <strong>{learningOverview.activeCourseCount}</strong>
-        </article>
-        <article className="summary-card">
-          <span className="summary-label">已完成课时</span>
-          <strong>{learningOverview.completedLessonCount}</strong>
-        </article>
-        <article className="summary-card">
-          <span className="summary-label">最近学习</span>
-          <strong>{learningOverview.recentCourseTitle}</strong>
-        </article>
-      </section>
-
-      {continueLearningCourses.length > 0 && (
-        <section className="continue-learning-card">
-          <div className="module-header">
-            <div>
-              <p className="eyebrow">Continue Learning</p>
-              <h2>继续学习</h2>
-              <p className="backup-feedback">回到你最近打开的课程，也可以直接跳回这门课当前最该继续的资料。</p>
-            </div>
-            <span className="post-badge">最近学习</span>
-          </div>
-          <div className="continue-learning-grid">
-            {continueLearningCourses.map((course) => (
-              <article key={course.id} className="continue-learning-item">
-                <span className="continue-learning-title">{course.title}</span>
-                <span className="continue-learning-subtitle">{course.recentLessonLabel}</span>
-                <span className="continue-learning-meta">{course.lastStudiedLabel}</span>
-                {course.primaryLinkedResource && (
-                  <span className="continue-learning-meta">
-                    资料：{course.primaryLinkedResource.resourceTitle} · {course.primaryLinkedResource.meta}
-                  </span>
-                )}
-                <div className="lesson-actions">
-                  <button type="button" className="primary-btn compact-btn" onClick={() => onSelectCourse(course.id)}>
-                    继续课程
-                  </button>
-                  {course.primaryLinkedResource && (
-                    <button
-                      type="button"
-                      className="secondary-btn compact-btn"
-                      onClick={() => onOpenResource(course.primaryLinkedResource!.resourceId)}
-                    >
-                      {course.primaryLinkedResource.ctaLabel}
-                    </button>
-                  )}
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {courseTopics.length > 0 && (
-        <section className="content-card">
-          <div className="module-header">
-            <div>
-              <p className="eyebrow">Course Topics</p>
-              <h2>课程专题</h2>
-            </div>
-            <span className="post-badge">{courseTopics.length} 个方向</span>
-          </div>
-          <p className="backup-feedback">先按课程方向整理入口，后面继续把恢复快照里的课程总览和分类层级逐步搬回源码版。</p>
-          <div className="course-topic-grid">
-            {courseTopics.map((topic) => (
-              <button
-                key={topic.key}
-                type="button"
-                className={`course-topic-card ${activeCategory === topic.key ? 'active' : ''}`}
-                onClick={() => setActiveCategory(topic.key)}
-              >
-                <div className="course-topic-meta">
-                  <span className="post-badge">{topic.count} 门课程</span>
-                  <span className="course-updated">{topic.leadCourse?.degree ?? '课程方向'}</span>
-                </div>
-                <strong>{topic.label}</strong>
-                <span>{topic.leadCourse?.title ?? '继续补充该方向的课程内容。'}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section className="toolbar-card">
-        <label className="search-field" htmlFor="course-search">
-          <span>搜索课程</span>
-          <input
-            id="course-search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="输入课程名、讲师或课题"
-          />
-        </label>
-        <div className="category-row">
-          {courseCategories.map((category) => (
-            <button
-              key={category.key}
-              type="button"
-              className={category.key === activeCategory ? 'chip-btn active' : 'chip-btn'}
-              onClick={() => setActiveCategory(category.key)}
-            >
-              {category.label}
-            </button>
-          ))}
-        </div>
-        <p className="backup-feedback">
-          当前显示 {filteredCourses.length} 门课程
-          {activeCategory !== 'all' ? ` · 已切换到 ${courseCategories.find((item) => item.key === activeCategory)?.label}` : ''}
-          {search.trim() ? ` · 关键词“${search.trim()}”` : ''}
-        </p>
-      </section>
-
-      <section className="course-list">
-        {filteredCourses.length > 0 ? (
-          filteredCourses.map((course) => (
-            <article className="course-card" key={course.id}>
-              <div className="course-card-top">
-                <div>
-                  <p className="course-degree">{course.degree}</p>
-                  <h3>{course.title}</h3>
-                </div>
-                <span className="course-updated">{course.updatedAt}</span>
-              </div>
-              <p className="course-summary">{course.summary}</p>
-              <div className="course-progress-row">
-                <div className="progress-meta">
-                  <strong>{course.progressValue}%</strong>
-                  <span>最近学习：{course.recentLessonLabel}</span>
-                </div>
-                <button type="button" className="primary-btn compact-btn" onClick={() => onSelectCourse(course.id)}>
-                  {course.actionLabel}
-                </button>
-              </div>
-              <div className="progress-bar">
-                <span style={{ width: `${course.progressValue}%` }} />
-              </div>
-              <p className="course-footer">
-                讲师：{course.instructor} · {course.completedLessonsCount}/{course.syllabus.length} 课时完成 · 已接图书馆 {course.linkedMaterialsCount} 份 · 阅读中 {course.inProgressMaterialsCount} 份 · 已下载 {course.downloadedMaterialsCount} 份 · {course.lastStudiedLabel}
-              </p>
-            </article>
-          ))
-        ) : (
-          <div className="empty-state-card">
-            <strong>没有匹配的课程结果</strong>
-            <span>试试课程名、讲师或最近课题关键词。</span>
-          </div>
         )}
+
+        <div className="courses-v2-course-list">
+          {filtered.length > 0 ? (
+            filtered.map((course) => (
+              <button
+                key={course.id}
+                type="button"
+                className="courses-v2-course-card"
+                onClick={() => onSelectCourse(course.id)}
+              >
+                <span
+                  className={`courses-v2-course-cover tone-${course.coverTone}`}
+                  aria-hidden="true"
+                >
+                  {course.degree}
+                </span>
+                <span className="courses-v2-course-copy">
+                  <span className="courses-v2-course-degree">{course.degree}</span>
+                  <strong>{course.title}</strong>
+                  <span className="courses-v2-course-meta">
+                    讲师：{course.instructor} · {course.lessons} 课时
+                  </span>
+                  <span className="courses-v2-course-summary">{course.summary}</span>
+                  <span className="courses-v2-course-progress">
+                    <span className="courses-v2-course-progress-bar" aria-hidden="true">
+                      <span style={{ width: `${course.progressValue}%` }} />
+                    </span>
+                    <span className="courses-v2-course-progress-label">
+                      {course.progressValue}% · {course.recentLessonLabel}
+                    </span>
+                  </span>
+                </span>
+                <span className="courses-v2-course-chevron" aria-hidden="true">
+                  <ChevronRightIcon />
+                </span>
+              </button>
+            ))
+          ) : (
+            <div className="courses-v2-empty">
+              <strong>当前阶段暂无课程</strong>
+              <span>课程内容将随学期陆续上线。</span>
+            </div>
+          )}
+        </div>
       </section>
-    </div>
+    );
+  }
+
+  // Program selector — the default top-level view.
+  return (
+    <section className="courses-v2-page">
+      <header className="courses-v2-header">
+        <h1 className="courses-v2-header-title">神学课程体系</h1>
+        <p className="courses-v2-header-eyebrow">ACADEMIC PROGRAMS</p>
+      </header>
+
+      <div className="courses-v2-program-grid">
+        {programCards.map((program) => (
+          <button
+            key={program.key}
+            type="button"
+            className={`courses-v2-program-card ${program.variantClass}`}
+            onClick={() => setActiveProgram(program.key)}
+          >
+            <span className="courses-v2-program-icon" aria-hidden="true">
+              {program.icon}
+            </span>
+            <strong className="courses-v2-program-title">{program.zh}</strong>
+            <span className="courses-v2-program-caption">{program.en}</span>
+            <span className="courses-v2-program-chevron" aria-hidden="true">
+              <ChevronRightIcon />
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <article className="courses-v2-intro-card">
+        <h2 className="courses-v2-intro-title">课程简介</h2>
+        <p className="courses-v2-intro-body">
+          从圣经神学到牧养实践，AMAS 课程按学士、硕士、博士三阶段递进设计。在扎实学术与真实工场之间，训练你成为能教导、能牧养、能差传的工人。
+        </p>
+      </article>
+    </section>
   );
 }
