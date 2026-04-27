@@ -10,6 +10,7 @@ import {
   ProfessorApplicationInput,
   ProfessorApplicationReceipt,
   StudentAuthInput,
+  VoiceRoomState,
 } from './appContracts';
 import { normalizeAppDomainSnapshot } from './appRepository';
 
@@ -198,6 +199,41 @@ export function createHttpAppGateway(baseUrl: string): AppServiceContracts {
           `/prayer/requests/${encodeURIComponent(id)}`,
           { method: 'DELETE' },
           { allowEmpty: true },
+        );
+      },
+    },
+    voice: {
+      getState(roomId: string) {
+        return requestJson<VoiceRoomState>(`/voice/rooms/${encodeURIComponent(roomId)}/state`);
+      },
+      requestSpeaker(roomId: string) {
+        return requestJson<VoiceRoomState>(
+          `/voice/rooms/${encodeURIComponent(roomId)}/request-speaker`,
+          { method: 'POST' },
+        );
+      },
+      cancelSpeakerRequest(roomId: string) {
+        return requestJson<VoiceRoomState>(
+          `/voice/rooms/${encodeURIComponent(roomId)}/cancel-speaker-request`,
+          { method: 'POST' },
+        );
+      },
+      promote(roomId: string, account: string) {
+        return requestJson<VoiceRoomState>(
+          `/voice/rooms/${encodeURIComponent(roomId)}/promote/${encodeURIComponent(account)}`,
+          { method: 'POST' },
+        );
+      },
+      demote(roomId: string, account: string) {
+        return requestJson<VoiceRoomState>(
+          `/voice/rooms/${encodeURIComponent(roomId)}/demote/${encodeURIComponent(account)}`,
+          { method: 'POST' },
+        );
+      },
+      declineRequest(roomId: string, account: string) {
+        return requestJson<VoiceRoomState>(
+          `/voice/rooms/${encodeURIComponent(roomId)}/decline-request/${encodeURIComponent(account)}`,
+          { method: 'POST' },
         );
       },
     },

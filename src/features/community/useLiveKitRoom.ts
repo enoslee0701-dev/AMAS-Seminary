@@ -54,6 +54,11 @@ export function useLiveKitRoom() {
   const [error, setError] = useState<string | null>(null);
   const [isMicEnabled, setIsMicEnabled] = useState(false);
   const [remoteParticipantCount, setRemoteParticipantCount] = useState(0);
+  // canPublish mirrors `room.localParticipant.permissions.canPublish`. Phase 2
+  // makes this the authoritative gate for the mic toggle: only speakers /
+  // hosts (server-issued canPublish: true on the JWT, optionally promoted
+  // mid-session via ParticipantPermissionsChanged) can light up the mic.
+  const [canPublish, setCanPublish] = useState(false);
 
   // The live `Room` is held in a ref so re-renders don't reset it; the last
   // roomId is used by `connect()` to short-circuit a redundant reconnect if
@@ -67,46 +72,69 @@ export function useLiveKitRoom() {
 
   const apiBaseUrl = useMemo(resolveApiBaseUrl, []);
 
-  const attachRoomEvents = useCallback((room: Room) => {
-    const updateParticipantCount = () => {
-      if (!isMountedRef.current) return;
-      // `room.remoteParticipants` is a Map<identity, RemoteParticipant>. The
-      // SDK surface was `participants` in v1 but is `remoteParticipants` in
-      // v2 (which the project uses). Fall back through `any` if either
-      // surface is missing, since the type surface shifted between minor
-      // versions.
-      const r = room as unknown as {
-        remoteParticipants?: Map<string, unknown>;
-        participants?: Map<string, unknown>;
-      };
-      const map = r.remoteParticipants ?? r.participants;
-      const size = typeof map?.size === 'number' ? map.size : 0;
-      setRemoteParticipantCount(size);
-    };
-
-    room.on(RoomEvent.ParticipantConnected, updateParticipantCount);
-    room.on(RoomEvent.ParticipantDisconnected, updateParticipantCount);
-    room.on(RoomEvent.ConnectionStateChanged, (state: ConnectionState) => {
-      if (!isMountedRef.current) return;
-      setStatus(mapConnectionState(state));
-    });
-    room.on(RoomEvent.Disconnected, () => {
-      if (!isMountedRef.current) return;
-      setStatus('disconnected');
-      setIsMicEnabled(false);
-      setRemoteParticipantCount(0);
-    });
-    room.on(RoomEvent.LocalTrackPublished, () => {
-      if (!isMountedRef.current) return;
-      const enabled = room.localParticipant.isMicrophoneEnabled;
-      setIsMicEnabled(Boolean(enabled));
-    });
-    room.on(RoomEvent.LocalTrackUnpublished, () => {
-      if (!isMountedRef.current) return;
-      const enabled = room.localParticipant.isMicrophoneEnabled;
-      setIsMicEnabled(Boolean(enabled));
-    });
+  const readLocalCanPublish = useCallback((room: Room) => {
+    // `localParticipant.permissions` is `ParticipantPermission | undefined`
+    // in v2 of the SDK; the canPublish flag mirrors what the server set on
+    // the JWT (or whatever updateParticipant just pushed).
+    const permissions = (room.localParticipant as unknown as {
+      permissions?: { canPublish?: boolean };
+    }).permissions;
+    return Boolean(permissions?.canPublish);
   }, []);
+
+  const attachRoomEvents = useCallback(
+    (room: Room) => {
+      const updateParticipantCount = () => {
+        if (!isMountedRef.current) return;
+        // `room.remoteParticipants` is a Map<identity, RemoteParticipant>. The
+        // SDK surface was `participants` in v1 but is `remoteParticipants` in
+        // v2 (which the project uses). Fall back through `any` if either
+        // surface is missing, since the type surface shifted between minor
+        // versions.
+        const r = room as unknown as {
+          remoteParticipants?: Map<string, unknown>;
+          participants?: Map<string, unknown>;
+        };
+        const map = r.remoteParticipants ?? r.participants;
+        const size = typeof map?.size === 'number' ? map.size : 0;
+        setRemoteParticipantCount(size);
+      };
+
+      room.on(RoomEvent.ParticipantConnected, updateParticipantCount);
+      room.on(RoomEvent.ParticipantDisconnected, updateParticipantCount);
+      room.on(RoomEvent.ConnectionStateChanged, (state: ConnectionState) => {
+        if (!isMountedRef.current) return;
+        setStatus(mapConnectionState(state));
+      });
+      room.on(RoomEvent.Disconnected, () => {
+        if (!isMountedRef.current) return;
+        setStatus('disconnected');
+        setIsMicEnabled(false);
+        setRemoteParticipantCount(0);
+        setCanPublish(false);
+      });
+      room.on(RoomEvent.LocalTrackPublished, () => {
+        if (!isMountedRef.current) return;
+        const enabled = room.localParticipant.isMicrophoneEnabled;
+        setIsMicEnabled(Boolean(enabled));
+      });
+      room.on(RoomEvent.LocalTrackUnpublished, () => {
+        if (!isMountedRef.current) return;
+        const enabled = room.localParticipant.isMicrophoneEnabled;
+        setIsMicEnabled(Boolean(enabled));
+      });
+      // Server-side promote/demote pushes a permission update through
+      // RoomServiceClient.updateParticipant; the SDK delivers it here as a
+      // ParticipantPermissionsChanged event on whichever participant changed.
+      // We only care about the local one for the canPublish gate.
+      room.on(RoomEvent.ParticipantPermissionsChanged, (_prev, participant) => {
+        if (!isMountedRef.current) return;
+        if (participant && participant !== room.localParticipant) return;
+        setCanPublish(readLocalCanPublish(room));
+      });
+    },
+    [readLocalCanPublish],
+  );
 
   const teardownRoom = useCallback(async () => {
     const existing = roomRef.current;
@@ -192,11 +220,21 @@ export function useLiveKitRoom() {
           await teardownRoom();
           return;
         }
-        // Auto-publish mic on connect. This triggers the browser mic
-        // permission prompt on the first join attempt.
-        await room.localParticipant.setMicrophoneEnabled(true);
-        if (!isMountedRef.current) return;
-        setIsMicEnabled(true);
+        // Phase 2: seed canPublish from whatever the server-issued JWT granted.
+        // Only auto-publish the mic if we're a host/speaker — a plain listener
+        // would either silently fail or surface a permission error from the
+        // SDK.
+        const initialCanPublish = readLocalCanPublish(room);
+        setCanPublish(initialCanPublish);
+        if (initialCanPublish) {
+          // Auto-publish mic on connect. This triggers the browser mic
+          // permission prompt on the first join attempt.
+          await room.localParticipant.setMicrophoneEnabled(true);
+          if (!isMountedRef.current) return;
+          setIsMicEnabled(true);
+        } else {
+          setIsMicEnabled(false);
+        }
         setStatus('connected');
       } catch (connectErr) {
         if (!isMountedRef.current) return;
@@ -206,7 +244,7 @@ export function useLiveKitRoom() {
         await teardownRoom();
       }
     },
-    [apiBaseUrl, attachRoomEvents, teardownRoom],
+    [apiBaseUrl, attachRoomEvents, readLocalCanPublish, teardownRoom],
   );
 
   const disconnect = useCallback(async () => {
@@ -216,6 +254,7 @@ export function useLiveKitRoom() {
     setStatus('disconnected');
     setIsMicEnabled(false);
     setRemoteParticipantCount(0);
+    setCanPublish(false);
   }, [teardownRoom]);
 
   const setMicEnabled = useCallback(async (enabled: boolean) => {
@@ -246,6 +285,7 @@ export function useLiveKitRoom() {
     error,
     isMicEnabled,
     remoteParticipantCount,
+    canPublish,
     connect,
     disconnect,
     setMicEnabled,

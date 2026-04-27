@@ -11,6 +11,7 @@ import {
   ProfessorApplicationInput,
   ProfessorApplicationReceipt,
   StudentAuthInput,
+  VoiceRoomState,
 } from './appContracts';
 import {
   createDefaultAppDomainSnapshot,
@@ -678,4 +679,39 @@ export const localAppGateway: AppServiceContracts = {
       });
     },
   },
+  // Local mode is fundamentally single-user — there's no LiveKit between
+  // sessions, so the host/speaker/listener machinery has nothing real to
+  // gate. We return a stable "current user is the host" state so the UI
+  // renders correctly without ever seeing a 503-on-mutation. Mutations are
+  // no-ops that just echo back the same state.
+  voice: {
+    async getState(_roomId: string): Promise<VoiceRoomState> {
+      return readLocalVoiceState();
+    },
+    async requestSpeaker(_roomId: string) {
+      return readLocalVoiceState();
+    },
+    async cancelSpeakerRequest(_roomId: string) {
+      return readLocalVoiceState();
+    },
+    async promote(_roomId: string, _account: string) {
+      return readLocalVoiceState();
+    },
+    async demote(_roomId: string, _account: string) {
+      return readLocalVoiceState();
+    },
+    async declineRequest(_roomId: string, _account: string) {
+      return readLocalVoiceState();
+    },
+  },
 };
+
+function readLocalVoiceState(): VoiceRoomState {
+  const account = getCurrentAccount(readLocalGatewayState());
+  return {
+    hostAccount: account,
+    speakers: [],
+    pendingRequests: [],
+    currentUserRole: account ? 'host' : null,
+  };
+}

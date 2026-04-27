@@ -123,6 +123,34 @@ export interface PrayerServiceContract {
   delete(id: string): Promise<void>;
 }
 
+export type VoiceRoomRoleAccount = {
+  account: string;
+  promotedAt: string;
+};
+
+export type VoiceRoomPendingRequest = {
+  account: string;
+  requestedAt: string;
+};
+
+export type VoiceRoomRole = 'host' | 'speaker' | 'listener';
+
+export type VoiceRoomState = {
+  hostAccount: string | null;
+  speakers: VoiceRoomRoleAccount[];
+  pendingRequests: VoiceRoomPendingRequest[];
+  currentUserRole: VoiceRoomRole | null;
+};
+
+export interface VoiceServiceContract {
+  getState(roomId: string): Promise<VoiceRoomState>;
+  requestSpeaker(roomId: string): Promise<VoiceRoomState>;
+  cancelSpeakerRequest(roomId: string): Promise<VoiceRoomState>;
+  promote(roomId: string, account: string): Promise<VoiceRoomState>;
+  demote(roomId: string, account: string): Promise<VoiceRoomState>;
+  declineRequest(roomId: string, account: string): Promise<VoiceRoomState>;
+}
+
 export interface AppServiceContracts {
   auth: AuthServiceContract;
   profile: ProfileServiceContract;
@@ -130,4 +158,5 @@ export interface AppServiceContracts {
   library: LibraryRuntimeServiceContract;
   sync: AppSyncServiceContract;
   prayer: PrayerServiceContract;
+  voice: VoiceServiceContract;
 }

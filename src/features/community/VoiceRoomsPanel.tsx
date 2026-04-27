@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { communityContacts, courses } from '../../data/mockData';
 import { useScopedPersistentState } from '../../hooks/usePersistentState';
+import { appGateway } from '../../services/appGateway';
+import type { VoiceRoomState as VoiceRoleState } from '../../services/appContracts';
 import {
   CommunityNotification,
   ConversationPreview,
@@ -18,6 +20,24 @@ import {
 import { createProcessedQueueLogItem } from '../profile/profileState';
 import { useProcessedQueueLog } from '../profile/useProcessedQueueLog';
 import { useLiveKitRoom } from './useLiveKitRoom';
+
+// Polling interval for the voice-room role state. Refreshed after every
+// mutation already, so this is just the safety net for state changes that
+// happen out-of-band (another user promoting/demoting). 10s feels right.
+const VOICE_STATE_POLL_INTERVAL_MS = 10_000;
+
+function roleChipLabel(role: VoiceRoleState['currentUserRole']) {
+  switch (role) {
+    case 'host':
+      return '主持';
+    case 'speaker':
+      return '发言者';
+    case 'listener':
+      return '听众';
+    default:
+      return '未连接';
+  }
+}
 
 type VoiceRoomFilter = 'all' | 'joined' | VoiceRoom['topic'];
 
@@ -417,6 +437,57 @@ export function VoiceRoomsPanel({
   // UI; this hook just flips real audio on/off alongside the three relevant
   // handlers (join, leave, toggle mic). See ./useLiveKitRoom.ts.
   const voice = useLiveKitRoom();
+  // Phase 2: authoritative role state per joined room. Sourced from the
+  // server `/voice/rooms/:id/state` endpoint, refreshed after every mutation
+  // and on a 10s timer (see polling effect below). Local mode returns a
+  // stable "you are the host" state.
+  const [voiceRoleStates, setVoiceRoleStates] = useState<Record<string, VoiceRoleState>>({});
+  const [voiceRoleErrors, setVoiceRoleErrors] = useState<Record<string, string>>({});
+  // One-shot toast for "需要先申请上麦" and friends. Cleared on the next
+  // navigation / explicit clear; we don't bother stacking multiple at once.
+  const [voiceToast, setVoiceToast] = useState<string | null>(null);
+  const voiceToastTimerRef = useRef<number | null>(null);
+  const showVoiceToast = useCallback((message: string) => {
+    setVoiceToast(message);
+    if (voiceToastTimerRef.current !== null) {
+      window.clearTimeout(voiceToastTimerRef.current);
+    }
+    voiceToastTimerRef.current = window.setTimeout(() => {
+      setVoiceToast(null);
+      voiceToastTimerRef.current = null;
+    }, 4000);
+  }, []);
+
+  const refreshVoiceRoleState = useCallback(async (roomId: string) => {
+    if (!roomId) return null;
+    try {
+      const next = await appGateway.voice.getState(roomId);
+      setVoiceRoleStates((current) => ({ ...current, [roomId]: next }));
+      setVoiceRoleErrors((current) => {
+        if (!(roomId in current)) return current;
+        const { [roomId]: _dropped, ...rest } = current;
+        return rest;
+      });
+      return next;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to refresh voice room state.';
+      setVoiceRoleErrors((current) => ({ ...current, [roomId]: message }));
+      return null;
+    }
+  }, []);
+
+  const clearVoiceRoleState = useCallback((roomId: string) => {
+    setVoiceRoleStates((current) => {
+      if (!(roomId in current)) return current;
+      const { [roomId]: _dropped, ...rest } = current;
+      return rest;
+    });
+    setVoiceRoleErrors((current) => {
+      if (!(roomId in current)) return current;
+      const { [roomId]: _dropped, ...rest } = current;
+      return rest;
+    });
+  }, []);
 
   const currentUserIdentity = useMemo(
     () => ({
@@ -481,6 +552,46 @@ export function VoiceRoomsPanel({
   useEffect(
     () => () => {
       approvalTimersRef.current.forEach((timer) => window.clearTimeout(timer));
+    },
+    [],
+  );
+
+  // Voice-state poll: for every joined room, every 10s, re-pull the
+  // host/speaker/pending-request triple. The interval handle is captured per
+  // effect run so the cleanup tears it down on join-set changes / unmount.
+  // We also fire once immediately so a freshly-joined room doesn't have to
+  // wait the whole interval for its first state.
+  const joinedRoomIdsKey = useMemo(
+    () => voiceRooms.filter((room) => room.joined).map((room) => room.id).sort().join('|'),
+    [voiceRooms],
+  );
+  useEffect(() => {
+    if (!joinedRoomIdsKey) return undefined;
+    const ids = joinedRoomIdsKey.split('|').filter(Boolean);
+    if (ids.length === 0) return undefined;
+    let cancelled = false;
+    const tick = () => {
+      if (cancelled) return;
+      ids.forEach((id) => {
+        void refreshVoiceRoleState(id);
+      });
+    };
+    tick();
+    const handle = window.setInterval(tick, VOICE_STATE_POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(handle);
+    };
+  }, [joinedRoomIdsKey, refreshVoiceRoleState]);
+
+  // Tear the toast timer down on unmount so a stale callback can't fire after
+  // the component is gone.
+  useEffect(
+    () => () => {
+      if (voiceToastTimerRef.current !== null) {
+        window.clearTimeout(voiceToastTimerRef.current);
+        voiceToastTimerRef.current = null;
+      }
     },
     [],
   );
@@ -688,6 +799,10 @@ export function VoiceRoomsPanel({
     // forget — the mock UI already flipped to "joined", the hook drives the
     // separate connection-status pill.
     void voice.connect(roomId);
+    // Pull the authoritative voice role state. The token endpoint also
+    // assigns the host on first-join, so this read also reflects whether
+    // we just became the room's host.
+    void refreshVoiceRoleState(roomId);
   };
 
   const handleLeaveRoom = (roomId: string) => {
@@ -753,6 +868,8 @@ export function VoiceRoomsPanel({
     }
     // Drop the real LiveKit session in lockstep with the mock leave.
     void voice.disconnect();
+    // Drop the cached role state too — when the user re-joins we'll re-pull.
+    clearVoiceRoleState(roomId);
   };
 
   const handleCancelJoinRequest = (roomId: string) => {
@@ -929,6 +1046,25 @@ export function VoiceRoomsPanel({
     const targetMember = room?.members.find((member) => member.id === memberId) ?? null;
     if (!room || !hostMember || hostMember.role !== 'host' || !targetMember || targetMember.role !== 'speaker' || targetMember.isLocal) {
       return;
+    }
+
+    // Phase 2: if this member maps to a real backend speaker, demote them.
+    // Mock-only speakers (added by simulate*) won't have a matching row, in
+    // which case we just do the cosmetic flip below.
+    const roleState = voiceRoleStates[roomId];
+    const speakers = roleState?.speakers ?? [];
+    const targetAccount =
+      speakers.find((entry) => entry.account === targetMember.name)?.account ?? speakers[0]?.account ?? null;
+    if (targetAccount) {
+      void appGateway.voice
+        .demote(roomId, targetAccount)
+        .then((next) => {
+          setVoiceRoleStates((current) => ({ ...current, [roomId]: next }));
+        })
+        .catch((err) => {
+          const message = err instanceof Error ? err.message : 'Failed to demote speaker.';
+          setVoiceRoleErrors((current) => ({ ...current, [roomId]: message }));
+        });
     }
 
     const nextRoom = appendRoomActivity(
@@ -1183,6 +1319,19 @@ export function VoiceRoomsPanel({
       return;
     }
 
+    // Phase 2: file the request through the real backend. The mock-only
+    // optimistic flip below stays so the UI reads as snappy even before the
+    // server response lands.
+    void appGateway.voice
+      .requestSpeaker(roomId)
+      .then((next) => {
+        setVoiceRoleStates((current) => ({ ...current, [roomId]: next }));
+      })
+      .catch((err) => {
+        const message = err instanceof Error ? err.message : 'Failed to request speaker.';
+        setVoiceRoleErrors((current) => ({ ...current, [roomId]: message }));
+      });
+
     const nextRoom = appendRoomActivity(
       {
         ...room,
@@ -1278,6 +1427,17 @@ export function VoiceRoomsPanel({
       return;
     }
 
+    // Phase 2: also drop the server-side row.
+    void appGateway.voice
+      .cancelSpeakerRequest(roomId)
+      .then((next) => {
+        setVoiceRoleStates((current) => ({ ...current, [roomId]: next }));
+      })
+      .catch((err) => {
+        const message = err instanceof Error ? err.message : 'Failed to cancel speaker request.';
+        setVoiceRoleErrors((current) => ({ ...current, [roomId]: message }));
+      });
+
     const nextRoom = appendRoomActivity(
       {
         ...room,
@@ -1309,6 +1469,26 @@ export function VoiceRoomsPanel({
     const requestIds = getSpeakerRequestIds(room);
     if (!requestIds.includes(memberId)) {
       return;
+    }
+
+    // Phase 2: if the server-side role state has a matching pending request,
+    // promote it through the real backend. Mock-simulated requests (added by
+    // handleSimulateSpeakerRequest) won't have a corresponding row, so we
+    // fall back to a mock-only promotion in that case.
+    const roleState = voiceRoleStates[roomId];
+    const pending = roleState?.pendingRequests ?? [];
+    const targetAccount =
+      pending.find((entry) => entry.account === requestTarget.name)?.account ?? pending[0]?.account ?? null;
+    if (targetAccount) {
+      void appGateway.voice
+        .promote(roomId, targetAccount)
+        .then((next) => {
+          setVoiceRoleStates((current) => ({ ...current, [roomId]: next }));
+        })
+        .catch((err) => {
+          const message = err instanceof Error ? err.message : 'Failed to promote speaker.';
+          setVoiceRoleErrors((current) => ({ ...current, [roomId]: message }));
+        });
     }
 
     const nextRoom = appendRoomActivity(
@@ -1352,6 +1532,23 @@ export function VoiceRoomsPanel({
     const requestIds = getSpeakerRequestIds(room);
     if (!requestIds.includes(memberId)) {
       return;
+    }
+
+    // Phase 2: drop the matching server-side pending request if there is one.
+    const roleState = voiceRoleStates[roomId];
+    const pending = roleState?.pendingRequests ?? [];
+    const targetAccount =
+      pending.find((entry) => entry.account === requestTarget.name)?.account ?? pending[0]?.account ?? null;
+    if (targetAccount) {
+      void appGateway.voice
+        .declineRequest(roomId, targetAccount)
+        .then((next) => {
+          setVoiceRoleStates((current) => ({ ...current, [roomId]: next }));
+        })
+        .catch((err) => {
+          const message = err instanceof Error ? err.message : 'Failed to decline request.';
+          setVoiceRoleErrors((current) => ({ ...current, [roomId]: message }));
+        });
     }
 
     const nextRoom = appendRoomActivity(
@@ -1453,6 +1650,15 @@ export function VoiceRoomsPanel({
     const room = voiceRooms.find((item) => item.id === roomId) ?? null;
     const localMember = room ? findLocalMember(room) : null;
     if (!room || !room.joined || !localMember || localMember.role === 'listener' || room.status === 'ended') {
+      return;
+    }
+
+    // Phase 2: the LiveKit mic toggle only works if the JWT (or a subsequent
+    // ParticipantPermissionsChanged event) granted canPublish. If the user
+    // hasn't been promoted yet, surface the toast so they know to use 举手
+    // 申请上麦 first instead of silently failing.
+    if (!voice.canPublish) {
+      showVoiceToast('需要先申请上麦');
       return;
     }
 
@@ -1893,6 +2099,23 @@ export function VoiceRoomsPanel({
                           重试连接
                         </button>
                       </>
+                    )}
+                    {/* Phase 2 role indicator. Reads from the authoritative
+                        voice-state for THIS room (server-issued) — falls back
+                        to the mock localMember.role chip if the state hasn't
+                        loaded yet. */}
+                    <span className="post-badge" style={{ color: '#1f2937' }}>
+                      你是: {roleChipLabel(voiceRoleStates[room.id]?.currentUserRole ?? localMember?.role ?? null)}
+                    </span>
+                    {voiceRoleErrors[room.id] && (
+                      <span className="post-badge" style={{ color: '#dc2626' }}>
+                        {voiceRoleErrors[room.id]}
+                      </span>
+                    )}
+                    {voiceToast && (
+                      <span className="post-badge" style={{ color: '#b45309' }}>
+                        {voiceToast}
+                      </span>
                     )}
                   </div>
                 )}
