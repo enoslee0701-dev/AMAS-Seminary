@@ -1,4 +1,4 @@
-import { ReactNode, useMemo } from 'react';
+import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
 import { AppHeader } from './components/layout/AppHeader';
 import { BottomNav } from './components/layout/BottomNav';
@@ -9,6 +9,7 @@ import { CoursesView } from './features/courses/CoursesView';
 import { CommunityView } from './features/community/CommunityView';
 import { LibraryView } from './features/library/LibraryView';
 import { ProfileView } from './features/profile/ProfileView';
+import { GlobalSearch } from './features/search/GlobalSearch';
 import { courses } from './data/mockData';
 import { buildDisplayCourses } from './features/courses/courseState';
 import { AppProviders } from './context/AppProviders';
@@ -22,6 +23,36 @@ function AppShell() {
   const sync = useSync();
   const domain = useDomain();
   const nav = useNavigation();
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const openSearch = useCallback(() => setSearchOpen(true), []);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
+
+  // Cmd/Ctrl+K to open the global search overlay; "/" key when not in an input.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const isCmdK = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+      if (isCmdK) {
+        event.preventDefault();
+        setSearchOpen((value) => !value);
+        return;
+      }
+      if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        const target = event.target as HTMLElement | null;
+        const isEditable =
+          !!target &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.isContentEditable);
+        if (!isEditable) {
+          event.preventDefault();
+          setSearchOpen(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   const displayCourses = useMemo(
     () => buildDisplayCourses(courses, domain.courseRuntime, domain.libraryRuntime),
@@ -111,7 +142,7 @@ function AppShell() {
   if (!sync.isReady) {
     return (
       <div className="app-shell">
-        <AppHeader activeTab={nav.activeTab} />
+        <AppHeader activeTab={nav.activeTab} onOpenSearch={openSearch} />
         <main className="app-main">
           <section className="content-card">
             <p className="eyebrow">Workspace Sync</p>
@@ -119,6 +150,7 @@ function AppShell() {
             <p className="hero-copy">正在通过统一服务层加载账号、课程、图书馆与个人资料状态。</p>
           </section>
         </main>
+        <GlobalSearch open={searchOpen} onClose={closeSearch} />
       </div>
     );
   }
@@ -142,7 +174,7 @@ function AppShell() {
 
   return (
     <div className="app-shell">
-      <AppHeader activeTab={nav.activeTab} />
+      <AppHeader activeTab={nav.activeTab} onOpenSearch={openSearch} />
       {sync.workspaceStatus && (
         <WorkspaceStatusBanner
           status={sync.workspaceStatus}
@@ -157,6 +189,7 @@ function AppShell() {
       )}
       <main className="app-main">{tabContent}</main>
       <BottomNav activeTab={nav.activeTab} onChange={nav.setActiveTab} badgeCounts={{ community: communityUnreadCount }} />
+      <GlobalSearch open={searchOpen} onClose={closeSearch} />
     </div>
   );
 }
