@@ -3,6 +3,8 @@ import {
   AuthDegree,
   AuthMode,
   AuthSession,
+  CommunityComment,
+  CommunityPostPreview,
   CourseRuntimeRecord,
   CourseRuntimeState,
   LibraryRuntimeRecord,
@@ -142,6 +144,28 @@ export type VoiceRoomState = {
   currentUserRole: VoiceRoomRole | null;
 };
 
+export type CreatePostInput = {
+  content: string;
+  badge?: string;
+  courseId?: string;
+  voiceRoomId?: string;
+  voiceRoomTitle?: string;
+};
+
+export type PostLikeResult = {
+  likes: number;
+  liked: boolean;
+};
+
+export interface PostsServiceContract {
+  list(): Promise<CommunityPostPreview[]>;
+  create(input: CreatePostInput): Promise<CommunityPostPreview>;
+  delete(id: string): Promise<void>;
+  toggleLike(id: string): Promise<PostLikeResult>;
+  addComment(postId: string, content: string): Promise<CommunityComment>;
+  deleteComment(postId: string, commentId: string): Promise<void>;
+}
+
 export interface VoiceServiceContract {
   getState(roomId: string): Promise<VoiceRoomState>;
   requestSpeaker(roomId: string): Promise<VoiceRoomState>;
@@ -159,4 +183,5 @@ export interface AppServiceContracts {
   sync: AppSyncServiceContract;
   prayer: PrayerServiceContract;
   voice: VoiceServiceContract;
+  posts: PostsServiceContract;
 }

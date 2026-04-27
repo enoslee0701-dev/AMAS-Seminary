@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import { existsSync, readdirSync, readFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { seedCommunityPostsIfEmpty } from './lib/seedPosts.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -64,6 +65,11 @@ let singleton = null;
 
 /**
  * Create (or return) the shared SQLite connection with migrations applied.
+ *
+ * After migrations run on a fresh database, the community_posts table is
+ * seeded once from /content/community/posts/*.md so dev environments don't
+ * stare at an empty 校友动态 board. The seeder is idempotent — once any
+ * post row exists, it's a no-op.
  */
 export function getDatabase() {
   if (singleton) return singleton;
@@ -76,7 +82,12 @@ export function getDatabase() {
   db.pragma('foreign_keys = ON');
   runMigrations(db);
   singleton = db;
-  return db;
+
+  // Seed must run AFTER `singleton` is set since seedCommunityPostsIfEmpty
+  // calls back into getDatabase(). Failures bubble up — a broken content
+  // tree should fail loudly at startup rather than ship an empty board.
+  seedCommunityPostsIfEmpty();
+  return singleton;
 }
 
 /**

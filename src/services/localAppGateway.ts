@@ -1,11 +1,13 @@
 import bcrypt from 'bcryptjs';
-import { AppDomainSnapshot, AuthSession } from '../types/app';
+import { AppDomainSnapshot, AuthSession, CommunityComment, CommunityPostPreview } from '../types/app';
 import {
   AppServiceContracts,
   ChangePasswordInput,
   CourseRuntimeSyncInput,
+  CreatePostInput,
   CreatePrayerInput,
   LibraryRuntimeSyncInput,
+  PostLikeResult,
   PrayerIntercessionResult,
   PrayerRequest,
   ProfessorApplicationInput,
@@ -677,6 +679,128 @@ export const localAppGateway: AppServiceContracts = {
         version: 1,
         requests: board.requests.filter((item) => item.id !== id),
       });
+    },
+  },
+  // Local mode is single-user; cross-user features fall back to in-snapshot
+  // storage. Posts mutated here are visible only to the current account, so
+  // there's no cross-browser fan-out — the same fallback the legacy code
+  // already shipped via the snapshot's `posts` array.
+  posts: {
+    async list() {
+      const state = readLocalGatewayState();
+      const snapshot = getSnapshotForAccount(state, getCurrentAccount(state));
+      return snapshot.posts;
+    },
+    async create(input: CreatePostInput) {
+      const state = readLocalGatewayState();
+      const account = getCurrentAccount(state);
+      if (!account) {
+        throw new Error('Authentication required.');
+      }
+      const snapshot = getSnapshotForAccount(state, account);
+      const stored = state.usersByAccount[resolveAccountKey(account)];
+      const authorName = stored?.displayName?.trim() || account;
+      const authorRole = stored?.degree ? `${stored.degree} 学员` : '亚洲宣教神学院 学员';
+      const post: CommunityPostPreview = {
+        id: generateLocalId(),
+        author: authorName,
+        role: authorRole,
+        time: new Date().toISOString(),
+        content: input.content.trim(),
+        badge: input.badge?.trim() || '校友动态',
+        ...(input.courseId ? { courseId: input.courseId } : {}),
+        ...(input.voiceRoomId ? { voiceRoomId: input.voiceRoomId } : {}),
+        ...(input.voiceRoomTitle ? { voiceRoomTitle: input.voiceRoomTitle } : {}),
+        likes: 0,
+        liked: false,
+        comments: [],
+      };
+      const nextSnapshot = normalizeAppDomainSnapshot({
+        ...snapshot,
+        posts: [post, ...snapshot.posts],
+      });
+      persistAccountSnapshot(state, account, nextSnapshot);
+      return post;
+    },
+    async delete(id: string) {
+      const state = readLocalGatewayState();
+      const account = getCurrentAccount(state);
+      if (!account) {
+        throw new Error('Authentication required.');
+      }
+      const snapshot = getSnapshotForAccount(state, account);
+      const nextSnapshot = normalizeAppDomainSnapshot({
+        ...snapshot,
+        posts: snapshot.posts.filter((post) => post.id !== id),
+      });
+      persistAccountSnapshot(state, account, nextSnapshot);
+    },
+    async toggleLike(id: string): Promise<PostLikeResult> {
+      const state = readLocalGatewayState();
+      const account = getCurrentAccount(state);
+      if (!account) {
+        throw new Error('Authentication required.');
+      }
+      const snapshot = getSnapshotForAccount(state, account);
+      const target = snapshot.posts.find((post) => post.id === id);
+      if (!target) {
+        throw new Error('Post not found.');
+      }
+      const nextLiked = !target.liked;
+      const nextLikes = Math.max(0, target.likes + (nextLiked ? 1 : -1));
+      const nextSnapshot = normalizeAppDomainSnapshot({
+        ...snapshot,
+        posts: snapshot.posts.map((post) =>
+          post.id === id ? { ...post, liked: nextLiked, likes: nextLikes } : post,
+        ),
+      });
+      persistAccountSnapshot(state, account, nextSnapshot);
+      return { likes: nextLikes, liked: nextLiked };
+    },
+    async addComment(postId: string, content: string): Promise<CommunityComment> {
+      const state = readLocalGatewayState();
+      const account = getCurrentAccount(state);
+      if (!account) {
+        throw new Error('Authentication required.');
+      }
+      const snapshot = getSnapshotForAccount(state, account);
+      const target = snapshot.posts.find((post) => post.id === postId);
+      if (!target) {
+        throw new Error('Post not found.');
+      }
+      const stored = state.usersByAccount[resolveAccountKey(account)];
+      const authorName = stored?.displayName?.trim() || account;
+      const comment: CommunityComment = {
+        id: generateLocalId(),
+        author: authorName,
+        content: content.trim(),
+        time: new Date().toISOString(),
+      };
+      const nextSnapshot = normalizeAppDomainSnapshot({
+        ...snapshot,
+        posts: snapshot.posts.map((post) =>
+          post.id === postId ? { ...post, comments: [...post.comments, comment] } : post,
+        ),
+      });
+      persistAccountSnapshot(state, account, nextSnapshot);
+      return comment;
+    },
+    async deleteComment(postId: string, commentId: string) {
+      const state = readLocalGatewayState();
+      const account = getCurrentAccount(state);
+      if (!account) {
+        throw new Error('Authentication required.');
+      }
+      const snapshot = getSnapshotForAccount(state, account);
+      const nextSnapshot = normalizeAppDomainSnapshot({
+        ...snapshot,
+        posts: snapshot.posts.map((post) =>
+          post.id === postId
+            ? { ...post, comments: post.comments.filter((c) => c.id !== commentId) }
+            : post,
+        ),
+      });
+      persistAccountSnapshot(state, account, nextSnapshot);
     },
   },
   // Local mode is fundamentally single-user — there's no LiveKit between

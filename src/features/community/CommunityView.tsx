@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Dispatch, ReactNode, SetStateAction } from 'react';
 import { communityContacts } from '../../data/mockData';
 import { useScopedPersistentState } from '../../hooks/usePersistentState';
+import { appGateway } from '../../services/appGateway';
+import { formatRelativeTime } from './relativeTime';
 import {
   ChatMessage,
   ChatMessageRecord,
@@ -270,6 +272,19 @@ export function CommunityView({
     if (!room?.recap) return null;
     const recapPost = createVoiceRoomRecapPost(room, currentUserIdentity.name, currentUserIdentity.role);
     onUpdatePosts((current) => [recapPost, ...current]);
+    // Mirror to the cross-user backend so the recap shows up in the real
+    // feed too. Failures are intentionally swallowed — the local snapshot
+    // copy still keeps the recap addressable from the post-id, and we
+    // don't want to fail the whole publish flow over a transient network.
+    void appGateway.posts
+      .create({
+        content: recapPost.content,
+        badge: recapPost.badge,
+        ...(recapPost.courseId ? { courseId: recapPost.courseId } : {}),
+        ...(recapPost.voiceRoomId ? { voiceRoomId: recapPost.voiceRoomId } : {}),
+        ...(recapPost.voiceRoomTitle ? { voiceRoomTitle: recapPost.voiceRoomTitle } : {}),
+      })
+      .catch(() => undefined);
     prependNotification(
       makeNotification(
         `已发布会后摘要：${room.title}`,
@@ -425,7 +440,9 @@ export function CommunityView({
       </nav>
 
       {activeTab === 'voice' && <VoiceSubTab voiceRooms={voiceRooms} onSelectRoom={handleOpenVoiceRoom} />}
-      {activeTab === 'feed' && <FeedSubTab posts={posts} />}
+      {activeTab === 'feed' && (
+        <FeedSubTab fallbackPosts={posts} viewerAccount={profile.email || null} />
+      )}
       {activeTab === 'prayer' && <PrayerBoard />}
       {activeTab === 'contacts' && (
         <ContactsSubTab contacts={communityContacts} onOpenContact={handleStartConversation} />
@@ -520,37 +537,284 @@ function VoiceSubTab({ voiceRooms, onSelectRoom }: { voiceRooms: VoiceRoom[]; on
 
 // ---- Feed / Prayer / Contacts --------------------------------------------
 
-function FeedSubTab({ posts }: { posts: CommunityPostPreview[] }) {
-  if (posts.length === 0) {
+// FeedSubTab is now backed by the cross-user `/posts` endpoint via the
+// gateway. The legacy in-snapshot `posts` array is passed in as a fallback
+// so the very first paint (before the fetch settles) still has something
+// to show. Once the fetch resolves the gateway data takes over.
+function FeedSubTab({
+  fallbackPosts,
+  viewerAccount,
+}: {
+  fallbackPosts: CommunityPostPreview[];
+  viewerAccount: string | null;
+}) {
+  const [items, setItems] = useState<CommunityPostPreview[]>(fallbackPosts);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [openCommentsFor, setOpenCommentsFor] = useState<string | null>(null);
+  const [commentDraft, setCommentDraft] = useState('');
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const next = await appGateway.posts.list();
+      setItems(next);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '加载校友动态失败');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  async function handleSubmitDraft() {
+    const trimmed = draft.trim();
+    if (!trimmed || submitting) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const created = await appGateway.posts.create({ content: trimmed });
+      setItems((current) => [created, ...current]);
+      setDraft('');
+      setComposerOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '发布失败');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleToggleLike(post: CommunityPostPreview) {
+    if (busyId) return;
+    setBusyId(post.id);
+    setError(null);
+    try {
+      const result = await appGateway.posts.toggleLike(post.id);
+      setItems((current) =>
+        current.map((p) =>
+          p.id === post.id ? { ...p, likes: result.likes, liked: result.liked } : p,
+        ),
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '操作失败');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDelete(post: CommunityPostPreview) {
+    if (busyId) return;
+    if (!confirm('删除这条动态？此操作不可撤销。')) return;
+    setBusyId(post.id);
+    setError(null);
+    try {
+      await appGateway.posts.delete(post.id);
+      setItems((current) => current.filter((p) => p.id !== post.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '删除失败');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleSubmitComment(postId: string) {
+    const trimmed = commentDraft.trim();
+    if (!trimmed) return;
+    setBusyId(postId);
+    setError(null);
+    try {
+      const created = await appGateway.posts.addComment(postId, trimmed);
+      setItems((current) =>
+        current.map((p) =>
+          p.id === postId ? { ...p, comments: [...p.comments, created] } : p,
+        ),
+      );
+      setCommentDraft('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '评论失败');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  if (loading && items.length === 0) {
     return (
-      <div className="community-v2-empty">
-        <strong>暂无校友动态</strong>
-        <span>可以先从通讯录发起一场对谈，或在代祷事项里留下邀请。</span>
+      <div className="community-v2-empty" aria-busy="true">
+        <strong>加载中…</strong>
+        <span>正在拉取最新校友动态</span>
       </div>
     );
   }
+
   return (
     <div className="community-v2-feed">
-      {posts.map((post) => (
-        <article key={post.id} className="community-v2-feed-card">
-          <header className="community-v2-feed-head">
-            <Avatar name={post.author} size={40} />
-            <div className="community-v2-feed-meta">
-              <strong>{post.author}</strong>
-              <span>{post.role} · {post.time}</span>
-            </div>
-            <span className="community-v2-feed-badge">{post.badge}</span>
-          </header>
-          <p className="community-v2-feed-content">{post.content}</p>
-          <footer className="community-v2-feed-footer">
-            <span>赞 {post.likes}</span>
-            <span>评论 {post.comments.length}</span>
-          </footer>
-        </article>
-      ))}
+      <div className="community-v2-feed-compose">
+        <button
+          type="button"
+          className="prayer-v2-compose-btn"
+          onClick={() => setComposerOpen((open) => !open)}
+          aria-expanded={composerOpen}
+        >
+          <span aria-hidden="true">＋</span> 发布动态
+        </button>
+      </div>
+
+      {composerOpen && (
+        <form
+          className="prayer-v2-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleSubmitDraft();
+          }}
+        >
+          <textarea
+            className="prayer-v2-textarea"
+            rows={4}
+            placeholder="分享一段课堂感悟或事工见证（最多 1500 字）"
+            maxLength={1500}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            aria-label="动态内容"
+            required
+          />
+          <div className="prayer-v2-form-actions">
+            <button
+              type="button"
+              className="prayer-v2-cancel-btn"
+              onClick={() => {
+                setComposerOpen(false);
+                setDraft('');
+              }}
+            >
+              取消
+            </button>
+            <button
+              type="submit"
+              className="prayer-v2-submit-btn"
+              disabled={!draft.trim() || submitting}
+            >
+              {submitting ? '提交中…' : '提交'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {error && (
+        <div className="prayer-v2-error" role="alert">
+          {error}
+        </div>
+      )}
+
+      {items.length === 0 ? (
+        <div className="community-v2-empty">
+          <strong>暂无校友动态</strong>
+          <span>可以先从通讯录发起一场对谈，或在代祷事项里留下邀请。</span>
+        </div>
+      ) : (
+        items.map((post) => {
+          const isCommentsOpen = openCommentsFor === post.id;
+          const postWithMeta = post as CommunityPostPreview & { authorAccount?: string };
+          return (
+            <article key={post.id} className="community-v2-feed-card">
+              <header className="community-v2-feed-head">
+                <Avatar name={post.author} size={40} />
+                <div className="community-v2-feed-meta">
+                  <strong>{post.author}</strong>
+                  <span>
+                    {post.role} · {formatRelativeTime(post.time)}
+                  </span>
+                </div>
+                <span className="community-v2-feed-badge">{post.badge}</span>
+              </header>
+              <p className="community-v2-feed-content">{post.content}</p>
+              <footer className="community-v2-feed-footer">
+                <button
+                  type="button"
+                  className={`prayer-v2-pray-btn ${post.liked ? 'prayer-v2-pray-btn--active' : ''}`}
+                  onClick={() => handleToggleLike(post)}
+                  disabled={busyId === post.id}
+                  aria-pressed={post.liked}
+                >
+                  赞 {post.likes}
+                </button>
+                <button
+                  type="button"
+                  className="prayer-v2-secondary-btn"
+                  onClick={() => {
+                    setOpenCommentsFor((current) => (current === post.id ? null : post.id));
+                    setCommentDraft('');
+                  }}
+                >
+                  评论 {post.comments.length}
+                </button>
+                {viewerAccount && postWithMeta.authorAccount === viewerAccount && (
+                  <button
+                    type="button"
+                    className="prayer-v2-link-danger"
+                    onClick={() => handleDelete(post)}
+                    disabled={busyId === post.id}
+                  >
+                    删除
+                  </button>
+                )}
+              </footer>
+              {isCommentsOpen && (
+                <div className="community-v2-feed-comments">
+                  {post.comments.length === 0 ? (
+                    <p className="community-v2-feed-comments-empty">还没有评论，先来留下第一条。</p>
+                  ) : (
+                    <ul className="community-v2-feed-comment-list">
+                      {post.comments.map((comment) => (
+                        <li key={comment.id} className="community-v2-feed-comment">
+                          <strong>{comment.author}</strong>
+                          <span>{comment.content}</span>
+                          <em>{formatRelativeTime(comment.time)}</em>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <form
+                    className="community-v2-feed-comment-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void handleSubmitComment(post.id);
+                    }}
+                  >
+                    <input
+                      className="prayer-v2-title-input"
+                      type="text"
+                      placeholder="写一条评论…（最多 500 字）"
+                      maxLength={500}
+                      value={commentDraft}
+                      onChange={(event) => setCommentDraft(event.target.value)}
+                      aria-label="评论内容"
+                    />
+                    <button
+                      type="submit"
+                      className="prayer-v2-submit-btn"
+                      disabled={!commentDraft.trim() || busyId === post.id}
+                    >
+                      发送
+                    </button>
+                  </form>
+                </div>
+              )}
+            </article>
+          );
+        })
+      )}
     </div>
   );
 }
+
 
 function ContactsSubTab({
   contacts,

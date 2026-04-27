@@ -112,6 +112,26 @@ export const prayerRequestCreateSchema = z
   .passthrough();
 
 // ---------------------------------------------------------------------------
+// Community post schemas — POST /posts and POST /posts/:id/comments
+// ---------------------------------------------------------------------------
+
+export const postCreateSchema = z
+  .object({
+    content: z.string().trim().min(1).max(1500),
+    badge: z.string().trim().max(40).optional(),
+    courseId: z.string().trim().max(120).optional(),
+    voiceRoomId: z.string().trim().max(120).optional(),
+    voiceRoomTitle: z.string().trim().max(200).optional(),
+  })
+  .passthrough();
+
+export const postCommentCreateSchema = z
+  .object({
+    content: z.string().trim().min(1).max(500),
+  })
+  .passthrough();
+
+// ---------------------------------------------------------------------------
 // Sync snapshot PUT payload
 // ---------------------------------------------------------------------------
 

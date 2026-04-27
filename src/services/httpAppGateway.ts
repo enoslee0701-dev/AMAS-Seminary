@@ -1,10 +1,20 @@
-import { AppDomainSnapshot, AuthSession, CourseRuntimeRecord, LibraryRuntimeRecord, ProfileState } from '../types/app';
+import {
+  AppDomainSnapshot,
+  AuthSession,
+  CommunityComment,
+  CommunityPostPreview,
+  CourseRuntimeRecord,
+  LibraryRuntimeRecord,
+  ProfileState,
+} from '../types/app';
 import {
   AppServiceContracts,
   ChangePasswordInput,
   CourseRuntimeSyncInput,
+  CreatePostInput,
   CreatePrayerInput,
   LibraryRuntimeSyncInput,
+  PostLikeResult,
   PrayerIntercessionResult,
   PrayerRequest,
   ProfessorApplicationInput,
@@ -197,6 +207,46 @@ export function createHttpAppGateway(baseUrl: string): AppServiceContracts {
       async delete(id: string) {
         await requestJson<null>(
           `/prayer/requests/${encodeURIComponent(id)}`,
+          { method: 'DELETE' },
+          { allowEmpty: true },
+        );
+      },
+    },
+    posts: {
+      async list() {
+        const data = await requestJson<{ items: CommunityPostPreview[] }>('/posts');
+        return data?.items ?? [];
+      },
+      create(input: CreatePostInput) {
+        return requestJson<CommunityPostPreview>('/posts', {
+          method: 'POST',
+          body: JSON.stringify(input),
+        });
+      },
+      async delete(id: string) {
+        await requestJson<null>(
+          `/posts/${encodeURIComponent(id)}`,
+          { method: 'DELETE' },
+          { allowEmpty: true },
+        );
+      },
+      toggleLike(id: string) {
+        return requestJson<PostLikeResult>(`/posts/${encodeURIComponent(id)}/like`, {
+          method: 'POST',
+        });
+      },
+      addComment(postId: string, content: string) {
+        return requestJson<CommunityComment>(
+          `/posts/${encodeURIComponent(postId)}/comments`,
+          {
+            method: 'POST',
+            body: JSON.stringify({ content }),
+          },
+        );
+      },
+      async deleteComment(postId: string, commentId: string) {
+        await requestJson<null>(
+          `/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}`,
           { method: 'DELETE' },
           { allowEmpty: true },
         );
