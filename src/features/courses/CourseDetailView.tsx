@@ -20,6 +20,7 @@ import {
   toggleLessonCompleted,
   toggleMaterialViewed,
 } from './courseState';
+import { LessonVideoPlayer } from './LessonVideoPlayer';
 
 const tabLabels: Array<{ key: CourseDetailTab; label: string }> = [
   { key: 'syllabus', label: '课程目录' },
@@ -75,6 +76,13 @@ export function CourseDetailView({
   };
 
   const completedLessons = useMemo(() => getCompletedLessonsCount(runtime), [runtime]);
+  const selectedLesson = useMemo(
+    () =>
+      course.syllabus.find((lesson) => lesson.id === runtime.currentLessonId) ??
+      course.syllabus[0] ??
+      null,
+    [course.syllabus, runtime.currentLessonId],
+  );
   const currentLessonTitle =
     course.syllabus.find((lesson) => lesson.id === runtime.currentLessonId)?.title ?? recentLesson;
   const nextPendingLesson = useMemo(
@@ -432,6 +440,9 @@ export function CourseDetailView({
               <strong>{Math.max(course.syllabus.length - completedLessons, 0)} 节</strong>
             </article>
           </div>
+          {selectedLesson?.videoUrl && (
+            <LessonVideoPlayer url={selectedLesson.videoUrl} title={selectedLesson.title} />
+          )}
           <h3>课程目录</h3>
           <div className="lesson-list">
             {course.syllabus.map((lesson, index) => (

@@ -20,10 +20,12 @@ syllabus:
     title: 团队治理原则
     duration: "20:10"
     completed: false
+    videoUrl: https://www.youtube.com/watch?v=t0Q2otsqC4I
   - id: ld-2
     title: 长执团队协作
     duration: "19:40"
     completed: false
+    videoUrl: https://www.youtube.com/watch?v=Z5sbSxTOI_E
   - id: ld-3
     title: 冲突处理与复盘
     duration: "17:55"

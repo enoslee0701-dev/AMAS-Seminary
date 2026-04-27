@@ -20,10 +20,12 @@ syllabus:
     title: 导论与哥林多教会背景
     duration: "15:00"
     completed: true
+    videoUrl: https://www.youtube.com/watch?v=3lfPK2vfC54
   - id: cor-2
     title: 十字架神学与属灵成熟
     duration: "16:45"
     completed: true
+    videoUrl: https://www.bilibili.com/video/BV1GJ411x7h7
   - id: cor-3
     title: 圣徒群体中的分裂
     duration: "20:20"

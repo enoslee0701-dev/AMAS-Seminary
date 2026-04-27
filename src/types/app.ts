@@ -18,6 +18,7 @@ export type CourseLesson = {
   title: string;
   duration: string;
   completed: boolean;
+  videoUrl?: string;
 };
 
 export type CourseMaterial = {

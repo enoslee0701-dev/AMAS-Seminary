@@ -191,12 +191,16 @@ export const courses: CourseItem[] = parseAll(courseFiles).map(({ path, data, bo
   if (!['B.Th', 'M.Div', 'M.P.Th', 'D.Min'].includes(degree)) {
     throw new Error(`[content] ${path}: invalid degree '${degree}'`);
   }
-  const syllabus = requireRecordArray(path, data, 'syllabus').map((lesson) => ({
-    id: requireString(path, lesson, 'id'),
-    title: requireString(path, lesson, 'title'),
-    duration: requireString(path, lesson, 'duration'),
-    completed: requireBoolean(path, lesson, 'completed'),
-  }));
+  const syllabus = requireRecordArray(path, data, 'syllabus').map((lesson) => {
+    const videoUrl = optionalString(lesson, 'videoUrl');
+    return {
+      id: requireString(path, lesson, 'id'),
+      title: requireString(path, lesson, 'title'),
+      duration: requireString(path, lesson, 'duration'),
+      completed: requireBoolean(path, lesson, 'completed'),
+      ...(videoUrl !== undefined ? { videoUrl } : {}),
+    };
+  });
   const materials = requireRecordArray(path, data, 'materials').map((material) => {
     const format = requireString(path, material, 'format');
     if (!['PDF', 'Audio', 'Video', 'Worksheet'].includes(format)) {

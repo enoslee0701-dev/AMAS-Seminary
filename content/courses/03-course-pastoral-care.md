@@ -20,10 +20,12 @@ syllabus:
     title: 牧养关怀的节奏
     duration: "14:35"
     completed: true
+    videoUrl: https://www.youtube.com/watch?v=1xtN-tlQiHQ
   - id: pc-2
     title: 危机中的代祷陪伴
     duration: "18:50"
     completed: false
+    videoUrl: https://www.youtube.com/watch?v=ho2qf6tKE3o
   - id: pc-3
     title: 跟进与记录
     duration: "12:25"

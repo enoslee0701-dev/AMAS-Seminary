@@ -20,6 +20,7 @@ syllabus:
     title: 耶路撒冷教会与差遣起点
     duration: "18:40"
     completed: true
+    videoUrl: https://www.youtube.com/watch?v=GQI72THyO5I
   - id: acts-2
     title: 安提阿教会与宣教团队形成
     duration: "22:10"
@@ -32,6 +33,7 @@ syllabus:
     title: 保罗第二次宣教旅程
     duration: "24:30"
     completed: false
+    videoUrl: https://youtu.be/Z-17KxpjL0Q
   - id: acts-5
     title: 跨文化进入与本地同工
     duration: "17:15"
