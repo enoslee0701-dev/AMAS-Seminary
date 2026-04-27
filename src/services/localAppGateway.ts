@@ -4,7 +4,10 @@ import {
   AppServiceContracts,
   ChangePasswordInput,
   CourseRuntimeSyncInput,
+  CreatePrayerInput,
   LibraryRuntimeSyncInput,
+  PrayerIntercessionResult,
+  PrayerRequest,
   ProfessorApplicationInput,
   ProfessorApplicationReceipt,
   StudentAuthInput,
@@ -17,9 +20,81 @@ import {
 } from './appRepository';
 
 const localGatewayStorageKey = 'amas_local_gateway_state_v1';
+// Prayer board key — namespaced PER ACCOUNT (see resolvePrayerStorageKey).
+// Local mode is fundamentally single-user: there's no server in between, so
+// nothing is "shared" across accounts even in the same browser. Each account
+// gets its own isolated localStorage bucket; the board for account A is not
+// visible from account B's session.
+const localPrayerStorageKeyPrefix = 'amas_local_prayer_v1';
 const anonymousAccount = '__anonymous__';
 const localSessionTtlMs = 1000 * 60 * 60 * 12;
 const localPasswordHashCostFactor = 10;
+
+function resolvePrayerStorageKey(account: string | null | undefined) {
+  return `${localPrayerStorageKeyPrefix}::${resolveAccountKey(account)}`;
+}
+
+type LocalPrayerStored = Omit<PrayerRequest, 'currentUserPrayed' | 'isAuthor' | 'authorAccount'> & {
+  authorAccount: string;
+  intercessionAccounts: string[];
+};
+
+type LocalPrayerStateRecord = {
+  version: 1;
+  requests: LocalPrayerStored[];
+};
+
+function readPrayerState(account: string | null | undefined): LocalPrayerStateRecord {
+  const stored = readStorageValue<LocalPrayerStateRecord>(resolvePrayerStorageKey(account));
+  if (!stored || !Array.isArray(stored.requests)) {
+    return { version: 1, requests: [] };
+  }
+  return {
+    version: 1,
+    requests: stored.requests
+      .filter((item): item is LocalPrayerStored => Boolean(item) && typeof item.id === 'string')
+      .map((item) => ({
+        ...item,
+        intercessionAccounts: Array.isArray(item.intercessionAccounts)
+          ? item.intercessionAccounts.filter((a) => typeof a === 'string')
+          : [],
+        intercessionCount: Math.max(
+          0,
+          Array.isArray(item.intercessionAccounts) ? item.intercessionAccounts.length : 0,
+        ),
+      })),
+  };
+}
+
+function writePrayerState(account: string | null | undefined, state: LocalPrayerStateRecord) {
+  writeStorageValue(resolvePrayerStorageKey(account), state);
+}
+
+function projectPrayerRequest(stored: LocalPrayerStored, viewer: string | null): PrayerRequest {
+  const isAuthor = Boolean(viewer) && stored.authorAccount === viewer;
+  const isAnon = Boolean(stored.authorAnonymous);
+  return {
+    id: stored.id,
+    authorName: isAnon && !isAuthor ? '匿名同工' : stored.authorName,
+    authorAnonymous: isAnon,
+    topic: stored.topic,
+    title: stored.title,
+    body: stored.body,
+    status: stored.status,
+    createdAt: stored.createdAt,
+    updatedAt: stored.updatedAt,
+    intercessionCount: stored.intercessionAccounts.length,
+    currentUserPrayed: viewer ? stored.intercessionAccounts.includes(viewer) : false,
+    ...(isAuthor ? { authorAccount: stored.authorAccount, isAuthor: true } : {}),
+  };
+}
+
+function generateLocalId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `local-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 type LocalStoredUser = {
   account: string;
@@ -478,6 +553,129 @@ export const localAppGateway: AppServiceContracts = {
       const nextState = persistAccountSnapshot(state, targetSession?.account ?? null, snapshot, targetSession);
 
       return buildResponseSnapshot(nextState, targetSession?.account ?? null);
+    },
+  },
+  // Local mode prayer board. Cross-user features can't be shared without a
+  // server, so each account in this browser sees only its own posts. The
+  // localStorage key is account-scoped (resolvePrayerStorageKey) so logging
+  // out and back in as a different user reveals a different board.
+  prayer: {
+    async list(status = 'open') {
+      const state = readLocalGatewayState();
+      const viewer = getCurrentAccount(state);
+      const board = readPrayerState(viewer);
+      const items = board.requests.map((stored) => projectPrayerRequest(stored, viewer));
+      const filtered =
+        status === 'all' ? items : items.filter((item) => item.status === status);
+      // Open by createdAt DESC; answered by updatedAt DESC; mixed: open first.
+      return filtered.sort((a, b) => {
+        if (a.status !== b.status) return a.status === 'open' ? -1 : 1;
+        const left = a.status === 'open' ? a.createdAt : a.updatedAt;
+        const right = b.status === 'open' ? b.createdAt : b.updatedAt;
+        return right.localeCompare(left);
+      });
+    },
+    async create(input: CreatePrayerInput) {
+      const state = readLocalGatewayState();
+      const viewer = getCurrentAccount(state);
+      if (!viewer) {
+        throw new Error('Authentication required.');
+      }
+      const board = readPrayerState(viewer);
+      const now = new Date().toISOString();
+      const stored = state.usersByAccount[resolveAccountKey(viewer)];
+      const authorName = stored?.displayName?.trim() || viewer;
+      const next: LocalPrayerStored = {
+        id: generateLocalId(),
+        authorAccount: viewer,
+        authorName,
+        authorAnonymous: Boolean(input.anonymous),
+        topic: input.topic.trim(),
+        title: input.title.trim(),
+        body: input.body.trim(),
+        status: 'open',
+        createdAt: now,
+        updatedAt: now,
+        intercessionCount: 0,
+        intercessionAccounts: [],
+      };
+      writePrayerState(viewer, { version: 1, requests: [next, ...board.requests] });
+      return projectPrayerRequest(next, viewer);
+    },
+    async intercede(id: string): Promise<PrayerIntercessionResult> {
+      const state = readLocalGatewayState();
+      const viewer = getCurrentAccount(state);
+      if (!viewer) {
+        throw new Error('Authentication required.');
+      }
+      const board = readPrayerState(viewer);
+      const target = board.requests.find((item) => item.id === id);
+      if (!target) {
+        throw new Error('Prayer request not found.');
+      }
+      if (!target.intercessionAccounts.includes(viewer)) {
+        target.intercessionAccounts = [...target.intercessionAccounts, viewer];
+      }
+      writePrayerState(viewer, board);
+      return {
+        intercessionCount: target.intercessionAccounts.length,
+        currentUserPrayed: true,
+      };
+    },
+    async unintercede(id: string): Promise<PrayerIntercessionResult> {
+      const state = readLocalGatewayState();
+      const viewer = getCurrentAccount(state);
+      if (!viewer) {
+        throw new Error('Authentication required.');
+      }
+      const board = readPrayerState(viewer);
+      const target = board.requests.find((item) => item.id === id);
+      if (!target) {
+        throw new Error('Prayer request not found.');
+      }
+      target.intercessionAccounts = target.intercessionAccounts.filter((a) => a !== viewer);
+      writePrayerState(viewer, board);
+      return {
+        intercessionCount: target.intercessionAccounts.length,
+        currentUserPrayed: false,
+      };
+    },
+    async setAnswered(id: string, answered: boolean) {
+      const state = readLocalGatewayState();
+      const viewer = getCurrentAccount(state);
+      if (!viewer) {
+        throw new Error('Authentication required.');
+      }
+      const board = readPrayerState(viewer);
+      const target = board.requests.find((item) => item.id === id);
+      if (!target) {
+        throw new Error('Prayer request not found.');
+      }
+      if (target.authorAccount !== viewer) {
+        throw new Error('Only the author can change the status of this request.');
+      }
+      target.status = answered ? 'answered' : 'open';
+      target.updatedAt = new Date().toISOString();
+      writePrayerState(viewer, board);
+    },
+    async delete(id: string) {
+      const state = readLocalGatewayState();
+      const viewer = getCurrentAccount(state);
+      if (!viewer) {
+        throw new Error('Authentication required.');
+      }
+      const board = readPrayerState(viewer);
+      const target = board.requests.find((item) => item.id === id);
+      if (!target) {
+        throw new Error('Prayer request not found.');
+      }
+      if (target.authorAccount !== viewer) {
+        throw new Error('Only the author can delete this request.');
+      }
+      writePrayerState(viewer, {
+        version: 1,
+        requests: board.requests.filter((item) => item.id !== id),
+      });
     },
   },
 };

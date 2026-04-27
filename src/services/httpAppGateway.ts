@@ -3,7 +3,10 @@ import {
   AppServiceContracts,
   ChangePasswordInput,
   CourseRuntimeSyncInput,
+  CreatePrayerInput,
   LibraryRuntimeSyncInput,
+  PrayerIntercessionResult,
+  PrayerRequest,
   ProfessorApplicationInput,
   ProfessorApplicationReceipt,
   StudentAuthInput,
@@ -157,6 +160,45 @@ export function createHttpAppGateway(baseUrl: string): AppServiceContracts {
           body: JSON.stringify(snapshot),
         });
         return normalizeAppDomainSnapshot(nextSnapshot);
+      },
+    },
+    prayer: {
+      async list(status = 'open') {
+        const data = await requestJson<{ items: PrayerRequest[] }>(
+          `/prayer/requests?status=${encodeURIComponent(status)}`,
+        );
+        return data?.items ?? [];
+      },
+      create(input: CreatePrayerInput) {
+        return requestJson<PrayerRequest>('/prayer/requests', {
+          method: 'POST',
+          body: JSON.stringify(input),
+        });
+      },
+      intercede(id: string) {
+        return requestJson<PrayerIntercessionResult>(
+          `/prayer/requests/${encodeURIComponent(id)}/intercede`,
+          { method: 'POST' },
+        );
+      },
+      unintercede(id: string) {
+        return requestJson<PrayerIntercessionResult>(
+          `/prayer/requests/${encodeURIComponent(id)}/intercede`,
+          { method: 'DELETE' },
+        );
+      },
+      async setAnswered(id: string, answered: boolean) {
+        const path = answered
+          ? `/prayer/requests/${encodeURIComponent(id)}/answered`
+          : `/prayer/requests/${encodeURIComponent(id)}/reopen`;
+        await requestJson<PrayerRequest>(path, { method: 'POST' });
+      },
+      async delete(id: string) {
+        await requestJson<null>(
+          `/prayer/requests/${encodeURIComponent(id)}`,
+          { method: 'DELETE' },
+          { allowEmpty: true },
+        );
       },
     },
   };

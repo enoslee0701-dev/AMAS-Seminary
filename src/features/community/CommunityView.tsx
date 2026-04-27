@@ -15,6 +15,7 @@ import {
   WorkspaceStatus,
 } from '../../types/app';
 import { ChatView } from './ChatView';
+import { PrayerBoard } from './PrayerBoard';
 import { VoiceRoomsPanel } from './VoiceRoomsPanel';
 import { createProcessedQueueLogItem } from '../profile/profileState';
 import { useProcessedQueueLog } from '../profile/useProcessedQueueLog';
@@ -425,7 +426,7 @@ export function CommunityView({
 
       {activeTab === 'voice' && <VoiceSubTab voiceRooms={voiceRooms} onSelectRoom={handleOpenVoiceRoom} />}
       {activeTab === 'feed' && <FeedSubTab posts={posts} />}
-      {activeTab === 'prayer' && <PrayerSubTab />}
+      {activeTab === 'prayer' && <PrayerBoard />}
       {activeTab === 'contacts' && (
         <ContactsSubTab contacts={communityContacts} onOpenContact={handleStartConversation} />
       )}
@@ -547,16 +548,6 @@ function FeedSubTab({ posts }: { posts: CommunityPostPreview[] }) {
           </footer>
         </article>
       ))}
-    </div>
-  );
-}
-
-function PrayerSubTab() {
-  return (
-    <div className="community-v2-prayer-placeholder">
-      <div className="community-v2-prayer-icon" aria-hidden="true"><PrayingHandsIcon /></div>
-      <strong>代祷事项功能即将上线</strong>
-      <p>暂可通过 校友动态 发布代祷邀请，系统会在正式发布前保留现有链路。</p>
     </div>
   );
 }

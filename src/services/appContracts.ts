@@ -82,10 +82,52 @@ export interface AppSyncServiceContract {
   writeSnapshot(snapshot: AppDomainSnapshot): Promise<AppDomainSnapshot>;
 }
 
+export type PrayerStatus = 'open' | 'answered';
+
+export type PrayerRequest = {
+  id: string;
+  authorName: string;
+  authorAnonymous: boolean;
+  topic: string;
+  title: string;
+  body: string;
+  status: PrayerStatus;
+  createdAt: string;
+  updatedAt: string;
+  intercessionCount: number;
+  currentUserPrayed: boolean;
+  /** Server marks this `true` when the current viewer is the author. */
+  isAuthor?: boolean;
+  /** Only present when the viewer is the author or a staff role. */
+  authorAccount?: string;
+};
+
+export type CreatePrayerInput = {
+  topic: string;
+  title: string;
+  body: string;
+  anonymous: boolean;
+};
+
+export type PrayerIntercessionResult = {
+  intercessionCount: number;
+  currentUserPrayed: boolean;
+};
+
+export interface PrayerServiceContract {
+  list(status?: 'open' | 'answered' | 'all'): Promise<PrayerRequest[]>;
+  create(input: CreatePrayerInput): Promise<PrayerRequest>;
+  intercede(id: string): Promise<PrayerIntercessionResult>;
+  unintercede(id: string): Promise<PrayerIntercessionResult>;
+  setAnswered(id: string, answered: boolean): Promise<void>;
+  delete(id: string): Promise<void>;
+}
+
 export interface AppServiceContracts {
   auth: AuthServiceContract;
   profile: ProfileServiceContract;
   learning: LearningRuntimeServiceContract;
   library: LibraryRuntimeServiceContract;
   sync: AppSyncServiceContract;
+  prayer: PrayerServiceContract;
 }

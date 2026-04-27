@@ -6,6 +6,7 @@ import { registerLearningRoutes } from './routes/learning.mjs';
 import { registerLibraryRoutes } from './routes/library.mjs';
 import { registerSyncRoutes } from './routes/sync.mjs';
 import { registerVoiceRoutes } from './routes/voice.mjs';
+import { registerPrayerRoutes } from './routes/prayer.mjs';
 
 /**
  * Parse AMAS_API_ALLOWED_ORIGINS (comma-separated) into a clean list. Falls
@@ -40,7 +41,7 @@ export function createApp() {
       origin: (origin) => (allowedOrigins.includes(origin) ? origin : null),
       credentials: true,
       allowHeaders: ['Content-Type'],
-      allowMethods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+      allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     }),
   );
 
@@ -55,6 +56,7 @@ export function createApp() {
   registerLibraryRoutes(app);
   registerSyncRoutes(app);
   registerVoiceRoutes(app);
+  registerPrayerRoutes(app);
 
   app.notFound((c) => {
     return c.json({ error: `Route not found: ${c.req.method} ${new URL(c.req.url).pathname}` }, 404);

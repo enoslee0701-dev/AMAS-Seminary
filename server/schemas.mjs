@@ -99,6 +99,19 @@ export const libraryRuntimePutSchema = z
   .passthrough();
 
 // ---------------------------------------------------------------------------
+// Prayer request schemas — POST /prayer/requests
+// ---------------------------------------------------------------------------
+
+export const prayerRequestCreateSchema = z
+  .object({
+    topic: z.string().trim().min(1).max(30),
+    title: z.string().trim().min(1).max(100),
+    body: z.string().trim().min(1).max(2000),
+    anonymous: z.boolean().optional(),
+  })
+  .passthrough();
+
+// ---------------------------------------------------------------------------
 // Sync snapshot PUT payload
 // ---------------------------------------------------------------------------
 
