@@ -163,17 +163,25 @@ export function HomeView({
   return (
     <>
       <section className="home-v2-hero">
-        <div className="home-v2-hero-top">
+        <div className="home-v2-hero-band">
           <div className="home-v2-logo" aria-hidden="true">AMAS</div>
+          <div className="home-v2-hero-band-copy">
+            <h1 className="home-v2-hero-title">亚洲宣教神学院</h1>
+            <p className="home-v2-hero-subtitle">ASIA MISSIONARY ASSOCIATION SEMINARY</p>
+          </div>
         </div>
-        <div className="home-v2-hero-copy">
-          <h1 className="home-v2-hero-title">亚洲宣教神学院</h1>
-          <p className="home-v2-hero-subtitle">ASIA MISSIONARY ASSOCIATION SEMINARY</p>
-        </div>
-        <article className="home-v2-verse">
-          <p className="home-v2-verse-line">&ldquo;我可以差遣谁呢？谁肯为我们去呢？&rdquo;</p>
-          <p className="home-v2-verse-line">&ldquo;主啊，我在这里，请差遣我！&rdquo;</p>
-          <p className="home-v2-verse-ref">（赛6:8）</p>
+        <article className="home-v2-mission">
+          <span className="home-v2-mission-overlay" aria-hidden="true" />
+          <div className="home-v2-mission-content">
+            <p className="home-v2-mission-eyebrow">Mission Statement</p>
+            <p className="home-v2-mission-verse">
+              &ldquo;我可以差遣谁呢？谁肯为我们去呢？&rdquo;
+            </p>
+            <p className="home-v2-mission-response">
+              <span>&ldquo;主啊，我在这里，</span>
+              <span>请差遣我！&rdquo;（赛6:8）</span>
+            </p>
+          </div>
         </article>
       </section>
 

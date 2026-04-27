@@ -6,7 +6,6 @@ import {
   StudentAuthInput,
   StudentAuthMode,
 } from '../../services/appContracts';
-import { WorkspaceStatusBanner } from '../../components/common/WorkspaceStatusBanner';
 
 const degreeOptions: Array<{ id: AuthDegree; title: string; detail: string }> = [
   { id: 'B.Th', title: '神学学士 B.Th', detail: 'BACHELOR OF THEOLOGY' },
@@ -52,12 +51,15 @@ export function AuthGateway({
   resumeHint,
   onAuthenticate,
   onSubmitProfessorApplication,
-  workspaceStatus,
-  workspaceSessionProbeStatus,
-  onRetryWorkspaceSync,
-  onCheckWorkspaceSession,
-  isRetryingWorkspaceSync = false,
-  isCheckingWorkspaceSession = false,
+  // Workspace-status props are still passed by AppShell but no longer rendered
+  // here — they belong to the in-app shell, not the auth gate. Accepted and
+  // ignored to keep the existing callsite untouched.
+  workspaceStatus: _workspaceStatus,
+  workspaceSessionProbeStatus: _workspaceSessionProbeStatus,
+  onRetryWorkspaceSync: _onRetryWorkspaceSync,
+  onCheckWorkspaceSession: _onCheckWorkspaceSession,
+  isRetryingWorkspaceSync: _isRetryingWorkspaceSync = false,
+  isCheckingWorkspaceSession: _isCheckingWorkspaceSession = false,
 }: {
   initialAccount?: string;
   resumeHint?: string | null;
@@ -173,17 +175,6 @@ export function AuthGateway({
             登录账号
           </button>
         </div>
-
-        {workspaceStatus && (
-          <WorkspaceStatusBanner
-            status={workspaceStatus}
-            onRetry={onRetryWorkspaceSync}
-            probeStatus={workspaceSessionProbeStatus}
-            onProbe={onCheckWorkspaceSession}
-            isRetrying={isRetryingWorkspaceSync}
-            isProbing={isCheckingWorkspaceSession}
-          />
-        )}
 
         {resumeHint && <div className="auth-info-card">重新登录后会回到：{resumeHint}</div>}
 

@@ -227,19 +227,19 @@
 
 - (void)loadSite {
   self.attemptedRemoteFallback = NO;
-  [self loadLocalRecoveredSite];
+  [self loadLocalDevSite];
 }
 
-- (void)loadLocalRecoveredSite {
-  NSURL *url = [NSURL URLWithString:@"http://127.0.0.1:4173/"];
+- (void)loadLocalDevSite {
+  NSURL *url = [NSURL URLWithString:@"http://127.0.0.1:5173/"];
   NSURLRequest *request = [NSURLRequest requestWithURL:url
                                            cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
-                                       timeoutInterval:20.0];
+                                       timeoutInterval:8.0];
   [self.webView loadRequest:request];
 }
 
 - (void)loadRemoteRecoveredSite {
-  NSURL *url = [NSURL URLWithString:@"https://enoslee2025-eng.github.io/AMAS-Seminary/recovered/"];
+  NSURL *url = [NSURL URLWithString:@"https://enoslee2025-eng.github.io/AMAS-Seminary/"];
   NSURLRequest *request = [NSURLRequest requestWithURL:url
                                            cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                        timeoutInterval:20.0];
@@ -252,7 +252,7 @@
 }
 
 - (void)openInSafari {
-  NSURL *url = [NSURL URLWithString:@"https://enoslee2025-eng.github.io/AMAS-Seminary/recovered/"];
+  NSURL *url = [NSURL URLWithString:@"https://enoslee2025-eng.github.io/AMAS-Seminary/"];
   if (!url) {
     return;
   }
