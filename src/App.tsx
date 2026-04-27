@@ -1,8 +1,6 @@
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 
-import { AppHeader } from './components/layout/AppHeader';
 import { BottomNav } from './components/layout/BottomNav';
-import { WorkspaceStatusBanner } from './components/common/WorkspaceStatusBanner';
 import { AuthGateway } from './features/auth/AuthGateway';
 import { HomeView } from './features/home/HomeView';
 import { CoursesView } from './features/courses/CoursesView';
@@ -25,7 +23,6 @@ function AppShell() {
   const nav = useNavigation();
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const openSearch = useCallback(() => setSearchOpen(true), []);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
 
   // Cmd/Ctrl+K to open the global search overlay; "/" key when not in an input.
@@ -141,16 +138,13 @@ function AppShell() {
 
   if (!sync.isReady) {
     return (
-      <div className="app-shell">
-        <AppHeader activeTab={nav.activeTab} onOpenSearch={openSearch} />
-        <main className="app-main">
-          <section className="content-card">
-            <p className="eyebrow">Workspace Sync</p>
-            <h2>正在同步工作区</h2>
-            <p className="hero-copy">正在通过统一服务层加载账号、课程、图书馆与个人资料状态。</p>
-          </section>
+      <div className="app-shell app-shell--loading">
+        <main className="app-main app-main--centered">
+          <div className="app-loading">
+            <span className="app-loading-spinner" aria-hidden="true" />
+            <p>加载中...</p>
+          </div>
         </main>
-        <GlobalSearch open={searchOpen} onClose={closeSearch} />
       </div>
     );
   }
@@ -174,20 +168,28 @@ function AppShell() {
 
   return (
     <div className="app-shell">
-      <AppHeader activeTab={nav.activeTab} onOpenSearch={openSearch} />
-      {sync.workspaceStatus && (
-        <WorkspaceStatusBanner
-          status={sync.workspaceStatus}
-          onRetry={sync.retryWorkspaceSync}
-          probeStatus={sync.probeStatus}
-          onProbe={sync.runRemoteProbe}
-          onRefresh={sync.refreshSession}
-          isRetrying={sync.isRetrying}
-          isProbing={sync.isChecking}
-          isRefreshing={sync.isRefreshing}
-        />
-      )}
       <main className="app-main">{tabContent}</main>
+      <button
+        type="button"
+        className="floating-search-button"
+        onClick={() => setSearchOpen(true)}
+        aria-label="搜索"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden
+        >
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+      </button>
       <BottomNav activeTab={nav.activeTab} onChange={nav.setActiveTab} badgeCounts={{ community: communityUnreadCount }} />
       <GlobalSearch open={searchOpen} onClose={closeSearch} />
     </div>

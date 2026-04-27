@@ -30,6 +30,21 @@ function getAccountDisplayName(account: string) {
   return words.join(' ') || 'AMAS 学员';
 }
 
+const UserIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+  </svg>
+);
+
+const LockIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <rect x="5" y="11" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <circle cx="12" cy="16" r="1.2" fill="currentColor" />
+  </svg>
+);
+
 function getReadableAuthError(error: unknown, fallback: string) {
   if (!(error instanceof Error)) {
     return fallback;
@@ -224,20 +239,28 @@ export function AuthGateway({
             <>
               <label className="auth-field">
                 <span>{mode === 'register' ? '注册账号' : '登录账号'}</span>
-                <input
-                  value={account}
-                  onChange={(event) => setAccount(event.target.value)}
-                  placeholder="账号名称或电子邮箱"
-                />
+                <div className="auth-input-wrap">
+                  <span className="auth-input-icon"><UserIcon /></span>
+                  <input
+                    value={account}
+                    onChange={(event) => setAccount(event.target.value)}
+                    placeholder="账号名称或电子邮箱"
+                    autoComplete="username"
+                  />
+                </div>
               </label>
               <label className="auth-field">
                 <span>{mode === 'register' ? '设置密码' : '登录密码'}</span>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  placeholder="请输入密码"
-                />
+                <div className="auth-input-wrap">
+                  <span className="auth-input-icon"><LockIcon /></span>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="请输入密码"
+                    autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                  />
+                </div>
               </label>
 
               {mode === 'register' && (

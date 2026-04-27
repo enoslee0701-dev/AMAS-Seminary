@@ -231,7 +231,7 @@
 }
 
 - (void)loadLocalDevSite {
-  NSURL *url = [NSURL URLWithString:@"http://127.0.0.1:5173/"];
+  NSURL *url = [NSURL URLWithString:@"http://127.0.0.1:4174/"];
   NSURLRequest *request = [NSURLRequest requestWithURL:url
                                            cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                        timeoutInterval:8.0];

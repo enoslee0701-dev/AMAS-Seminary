@@ -117,14 +117,7 @@ export function CommunityView({
     [profile.name, profile.role],
   );
 
-  const communitySyncSummary = useMemo(() => {
-    if (workspaceMode === 'local') return '当前所有动态、语音房壳子、消息和通知都保存在本地恢复工作区。';
-    if (workspaceStatusTone === 'degraded' || workspaceStatusTone === 'expired')
-      return '当前变更会先保存在本地，连接恢复后再通过统一快照写回远端。';
-    return '当前变更会通过统一快照跟随账号一起写回远端，但真实语音与独立互动服务仍在后续恢复清单里。';
-  }, [workspaceMode, workspaceStatusTone]);
-
-  const truncate = (value: string, max = 36) => (value.length > max ? `${value.slice(0, max).trim()}...` : value);
+const truncate = (value: string, max = 36) => (value.length > max ? `${value.slice(0, max).trim()}...` : value);
   const makeNotification = (
     title: string,
     detail: string,
@@ -394,7 +387,6 @@ export function CommunityView({
       <VoiceRoomsPanel
         profile={profile}
         storageScopeKey={storageScopeKey}
-        communitySyncSummary={communitySyncSummary}
         selectedRoomId={selectedRoomId}
         onSelectRoomId={setSelectedRoomId}
         voiceRooms={voiceRooms}

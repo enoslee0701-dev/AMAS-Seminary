@@ -21,8 +21,13 @@ mkdir -p "$APP_DIR"
 rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR"
 
+# Build the React rebuild as a relative-path bundle suitable for file:// loading
+# inside the WKWebView (no network required).
+echo "Building offline web bundle..."
+(cd "$ROOT" && npm run build:offline >/dev/null)
+
 cp "$SOURCES_DIR/Info.plist" "$APP_DIR/Info.plist"
-cp -R "$ROOT/public/recovered" "$APP_DIR/Recovered"
+cp -R "$ROOT/dist-offline" "$APP_DIR/Web"
 
 xcrun --sdk iphonesimulator clang \
   -fobjc-arc \

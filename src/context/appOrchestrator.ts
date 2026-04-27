@@ -1870,7 +1870,7 @@ export function useAppOrchestrator() {
       markWorkspaceLocallySaved();
       setCourseSyncState({
         tone: 'success',
-        message: '课程进度已保存到本地工作区，远端恢复后可重新同步。',
+        message: '课程进度已在本地保存，网络恢复后会自动同步。',
       });
       return;
     }
@@ -1966,7 +1966,7 @@ export function useAppOrchestrator() {
       markWorkspaceLocallySaved();
       setLibrarySyncState({
         tone: 'success',
-        message: '资料状态已保存到本地工作区，远端恢复后可重新同步。',
+        message: '资料状态已在本地保存，网络恢复后会自动同步。',
       });
       return;
     }
@@ -2059,7 +2059,7 @@ export function useAppOrchestrator() {
       markWorkspaceLocallySaved();
       setCourseSyncState({
         tone: 'success',
-        message: '课程冲刺结果已保存到本地工作区，远端恢复后可重新同步。',
+        message: '课程冲刺结果已在本地保存，网络恢复后会自动同步。',
       });
       return;
     }

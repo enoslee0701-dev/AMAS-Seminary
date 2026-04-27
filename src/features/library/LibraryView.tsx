@@ -211,6 +211,24 @@ export function LibraryView(props: LibraryViewProps) {
         </article>
       </div>
 
+      <div className="library-v2-category-chips" role="tablist" aria-label="按类别筛选">
+        {categoryChips.map((chip) => {
+          const active = categoryFilter === chip.key;
+          return (
+            <button
+              key={chip.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className={`library-v2-category-chip ${active ? 'library-v2-category-chip--active' : ''}`}
+              onClick={() => setCategoryFilter(chip.key)}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="library-v2-section-head">
         <h2 className="library-v2-section-title">最近更新资源</h2>
       </div>
@@ -248,24 +266,6 @@ export function LibraryView(props: LibraryViewProps) {
             <span>试试更换关键词，或清空搜索查看全部资源。</span>
           </div>
         )}
-      </div>
-
-      <div className="library-v2-category-chips" role="tablist" aria-label="按类别筛选">
-        {categoryChips.map((chip) => {
-          const active = categoryFilter === chip.key;
-          return (
-            <button
-              key={chip.key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              className={`library-v2-category-chip ${active ? 'library-v2-category-chip--active' : ''}`}
-              onClick={() => setCategoryFilter(chip.key)}
-            >
-              {chip.label}
-            </button>
-          );
-        })}
       </div>
 
       <LibraryResourceSheet

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { communityContacts, courses } from '../../data/mockData';
+import { Avatar, ArrowRightIcon, resolveRoomVariant, variantIcon } from './communityVisuals';
 import { useScopedPersistentState } from '../../hooks/usePersistentState';
 import { appGateway } from '../../services/appGateway';
 import type { VoiceRoomState as VoiceRoleState } from '../../services/appContracts';
@@ -379,7 +380,6 @@ function createMemberFromJoinRequest(request: VoiceRoomJoinRequest): VoiceRoomMe
 export function VoiceRoomsPanel({
   profile,
   storageScopeKey,
-  communitySyncSummary,
   selectedRoomId,
   onSelectRoomId,
   voiceRooms,
@@ -393,7 +393,6 @@ export function VoiceRoomsPanel({
 }: {
   profile: ProfileState;
   storageScopeKey: string;
-  communitySyncSummary: string;
   selectedRoomId: string | null;
   onSelectRoomId: Dispatch<SetStateAction<string | null>>;
   voiceRooms: VoiceRoom[];
@@ -407,6 +406,7 @@ export function VoiceRoomsPanel({
 }) {
   const [roomFilter, setRoomFilter] = useScopedPersistentState<VoiceRoomFilter>('amas_community_voice_room_filter', storageScopeKey, 'all');
   const [roomSearch, setRoomSearch] = useScopedPersistentState('amas_community_voice_room_search', storageScopeKey, '');
+  const [createOpen, setCreateOpen] = useState(false);
   const [draftTitle, setDraftTitle] = useScopedPersistentState('amas_community_voice_room_title', storageScopeKey, '');
   const [draftSummary, setDraftSummary] = useScopedPersistentState('amas_community_voice_room_summary', storageScopeKey, '');
   const [draftCourseId, setDraftCourseId] = useScopedPersistentState('amas_community_voice_room_course', storageScopeKey, '');
@@ -681,7 +681,7 @@ export function VoiceRoomsPanel({
       createRoomNotification(
         nextRoomWithActivity,
         `语音房已创建：${nextRoomWithActivity.title}`,
-        '新的语音房壳子已经进入社区快照，后续可以继续补真实音频链路和邀请服务。',
+        '语音房已创建，可以邀请同学加入。',
         'system',
       ),
     );
@@ -693,6 +693,7 @@ export function VoiceRoomsPanel({
     setDraftCourseId('');
     setDraftTopic('课程复盘');
     setDraftJoinPolicy('open');
+    setCreateOpen(false);
   };
 
   const handleJoinRoom = (roomId: string) => {
@@ -779,7 +780,7 @@ export function VoiceRoomsPanel({
 
     const activeJoinedRoom = appendRoomActivity(
       applyLocalJoinToRoom(roomBeforeJoin, profile),
-      createRoomActivity('成员已加入', `${currentUserIdentity.name} 已进入当前房间，成员壳子与席位状态已同步更新。`, 'member'),
+      createRoomActivity('成员已加入', `${currentUserIdentity.name} 已进入当前房间。`, 'member'),
     );
 
     onUpdateVoiceRooms((current) => current.map((room) => (room.id === roomId ? activeJoinedRoom : room)));
@@ -788,7 +789,7 @@ export function VoiceRoomsPanel({
       createRoomNotification(
         activeJoinedRoom,
         `已加入语音房：${activeJoinedRoom.title}`,
-        '当前房间成员壳子和加入状态会继续跟随账号写进统一快照。',
+        '已成功加入语音房间。',
         'interaction',
       ),
     );
@@ -850,8 +851,8 @@ export function VoiceRoomsPanel({
         activeUpdatedRoom,
         actionLabel === '结束房间' ? `语音房已结束：${activeUpdatedRoom.title}` : `已离开语音房：${activeUpdatedRoom.title}`,
         actionLabel === '结束房间'
-          ? '这次房间记录会继续保留在社区快照里，后续可以从这里继续补会后摘要和邀请回流。'
-          : '离开后的语音房状态已经写回本地工作区，后续仍可从列表重新进入。',
+          ? '这次房间记录已保存，可从列表查看会后摘要。'
+          : '已离开房间，可从列表重新进入。',
         'system',
       ),
     );
@@ -1780,118 +1781,108 @@ export function VoiceRoomsPanel({
 
   return (
     <section className="conversation-list">
-      <section className="summary-grid">
-        <article className="summary-card">
-          <span className="summary-label">直播中房间</span>
-          <strong>{liveRoomCount}</strong>
-        </article>
-        <article className="summary-card">
-          <span className="summary-label">我已加入</span>
-          <strong>{joinedRoomCount}</strong>
-        </article>
-        <article className="summary-card">
-          <span className="summary-label">主持中的房间</span>
-          <strong>{hostedRoomCount}</strong>
-        </article>
-        <article className="summary-card">
-          <span className="summary-label">审批入房房间</span>
-          <strong>{approvalRoomCount}</strong>
-        </article>
-        <article className="summary-card">
-          <span className="summary-label">待审批入房</span>
-          <strong>{pendingJoinRequestCount}</strong>
-        </article>
-        <article className="summary-card">
-          <span className="summary-label">待审批上麦</span>
-          <strong>{pendingSpeakerRequestCount}</strong>
-        </article>
-      </section>
-
-      <section className="content-card">
-        <div className="module-header">
-          <div>
-            <p className="eyebrow">Create Voice Room</p>
-            <h2>创建语音房壳子</h2>
-          </div>
-        </div>
-        <div className="voice-room-create-grid">
-          <label className="chat-input-field" htmlFor="voice-room-title">
-            <span>房间标题</span>
-            <input
-              id="voice-room-title"
-              value={draftTitle}
-              onChange={(event) => setDraftTitle(event.target.value)}
-              placeholder="例如：使徒行传今晚复盘"
-            />
-          </label>
-          <label className="chat-input-field" htmlFor="voice-room-summary">
-            <span>房间简介</span>
-            <textarea
-              id="voice-room-summary"
-              rows={3}
-              value={draftSummary}
-              onChange={(event) => setDraftSummary(event.target.value)}
-              placeholder="描述这次房间要讨论的主题、课程或代祷重点。"
-            />
-          </label>
-          <label className="search-field" htmlFor="voice-room-topic">
-            <span>房间类型</span>
-            <select
-              id="voice-room-topic"
-              className="select-field"
-              value={draftTopic}
-              onChange={(event) => setDraftTopic(event.target.value as VoiceRoom['topic'])}
-            >
-              {topicOptions.map((topic) => (
-                <option key={topic} value={topic}>
-                  {topic}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="search-field" htmlFor="voice-room-course">
-            <span>关联课程（可选）</span>
-            <select
-              id="voice-room-course"
-              className="select-field"
-              value={draftCourseId}
-              onChange={(event) => setDraftCourseId(event.target.value)}
-            >
-              <option value="">不关联课程</option>
-              {courses.map((course) => (
-                <option key={course.id} value={course.id}>
-                  {course.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="search-field" htmlFor="voice-room-join-policy">
-            <span>入房方式</span>
-            <select
-              id="voice-room-join-policy"
-              className="select-field"
-              value={draftJoinPolicy}
-              onChange={(event) => setDraftJoinPolicy(event.target.value as VoiceRoomJoinPolicy)}
-            >
-              <option value="open">直接加入</option>
-              <option value="approval">审批加入</option>
-            </select>
-          </label>
-        </div>
-        <div className="chat-input-actions">
-          <span className="toolbar-helper">
-            {communitySyncSummary} 当前先恢复房间元数据、入房/上麦审批、成员壳子和提醒跳转，真实上麦与音频链路会放到后续阶段。
+      {!createOpen ? (
+        <button
+          type="button"
+          className="voice-room-create-trigger"
+          onClick={() => setCreateOpen(true)}
+        >
+          <span className="voice-room-create-trigger-icon" aria-hidden="true">+</span>
+          <span className="voice-room-create-trigger-copy">
+            <strong>创建房间</strong>
+            <span>开始你的团契互动</span>
           </span>
-          <button type="button" className="primary-btn compact-btn" onClick={handleCreateRoom}>
-            创建房间
-          </button>
-        </div>
-      </section>
+        </button>
+      ) : (
+        <section className="content-card">
+          <div className="module-header">
+            <div>
+              <h2>创建语音房</h2>
+            </div>
+            <button
+              type="button"
+              className="voice-room-create-close"
+              onClick={() => setCreateOpen(false)}
+              aria-label="关闭"
+            >
+              ×
+            </button>
+          </div>
+          <div className="voice-room-create-grid">
+            <label className="chat-input-field" htmlFor="voice-room-title">
+              <span>房间标题</span>
+              <input
+                id="voice-room-title"
+                value={draftTitle}
+                onChange={(event) => setDraftTitle(event.target.value)}
+                placeholder="例如：使徒行传今晚复盘"
+              />
+            </label>
+            <label className="chat-input-field" htmlFor="voice-room-summary">
+              <span>房间简介</span>
+              <textarea
+                id="voice-room-summary"
+                rows={3}
+                value={draftSummary}
+                onChange={(event) => setDraftSummary(event.target.value)}
+                placeholder="描述这次房间要讨论的主题、课程或代祷重点。"
+              />
+            </label>
+            <label className="search-field" htmlFor="voice-room-topic">
+              <span>房间类型</span>
+              <select
+                id="voice-room-topic"
+                className="select-field"
+                value={draftTopic}
+                onChange={(event) => setDraftTopic(event.target.value as VoiceRoom['topic'])}
+              >
+                {topicOptions.map((topic) => (
+                  <option key={topic} value={topic}>
+                    {topic}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="search-field" htmlFor="voice-room-course">
+              <span>关联课程（可选）</span>
+              <select
+                id="voice-room-course"
+                className="select-field"
+                value={draftCourseId}
+                onChange={(event) => setDraftCourseId(event.target.value)}
+              >
+                <option value="">不关联课程</option>
+                {courses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="search-field" htmlFor="voice-room-join-policy">
+              <span>入房方式</span>
+              <select
+                id="voice-room-join-policy"
+                className="select-field"
+                value={draftJoinPolicy}
+                onChange={(event) => setDraftJoinPolicy(event.target.value as VoiceRoomJoinPolicy)}
+              >
+                <option value="open">直接加入</option>
+                <option value="approval">审批加入</option>
+              </select>
+            </label>
+          </div>
+          <div className="chat-input-actions">
+            <button type="button" className="primary-btn compact-btn" onClick={handleCreateRoom}>
+              创建房间
+            </button>
+          </div>
+        </section>
+      )}
 
       {minimizedRoom && (
         <section className="content-card voice-room-minibar">
           <div>
-            <p className="eyebrow">Minimized Room</p>
             <h2>{minimizedRoom.title}</h2>
             <p className="toolbar-helper">
               你仍在这间房里，当前共有 {minimizedRoom.participantCount} 人，点击可回到房间控制台。
@@ -1915,20 +1906,13 @@ export function VoiceRoomsPanel({
         </section>
       )}
 
-      <section className="content-card">
-        <div className="module-header">
-          <div>
-            <p className="eyebrow">Room Filter</p>
-            <h2>房间筛选</h2>
-          </div>
-        </div>
+      <div className="voice-room-filter-bar">
         <label className="search-field" htmlFor="voice-room-search">
-          <span>搜索房间</span>
           <input
             id="voice-room-search"
             value={roomSearch}
             onChange={(event) => setRoomSearch(event.target.value)}
-            placeholder="输入房间名称、主持人、主题或成员"
+            placeholder="搜索房间名称、主持人或主题"
           />
         </label>
         <div className="category-row">
@@ -1943,7 +1927,7 @@ export function VoiceRoomsPanel({
             </button>
           ))}
         </div>
-      </section>
+      </div>
 
       {filteredRooms.map((room) => {
         const localMember = findLocalMember(room);
@@ -1988,82 +1972,107 @@ export function VoiceRoomsPanel({
             shareTargetConversationId &&
             !recapSharedConversationIds.includes(shareTargetConversationId),
         );
+        const variant = resolveRoomVariant(room, filteredRooms.indexOf(room));
 
         return (
           <article
             key={room.id}
-            className={isExpanded ? 'course-card voice-room-card voice-room-card-active' : 'course-card voice-room-card'}
+            className={isExpanded ? 'voice-room-rich-card voice-room-rich-card-active' : 'voice-room-rich-card'}
           >
-            <div className="voice-room-card-top">
-              <div>
-                <h3>{room.title}</h3>
-                <p className="course-summary">{room.summary}</p>
+            {room.joined && <span className="voice-room-mine-badge">我已加入</span>}
+
+            {/* Compact header — always visible */}
+            <div className="voice-room-rich-row">
+              <div className={`voice-room-tile voice-room-tile--${variant}`} aria-hidden="true">
+                {variantIcon[variant]}
               </div>
-              <div className="voice-room-meta">
-                <span className={room.status === 'ended' ? 'post-badge voice-room-badge-ended' : 'post-badge'}>
-                  {getRoomStatusLabel(room)}
-                </span>
-                <span className="course-updated">{room.time}</span>
+              <div className="voice-room-rich-body">
+                <div className="voice-room-rich-title-row">
+                  <h3>{room.title}</h3>
+                  {room.status === 'ended' && (
+                    <span className="post-badge voice-room-badge-ended">已结束</span>
+                  )}
+                </div>
+                <p className="voice-room-rich-desc">{room.summary}</p>
+                <div className="voice-room-rich-footer">
+                  <div className="voice-room-avatar-stack">
+                    {room.members.slice(0, 3).map((member) => (
+                      <Avatar key={member.id} name={member.name} size={20} />
+                    ))}
+                    <span className="voice-room-listener-count">{room.participantCount} 人在听</span>
+                  </div>
+                  {room.status === 'live' && (
+                    <div className="voice-room-live-badge">
+                      <span className="voice-room-live-dot" />
+                      语音中
+                    </div>
+                  )}
+                </div>
               </div>
+              <button
+                type="button"
+                className="voice-room-arrow-btn"
+                aria-label={isExpanded ? '收起详情' : room.joined ? '打开控制台' : '查看房间'}
+                onClick={() => {
+                  onSelectRoomId((current) => (current === room.id ? null : room.id));
+                  if (minimizedRoomId === room.id) {
+                    setMinimizedRoomId(null);
+                  }
+                }}
+              >
+                <ArrowRightIcon />
+              </button>
             </div>
-            <div className="detail-chip-row">
-              <span className="post-badge">{room.topic}</span>
-              <span className="post-badge">{getJoinPolicyLabel(joinPolicy)}</span>
-              <span className="post-badge">{room.speakerCount} 位发言</span>
-              <span className="post-badge">{room.participantCount} 人在房间</span>
-              <span className="post-badge">{onlineMemberCount} 位在线</span>
-              {unstableMemberCount > 0 && <span className="post-badge">波动中 {unstableMemberCount}</span>}
-              {roomActivities.length > 0 && <span className="post-badge">{roomActivities.length} 条动态</span>}
-              {joinRequests.length > 0 && <span className="post-badge">入房待审 {joinRequests.length}</span>}
-              {requestIds.length > 0 && <span className="post-badge">上麦待审 {requestIds.length}</span>}
-              {room.recap && <span className="post-badge">会后摘要</span>}
-              {room.recapPostId && <span className="post-badge">摘要已发布</span>}
-              {recapSharedConversationIds.length > 0 && <span className="post-badge">已同步 {recapSharedConversationIds.length} 个会话</span>}
-              {room.courseId && <span className="post-badge">关联课程</span>}
-              {room.joined && <span className="post-badge">我已加入</span>}
-              {localJoinPending && <span className="post-badge">我的申请处理中</span>}
-            </div>
-            <div className="post-footer">
-              <span>
-                {room.courseId
-                  ? `主持人 ${room.hostName}，当前为${getJoinPolicyLabel(joinPolicy)}房间，可直接联动到关联课程。`
-                  : `主持人 ${room.hostName}，当前为${getJoinPolicyLabel(joinPolicy)}房间，状态会跟随社区快照保留。`}
-              </span>
-              <div className="contact-card-actions">
-                <button
-                  type="button"
-                  className="secondary-btn compact-btn"
-                  onClick={() => {
-                    onSelectRoomId((current) => (current === room.id ? null : room.id));
-                    if (minimizedRoomId === room.id) {
-                      setMinimizedRoomId(null);
-                    }
-                  }}
-                >
-                  {isExpanded ? '收起详情' : room.joined ? '打开控制台' : '查看房间'}
-                </button>
-                {!room.joined && (
-                  <button
-                    type="button"
-                    className="primary-btn compact-btn"
-                    disabled={room.status === 'ended' || localJoinPending}
-                    onClick={() => handleJoinRoom(room.id)}
-                  >
-                    {room.status === 'ended' ? '房间已结束' : localJoinPending ? '等待批准' : joinPolicy === 'approval' ? '申请加入' : '加入房间'}
-                  </button>
-                )}
-                {!room.joined && localJoinPending && (
-                  <button type="button" className="secondary-btn compact-btn" onClick={() => handleCancelJoinRequest(room.id)}>
-                    撤回申请
-                  </button>
-                )}
-                {room.courseId && (
-                  <button type="button" className="secondary-btn compact-btn" onClick={() => onOpenCourse(room.courseId!)}>
-                    打开关联课程
-                  </button>
-                )}
+
+            {isExpanded && (
+              <div className="voice-room-rich-detail">
+                <div className="detail-chip-row">
+                  <span className="post-badge">{room.topic}</span>
+                  <span className="post-badge">{getJoinPolicyLabel(joinPolicy)}</span>
+                  <span className="post-badge">{room.speakerCount} 位发言</span>
+                  <span className="post-badge">{room.participantCount} 人在房间</span>
+                  <span className="post-badge">{onlineMemberCount} 位在线</span>
+                  {unstableMemberCount > 0 && <span className="post-badge">波动中 {unstableMemberCount}</span>}
+                  {roomActivities.length > 0 && <span className="post-badge">{roomActivities.length} 条动态</span>}
+                  {joinRequests.length > 0 && <span className="post-badge">入房待审 {joinRequests.length}</span>}
+                  {requestIds.length > 0 && <span className="post-badge">上麦待审 {requestIds.length}</span>}
+                  {room.recap && <span className="post-badge">会后摘要</span>}
+                  {room.recapPostId && <span className="post-badge">摘要已发布</span>}
+                  {recapSharedConversationIds.length > 0 && <span className="post-badge">已同步 {recapSharedConversationIds.length} 个会话</span>}
+                  {room.courseId && <span className="post-badge">关联课程</span>}
+                  {localJoinPending && <span className="post-badge">我的申请处理中</span>}
+                </div>
+                <div className="post-footer">
+                  <span>
+                    {room.courseId
+                      ? `主持人 ${room.hostName}，当前为${getJoinPolicyLabel(joinPolicy)}房间，可直接联动到关联课程。`
+                      : `主持人 ${room.hostName}，当前为${getJoinPolicyLabel(joinPolicy)}房间。`}
+                  </span>
+                  <div className="contact-card-actions">
+                    {!room.joined && (
+                      <button
+                        type="button"
+                        className="primary-btn compact-btn"
+                        disabled={room.status === 'ended' || localJoinPending}
+                        onClick={() => handleJoinRoom(room.id)}
+                      >
+                        {room.status === 'ended' ? '房间已结束' : localJoinPending ? '等待批准' : joinPolicy === 'approval' ? '申请加入' : '加入房间'}
+                      </button>
+                    )}
+                    {!room.joined && localJoinPending && (
+                      <button type="button" className="secondary-btn compact-btn" onClick={() => handleCancelJoinRequest(room.id)}>
+                        撤回申请
+                      </button>
+                    )}
+                    {room.courseId && (
+                      <button type="button" className="secondary-btn compact-btn" onClick={() => onOpenCourse(room.courseId!)}>
+                        打开关联课程
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
 
             {isExpanded && (
               <div className="voice-room-detail-panel">
@@ -2126,7 +2135,7 @@ export function VoiceRoomsPanel({
                     <span>
                       {hostMember
                         ? `当前主持${getMemberPresenceLabel(hostPresence)}，${hostPresence === 'online' ? '房间主持控制稳定。' : '如有需要可临时接手主持。'}`
-                        : '当前房间会优先保留成员壳子和提醒跳转，后续再接真实主持控制。'}
+                        : '主持人信息暂时不可用。'}
                     </span>
                   </article>
                   <article className="detail-summary-card">

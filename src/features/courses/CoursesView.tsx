@@ -328,8 +328,11 @@ export function CoursesView({
             className={`courses-v2-program-card ${program.variantClass}`}
             onClick={() => setActiveProgram(program.key)}
           >
-            <span className="courses-v2-program-icon" aria-hidden="true">
+            <span className="courses-v2-program-watermark" aria-hidden="true">
               {program.icon}
+            </span>
+            <span className="courses-v2-program-icon-wrap" aria-hidden="true">
+              <span className="courses-v2-program-icon">{program.icon}</span>
             </span>
             <strong className="courses-v2-program-title">{program.zh}</strong>
             <span className="courses-v2-program-caption">{program.en}</span>

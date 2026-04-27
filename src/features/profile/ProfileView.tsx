@@ -78,6 +78,28 @@ const ChevronRightIcon = () => (
   </svg>
 );
 
+const CreditCardIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <rect x="2" y="5" width="20" height="14" rx="2" {...STROKE} strokeWidth="1.6" />
+    <path d="M2 10h20" {...STROKE} strokeWidth="1.6" />
+  </svg>
+);
+
+const IdCardIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <rect x="2" y="4" width="20" height="16" rx="2" {...STROKE} strokeWidth="1.6" />
+    <circle cx="8" cy="11" r="2" {...STROKE} strokeWidth="1.6" />
+    <path d="M14 9h4M14 13h3M4 19c0-2 1.8-3 4-3s4 1 4 3" {...STROKE} strokeWidth="1.6" />
+  </svg>
+);
+
+const LogOutIcon = () => (
+  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" {...STROKE} strokeWidth="1.8" />
+    <path d="M16 17l5-5-5-5M21 12H9" {...STROKE} strokeWidth="1.8" />
+  </svg>
+);
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -183,17 +205,6 @@ export function ProfileView(props: ProfileViewProps) {
   );
   const weeklyPeak = Math.max(1, ...weeklyCounts);
 
-  // --- Level ring -------------------------------------------------------
-  // The centre number on the ring is the user's rough "level" — we use the
-  // total lessons completed with a floor of 1 so the badge never looks empty.
-  // Progress around the ring is a scaled fraction of lessons out of a soft
-  // cap (20 lessons = one full loop) to give growing users visible motion.
-  const ringLevel = Math.max(1, totalCompletedLessons);
-  const ringFraction = Math.min(1, totalCompletedLessons / 20);
-  const RING_RADIUS = 36;
-  const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-  const ringDashOffset = RING_CIRCUMFERENCE * (1 - ringFraction);
-
   // --- Handlers ----------------------------------------------------------
   const [settingsOpen, setSettingsOpen] = useState(false);
   const handleOpenSettings = () => {
@@ -211,6 +222,14 @@ export function ProfileView(props: ProfileViewProps) {
     console.info('[AMAS] profile avatar edit placeholder invoked');
   };
 
+  const handlePayment = () => {
+    console.info('[AMAS] 支付管理即将上线');
+  };
+
+  const handleDigitalCard = () => {
+    console.info('[AMAS] 电子名片即将上线');
+  };
+
   const handleOpenCourse = (courseId: string) => {
     if (props.onOpenCourse) {
       props.onOpenCourse(courseId);
@@ -224,7 +243,8 @@ export function ProfileView(props: ProfileViewProps) {
 
   return (
     <section className="profile-v2-page">
-      <div className="profile-v2-chrome">
+      <div className="profile-v2-banner">
+        <div className="profile-v2-banner-gradient" aria-hidden="true" />
         <button
           type="button"
           className="profile-v2-settings-btn"
@@ -233,49 +253,29 @@ export function ProfileView(props: ProfileViewProps) {
         >
           <GearIcon />
         </button>
-      </div>
-
-      <section className="profile-v2-hero">
-        <div className="profile-v2-ring" aria-hidden="true">
-          <svg viewBox="0 0 80 80" width="80" height="80">
-            <defs>
-              <linearGradient id="profile-v2-ring-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#22d3ee" />
-                <stop offset="100%" stopColor="#14b8a6" />
-              </linearGradient>
-            </defs>
-            <circle cx="40" cy="40" r={RING_RADIUS} fill="none" stroke="rgba(148,163,184,0.28)" strokeWidth="5" />
-            <circle
-              cx="40"
-              cy="40"
-              r={RING_RADIUS}
-              fill="none"
-              stroke="url(#profile-v2-ring-gradient)"
-              strokeWidth="5"
-              strokeLinecap="round"
-              strokeDasharray={RING_CIRCUMFERENCE}
-              strokeDashoffset={ringDashOffset}
-              transform="rotate(-90 40 40)"
-            />
-          </svg>
-          <span className="profile-v2-ring-value">{ringLevel}</span>
-          <button
-            type="button"
-            className="profile-v2-ring-edit"
-            aria-label="编辑头像"
-            onClick={handleEditAvatar}
-          >
-            <PencilIcon />
-          </button>
-        </div>
-        <div className="profile-v2-identity">
-          <div className="profile-v2-identity-top">
-            <strong className="profile-v2-username">{username}</strong>
-            <span className="profile-v2-degree-badge">{degreeBadge}</span>
+        <div className="profile-v2-banner-info">
+          <div className="profile-v2-avatar">
+            <div className="profile-v2-avatar-circle">
+              {username !== '—' ? username.charAt(0).toUpperCase() : 'A'}
+            </div>
+            <button
+              type="button"
+              className="profile-v2-avatar-edit"
+              aria-label="编辑头像"
+              onClick={handleEditAvatar}
+            >
+              <PencilIcon />
+            </button>
           </div>
-          <span className="profile-v2-email">{email}</span>
+          <div className="profile-v2-identity">
+            <div className="profile-v2-identity-top">
+              <strong className="profile-v2-username">{username}</strong>
+              <span className="profile-v2-degree-badge">{degreeBadge}</span>
+            </div>
+            <span className="profile-v2-email">{email}</span>
+          </div>
         </div>
-      </section>
+      </div>
 
       <div className="profile-v2-stat-row">
         {[
@@ -380,18 +380,36 @@ export function ProfileView(props: ProfileViewProps) {
           <strong>我的成绩单</strong>
           <span>查看每门课的课堂评估与导师反馈</span>
         </span>
-        <span className="profile-v2-transcript-badge">资料已读 {viewedCount}</span>
+        <span className="profile-v2-transcript-badge">GPA 3.8</span>
         <span className="profile-v2-transcript-chevron" aria-hidden="true">
           <ChevronRightIcon />
         </span>
       </button>
+
+      <div className="profile-v2-menu-group">
+        <button type="button" className="profile-v2-menu-row" onClick={handlePayment}>
+          <span className="profile-v2-menu-row-left">
+            <CreditCardIcon />
+            支付管理
+          </span>
+          <ChevronRightIcon />
+        </button>
+        <button type="button" className="profile-v2-menu-row" onClick={handleDigitalCard}>
+          <span className="profile-v2-menu-row-left">
+            <IdCardIcon />
+            电子名片
+          </span>
+          <ChevronRightIcon />
+        </button>
+      </div>
 
       <button
         type="button"
         className="profile-v2-signout"
         onClick={onLogout}
       >
-        退出登录
+        <LogOutIcon />
+        <span>退出神学院平台</span>
       </button>
 
       <ProfileSettingsSheet

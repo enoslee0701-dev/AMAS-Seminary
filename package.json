@@ -8,6 +8,7 @@
     "dev": "vite",
     "dev:remote": "VITE_APP_GATEWAY_MODE=remote VITE_API_BASE_URL=http://127.0.0.1:8787 vite",
     "build": "tsc -b && vite build",
+    "build:offline": "tsc -b && vite build --base=./ --outDir dist-offline --emptyOutDir",
     "preview": "vite preview",
     "api": "node ./server/index.mjs",
     "smoke:remote": "node ./scripts/smoke-remote.mjs",
