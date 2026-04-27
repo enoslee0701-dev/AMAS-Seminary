@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { libraryResources } from '../../data/mockData';
 import { LibraryCategory, LibraryResource } from '../../types/app';
+import { LibraryResourceSheet } from './LibraryResourceSheet';
 
 type LibraryViewProps = {
   onSelectResource: (resourceId: string | null) => void;
@@ -105,6 +106,7 @@ const AiBotIcon = () => (
 export function LibraryView(props: LibraryViewProps) {
   const { onSelectResource, onOpenResource } = props;
   const [search, setSearch] = useState('');
+  const [activeResource, setActiveResource] = useState<LibraryResource | null>(null);
 
   const sortedResources = useMemo(
     () =>
@@ -132,13 +134,17 @@ export function LibraryView(props: LibraryViewProps) {
   }, [categoryFilter, search, sortedResources]);
 
   const handleOpenResource = (resourceId: string) => {
+    const resource = sortedResources.find((item) => item.id === resourceId) ?? null;
+    if (resource) {
+      setActiveResource(resource);
+    }
+    // Keep firing the legacy callbacks so reading-progress tracking, snapshot
+    // recording, and other parent-side flows still run alongside the sheet.
     if (onOpenResource) {
       onOpenResource(resourceId);
-      return;
+    } else {
+      onSelectResource(resourceId);
     }
-    // Fallback: drive the existing AppShell selection route so the detail
-    // view still resolves even if only the old callback is wired.
-    onSelectResource(resourceId);
   };
 
   const handleOpenAiTutor = () => {
@@ -261,6 +267,11 @@ export function LibraryView(props: LibraryViewProps) {
           );
         })}
       </div>
+
+      <LibraryResourceSheet
+        resource={activeResource}
+        onClose={() => setActiveResource(null)}
+      />
     </section>
   );
 }

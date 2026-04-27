@@ -329,6 +329,10 @@ export type LibraryResource = {
   summary: string;
   updatedAt: string;
   relatedCourseId?: string;
+  /** Direct PDF / EPUB / file URL we can render in-app. */
+  fileUrl?: string;
+  /** External page (publisher site, archive.org, etc.) used as fallback. */
+  externalUrl?: string;
 };
 
 export type LibraryRuntimeState = {

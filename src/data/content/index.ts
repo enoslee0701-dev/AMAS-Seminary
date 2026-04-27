@@ -259,6 +259,8 @@ export const libraryResources: LibraryResource[] = parseAll(libraryFiles).map(({
     throw new Error(`[content] ${path}: invalid format '${format}'`);
   }
   const relatedCourseId = optionalString(data, 'relatedCourseId');
+  const fileUrl = optionalString(data, 'fileUrl');
+  const externalUrl = optionalString(data, 'externalUrl');
   return {
     id: requireString(path, data, 'id'),
     title: requireString(path, data, 'title'),
@@ -268,6 +270,8 @@ export const libraryResources: LibraryResource[] = parseAll(libraryFiles).map(({
     summary: body,
     updatedAt: requireString(path, data, 'updatedAt'),
     ...(relatedCourseId !== undefined ? { relatedCourseId } : {}),
+    ...(fileUrl !== undefined ? { fileUrl } : {}),
+    ...(externalUrl !== undefined ? { externalUrl } : {}),
   };
 });
 

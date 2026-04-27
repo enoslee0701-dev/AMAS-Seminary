@@ -3165,6 +3165,365 @@ button:disabled {
 }
 
 /* ============================================================ */
+/* Library reader — full-screen overlay sheet that hosts either  */
+/* an in-app PDF (PdfReader) or an external-link fallback card.  */
+/* ============================================================ */
+
+.library-reader-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.library-reader-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+
+.library-reader-overlay--open .library-reader-backdrop {
+  opacity: 1;
+}
+
+.library-reader-sheet {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 880px;
+  margin: auto;
+  background: var(--color-surface);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.18);
+  transform: translateY(100%);
+  transition: transform 0.3s ease-out;
+  max-height: 100vh;
+  height: 100vh;
+}
+
+.library-reader-overlay--open .library-reader-sheet {
+  transform: translateY(0);
+}
+
+.library-reader-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: calc(var(--amas-safe-top) + var(--space-4)) var(--space-5) var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-tint);
+}
+
+.library-reader-header-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.library-reader-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+  line-height: 1.3;
+}
+
+.library-reader-author {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.library-reader-format-badge {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.04em;
+  background: var(--color-primary-tint-10);
+  color: var(--color-primary);
+}
+
+.library-reader-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.library-reader-close:hover {
+  background: var(--color-surface-muted);
+}
+
+.library-reader-body {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+}
+
+/* ---- PDF reader inner ---- */
+
+.library-reader-pdf {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.library-reader-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--color-border-soft);
+  background: var(--color-surface-tint);
+  flex-wrap: wrap;
+}
+
+.library-reader-toolbar-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.library-reader-toolbar-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 360px;
+}
+
+.library-reader-toolbar-counter {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.library-reader-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.library-reader-toolbar-link {
+  font-size: 13px;
+  color: var(--color-primary);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-primary-tint-20);
+}
+
+.library-reader-toolbar-link:hover {
+  background: var(--color-primary-tint-08);
+}
+
+.library-reader-toolbar-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.library-reader-scroller {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--color-surface-muted);
+  padding: var(--space-4) var(--space-3) var(--space-8);
+}
+
+.library-reader-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.library-reader-page {
+  width: 100%;
+  max-width: 720px;
+  min-height: 120px;
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.library-reader-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 100%;
+}
+
+.library-reader-loading {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.library-reader-error {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  color: var(--color-text-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.library-reader-error-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
+}
+
+.library-reader-cap-notice {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px dashed var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.library-reader-cap-notice a {
+  color: var(--color-primary);
+  text-decoration: none;
+  font-weight: var(--font-weight-medium);
+}
+
+/* ---- External-link / empty fallback ---- */
+
+.library-reader-external {
+  padding: var(--space-6) var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.library-reader-external-summary {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-deep);
+  line-height: 1.6;
+}
+
+.library-reader-external-note {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+.library-reader-external-button {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: #ffffff;
+  text-decoration: none;
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-sm);
+}
+
+.library-reader-empty {
+  padding: var(--space-8) var(--space-5);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.library-reader-empty strong {
+  color: var(--color-text-strong);
+  font-size: var(--font-size-md);
+}
+
+@media (max-width: 480px) {
+  .library-reader-sheet {
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+  }
+
+  .library-reader-header {
+    padding: calc(var(--amas-safe-top) + var(--space-3)) var(--space-4) var(--space-3);
+  }
+
+  .library-reader-toolbar-title {
+    max-width: 220px;
+  }
+
+  .library-reader-toolbar {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .library-reader-scroller {
+    padding: var(--space-3) var(--space-2) var(--space-6);
+  }
+}
+
+/* ============================================================ */
 /* Community v2 — iOS-recovered layout (rewritten CommunityView) */
 /* Top sub-tab bar, voice-room list with colored tiles, and      */
 /* lightweight feed/prayer/contacts scaffolds.                  */
