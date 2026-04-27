@@ -24,6 +24,23 @@ export const professorApplicationSchema = z
   .passthrough();
 
 // ---------------------------------------------------------------------------
+// Settings flows — change-password & delete-account
+// ---------------------------------------------------------------------------
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1),
+    newPassword: z.string().min(6),
+  })
+  .passthrough();
+
+export const deleteAccountSchema = z
+  .object({
+    confirmText: z.string().min(1),
+  })
+  .passthrough();
+
+// ---------------------------------------------------------------------------
 // Profile schema — matches ProfileState in src/types/app.ts
 // ---------------------------------------------------------------------------
 

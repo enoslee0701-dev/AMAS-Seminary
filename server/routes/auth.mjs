@@ -6,6 +6,7 @@ import {
   applyClearedCookieIfNeeded,
   buildAuthSession,
   clearSessionCookie,
+  deleteAccountCascade,
   deleteSessionRow,
   findUser,
   getRequestSessionContext,
@@ -14,10 +15,16 @@ import {
   refreshAuthSession,
   saveSessionRow,
   setSessionCookie,
+  updateUserPassword,
   verifyPassword,
 } from '../lib/auth.mjs';
 import { loadSnapshot, normalizeSnapshot, saveSnapshot, createDefaultSnapshot } from '../lib/snapshot.mjs';
-import { authCredentialsSchema, professorApplicationSchema } from '../schemas.mjs';
+import {
+  authCredentialsSchema,
+  changePasswordSchema,
+  deleteAccountSchema,
+  professorApplicationSchema,
+} from '../schemas.mjs';
 
 function badRequest(c, message) {
   return c.json({ error: message }, 400);
@@ -36,6 +43,18 @@ function validationFailure(result, c) {
 function professorValidationFailure(result, c) {
   if (result.success) return;
   return badRequest(c, 'Missing professor application fields.');
+}
+
+function changePasswordValidationFailure(result, c) {
+  if (result.success) return;
+  // The shape is fixed (currentPassword + newPassword min 6) so any failure is
+  // either a missing field or a too-short newPassword — surface a single message.
+  return badRequest(c, 'New password must be at least 6 characters.');
+}
+
+function deleteAccountValidationFailure(result, c) {
+  if (result.success) return;
+  return badRequest(c, 'Missing confirmation text.');
 }
 
 export function registerAuthRoutes(app) {
@@ -119,6 +138,59 @@ export function registerAuthRoutes(app) {
     c.status(204);
     return c.body(null);
   });
+
+  app.post(
+    '/auth/change-password',
+    zValidator('json', changePasswordSchema, changePasswordValidationFailure),
+    async (c) => {
+      const sessionContext = getRequestSessionContext(c);
+      applyClearedCookieIfNeeded(c, sessionContext);
+      const { session } = sessionContext;
+      if (!session) {
+        return c.json({ error: 'Authentication required.' }, 401);
+      }
+
+      const payload = c.req.valid('json');
+      const user = findUser(session.account);
+      if (!user) {
+        // Session points at a deleted user — clear the cookie and reject.
+        clearSessionCookie(c);
+        return c.json({ error: 'Authentication required.' }, 401);
+      }
+
+      const { matches } = await verifyPassword(user, payload.currentPassword);
+      if (!matches) {
+        return c.json({ error: 'Current password is incorrect.' }, 401);
+      }
+
+      updateUserPassword(session.account, payload.newPassword);
+      return c.json({ ok: true });
+    },
+  );
+
+  app.delete(
+    '/auth/account',
+    zValidator('json', deleteAccountSchema, deleteAccountValidationFailure),
+    (c) => {
+      const sessionContext = getRequestSessionContext(c);
+      applyClearedCookieIfNeeded(c, sessionContext);
+      const { session } = sessionContext;
+      if (!session) {
+        return c.json({ error: 'Authentication required.' }, 401);
+      }
+
+      const payload = c.req.valid('json');
+      // Literal sentinel — typing "delete" or empty string must not nuke the account.
+      if (payload.confirmText !== 'DELETE') {
+        return c.json({ error: 'Confirmation text must be "DELETE".' }, 400);
+      }
+
+      deleteAccountCascade(session.account);
+      clearSessionCookie(c);
+      c.status(204);
+      return c.body(null);
+    },
+  );
 
   app.post(
     '/auth/professor-applications',

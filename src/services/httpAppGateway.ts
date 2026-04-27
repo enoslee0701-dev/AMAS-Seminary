@@ -1,6 +1,7 @@
 import { AppDomainSnapshot, AuthSession, CourseRuntimeRecord, LibraryRuntimeRecord, ProfileState } from '../types/app';
 import {
   AppServiceContracts,
+  ChangePasswordInput,
   CourseRuntimeSyncInput,
   LibraryRuntimeSyncInput,
   ProfessorApplicationInput,
@@ -94,6 +95,22 @@ export function createHttpAppGateway(baseUrl: string): AppServiceContracts {
           method: 'POST',
           body: JSON.stringify(input),
         });
+      },
+      async changePassword(input: ChangePasswordInput) {
+        await requestJson<{ ok: true }>('/auth/change-password', {
+          method: 'POST',
+          body: JSON.stringify(input),
+        });
+      },
+      async deleteAccount(confirmText: string) {
+        await requestJson<null>(
+          '/auth/account',
+          {
+            method: 'DELETE',
+            body: JSON.stringify({ confirmText }),
+          },
+          { allowEmpty: true },
+        );
       },
     },
     profile: {

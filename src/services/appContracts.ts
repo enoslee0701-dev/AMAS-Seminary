@@ -32,6 +32,11 @@ export type ProfessorApplicationReceipt = {
   status: 'submitted';
 };
 
+export type ChangePasswordInput = {
+  currentPassword: string;
+  newPassword: string;
+};
+
 export type ProfileUpdateInput = ProfileState;
 
 export type CourseRuntimeSyncInput = {
@@ -53,6 +58,8 @@ export interface AuthServiceContract {
   register(input: StudentAuthInput): Promise<AuthSession>;
   logout(): Promise<null>;
   submitProfessorApplication(input: ProfessorApplicationInput): Promise<ProfessorApplicationReceipt>;
+  changePassword(input: ChangePasswordInput): Promise<void>;
+  deleteAccount(confirmText: string): Promise<void>;
 }
 
 export interface ProfileServiceContract {

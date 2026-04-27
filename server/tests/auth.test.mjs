@@ -193,6 +193,159 @@ describe('POST /auth/logout', () => {
   });
 });
 
+describe('POST /auth/change-password', () => {
+  // Per-test account so we can mutate the password without breaking the shared
+  // `registerPayload` user that other suites rely on.
+  const account = 'pw-change@amas.local';
+  const original = 'orig-secret-1';
+  const updated = 'fresh-secret-2';
+
+  async function freshLogin() {
+    // Idempotent setup: register if missing, otherwise reset the password by
+    // re-registering after a delete. We just need a known starting hash here.
+    await callJson(app, 'POST', '/auth/register', {
+      json: {
+        account,
+        password: original,
+        degree: 'M.Div',
+        displayName: 'PW Tester',
+        mode: 'register',
+      },
+    });
+    const login = await callJson(app, 'POST', '/auth/login', {
+      json: { account, password: original, degree: 'M.Div', mode: 'login' },
+    });
+    return login;
+  }
+
+  it('returns 401 when the caller has no session cookie', async () => {
+    const { response, body } = await callJson(app, 'POST', '/auth/change-password', {
+      json: { currentPassword: 'whatever', newPassword: 'newsecret' },
+    });
+    expect(response.status).toBe(401);
+    expect(body).toEqual({ error: 'Authentication required.' });
+  });
+
+  it('returns 400 when newPassword is shorter than 6 chars', async () => {
+    const login = await freshLogin();
+    const { response } = await callJson(app, 'POST', '/auth/change-password', {
+      cookie: login.cookie,
+      json: { currentPassword: original, newPassword: 'abc' },
+    });
+    expect(response.status).toBe(400);
+  });
+
+  it('returns 401 when currentPassword does not match', async () => {
+    const login = await freshLogin();
+    const { response, body } = await callJson(app, 'POST', '/auth/change-password', {
+      cookie: login.cookie,
+      json: { currentPassword: 'wrong-current', newPassword: updated },
+    });
+    expect(response.status).toBe(401);
+    expect(body).toEqual({ error: 'Current password is incorrect.' });
+  });
+
+  it('rotates the password on success — old fails, new succeeds', async () => {
+    const login = await freshLogin();
+    const { response, body } = await callJson(app, 'POST', '/auth/change-password', {
+      cookie: login.cookie,
+      json: { currentPassword: original, newPassword: updated },
+    });
+    expect(response.status).toBe(200);
+    expect(body).toEqual({ ok: true });
+
+    // Old password no longer works.
+    const oldLogin = await callJson(app, 'POST', '/auth/login', {
+      json: { account, password: original, degree: 'M.Div', mode: 'login' },
+    });
+    expect(oldLogin.response.status).toBe(401);
+
+    // New password works.
+    const newLogin = await callJson(app, 'POST', '/auth/login', {
+      json: { account, password: updated, degree: 'M.Div', mode: 'login' },
+    });
+    expect(newLogin.response.status).toBe(200);
+  });
+});
+
+describe('DELETE /auth/account', () => {
+  const account = 'delete-me@amas.local';
+  const password = 'temp-password';
+
+  async function registerAndLogin() {
+    await callJson(app, 'POST', '/auth/register', {
+      json: { account, password, degree: 'B.Th', displayName: 'Deletable', mode: 'register' },
+    });
+    return callJson(app, 'POST', '/auth/login', {
+      json: { account, password, degree: 'B.Th', mode: 'login' },
+    });
+  }
+
+  it('returns 401 when the caller has no session cookie', async () => {
+    const { response, body } = await callJson(app, 'DELETE', '/auth/account', {
+      json: { confirmText: 'DELETE' },
+    });
+    expect(response.status).toBe(401);
+    expect(body).toEqual({ error: 'Authentication required.' });
+  });
+
+  it('returns 400 when confirmText is not the literal "DELETE"', async () => {
+    const login = await registerAndLogin();
+    const { response, body } = await callJson(app, 'DELETE', '/auth/account', {
+      cookie: login.cookie,
+      json: { confirmText: 'delete' },
+    });
+    expect(response.status).toBe(400);
+    expect(body).toEqual({ error: 'Confirmation text must be "DELETE".' });
+  });
+
+  it('cascades through users/sessions/snapshots and lets the account re-register', async () => {
+    const login = await registerAndLogin();
+
+    // Touch a snapshot row so we can prove it gets cleaned up.
+    await callJson(app, 'PUT', '/profile', {
+      cookie: login.cookie,
+      json: {
+        name: 'Deletable',
+        role: 'B.Th 学员',
+        bio: 'about-to-be-erased',
+        email: account,
+        location: 'Bangkok',
+      },
+    });
+
+    // Sanity: rows exist before deletion.
+    expect(db.prepare('SELECT account FROM users WHERE account = ?').get(account)).toBeDefined();
+    expect(db.prepare('SELECT account FROM sessions WHERE account = ?').get(account)).toBeDefined();
+    expect(db.prepare('SELECT account FROM snapshots WHERE account = ?').get(account)).toBeDefined();
+
+    const response = await call(app, 'DELETE', '/auth/account', {
+      cookie: login.cookie,
+      json: { confirmText: 'DELETE' },
+    });
+    expect(response.status).toBe(204);
+    const setCookie = response.headers.get('set-cookie');
+    expect(setCookie).toMatch(/Max-Age=0/);
+
+    // Cascades: users / sessions / snapshots all gone.
+    expect(db.prepare('SELECT account FROM users WHERE account = ?').get(account)).toBeUndefined();
+    expect(db.prepare('SELECT account FROM sessions WHERE account = ?').get(account)).toBeUndefined();
+    expect(db.prepare('SELECT account FROM snapshots WHERE account = ?').get(account)).toBeUndefined();
+
+    // Login with the deleted credentials must fail.
+    const loginAfter = await callJson(app, 'POST', '/auth/login', {
+      json: { account, password, degree: 'B.Th', mode: 'login' },
+    });
+    expect(loginAfter.response.status).toBe(401);
+
+    // Re-registering the same account succeeds (no leftover unique-key clash).
+    const reRegister = await callJson(app, 'POST', '/auth/register', {
+      json: { account, password: 'brand-new', degree: 'B.Th', displayName: 'Reborn', mode: 'register' },
+    });
+    expect(reRegister.response.status).toBe(200);
+  });
+});
+
 describe('POST /auth/professor-applications', () => {
   it('accepts a valid body and appends a row with a receipt', async () => {
     const countBefore = db.prepare('SELECT COUNT(*) AS n FROM professor_applications').get().n;

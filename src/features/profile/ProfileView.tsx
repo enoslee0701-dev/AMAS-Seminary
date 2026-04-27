@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { DisplayCourse } from '../courses/courseState';
 import { LibraryRuntimeRecord, ProfileState } from '../../types/app';
+import { ProfileSettingsSheet } from './ProfileSettingsSheet';
 
 type ProfileViewProps = {
   profile: ProfileState;
@@ -194,11 +195,9 @@ export function ProfileView(props: ProfileViewProps) {
   const ringDashOffset = RING_CIRCUMFERENCE * (1 - ringFraction);
 
   // --- Handlers ----------------------------------------------------------
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const handleOpenSettings = () => {
-    console.info('[AMAS] profile settings placeholder invoked');
-    if (typeof window !== 'undefined') {
-      window.alert('设置页即将上线');
-    }
+    setSettingsOpen(true);
   };
 
   const handleOpenTranscript = () => {
@@ -394,6 +393,12 @@ export function ProfileView(props: ProfileViewProps) {
       >
         退出登录
       </button>
+
+      <ProfileSettingsSheet
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onLogout={onLogout}
+      />
     </section>
   );
 }

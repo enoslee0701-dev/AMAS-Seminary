@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { AppDomainSnapshot, AuthSession } from '../types/app';
 import {
   AppServiceContracts,
+  ChangePasswordInput,
   CourseRuntimeSyncInput,
   LibraryRuntimeSyncInput,
   ProfessorApplicationInput,
@@ -338,6 +339,73 @@ export const localAppGateway: AppServiceContracts = {
     },
     async submitProfessorApplication(input) {
       return createProfessorReceipt(input);
+    },
+    async changePassword(input: ChangePasswordInput) {
+      if (typeof input.newPassword !== 'string' || input.newPassword.length < 6) {
+        throw new Error('New password must be at least 6 characters.');
+      }
+      const state = readLocalGatewayState();
+      const account = getCurrentAccount(state);
+      if (!account) {
+        throw new Error('Authentication required.');
+      }
+      const accountKey = resolveAccountKey(account);
+      const storedUser = state.usersByAccount[accountKey] ?? null;
+      if (!storedUser) {
+        throw new Error('Authentication required.');
+      }
+
+      // Verify currentPassword against the stored hash (or legacy plaintext).
+      let matches = false;
+      if (storedUser.passwordHash) {
+        matches = await bcrypt.compare(input.currentPassword, storedUser.passwordHash);
+      } else if (typeof storedUser.password === 'string' && storedUser.password) {
+        matches = storedUser.password === input.currentPassword;
+      }
+      if (!matches) {
+        throw new Error('Current password is incorrect.');
+      }
+
+      const nextHash = await bcrypt.hash(input.newPassword, localPasswordHashCostFactor);
+      const nextUser: LocalStoredUser = {
+        account: storedUser.account,
+        degree: storedUser.degree,
+        displayName: storedUser.displayName,
+        createdAt: storedUser.createdAt,
+        passwordHash: nextHash,
+      };
+      saveLocalGatewayState({
+        ...state,
+        usersByAccount: {
+          ...state.usersByAccount,
+          [accountKey]: nextUser,
+        },
+      });
+    },
+    async deleteAccount(confirmText: string) {
+      // Mirror the server contract: only the literal sentinel triggers the cascade.
+      if (confirmText !== 'DELETE') {
+        throw new Error('Confirmation text must be "DELETE".');
+      }
+      const state = readLocalGatewayState();
+      const account = getCurrentAccount(state);
+      if (!account) {
+        throw new Error('Authentication required.');
+      }
+      const accountKey = resolveAccountKey(account);
+
+      // Drop the user row + scoped snapshot, then clear the session pointer.
+      const nextSnapshotsByAccount: Record<string, AppDomainSnapshot> = { ...state.snapshotsByAccount };
+      delete nextSnapshotsByAccount[accountKey];
+      const nextUsersByAccount: Record<string, LocalStoredUser> = { ...state.usersByAccount };
+      delete nextUsersByAccount[accountKey];
+
+      saveLocalGatewayState({
+        ...state,
+        currentSession: null,
+        snapshotsByAccount: nextSnapshotsByAccount,
+        usersByAccount: nextUsersByAccount,
+      });
     },
   },
   profile: {

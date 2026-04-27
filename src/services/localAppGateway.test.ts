@@ -116,6 +116,105 @@ describe('localAppGateway auth hashing', () => {
   });
 });
 
+describe('localAppGateway changePassword', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('rejects when there is no current session', async () => {
+    await expect(
+      localAppGateway.auth.changePassword({ currentPassword: 'x', newPassword: 'newsecret' }),
+    ).rejects.toThrow(/authentication required/i);
+  });
+
+  it('rejects when the currentPassword does not match', async () => {
+    await localAppGateway.auth.register(baseRegisterInput);
+    await expect(
+      localAppGateway.auth.changePassword({ currentPassword: 'wrong', newPassword: 'newsecret' }),
+    ).rejects.toThrow(/current password is incorrect/i);
+  });
+
+  it('rejects when the new password is too short', async () => {
+    await localAppGateway.auth.register(baseRegisterInput);
+    await expect(
+      localAppGateway.auth.changePassword({ currentPassword: baseRegisterInput.password, newPassword: 'abc' }),
+    ).rejects.toThrow(/at least 6/i);
+  });
+
+  it('rotates the hash so login fails with the old password and succeeds with the new', async () => {
+    await localAppGateway.auth.register(baseRegisterInput);
+    const newPassword = 'totally-new-secret';
+    await localAppGateway.auth.changePassword({
+      currentPassword: baseRegisterInput.password,
+      newPassword,
+    });
+
+    // Stored hash actually differs from the original.
+    const stored = readStoredState()?.usersByAccount[baseRegisterInput.account];
+    expect(stored?.passwordHash).toMatch(/^\$2[aby]\$/);
+    expect(await bcrypt.compare(newPassword, stored?.passwordHash ?? '')).toBe(true);
+
+    await localAppGateway.auth.logout();
+
+    // Old password no longer works.
+    await expect(
+      localAppGateway.auth.login({ ...baseRegisterInput, mode: 'login' }),
+    ).rejects.toThrow(/invalid/i);
+
+    // New password does.
+    const session = await localAppGateway.auth.login({
+      ...baseRegisterInput,
+      password: newPassword,
+      mode: 'login',
+    });
+    expect(session.account).toBe(baseRegisterInput.account);
+  });
+});
+
+describe('localAppGateway deleteAccount', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('rejects without an authenticated session', async () => {
+    await expect(localAppGateway.auth.deleteAccount('DELETE')).rejects.toThrow(/authentication required/i);
+  });
+
+  it('rejects when confirmText is not the literal "DELETE"', async () => {
+    await localAppGateway.auth.register(baseRegisterInput);
+    await expect(localAppGateway.auth.deleteAccount('delete')).rejects.toThrow(/DELETE/);
+  });
+
+  it('drops the user row + snapshot, clears the session, and lets the account re-register', async () => {
+    await localAppGateway.auth.register(baseRegisterInput);
+
+    // Sanity: data is present pre-delete.
+    const before = readStoredState();
+    expect(before?.usersByAccount[baseRegisterInput.account]).toBeDefined();
+    expect(before?.snapshotsByAccount[baseRegisterInput.account]).toBeDefined();
+    expect(before?.currentSession).not.toBeNull();
+
+    await localAppGateway.auth.deleteAccount('DELETE');
+
+    const after = readStoredState();
+    expect(after?.currentSession).toBeNull();
+    expect(after?.usersByAccount[baseRegisterInput.account]).toBeUndefined();
+    expect(after?.snapshotsByAccount[baseRegisterInput.account]).toBeUndefined();
+
+    // Re-register works (no duplicate-account clash).
+    const session = await localAppGateway.auth.register(baseRegisterInput);
+    expect(session.account).toBe(baseRegisterInput.account);
+  });
+});
+
 describe('register does not confuse snapshot rows with user rows', () => {
   it('registers a fresh account even when localStorage has a leftover snapshot for it', async () => {
     const { localAppGateway } = await import('./localAppGateway');

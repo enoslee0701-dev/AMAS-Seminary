@@ -105,6 +105,33 @@ export function updateUserDegree(account, degree) {
   db.prepare('UPDATE users SET degree = ? WHERE account = ?').run(degree, account);
 }
 
+/**
+ * Replace the bcrypt password hash for a user. Caller is responsible for
+ * verifying the previous password (or otherwise authorizing the swap).
+ */
+export function updateUserPassword(account, newPassword) {
+  if (!account || typeof newPassword !== 'string' || !newPassword) return;
+  const db = getDatabase();
+  const passwordHash = bcrypt.hashSync(newPassword, passwordHashCostFactor);
+  db.prepare('UPDATE users SET passwordHash = ? WHERE account = ?').run(passwordHash, account);
+}
+
+/**
+ * Cascade-delete an account: drops the user row, its sessions and snapshot.
+ * Returns the number of user rows actually removed (0 means no-op).
+ */
+export function deleteAccountCascade(account) {
+  if (!account) return 0;
+  const db = getDatabase();
+  // Wrap in a transaction so a partial deletion can't leave dangling rows.
+  const tx = db.transaction((acc) => {
+    db.prepare('DELETE FROM sessions WHERE account = ?').run(acc);
+    db.prepare('DELETE FROM snapshots WHERE account = ?').run(acc);
+    return db.prepare('DELETE FROM users WHERE account = ?').run(acc).changes;
+  });
+  return tx(account);
+}
+
 export async function verifyPassword(user, password) {
   if (!user || typeof user.passwordHash !== 'string' || !user.passwordHash) {
     return { matches: false };
