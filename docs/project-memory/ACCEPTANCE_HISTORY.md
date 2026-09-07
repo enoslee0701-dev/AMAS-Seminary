@@ -191,6 +191,45 @@ Claude Code 权限门禁不允许 AI 执行，已提供 `scripts/purge-large-his
 
 ---
 
+## 2026-09-07 — AUTH Final Local Gate（release/auth-final-gate）
+
+**Base**：`main@8d5b51b`（canonical）  **Commit**：`release/auth-final-gate`
+**未合入 main、未 push origin、未部署。**
+
+**Result**：PASS **FAIL**：0
+
+**Tests**（全部本轮在 final-gate 树上实跑，不引用历史数字）
+- backend `test:local` **153/153**（smoke · startup-guard · auth-m7-identity ·
+  auth-adapter-presence · auth-final-gate）
+- auth-final-gate 新增 **11/11**（R1-3 政策 4 项 + /api/auth/me 7 项）
+- frontend unit **181/181**（20 文件）
+- frontend tsc clean · backend tsc clean · build PASS
+- 回归：presence **54/54** · reading **44/44** · rooms render **51/51** ·
+  phase5 **24/24** · system moderator **26/26**
+- `test:external` 6 项全部 SKIP → NOT RUN — EXTERNAL PREREQUISITE
+
+**Major verified behavior**
+- `GET /api/auth/me` 并入 `requireAuth`：Supabase mapped → 200 且返回 canonical
+  SQLite 资料；ghost → 403 `IDENTITY_NOT_PROVISIONED`；malformed / 缺 token /
+  过期 → 401；legacy 开启 → 正常，legacy 禁用 → 401
+- token 里的 name / avatar / role 不进入 `/api/auth/me` 响应
+  （断言 `Token Claimed Name` 与 attacker avatar 均未出现）
+- R1-3：`production` + `AUTH_ACCEPT_LEGACY` 缺省 → legacy 被拒且理由明确指向
+  「legacy 已停用」；`production` + 显式 `false` → 拒绝；`test` + 显式 `true` → 可用
+- `production` 下 Supabase 验签失败仍 401，**不回退 legacy**
+- AUTH-M7 四条不变式在本轮树上复核成立（authId / user.id 分离、
+  `fetchActiveRoles(principal.authId)`、业务资料来自 canonical user）
+
+**Known limitations**
+- `PATCH /api/auth/me` 仍未统一（OPEN_ISSUES #15）
+- 外部 Supabase / LiveKit 验收全部未跑
+- 16/19 张用户表仍无外键（#13）
+
+**Acceptance level**：**LOCAL VERIFIED**。真实 Supabase 项目、真实 JWKS、
+真实 `user_roles` 表均未参与，**不是** STAGING VERIFIED，**不是** PRODUCTION VERIFIED。
+
+---
+
 <!--
 下一条追加模板：
 

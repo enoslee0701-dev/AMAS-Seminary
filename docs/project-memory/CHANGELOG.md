@@ -12,6 +12,26 @@
 
 ---
 
+## 2026-09-07（AUTH Final Local Gate）
+
+- **canonical 主线确立为 `main@8d5b51b`。** `4c139ec` 判定为
+  QUARANTINED / DO NOT USE（直接 merge 产生，静默丢失 6 项 Supabase 资产且缺
+  AUTH-M7），保全在 `quarantine/main-parallel-merge-4c139ec` 与
+  `recovery/lineage-a-4c139ec`，**不得**用 `git revert -m 1` 回退它 ——
+  那会精确复制 `d3e860d` 造成的 revert-of-merge 陷阱。
+- **确立 ACTIVE TASK OWNER 规则：一个时刻只有一个工作流拥有 canonical
+  integration 的写权限。** 理由：2026-09-07 一天之内基线在任务执行中途失效三次
+  （`03bb842 → 95dc954 → a43597b → 4c139ec → 8d5b51b`），两条工作流共用同一个
+  正式 working tree（R-9 违规），其中一次把不含 AUTH-M7 的合并提交进了 main。
+  规则细则见 AI_HANDOFF_RULES.md 与 DECISION_LOG.md。
+- **确立：认证边界只能有一处。** `GET /api/auth/me` 此前自带
+  `bearer()` + `verifyAccess()`，只认 legacy token，绕开 Supabase 验签、
+  AUTH-M7 身份解析与 legacy 开关。现改挂 `requireAuth` 并直接返回
+  `principal.user`。**任何端点都不得自建第二套身份解析。**
+- **R1-3 政策补上回归护栏。** production 缺省关闭 legacy 的实现此前没有任何测试，
+  改回 `envOr(…, 'true')` 不会有测试变红。现由 `auth-final-gate.test.ts`
+  以真实 `NODE_ENV=production` 起服务器验证三种组合。
+
 ## 2026-09-07（AUTH-M7 / Strategy B，只在 integration 分支）
 
 - **确立：Supabase 注册 ≠ AMAS 学生身份。** 运行时必须把 Supabase UUID 经

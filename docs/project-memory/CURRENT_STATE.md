@@ -23,16 +23,31 @@
 
 ---
 
-## Auth 集成（并行轨道，未合 main）
+## Auth 集成状态
 
-`integration/auth-strategy-b` 已完成 Strategy B 集成 + AUTH-M7 运行时身份解析，
-**只在该分支上，main 未受影响**。要点：
+| 项 | 值 |
+|---|---|
+| **canonical Auth 基线** | `main@8d5b51b`（= `origin/main`）。AUTH-M7 已在主线上 |
+| **被隔离的错误集成** | `4c139ec` —— 直接 merge 产生，静默丢失 6 项 Supabase 资产且缺 AUTH-M7。**DO NOT USE**，保全在 `quarantine/main-parallel-merge-4c139ec` 与 `recovery/lineage-a-4c139ec` |
+| **final gate 分支** | `release/auth-final-gate`（从 `8d5b51b` 建），本地 Gate 全绿，**未合 main** |
+| 验收级别 | **LOCAL VERIFIED**。真实 Supabase 项目 / JWKS / user_roles 均未参与，**不得**写成 STAGING 或 PRODUCTION VERIFIED |
+
+要点：
 
 - 直接 merge `auth/supabase-unification` 会**静默删除** 6 项 Supabase 资产
   （revert `d3e860d` 落在 merge-base 之后）。必须先 revert 再 merge。
-- Supabase 登录成功 ≠ 拥有 AMAS 身份。已加入 `legacy_user_map` 运行时解析，
+  回归护栏：`backend/src/test/auth-adapter-presence.test.ts`
+- Supabase 登录成功 ≠ 拥有 AMAS 身份。`legacy_user_map` 运行时解析，
   解析不出一律 403 `IDENTITY_NOT_PROVISIONED`，**不自动 provision**。
+- **production 缺省关闭 legacy**：`AUTH_ACCEPT_LEGACY` 未显式设置时，
+  `NODE_ENV=production` 下 `acceptLegacy = false`。回归护栏见
+  `backend/src/test/auth-final-gate.test.ts`。
+- **`GET /api/auth/me` 已并入统一认证边界**（`requireAuth` → `principal.user`），
+  不再自带第二套 `verifyAccess()`。
 - 详见 [AUTH-P1-GHOST-IDENTITY-FINDING.md](../operations/AUTH-P1-GHOST-IDENTITY-FINDING.md)
+
+**外部验收仍全部 pending**：Supabase staging / credential recovery /
+identity migration / redirect matrix / LiveKit 均为 `NOT RUN — EXTERNAL PREREQUISITE`。
 
 ---
 

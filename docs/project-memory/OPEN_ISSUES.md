@@ -238,18 +238,35 @@ phase:     独立 hardening
 
 ---
 
-## #14 /api/auth/me 不走 requireAuth
+## #14 /api/auth/me 不走 requireAuth — `CLOSED`
+
+```
+status:    CLOSED（release/auth-final-gate，2026-09-07）
+severity:  P3
+```
+
+已并入统一认证边界：`app.get('/api/auth/me', requireAuth, …)` 直接返回
+`principal.user`，不再自带第二套 `verifyAccess()`。
+7 项端点测试见 `backend/src/test/auth-final-gate.test.ts`。
+
+**遗留**：`PATCH /api/auth/me` 仍是老写法（自己 `bearer()` + `verifyAccess()`），
+见 #15。
+
+---
+
+## #15 PATCH /api/auth/me 仍未并入统一认证边界
 
 ```
 status:    OPEN
 severity:  P3（fail closed，不是安全漏洞）
 owner:     unassigned
-phase:     AUTH-M7 之后
+phase:     AUTH 收尾
 ```
 
-该端点自己 `verifyAccess(token)`，只认 legacy 自签 token。Supabase 用户访问会 401。
-统一边界（requireAuth → identity resolution → 业务路由）上的一个洞。
-建议下一轮并入 requireAuth。
+GET 已统一，PATCH 仍自己 `bearer()` + `verifyAccess()`，只认 legacy token。
+后果：Supabase 用户能读自己的资料却改不了（401）。形状与 #14 相同，
+改法也相同（挂 `requireAuth`，用 `principal.user.id`）。本轮按 Supervisor
+指定范围（§4 只点名 GET）未做。
 
 ---
 

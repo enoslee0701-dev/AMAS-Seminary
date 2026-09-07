@@ -29,7 +29,8 @@
 | **P1-3** | **交通室分享墙** | **`NEXT`** | — |
 | P2 | 赞美室音频 | `TODO` | — |
 | Phase 4B | 实时语音 | `BLOCKED` | — |
-| **AUTH-M7** | **Runtime Identity Resolution**（Strategy B 集成分支内） | **`DONE — LOCAL VERIFIED`** | `integration/auth-strategy-b`，**未合 main** |
+| **AUTH-M7** | **Runtime Identity Resolution** | **`DONE — LOCAL VERIFIED`** | 已在 `main@8d5b51b` 主线上 |
+| **AUTH-FINAL-GATE** | **统一 `/api/auth/me` + R1-3 政策回归护栏** | **`DONE — LOCAL VERIFIED`** | `release/auth-final-gate`，**未合 main** |
 
 已完成的更早阶段（祷告室）见 [ACCEPTANCE_HISTORY.md](ACCEPTANCE_HISTORY.md)
 与 `docs/PRAYER_*` 系列报告。

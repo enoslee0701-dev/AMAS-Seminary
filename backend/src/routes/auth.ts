@@ -15,6 +15,7 @@ import {
   revokeRefresh,
 } from '../auth/jwt.js';
 import { authLimiter } from '../middleware/rateLimit.js';
+import { requireAuth } from '../middleware/auth.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -236,25 +237,31 @@ export function registerAuthRoutes(app: Express): void {
   // 测试构造管理员改为直接给测试自己的 fixture 数据库播种，不经任何 HTTP 端点。
   // 生产环境授予管理员走带外流程（DB 迁移 / 运维工具）。
 
-  app.get('/api/auth/me', async (req, res) => {
-    const token = bearer(req);
-    if (!token) {
-      res.status(401).json({ error: 'Missing bearer access token.' });
+  /**
+   * GET /api/auth/me — 返回当前登录者的 canonical AMAS 资料。
+   *
+   * ★ 统一认证边界（2026-09-07）：此前本端点自己 `bearer()` + `verifyAccess()`，
+   *   只认 legacy 自签 token —— Supabase 用户在这里一律 401，而且它绕开了
+   *   requireAuth 里的 Supabase 验签、AUTH-M7 身份解析与 legacy 开关。
+   *   一个应用里有两套认证实现，迟早会漂移成两套结论。
+   *
+   *   现在改为挂 requireAuth，由统一边界给出结论：
+   *     缺 token / 验签失败 / 过期 / issuer 不符        → 401
+   *     Supabase token 有效但无 AMAS 身份映射            → 403 IDENTITY_NOT_PROVISIONED
+   *     legacy token 且当前环境禁用 legacy               → 401
+   *     通过                                            → principal.user（canonical SQLite 用户）
+   *
+   *   **不在这里重新实现第二套身份解析。** 返回的必须是 principal.user，
+   *   即 canonical SQLite `users` 行；token 里的 name / avatar / role 不得进入响应。
+   */
+  app.get('/api/auth/me', requireAuth, (req, res) => {
+    const principal = req.principal;
+    if (!principal || principal.kind !== 'user') {
+      // APP_SECRET 机器主体没有"我是谁"可言。
+      res.status(401).json({ error: 'User token required.' });
       return;
     }
-    let payload;
-    try {
-      payload = await verifyAccess(token);
-    } catch {
-      res.status(401).json({ error: 'Invalid access token.' });
-      return;
-    }
-    const user = findById(payload.sub);
-    if (!user) {
-      res.status(401).json({ error: 'User no longer exists.' });
-      return;
-    }
-    res.status(200).json({ user: toPublicUser(user) });
+    res.status(200).json({ user: principal.user });
   });
 
   /**
