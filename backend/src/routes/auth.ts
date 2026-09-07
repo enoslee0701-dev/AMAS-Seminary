@@ -225,13 +225,18 @@ export function registerAuthRoutes(app: Express): void {
     res.status(200).json({ ok: true });
   });
 
-  // POST /api/auth/_promote 已移除。
+  // POST /api/auth/_promote 已于 AUTH-M3 移除（2026-09-03）。
   //
-  // 它由 APP_SECRET 把关，可以把任意账号永久提升为 admin。持有 APP_SECRET
-  // 的调用方本来就被 requireAdmin 当作 machine-admin，所以这个端点并没有给
-  // 它任何**新**能力——真正的问题是它把一次性的机器凭据变成了**持久的、
-  // 挂在真人账号上的**管理员权限：密钥轮换之后依然有效，且在任何界面上都看
-  // 不出来。一个只为测试方便而存在的隐藏提权入口，不该留在生产代码里。
+  // 两条理由都成立，合并后一并保留：
+  //
+  // 1) 它由 APP_SECRET 把关，可把任意账号永久提升为 admin。持有 APP_SECRET 的
+  //    调用方本来就被 requireAdmin 当作 machine-admin，所以该端点并未给它任何
+  //    **新**能力 —— 真正的问题是它把一次性的机器凭据变成了**持久的、挂在真人
+  //    账号上的**管理员权限：密钥轮换之后依然有效，且在任何界面上都看不出来。
+  //
+  // 2) Supabase roles 成为授权的唯一 Source of Truth 之后，这条旧路径就是
+  //    **第二套权限入口**。即便只在开发/测试中使用，也不得在生产代码里保留
+  //    隐藏开关。
   //
   // 测试构造管理员改为直接给测试自己的 fixture 数据库播种，不经任何 HTTP 端点。
   // 生产环境授予管理员走带外流程（DB 迁移 / 运维工具）。

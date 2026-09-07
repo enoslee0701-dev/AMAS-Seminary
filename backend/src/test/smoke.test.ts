@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import net from 'node:net';
 import { spawn, type ChildProcess } from 'node:child_process';
+import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs';
 import Database from 'better-sqlite3';
@@ -23,6 +24,12 @@ const __dirname = path.dirname(__filename);
 const BACKEND_ROOT = path.resolve(__dirname, '../..');
 
 const APP_SECRET = 'test-secret';
+// 合并 auth/supabase-unification 时，此处曾有 auth 侧的 SMOKE_DB + seedAdmin()。
+// 两侧解决的是同一件事（AUTH-M3 移除 _promote 后测试如何构造管理员），
+// 保留 main 侧的 TEST_DB_PATH + seedAdminInFixtureDb()，因为后者会断言
+// changes === 1 —— 播种若没生效会立刻报错，而不是让管理员用例因错误的
+// 原因通过。auth 侧版本无此断言，且合并后已无任何调用者，故一并删除：
+// 留一个写入另一个数据库的播种函数，只会给下一个人一个现成的坑。
 const AUTH_HEADERS = { authorization: `Bearer ${APP_SECRET}` };
 
 /** 本次 run 专用的一次性数据库。绝不复用，绝不留下。 */
