@@ -300,3 +300,19 @@ describe('保存时的整理', () => {
     expect(loadCourseFavorites('user-a')).toEqual([]);
   });
 });
+
+describe('★ 源码级：本机没存下时界面要说一句', () => {
+  /* 这一层只能钉住接线 —— App 那个 updater 没法在组件级单独驱。
+     `persisted` 以前**没有任何调用方用它**：星星已经亮了、本机其实没存下，
+     重开就没了，而界面一个字都没说。成功仍然不弹（收藏是轻动作，
+     每次都弹太吵，这条决定保留）。 */
+  it('App 的收藏处理用上了 persisted，并且只在失败时提示', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync('App.tsx', 'utf8');
+    expect(src).toContain('const saved = saveCourseFavorites(currentUser?.id, next);');
+    expect(src).toContain('if (!saved.persisted)');
+    expect(src).toContain('这次收藏没能存到这台设备上');
+    /* 措辞不许越界：这里本来就只存本机，不涉及云端同步 */
+    expect(src).not.toContain('收藏已同步');
+  });
+});

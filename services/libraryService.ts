@@ -248,8 +248,15 @@ export async function toggleFavorite(
       console.warn('[libraryService.toggleFavorite] backend rejected:', res.status);
       return failureFromResponse(res);
     }
-    const body = (await res.json()) as { favorited: boolean; count: number };
-    return apiOk({ favorited: !!body.favorited });
+    /* 2xx 也要确认答复可用。body 是 null / 缺 favorited 时原来会抛，
+       被外层 catch 接住归成 network —— 界面于是说「连不上服务器」，
+       可服务端明明答了 200。归 server-error：算**结果不明**，
+       收藏可能已经切过去了（同 e240 那条教训）。 */
+    let body: unknown = null;
+    try { body = await res.json(); } catch { return apiFail('server-error', res.status); }
+    const fav = (body as { favorited?: unknown } | null)?.favorited;
+    if (typeof fav !== 'boolean') return apiFail('server-error', res.status);
+    return apiOk({ favorited: fav });
   } catch (err) {
     console.warn('[libraryService.toggleFavorite] network error:', err);
     return apiFail('network');

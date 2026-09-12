@@ -608,9 +608,16 @@ const App: React.FC = () => {
       /* 落盘写在 updater 里：下一个值就在手上，不用再搭一个 effect 去跟。
          这个 updater 只写 localStorage，不调别的组件的 setState，
          所以不会触发 React 的跨组件更新警告。
-         persisted=false 暂不弹提示 —— 收藏是个轻动作，每次都弹太吵；
-         写本地不等于「已同步到云端」，这点在 services/courseFavorites.ts 写明。 */
-      saveCourseFavorites(currentUser?.id, next);
+
+         成功不弹提示 —— 收藏是个轻动作，每次都弹太吵（这条决定保留）。
+         但**失败要说**：persisted=false 意味着这台设备上根本没存下
+         （配额满 / 隐私模式 / 没有身份可归属），界面上那颗星却已经亮了，
+         重开 App 就没了。星星亮着而实际没存，是界面在断言一件没发生的事。
+         注意措辞：这里本来就只存本机，不涉及「同步到云端」。 */
+      const saved = saveCourseFavorites(currentUser?.id, next);
+      if (!saved.persisted) {
+        showToast('这次收藏没能存到这台设备上，重开 App 后会消失。');
+      }
       return next;
     });
   };
