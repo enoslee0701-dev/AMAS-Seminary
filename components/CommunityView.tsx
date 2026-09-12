@@ -87,12 +87,19 @@ import {
   INITIAL_POSTS,
 } from './community/data';
 
+/**
+ * 官方群组。**这里没有人数。**
+ *
+ * 原来四张卡片各挂一个数字（42 / 156 / 850 / 1205「位校友」），而全仓没有
+ * 群组面 —— 没有成员接口，也没有任何地方能数出这些人。
+ * ARCHITECTURE_RULES 的 Deprecated 清单点过同一类：**✗ 写死房间人数**。
+ * 卡片改为显示群组自己的说明文字（那是内容，不是断言）。
+ */
 const OFFICIAL_GROUPS = [
   {
     id: 'og1',
     name: '神学院教授群',
     description: '神学院教授与讲师的官方交流群',
-    members: 42,
     icon: Users,
     color: 'text-purple-600',
     bg: 'bg-purple-50'
@@ -101,7 +108,6 @@ const OFFICIAL_GROUPS = [
     id: 'og2',
     name: 'AMAS青年使命群',
     description: 'AMAS 青年宣教使命相关讨论',
-    members: 156,
     icon: Globe,
     color: 'text-orange-600',
     bg: 'bg-orange-50'
@@ -110,7 +116,6 @@ const OFFICIAL_GROUPS = [
     id: 'og3',
     name: '教务处群组',
     description: '教务行政通知与学生问答',
-    members: 850,
     icon: BookOpen,
     color: 'text-blue-600',
     bg: 'bg-blue-50'
@@ -119,7 +124,6 @@ const OFFICIAL_GROUPS = [
     id: 'og4',
     name: '校友录',
     description: '历届校友联络与资源共享',
-    members: 1205,
     icon: BookOpen,
     color: 'text-emerald-600',
     bg: 'bg-emerald-50'
@@ -458,7 +462,8 @@ const CreateGroupModal: React.FC<{onClose: () => void, onCreate: (name: string, 
 };
 
 const JoinGroupModal: React.FC<{onClose: () => void, onConfirm: () => void, groupName: string}> = ({ onClose, onConfirm, groupName }) => {
-     return (<div className="absolute inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={onClose}><div className="bg-white w-full max-xs rounded-3xl p-6 animate-scale-in relative shadow-2xl text-center" onClick={e => e.stopPropagation()}><div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-squircle flex items-center justify-center mx-auto mb-4"><Users size={32} /></div><h3 className="text-lg font-bold text-slate-900 mb-2">申请加入群组</h3><p className="text-sm text-slate-600 font-bold mb-6">"{groupName}"</p><div className="flex space-x-3"><button onClick={onClose} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm">取消</button><button onClick={onConfirm} className="flex-1 py-3 bg-blue-900 text-white rounded-xl font-bold text-sm shadow-md">确认申请</button></div></div></div>);
+     return (<div className="absolute inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={onClose}><div className="bg-white w-full max-xs rounded-3xl p-6 animate-scale-in relative shadow-2xl text-center" onClick={e => e.stopPropagation()}><div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-squircle flex items-center justify-center mx-auto mb-4"><Users size={32} /></div><h3 className="text-lg font-bold text-slate-900 mb-2">加入群组</h3><p className="text-sm text-slate-600 font-bold mb-2">"{groupName}"</p>{/* 原来这里写「申请加入群组」「确认申请」，可这一步没有任何请求发出去：
+             只是在这台设备上记一笔、在会话列表插一条。没有人会收到，也没有人批准。 */}<p className="text-[11px] text-slate-500 leading-relaxed mb-5">这一步只是在这台设备上做个记号，方便你自己找到它 —— <b>不会有人收到加入请求</b>，群里也不会知道。</p><div className="flex space-x-3"><button onClick={onClose} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm">取消</button><button onClick={onConfirm} className="flex-1 py-3 bg-blue-900 text-white rounded-xl font-bold text-sm shadow-md">加入</button></div></div></div>);
 };
 
 const CreateMomentModal: React.FC<{ onClose: () => void; onPost: (content: string, images: string[], linkedCourseId?: string) => void; }> = ({ onClose, onPost }) => {
@@ -1751,7 +1756,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                             <GroupIcon size={24} />
                                         </div>
                                         <h4 className="font-bold text-slate-800 text-xs mb-1 truncate w-full">{group.name}</h4>
-                                        <span className="text-[9px] text-slate-400 font-bold">{group.members} 位校友</span>
+                                        <span className="text-[9px] text-slate-400 font-bold line-clamp-2">{group.description}</span>
                                     </div>
                                     );
                                 })}
