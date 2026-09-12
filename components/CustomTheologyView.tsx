@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import GrowthSyncNotice from './GrowthSyncNotice';
 import { readSlot, writeSlot, removeSlot, getAssessmentIdentity } from '../services/assessmentStorage';
 import {
   ChevronLeft, ChevronRight, ChevronDown, Sparkles, Target, TrendingUp,
@@ -1777,6 +1778,10 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
             </button>
           </div>
         </section>
+
+        {/* 档案没能同步到账号时的一行说明与重试。成功 / 从没同步过都不显示。
+            措辞硬规矩见 components/GrowthSyncNotice.tsx：不许说「本机丢了」。 */}
+        <GrowthSyncNotice />
 
         {/* ===== Christian Profile：12 项事奉倾向（由确定性评分引擎驱动） ===== */}
         <section style={{ marginTop: 22 }}>
