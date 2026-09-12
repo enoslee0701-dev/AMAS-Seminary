@@ -128,11 +128,29 @@ const OFFICIAL_GROUPS = [
 
 const COMMENT_EMOJIS = ["😀", "😂", "🥰", "😎", "🤔", "👍", "🙏", "❤️", "✝️", "📖", "🕊️", "⛪", "🕯️", "😇", "🐑", "🎉", "🔥", "✨", "👀", "😊"];
 
-const INITIAL_NOTIFICATIONS = [
-    { id: 'n1', user: '张彼得', avatar: initialAvatar('u3', '张彼得'), action: 'like', text: '赞了你的动态', time: '5分钟前', isRead: false },
-    { id: 'n2', user: 'Sarah Chen', avatar: initialAvatar('c1', 'Sarah Chen'), action: 'comment', text: '评论: 加油！', time: '10分钟前', isRead: false },
-    { id: 'n3', user: '教务处', avatar: initialAvatar('u1', '教务处'), action: 'notice', text: '发布了新公告', time: '1小时前', isRead: false },
-];
+/**
+ * 通知列表。**这一版是空的，而且必须是空的。**
+ *
+ * 原来这里写死三条：「张彼得赞了你的动态」「Sarah Chen 评论: 加油！」
+ * 「教务处发布了新公告」，还配着「5分钟前」。全仓没有任何通知面 ——
+ * 没有 `/api/notifications`，也没有任何东西会把点赞 / 评论推到这里
+ * （帖子那边确实有后端，但它不产生通知）。于是这三条把具体的行为
+ * **安在了三个具名的人头上**，而那从未发生：每台设备、每个账号、
+ * 每次打开都一模一样，铃铛上那颗红点也就常年亮着。
+ *
+ * 类型与下面的渲染 / 标已读分支都留着，真接上通知以后照常能用。
+ */
+interface AppNotification {
+  id: string;
+  user: string;
+  avatar: string;
+  action: string;
+  text: string;
+  time: string;
+  isRead: boolean;
+}
+
+const INITIAL_NOTIFICATIONS: AppNotification[] = [];
 
   const SharePostModal: React.FC<{
     post: CommunityPost;
@@ -1192,9 +1210,17 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                 <div className="bg-white px-4 py-3 flex items-center border-b border-slate-100 pt-safe-top">
                     <button onClick={() => setShowNotifications(false)} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition text-slate-800"><ChevronLeft size={24} /></button>
                     <h2 className="ml-2 font-bold text-lg text-slate-900">消息通知</h2>
-                    <button onClick={handleMarkAllNotificationsAsRead} className="ml-auto text-xs font-bold text-blue-600">全部标为已读</button>
+                    {notifications.length > 0 && (
+                      <button onClick={handleMarkAllNotificationsAsRead} className="ml-auto text-xs font-bold text-blue-600">全部标为已读</button>
+                    )}
                 </div>
                 <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                    {notifications.length === 0 && (
+                        <p className="text-xs text-slate-500 leading-relaxed bg-slate-50 border border-slate-100 rounded-2xl p-4">
+                            这一版还没有接通知：别人点赞、评论、发公告都不会送到这里，
+                            这里也就始终是空的。要看新公告请去首页的公告栏。
+                        </p>
+                    )}
                     {notifications.map(n => (
                         <div key={n.id} className={`flex items-start p-3 rounded-2xl border ${n.isRead ? 'bg-white border-slate-100' : 'bg-blue-50 border-blue-100'}`}>
                             <img src={n.avatar} className="w-10 h-10 rounded-squircle mr-3" alt={n.user} />
