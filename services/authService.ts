@@ -445,13 +445,22 @@ async function authSnapshot(): Promise<{ access: string | null; owner: string | 
   if (token) {
     const exp = decodeExp(token);
     const nowSec = Math.floor(Date.now() / 1000);
-    if (exp === null || exp - nowSec > REFRESH_LEEWAY_SEC) {
+    /* ⚠ 判据必须跟旧的 ensureFreshAccessToken 一模一样：**exp 解不出来（null）
+       也要走刷新**，不能当成「还能用」。上一版写成 `exp === null || 还够新`，
+       等于把坏掉 / 无 exp 的令牌照发出去 —— 那是为了同快照而放宽了令牌可用性
+       （监督在 ad6ce8b 上指出）。只有「解得出 exp 且离过期还远」才直接用。 */
+    if (exp !== null && exp - nowSec > REFRESH_LEEWAY_SEC) {
       return { access: token, owner: ownerNow };
     }
   }
-  /* 到这里要么没令牌、要么快过期 —— 走刷新（本版恒返回 null，见 performRefresh）。 */
+  /* 到这里要么没令牌、要么解不出 exp / 快过期 —— 走刷新
+     （本版 performRefresh 恒 clear() 并返回 null，见 AUTH-M7 注释）。 */
   const refreshed = token ? await refresh() : null;
-  return { access: refreshed, owner: getCurrentUser()?.id ?? null };
+  /* ⚠ 刷新失败时 clear() 会把本机缓存的那份用户也删掉 —— 那是**我们自己**擦的，
+     不是用户换了账号。所以身份读不到时回落到进函数时读到的那一个，
+     免得把「令牌失效」误报成「身份变了」。真换了人（读到另一个 id）照样拦。 */
+  const ownerAfter = getCurrentUser()?.id ?? ownerNow;
+  return { access: refreshed, owner: ownerAfter };
 }
 
 function assertSameOwner(

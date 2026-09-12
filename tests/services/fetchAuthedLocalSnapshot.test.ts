@@ -107,6 +107,52 @@ describe('本机令牌这条路：令牌与身份也必须同源', () => {
     expect(calls[0].auth).toBe(`Bearer ${tokenA}`);
   });
 
+  it('★ exp 解不出来的令牌：不许照发 —— 按旧语义走刷新并清掉', async () => {
+    /* 旧 ensureFreshAccessToken：exp 为 null 就 refresh()，而本版 performRefresh
+       一律 clear() 返回 null → 结果是**不带 Authorization 发出去**，
+       并且 localStorage 里那份被清掉。同快照的改法不能把这条放宽成「照发」。 */
+    localStorage.setItem('amas_user', JSON.stringify({ id: 'userA' }));
+    localStorage.setItem('amas_access_token', JSON.stringify('这不是-JWT'));
+
+    const m = await svc();
+    const res = await m.fetchAuthed('http://backend.test/api/broken', {}, { expectedOwner: 'userA' });
+    expect(res.status).toBe(200);
+    expect(calls[0].auth, '解不出 exp 的令牌不能当成可用').toBeNull();
+    expect(localStorage.getItem('amas_access_token'), '按旧语义应当被清掉').toBeNull();
+  });
+
+  it('★ 已过期 / 快过期的令牌：同样不照发', async () => {
+    const b64 = (o: unknown) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const expired = `${b64({ alg: 'none' })}.${b64({ sub: 'userA', exp: Math.floor(Date.now() / 1000) - 10 })}.sig`;
+    localStorage.setItem('amas_user', JSON.stringify({ id: 'userA' }));
+    localStorage.setItem('amas_access_token', JSON.stringify(expired));
+
+    const m = await svc();
+    await m.fetchAuthed('http://backend.test/api/expired', {}, { expectedOwner: 'userA' });
+    expect(calls[0].auth).toBeNull();
+  });
+
+  it('★ 刷新失败清掉缓存 ≠ 换了账号：不许误报成 IdentityChanged', async () => {
+    /* clear() 会把 amas_user 一起删掉，那是我们自己擦的。
+       身份读不到时回落到进函数时那一个，只有读到**另一个 id** 才算换人。 */
+    localStorage.setItem('amas_user', JSON.stringify({ id: 'userA' }));
+    localStorage.setItem('amas_access_token', JSON.stringify('坏令牌'));
+    const m = await svc();
+    await expect(
+      m.fetchAuthed('http://backend.test/api/w', {}, { expectedOwner: 'userA' }),
+    ).resolves.toMatchObject({ status: 200 });
+  });
+
+  it('★ 刷新期间真换了人（读到另一个 id）：照样拦', async () => {
+    localStorage.setItem('amas_user', JSON.stringify({ id: 'userA' }));
+    localStorage.setItem('amas_access_token', JSON.stringify('坏令牌'));
+    const m = await svc();
+    const p = m.fetchAuthed('http://backend.test/api/v', {}, { expectedOwner: 'userA' });
+    localStorage.setItem('amas_user', JSON.stringify({ id: 'userB' }));
+    await expect(p).rejects.toMatchObject({ name: 'IdentityChangedError' });
+    expect(calls).toHaveLength(0);
+  });
+
   it('★ 不传 expectedOwner 的老调用方，行为不变', async () => {
     setStored('userB', jwtFor('userB'));
     const m = await svc();
