@@ -205,8 +205,16 @@ export async function createPost(input: CreatePostInput): Promise<ApiResult<Mapp
       console.warn('[postsService.createPost] backend rejected:', res.status);
       return failureFromResponse(res);
     }
-    const raw = (await res.json()) as ServerPost;
-    return apiOk(toMappedPost(raw));
+    /* 2xx 了才读 body。读不出来要跟「请求没送到」分开记：这时候服务端
+       **很可能已经写了**，归成 network 会让界面说出「只留在这台设备上」
+       这种没有依据的话。归 server-error —— 上层把它算作「结果不明」。 */
+    try {
+      const raw = (await res.json()) as ServerPost;
+      return apiOk(toMappedPost(raw));
+    } catch (err) {
+      console.warn('[postsService.createPost] response unreadable:', err);
+      return apiFail('server-error', res.status);
+    }
   } catch (err) {
     console.warn('[postsService.createPost] network error:', err);
     return apiFail('network');
@@ -238,7 +246,11 @@ export async function likePost(id: string): Promise<ApiResult<{ likes: number; l
       method: 'POST',
     });
     if (!res.ok) return failureFromResponse(res);
-    return apiOk((await res.json()) as { likes: number; likedByMe: boolean });
+    try {
+      return apiOk((await res.json()) as { likes: number; likedByMe: boolean });
+    } catch {
+      return apiFail('server-error', res.status);   // 2xx 但读不出来：多半已经记上了
+    }
   } catch (err) {
     console.warn('[postsService.likePost] network error:', err);
     return apiFail('network');
@@ -256,7 +268,11 @@ export async function addComment(id: string, content: string): Promise<ApiResult
       body: JSON.stringify({ content }),
     });
     if (!res.ok) return failureFromResponse(res);
-    return apiOk((await res.json()) as PostComment);
+    try {
+      return apiOk((await res.json()) as PostComment);
+    } catch {
+      return apiFail('server-error', res.status);   // 同上
+    }
   } catch (err) {
     console.warn('[postsService.addComment] network error:', err);
     return apiFail('network');

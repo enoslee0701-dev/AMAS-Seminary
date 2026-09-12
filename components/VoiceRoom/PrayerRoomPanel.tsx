@@ -5,7 +5,10 @@ import {
   Flag, EyeOff as HideIcon, Eye, Play, SkipForward, SkipBack, Square, UserCheck, Pencil,
   History,
 } from 'lucide-react';
-import { failed, failureMessage, isRetryable } from '../../services/apiResult';
+import { failed, failureMessage } from '../../services/apiResult';
+
+/* 「能不能断言服务端没做」的判据是共用的，见 services/writeOutcome.ts */
+import { didNotHappen } from '../../services/writeOutcome';
 import {
   fetchPrayerRoom, savePrayerTopics, postPrayerShare, deletePrayerShare,
   setIntercession, sendHeartbeat, leavePresence, relativeTime, joinRoom,
@@ -603,17 +606,47 @@ const PrayerRoomPanel: React.FC<Props> = ({
   const online = server.presence;
   const shown = ui.expandedMembers ? online : online.slice(0, 6);
 
+  /**
+   * 这一次发布的幂等身份。
+   *
+   * 后端的幂等键是 `(room_id, user_id, client_request_id)`。原来每次调用都
+   * 新生成一个 UUID —— 于是「服务器已经写进去了、响应在路上丢了」这种情况下，
+   * 用户按提示原样重试会落成**两条**：后端认不出那是同一次。
+   *
+   * 现在键跟着「这一次要发的东西」走：草稿正文、匿名与否、房间、账号。
+   * 其中任何一样变了就是另一次发布，必须换键 —— 否则会把甲的键带到乙、
+   * 或者把 A 房的键带到 B 房，让后端把两件不同的事去重成一件。
+   * 发成功之后清空，下一条哪怕文字一模一样也是新的一次。
+   */
+  const shareIdemRef = useRef<
+    { key: string; text: string; anon: boolean; roomId: string; me: string } | null
+  >(null);
+  const idempotencyKeyFor = (text: string, anonymous: boolean): string => {
+    const me = meId ?? '';
+    const cur = shareIdemRef.current;
+    if (cur && cur.text === text && cur.anon === anonymous && cur.roomId === roomId && cur.me === me) {
+      return cur.key;
+    }
+    const key = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}_${Math.random().toString(36).slice(2)}`);
+    shareIdemRef.current = { key, text, anon: anonymous, roomId, me };
+    return key;
+  };
+
   const publishShare = async (text: string, anonymous: boolean): Promise<boolean> => {
-    const cid = (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}_${Math.random().toString(36).slice(2)}`);
+    const cid = idempotencyKeyFor(text, anonymous);
     const r = await postPrayerShare(roomId, text, anonymous, cid);
     if (failed(r)) {
-      /* 原来一律「发布失败，请稍后再试」。503 之下那句还说得过去，
-         403 / 501 之下再试一百次也一样，而 network 之外说「连不上」是错的。
-         代祷内容留在输入框里不动（PrayerBottomSheet 只有成功才关），
-         按原样重发即可。 */
-      showToast(`${failureMessage(r.reason, '发布代祷')}${isRetryable(r.reason) ? '内容已保留，可以直接重试。' : '内容已保留。'}`);
+      /* 分两种说：
+         明确拒绝    服务端说了不行 —— 才敢说「没有送出」
+         结果不明    网络异常 / 5xx / 响应读不出来 —— 请求可能已经送到并执行了，
+                     不许断言没送出；但因为幂等键稳定，**原样重试不会重复**，
+                     这一点要讲出来，否则用户不敢重试也不敢不重试。 */
+      showToast(didNotHappen(r.reason)
+        ? `${failureMessage(r.reason, '发布代祷')}这条代祷没有送出，内容已保留。`
+        : `${failureMessage(r.reason, '发布代祷')}是否已经送到还不确定；内容已保留，原样重试不会重复。`);
       return false;
     }
+    shareIdemRef.current = null;      // 这一次结束了，下一条重新取键
     await refresh();
     showToast('已发布，仅本房间成员可见');
     return true;
@@ -632,7 +665,9 @@ const PrayerRoomPanel: React.FC<Props> = ({
       /* 乐观数字要退回去 —— 但光退不说，用户只会看到数字自己跳回来，
          还以为是自己点错了。 */
       void refresh();
-      showToast(failureMessage(r.reason, s.didIntercede ? '取消代祷' : '加入代祷'));
+      showToast(didNotHappen(r.reason)
+        ? failureMessage(r.reason, s.didIntercede ? '取消代祷' : '加入代祷')
+        : `${failureMessage(r.reason, s.didIntercede ? '取消代祷' : '加入代祷')}是否已记下还不确定，刷新后再看一眼。`);
       return;
     }
     if (!s.didIntercede) showToast('已记下，愿主垂听');
@@ -640,7 +675,13 @@ const PrayerRoomPanel: React.FC<Props> = ({
 
   const removeShare = async (s: PrayerShare) => {
     const r = await deletePrayerShare(roomId, s.id);
-    if (failed(r)) { showToast(`${failureMessage(r.reason, '删除代祷')}这条内容没有改动。`); return; }
+    if (failed(r)) {
+      showToast(didNotHappen(r.reason)
+        ? `${failureMessage(r.reason, '删除代祷')}这条内容没有改动。`
+        : `${failureMessage(r.reason, '删除代祷')}是否生效还不确定，刷新后再看一眼。`);
+      void refresh();
+      return;
+    }
     showToast('已删除'); void refresh();
   };
 
@@ -648,7 +689,9 @@ const PrayerRoomPanel: React.FC<Props> = ({
     const r = await savePrayerTopics(roomId, ui.draft);
     if (failed(r)) {
       /* 草稿不清，编辑态也不退出 —— 房主改了一半的主题不能因为一次失败就没了。 */
-      showToast(`${failureMessage(r.reason, '保存祷告主题')}你改的内容还在。`);
+      showToast(didNotHappen(r.reason)
+        ? `${failureMessage(r.reason, '保存祷告主题')}主题没有改动，你改的内容还在。`
+        : `${failureMessage(r.reason, '保存祷告主题')}是否已保存还不确定，你改的内容还在；刷新后再看一眼。`);
       return;
     }
     setServer(prev => ({ ...prev, topics: r.data.topics }));
@@ -985,7 +1028,9 @@ const PrayerRoomPanel: React.FC<Props> = ({
                           onClick={async () => {
                             const r = await setShareHidden(roomId, s.id, !s.hidden, '管理员处理');
                             showToast(failed(r)
-                              ? `${failureMessage(r.reason, s.hidden ? '取消隐藏' : '隐藏内容')}这条内容没有改动。`
+                              ? (didNotHappen(r.reason)
+                                  ? `${failureMessage(r.reason, s.hidden ? '取消隐藏' : '隐藏内容')}这条内容没有改动。`
+                                  : `${failureMessage(r.reason, s.hidden ? '取消隐藏' : '隐藏内容')}是否生效还不确定，刷新后再看一眼。`)
                               : (s.hidden ? '已取消隐藏' : '已隐藏该内容'));
                             void refresh();
                           }}
@@ -1009,7 +1054,9 @@ const PrayerRoomPanel: React.FC<Props> = ({
                               setReportFor(null);
                               /* 举报走的是治理路径：说成功之前必须真的成功。 */
                               showToast(failed(r)
-                                ? `${failureMessage(r.reason, '举报')}这次举报没有送出。`
+                                ? (didNotHappen(r.reason)
+                                    ? `${failureMessage(r.reason, '举报')}这次举报没有送出。`
+                                    : `${failureMessage(r.reason, '举报')}是否已送到还不确定，稍后可以再看一次。`)
                                 : (r.data.created ? '已收到你的举报' : '你已举报过这条内容'));
                             }}
                             className="text-[11px] rounded-full px-2.5 py-1 active:scale-95"

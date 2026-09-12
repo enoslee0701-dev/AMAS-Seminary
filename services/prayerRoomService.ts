@@ -84,7 +84,14 @@ async function callResult<T>(path: string, init?: RequestInit): Promise<ApiResul
       headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
     });
     if (!res.ok) return failureFromResponse(res);
-    return apiOk((await res.json()) as T);
+    /* 2xx 了才读 body。读不出来要跟「请求没送到」分开记：这时候服务端
+       **很可能已经执行了**，归成 network 会让上层说出「没有送出」这种
+       没有依据的话。归 server-error —— 上层把它算作「结果不明」。 */
+    try {
+      return apiOk((await res.json()) as T);
+    } catch {
+      return apiFail('server-error', res.status);
+    }
   } catch {
     return apiFail('network');
   }

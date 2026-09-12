@@ -23,6 +23,8 @@ import { addCustomGroup } from '../services/customGroups';
 import { appendToChats } from '../services/chatMessages';
 import { readScoped, writeScoped } from '../services/scopedLocalStore';
 import { failed, failureMessage } from '../services/apiResult';
+/* 「能不能断言服务端没做」的判据与祷告室共用，见 services/writeOutcome.ts */
+import { didNotHappen } from '../services/writeOutcome';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
 import {
   listPosts as apiListPosts,
@@ -828,9 +830,14 @@ const CommunityView: React.FC<CommunityViewProps> = ({
       try {
         const server = await apiCreatePost({ content, images, category: 'general', linkedCourseId });
         if (failed(server)) {
-          /* 原来一律「未连接服务器，仅保存在本地」—— 503 是服务器答了，
-             401/403 更不是没连上。那条乐观动态仍然留在本机，说清楚就是了。 */
-          showToast(`${failureMessage(server.reason, '发布动态')}这条只留在这台设备上，别人看不到。`);
+          /* 两件事要分开：
+             明确拒绝    服务端说了不行 —— 才敢说「只留在这台设备上」
+             结果不明    网络断了 / 5xx / 响应读不出来 —— 服务器**可能已经收下了**，
+                         说成「别人看不到」是没有依据的断言（监督 4d01 点名）。
+             两种情况下那条乐观动态都留在本机，不丢用户写的东西。 */
+          showToast(didNotHappen(server.reason)
+            ? `${failureMessage(server.reason, '发布动态')}这条只留在这台设备上，别人看不到。`
+            : `${failureMessage(server.reason, '发布动态')}是否已经发出去还不确定；这条先留在本机，刷新后再看一眼，别急着重发。`);
           return;
         }
         const merged: CommunityPost = {
@@ -844,7 +851,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
         setPosts(postsRef.current.map(p => p.id === optimisticId ? merged : p));
       } catch (err) {
         console.warn('[CommunityView.handleCreatePost] backend error:', err);
-        showToast('发布动态没有完成：连不上服务器。这条只留在这台设备上，别人看不到。');
+        showToast('发布动态没有完成：连不上服务器。是否已经发出去还不确定；这条先留在本机，刷新后再看一眼，别急着重发。');
       }
     })();
   };
@@ -864,7 +871,9 @@ const CommunityView: React.FC<CommunityViewProps> = ({
           /* 退回乐观数字 —— 但**必须说一声**。原来一个字都不说，
              用户只看到那颗心自己跳回去，还以为是自己点错了。 */
           setPosts(beforeSnapshot);
-          showToast(failureMessage(result.reason, '点赞'));
+          showToast(didNotHappen(result.reason)
+            ? failureMessage(result.reason, '点赞')
+            : `${failureMessage(result.reason, '点赞')}是否已记上还不确定，刷新后再看一眼。`);
           return;
         }
         setPosts(postsRef.current.map(p => p.id === postId ? { ...p, likes: result.data.likes, likedByMe: result.data.likedByMe } : p));
@@ -962,8 +971,10 @@ const CommunityView: React.FC<CommunityViewProps> = ({
       try {
         const server = await apiAddComment(postId, safeContent);
         if (failed(server)) {
-          // 那条评论仍留在本机，说清楚原因与后果就是了
-          showToast(`${failureMessage(server.reason, '发表评论')}这条评论只留在这台设备上。`);
+          // 评论仍留在本机；但「只留在本机」这句只有确定被拒时才说得出口
+          showToast(didNotHappen(server.reason)
+            ? `${failureMessage(server.reason, '发表评论')}这条评论只留在这台设备上。`
+            : `${failureMessage(server.reason, '发表评论')}是否已经发出去还不确定；这条先留在本机，刷新后再看一眼。`);
           return;
         }
         setPosts(postsRef.current.map(p => {
@@ -999,14 +1010,18 @@ const CommunityView: React.FC<CommunityViewProps> = ({
       try {
         const ok = await apiDeletePost(postId);
         if (failed(ok)) {
-          /* 403 / 501 之下「稍后重试」是错的建议。 */
+          /* 403 / 501 之下「稍后重试」是错的建议；而网络断了 / 5xx 之下
+             「这条动态没有改动」同样是没有依据的 —— 可能已经删掉了。
+             本机先还原（看得见的东西要与已知一致），但话不能说死。 */
           setPosts(beforeSnapshot);
-          showToast(`${failureMessage(ok.reason, '删除动态')}这条动态没有改动。`);
+          showToast(didNotHappen(ok.reason)
+            ? `${failureMessage(ok.reason, '删除动态')}这条动态没有改动。`
+            : `${failureMessage(ok.reason, '删除动态')}是否已删除还不确定，刷新后再看一眼。`);
         }
       } catch (err) {
         console.warn('[CommunityView.handleDeletePost] backend error:', err);
         setPosts(beforeSnapshot);
-        showToast('删除动态没有完成：连不上服务器。这条动态没有改动。');
+        showToast('删除动态没有完成：连不上服务器。是否已删除还不确定，刷新后再看一眼。');
       }
     })();
   };

@@ -151,3 +151,38 @@ describe('校友圈点赞失败 · 不能一声不吭', () => {
     expect(text()).not.toContain('没有完成');
   });
 });
+
+describe('结果不明时不许替服务端断言后果（监督 4d01）', () => {
+  /**
+   * `postsService` 的 catch 同时罩着「请求没送到」和「已经写进去但响应丢了 /
+   * 响应读不出来」。从这些情况推不出「别人看不到」「这条动态没有改动」。
+   *
+   * 说错的代价不对称：把「可能已经发出去」说成「没发出去」，用户会再发一遍。
+   */
+
+  it('★ 点赞遇到网络异常：说不确定，并给一条核查的路', async () => {
+    likePostMock.mockResolvedValue(fail('network'));
+    await mount();
+    await click(likeBtn());
+    expect(text()).toContain('是否已记上还不确定');
+    expect(text()).toContain('刷新');
+  });
+
+  it('★ 点赞被明确拒绝（403）：不说「不确定」', async () => {
+    likePostMock.mockResolvedValue(fail('forbidden', 403));
+    await mount();
+    await click(likeBtn());
+    expect(text()).toContain('没有这项操作的权限');
+    expect(text()).not.toContain('还不确定');
+  });
+
+  it('★ 2xx 但响应读不出来，算结果不明不算网络失败', async () => {
+    /* postsService 里这种情况返回 server-error；界面据此说「不确定」，
+       而不是说「连不上服务器」。 */
+    likePostMock.mockResolvedValue(fail('server-error', 200));
+    await mount();
+    await click(likeBtn());
+    expect(text()).toContain('还不确定');
+    expect(text()).not.toContain('连不上');
+  });
+});
