@@ -12,6 +12,7 @@
  */
 
 import { fetchAuthed } from './authService';
+import { apiOk, apiFail, failureFromResponse, type ApiResult } from './apiResult';
 
 function apiBase(): string {
   const v = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL ?? '').toString();
@@ -49,9 +50,9 @@ export function serverImageUrl(id: string): string {
 export async function uploadImage(
   blob: Blob,
   purpose?: 'avatar' | 'post',
-): Promise<{ id: string; url: string } | null> {
+): Promise<ApiResult<{ id: string; url: string }>> {
   const base = apiBase();
-  if (!base) return null;
+  if (!base) return apiFail('not-configured');
   // Downscale opportunistically so we don't ship 12 MB original-camera photos
   // over the wire when 200 KB will look identical at the rendered size.
   const target = purpose === 'avatar'
@@ -72,14 +73,21 @@ export async function uploadImage(
     });
     if (!res.ok) {
       console.warn('[imageUploadService.upload] backend rejected:', res.status);
-      return null;
+      return failureFromResponse(res);
     }
-    const body = (await res.json()) as UploadedImage;
-    if (!body?.id) return null;
-    return { id: body.id, url: serverImageUrl(body.id) };
+    /* 2xx 之后读不出 body、或 body 里没有 id —— 这时候图**很可能已经存下了**，
+       只是我们拿不到它的地址。和「请求没送到」分开记，否则上层会说出
+       「没有上传」这种没有依据的话（见 services/writeOutcome.ts）。 */
+    try {
+      const body = (await res.json()) as UploadedImage;
+      if (!body?.id) return apiFail('server-error', res.status);
+      return apiOk({ id: body.id, url: serverImageUrl(body.id) });
+    } catch {
+      return apiFail('server-error', res.status);
+    }
   } catch (err) {
     console.warn('[imageUploadService.upload] network error:', err);
-    return null;
+    return apiFail('network');
   }
 }
 

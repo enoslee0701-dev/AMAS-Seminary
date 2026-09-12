@@ -14,6 +14,8 @@ import {
   readPersonalReadingPosition, writePersonalReadingPosition,
 } from '../../services/personalReadingPosition';
 import { getScopedIdentity } from '../../services/scopedLocalStore';
+import { failed, failureMessage } from '../../services/apiResult';
+import { didNotHappen } from '../../services/writeOutcome';
 import { VARIANT, MODAL_WIDTH, type RoomVariant } from './prayerTheme';
 import {
   Heart, MessageCircle, Share2, MoreHorizontal,
@@ -570,11 +572,14 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
         const me = participants.find(p => p.id === 'me');
         setRecordingUploadState('uploading');
         const result = await uploadRecording(lastRecording, activeVoiceRoom.id, me?.id ?? 'me');
-        if (result) {
+        if (!failed(result)) {
             setRecordingUploadState('done');
             showToast('录音已上传并分享至校友圈');
         } else {
-            // No backend: fall back to letting the user download it.
+            /* 原来无论什么原因都说「未连接后端」—— 503 是服务器答了，401/403 更不是
+               没连上；而网络断了 / 5xx / 响应读不出来时，录音**可能已经传上去并分享了**，
+               说成没传是没有依据的断言（见 services/writeOutcome.ts）。
+               不管哪种都把文件存到本机，别让录下来的东西丢掉。 */
             setRecordingUploadState('failed');
             const url = URL.createObjectURL(lastRecording.blob);
             const a = document.createElement('a');
@@ -584,7 +589,9 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast('未连接后端，已下载至本地');
+            showToast(didNotHappen(result.reason)
+                ? `${failureMessage(result.reason, '上传录音')}录音没有上传，已下载到本机保存。`
+                : `${failureMessage(result.reason, '上传录音')}是否已经上传并分享还不确定；录音已下载到本机保存，去校友圈看一眼再决定要不要重发。`);
         }
         setShowShareRecordingModal(false);
     };

@@ -22,6 +22,8 @@ import {
   registerWithBackend as pushRegisterWithBackend,
   unregister as pushUnregister,
 } from '../services/pushService';
+import { failed, failureMessage } from '../services/apiResult';
+import { didNotHappen } from '../services/writeOutcome';
 import {
   uploadImage,
   isBackendConfigured as isImageBackendConfigured,
@@ -205,6 +207,14 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
   });
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
+  /**
+   * 头像没能传上去时的一句说明。
+   *
+   * 原来失败就直接 fall through 到 data URI，**一个字都不说** —— 用户看到头像
+   * 换好了，以为存住了；实际上那只是一段本机 data URI，换台设备就没有。
+   * 而且「没传上去」这句话只有在服务端明确拒绝时才说得出口（见 writeOutcome）。
+   */
+  const [avatarNote, setAvatarNote] = useState<string | null>(null);
 
   /**
    * Handle a user-picked avatar file:
@@ -219,15 +229,20 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     // Reset so the same file can be re-picked after cancel.
     if (e.target) e.target.value = '';
     if (!file) return;
+    setAvatarNote(null);
     setAvatarBusy(true);
     try {
       if (isImageBackendConfigured()) {
         const uploaded = await uploadImage(file, 'avatar');
-        if (uploaded) {
-          setEditForm(prev => ({ ...prev, avatar: uploaded.url }));
+        if (!failed(uploaded)) {
+          setAvatarNote(null);
+          setEditForm(prev => ({ ...prev, avatar: uploaded.data.url }));
           return;
         }
-        // fall through to data-URI fallback on failure
+        setAvatarNote(didNotHappen(uploaded.reason)
+          ? `${failureMessage(uploaded.reason, '上传头像')}这张头像只在这台设备上，换台设备就看不到了。`
+          : `${failureMessage(uploaded.reason, '上传头像')}是否已经传上去还不确定；先按本机这张显示，保存后再看一眼。`);
+        // 无论哪种，都留下本机这张，不把用户选的图丢掉
       }
       const dataUri = await readAsDataURI(file);
       if (dataUri) setEditForm(prev => ({ ...prev, avatar: dataUri }));
@@ -387,6 +402,11 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
              className="hidden"
              onChange={handleAvatarPick}
            />
+           {avatarNote && (
+             <p role="status" className="mt-2 text-[11px] text-amber-700 leading-relaxed text-center px-2">
+               {avatarNote}
+             </p>
+           )}
          </div>
          <div className="space-y-4">
             <div>

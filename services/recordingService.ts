@@ -1,3 +1,4 @@
+import { apiOk, apiFail, failureFromResponse, type ApiResult } from './apiResult';
 // recordingService.ts — small helper around MediaRecorder + optional backend upload.
 
 export interface CapturedRecording {
@@ -88,9 +89,9 @@ export async function uploadRecording(
   rec: CapturedRecording,
   roomId: string,
   userId: string,
-): Promise<{ id: string; uploadedAt: number } | null> {
+): Promise<ApiResult<{ id: string; uploadedAt: number }>> {
   const base = backendBase();
-  if (!base) return null;
+  if (!base) return apiFail('not-configured');
   try {
     const res = await fetch(`${base}/api/recordings`, {
       method: 'POST',
@@ -104,12 +105,17 @@ export async function uploadRecording(
     });
     if (!res.ok) {
       console.warn('[recordingService.upload] backend rejected:', res.status);
-      return null;
+      return failureFromResponse(res);
     }
-    return (await res.json()) as { id: string; uploadedAt: number };
+    /* 2xx 之后读不出 body：录音**很可能已经上传并分享了**，不能说成没传。 */
+    try {
+      return apiOk((await res.json()) as { id: string; uploadedAt: number });
+    } catch {
+      return apiFail('server-error', res.status);
+    }
   } catch (err) {
     console.warn('[recordingService.upload] network error:', err);
-    return null;
+    return apiFail('network');
   }
 }
 
