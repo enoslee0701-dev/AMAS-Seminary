@@ -11,7 +11,7 @@ import {
   MapPin, Clock, Music, GraduationCap, User, Mic2, Palette,
   Volume2, AlertOctagon, RotateCcw, ChevronUp, Square, VolumeX
 } from 'lucide-react';
-import { MOCK_COURSES, MOCK_USER } from '../constants';
+import { MOCK_COURSES } from '../constants';   // MOCK_USER 只是个没人用的导入，去掉
 import { THEME_CONFIGS } from './VoiceRoom';
 import { loadChatMessages, saveChatMessages, CHAT_SAVE_FAILED_MESSAGE } from '../services/chatMessages';
 import type { Room, RoomType } from './VoiceRoom';

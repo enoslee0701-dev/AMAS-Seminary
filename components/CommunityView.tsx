@@ -14,7 +14,7 @@ import {
   Minus, Plus as PlusIcon, Megaphone, Edit3, Trash2, Link as LinkIcon, ExternalLink,
   Camera, AtSign, Map, ZoomIn, ZoomOut, GraduationCap, AlertCircle, Crown
 } from 'lucide-react';
-import { MOCK_USER, MOCK_COURSES } from '../constants';
+import { MOCK_COURSES } from '../constants';
 import { UserProfileModal, THEME_CONFIGS } from './VoiceRoom';
 import type { Room, RoomType } from './VoiceRoom';
 import { registerRoom, validateRoomPassword, isBackendConfigured } from '../services/roomService';
@@ -535,6 +535,15 @@ export interface CommunityViewProps {
   setConversations: (v: Conversation[]) => void;
   /** 当前身份 id。自建群按身份分桶保存，没有它就只在内存里活着（见 services/customGroups.ts）。 */
   currentUserId?: string | null;
+  /**
+   * 当前用户用来署名的那几样（名字 / 头像 / 学位）。
+   *
+   * 这一屏原来一律用 `MOCK_USER` —— 源码里那个「张神学生 · M.Div」：封面上的
+   * 名字、发帖入口的头像、你发的动态、你写的评论、你点的赞，全署他的名。
+   * 也就是**你说的话被挂到一个不存在的人头上**。真实身份 App 里一直有，
+   * 只是没传进来。不知道是谁时用「我」，不拿编出来的人顶上。
+   */
+  currentUserProfile?: { name?: string; avatar?: string; degree?: string } | null;
 }
 
 const CommunityView: React.FC<CommunityViewProps> = ({
@@ -549,7 +558,13 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   conversations,
   setConversations,
   currentUserId,
+  currentUserProfile,
 }) => {
+  /* 署名用这三样。没有身份信息时用「我」和一个按 id 生成的首字母头像 ——
+     宁可少说，不替用户认领一个别人的名字。 */
+  const meName = currentUserProfile?.name || '我';
+  const meAvatar = currentUserProfile?.avatar || initialAvatar(currentUserId || 'me', meName);
+  const meRole = currentUserProfile?.degree || '';
   const staticRooms: Room[] = [
     { id: 'prayer_room', type: 'prayer', label: '祷告室', icon: HandHeart, color: 'text-rose-500', bg: 'bg-rose-50', desc: '早晨 6:00 - 7:00 | 每日晨更祷告会', action: 'voice' },
     { id: 'praise_room', type: 'praise', label: '赞美室', icon: Music, color: 'text-amber-500', bg: 'bg-amber-50', desc: '全天开放 | 诗歌敬拜与分享', action: 'voice' },
@@ -901,12 +916,12 @@ const CommunityView: React.FC<CommunityViewProps> = ({
       setInputPassword("");
     }
   };
-  const handleShareToFeed = (room: Room, comment: string) => { const newPost: CommunityPost = { id: `share-${Date.now()}`, userId: 'me', userName: MOCK_USER.name, userAvatar: MOCK_USER.avatar, userRole: MOCK_USER.degree, content: comment || `邀请大家来【${room.label}】一起交通！`, timestamp: '刚刚', likes: 0, comments: 0, likedByMe: false, likedByUsers: [], category: 'share', connectionStatus: 'none', sharedRoom: room }; setPosts([newPost, ...posts]); showToast("已分享到校友圈"); };
+  const handleShareToFeed = (room: Room, comment: string) => { const newPost: CommunityPost = { id: `share-${Date.now()}`, userId: 'me', userName: meName, userAvatar: meAvatar, userRole: meRole, content: comment || `邀请大家来【${room.label}】一起交通！`, timestamp: '刚刚', likes: 0, comments: 0, likedByMe: false, likedByUsers: [], category: 'share', connectionStatus: 'none', sharedRoom: room }; setPosts([newPost, ...posts]); showToast("已分享到校友圈"); };
   const handleUpdateRoom = (updatedRoom: Room) => { if(myRoom && updatedRoom.id === myRoom.id) { setMyRoom(updatedRoom); } setActiveVoiceRoom(updatedRoom); };
   const handleEndRoom = () => { setMyRoom(null); setActiveVoiceRoom(null); showToast("房间已结束"); };
   const handleCreatePost = (content: string, images: string[], linkedCourseId?: string) => {
     const optimisticId = `post-${Date.now()}`;
-    const newPost: CommunityPost = { id: optimisticId, userId: 'me', userName: MOCK_USER.name, userAvatar: MOCK_USER.avatar, userRole: MOCK_USER.degree, content: content, images: images, timestamp: '刚刚', likes: 0, comments: 0, likedByMe: false, likedByUsers: [], category: 'general', connectionStatus: 'none', linkedCourseId: linkedCourseId };
+    const newPost: CommunityPost = { id: optimisticId, userId: 'me', userName: meName, userAvatar: meAvatar, userRole: meRole, content: content, images: images, timestamp: '刚刚', likes: 0, comments: 0, likedByMe: false, likedByUsers: [], category: 'general', connectionStatus: 'none', linkedCourseId: linkedCourseId };
     // 1. Optimistic local insert so the UI updates instantly.
     setPosts([newPost, ...posts]);
     setShowCreateMoment(false);
@@ -946,7 +961,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   const handleLikePost = (postId: string) => {
     // 1. Optimistic toggle.
     const beforeSnapshot = posts;
-    setPosts(posts.map(post => { if (post.id === postId) { const isLiked = post.likedByMe; let newLikers = post.likedByUsers || []; if (isLiked) { newLikers = newLikers.filter(u => u.id !== 'me'); } else { newLikers = [{ id: 'me', name: MOCK_USER.name, avatar: MOCK_USER.avatar }, ...newLikers]; } return { ...post, likes: newLikers.length, likedByMe: !isLiked, likedByUsers: newLikers }; } return post; }));
+    setPosts(posts.map(post => { if (post.id === postId) { const isLiked = post.likedByMe; let newLikers = post.likedByUsers || []; if (isLiked) { newLikers = newLikers.filter(u => u.id !== 'me'); } else { newLikers = [{ id: 'me', name: meName, avatar: meAvatar }, ...newLikers]; } return { ...post, likes: newLikers.length, likedByMe: !isLiked, likedByUsers: newLikers }; } return post; }));
     // 2. Sync to backend. Sync `{likes, likedByMe}` on success, revert on
     //    failure. Skip the call entirely for transient optimistic ids
     //    (created before the backend round-trip finished) so we don't fire
@@ -1047,7 +1062,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
     const safeContent = commentInput.slice(0, 500);
     const optimisticCommentId = `c-${Date.now()}`;
     // 1. Optimistic append.
-    setPosts(posts.map(post => { if (post.id === postId) { const newComment: Comment = { id: optimisticCommentId, userId: 'me', userName: MOCK_USER.name, content: safeContent, userAvatar: MOCK_USER.avatar, userRole: MOCK_USER.degree }; return { ...post, comments: post.comments + 1, commentList: [...(post.commentList || []), newComment] }; } return post; }));
+    setPosts(posts.map(post => { if (post.id === postId) { const newComment: Comment = { id: optimisticCommentId, userId: 'me', userName: meName, content: safeContent, userAvatar: meAvatar, userRole: meRole }; return { ...post, comments: post.comments + 1, commentList: [...(post.commentList || []), newComment] }; } return post; }));
     setCommentInput("");
     setActiveCommentPostId(null);
     setShowCommentEmojiPicker(false);
@@ -1418,12 +1433,12 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                            <input type="file" ref={feedCoverInputRef} className="hidden" accept="image/*" onChange={handleFeedCoverChange} />
                         </div>
                         <div className="absolute -bottom-6 right-5 flex items-end">
-                            <span className="text-white font-bold text-shadow-lg mb-10 mr-4">{MOCK_USER.name}</span>
+                            <span className="text-white font-bold text-shadow-lg mb-10 mr-4">{meName}</span>
                             <div 
                                 className="w-20 h-20 p-0.5 bg-white shadow-xl rounded-squircle overflow-hidden cursor-pointer"
-                                onClick={() => setViewingUserProfile({ id: 'me', name: MOCK_USER.name, avatar: MOCK_USER.avatar, role: MOCK_USER.degree })}
+                                onClick={() => setViewingUserProfile({ id: 'me', name: meName, avatar: meAvatar, role: meRole })}
                             >
-                                <img src={MOCK_USER.avatar} className="w-full h-full object-cover rounded-squircle" alt="Me" />
+                                <img src={meAvatar} className="w-full h-full object-cover rounded-squircle" alt="Me" />
                             </div>
                         </div>
                     </div>
@@ -1442,7 +1457,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                             aria-label="发布动态"
                             className="w-full flex items-center bg-white border border-slate-200 rounded-2xl shadow-sm px-4 active:scale-[0.99] transition min-h-[56px] text-left"
                         >
-                            <img src={MOCK_USER.avatar} className="w-9 h-9 rounded-full object-cover border border-slate-100 shrink-0" alt="" />
+                            <img src={meAvatar} className="w-9 h-9 rounded-full object-cover border border-slate-100 shrink-0" alt="" />
                             <span className="ml-3 flex-1 text-sm text-slate-400">分享这一刻的想法…</span>
                             <span className="shrink-0 flex items-center justify-center w-9 h-9 rounded-full bg-blue-900 text-white">
                                 <Plus size={18} strokeWidth={2.6} />

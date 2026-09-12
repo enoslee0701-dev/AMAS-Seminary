@@ -495,9 +495,11 @@ const App: React.FC = () => {
     const newPost: CommunityPost = {
         id: `share-${Date.now()}`,
         userId: 'me',
-        userName: currentUser?.name || MOCK_USER.name,
-        userAvatar: currentUser?.avatar || MOCK_USER.avatar,
-        userRole: currentUser?.degree || MOCK_USER.degree,
+        /* 没有身份信息时用「我」—— 原来兜底到 MOCK_USER（「张神学生」），
+           于是这条分享会署一个不存在的人的名字。 */
+        userName: currentUser?.name || '我',
+        userAvatar: currentUser?.avatar || initialAvatar(currentUser?.id || 'me', currentUser?.name || '我'),
+        userRole: currentUser?.degree || '',
         content: comment || `邀请大家来【${room.label}】一起交通！`,
         timestamp: '刚刚',
         likes: 0,
@@ -909,6 +911,9 @@ const App: React.FC = () => {
                         initialTab={communityTab}
                         unreadCount={unreadCount}
                         currentUserId={currentUserId}
+                        /* 署名用真实身份 —— 这一屏原来一律用 MOCK_USER，
+                           于是用户发的动态、写的评论都署了「张神学生」。 */
+                        currentUserProfile={currentUser}
                         conversations={conversations}
                         setConversations={setConversations}
                       />
