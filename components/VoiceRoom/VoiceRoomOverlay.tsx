@@ -682,9 +682,12 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
        *
        * owner 在函数最开头就取了：上面 await 过网络，这段时间足够换一个人登录。
        */
+      /* 换章就不该再停在上一章的某一节 —— **跟随房间那条（silent）也一样**。
+         原来只在 `!silent && owner` 里清，于是跟随换章 / 没有身份时，
+         上一章的节会跟到新章，主持人一发布就是错的节（实测见
+         tests/components/VoiceRoom/personalReadingPosition.test.tsx）。 */
+      setSelectedVerse(null);
       if (!silent && isBibleRoom && owner) {
-        /* 换了章就不再停留在上一章的某一节。 */
-        setSelectedVerse(null);
         setReadingSaveFailed(!writePersonalReadingPosition(activeVoiceRoom.id, { book, chapter }, owner));
       }
       if (silent) return;
@@ -730,6 +733,12 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      *
      * 恢复走 silent 分支：不刷 toast、不发布、不写服务器。
      */
+    /* 换房间 / 换身份：先把选中的节清掉，再走下面的恢复 ——
+       否则乙进来看到的是甲选的那一节。 */
+    useEffect(() => {
+      setSelectedVerse(null);
+    }, [activeVoiceRoom.id, currentUserId]);
+
     useEffect(() => {
       if (!isBibleRoom) return;
       const restoreKey = `${activeVoiceRoom.id}::${currentUserId ?? ''}`;
@@ -739,7 +748,12 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       if (reading.position && reading.following) return;
       const saved = readPersonalReadingPosition(activeVoiceRoom.id);
       if (!saved) return;
-      void applyScriptureRef.current?.(saved.book, saved.chapter, true);
+      void applyScriptureRef.current?.(saved.book, saved.chapter, true).then(() => {
+        /* 存过第几节就把那一节也选回来 —— 只恢复「我自己的」那一份，
+           不碰房间共同位置（applyScripture 走的是 silent 分支）。
+           放在章加载之后设，免得换章那一步又把它清掉。 */
+        setSelectedVerse(saved.verse ?? null);
+      });
     }, [isBibleRoom, activeVoiceRoom.id, currentUserId, reading.status, reading.position, reading.following]);
 
     /**
@@ -1576,11 +1590,13 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                                                     type="button"
                                                     onClick={() => selectVerse(num)}
                                                     aria-pressed={picked}
-                                                    aria-label={`第 ${num} 节`}
+                                                    /* 不设 aria-label —— 那会把正文顶掉，读屏只念得到「第 N 节」。
+                                                       节号用 aria-hidden 藏起来另行朗读，正文本身就是可访问名称。 */
                                                     className={`w-full text-left font-serif rounded-xl px-2 py-1 transition-colors ${picked ? 'bg-blue-500/15 text-white' : 'text-white/80 hover:bg-white/5'}`}
                                                     style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}
                                                   >
-                                                    <span className="text-[0.7em] text-blue-400 align-top mr-1.5 font-sans font-black opacity-80">{num}</span>
+                                                    <span aria-hidden="true" className="text-[0.7em] text-blue-400 align-top mr-1.5 font-sans font-black opacity-80">{num}</span>
+                                                    <span className="sr-only">{`第 ${num} 节：`}</span>
                                                     {verse.replace(/^\d+\s?/, '')}
                                                   </button>
                                                 );

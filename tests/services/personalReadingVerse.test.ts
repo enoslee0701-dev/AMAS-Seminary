@@ -57,15 +57,8 @@ describe('个人阅读位置带上 verse', () => {
   });
 });
 
-describe('阅读器入口接线（按节定位）', () => {
-  /* 行为在服务层已逐条验过；这里只钉住 UI 那三处调用点确实接上了。 */
-  it('★ 经文行可点选节、发布带 verse、选节落盘不发布', async () => {
-    const fs = await import('node:fs');
-    const src = fs.readFileSync('components/VoiceRoom/VoiceRoomOverlay.tsx', 'utf8');
-    expect(src, '经文行要能点（键盘/读屏也进得来）').toContain('aria-label={`第 ${num} 节`}');
-    expect(src, '带读时把选中的节带上').toContain('reading.publish(book, chapter, verse)');
-    const selectFn = src.slice(src.indexOf('const selectVerse ='), src.indexOf('主持人显式发布房间共同阅读位置'));
-    expect(selectFn, '选节只落盘，不发布').toContain('writePersonalReadingPosition');
-    expect(selectFn).not.toContain('reading.publish');
-  });
-});
+/* 界面那几条（选节 / 恢复 / 换章换房清空 / 选节不发布 / 读屏读得到正文）
+   一律在**真的 VoiceRoomOverlay** 上验，见
+   tests/components/VoiceRoom/personalReadingPosition.test.tsx。
+   这里不再放 toContain 式的接线断言 —— 那种断言既证明不了行为，
+   还会在措辞一改就假红（本轮就被它咬过一次）。 */

@@ -641,3 +641,72 @@ describe('#4 · 同一个实例里换房间 / 换身份', () => {
     expect(loadScriptureMock.mock.calls.filter(c => c[0] === '诗篇').length).toBe(0);  // 内置章，不走网络
   });
 });
+
+/* ─────────────────────────────────────────────────────────────────────────
+   按节定位（a5149e7 的返修）。三条都在**真的 VoiceRoomOverlay** 上跑。
+   ──────────────────────────────────────────────────────────────────────── */
+
+/** 经文行（现在是 button）。返回当前渲染出来的那几行。 */
+const verseRows = () => buttons().filter(b => b.getAttribute('aria-pressed') !== null);
+const pickedVerseRow = () => verseRows().find(b => b.getAttribute('aria-pressed') === 'true');
+
+describe('按节定位 · 选中的那一节要真的活得下来', () => {
+  it('★ 重开房间恢复到第几节（存了 verse 就得选回来）', async () => {
+    /* 走真实路径：进房 → 翻到诗篇 23 → 选第 2 节 → 退出 → 再进来。 */
+    await mount('userA');
+    await goTo('诗篇', 23);
+    await click(verseRows()[1]);
+    expect(JSON.parse(fake.raw(keyFor('userA')) || '{}')).toMatchObject({ chapter: 23, verse: 2 });
+
+    await unmount();
+    await mount('userA');
+    expect(await waitForChapter('诗篇 23')).toBe('诗篇 23');
+
+    const picked = pickedVerseRow();
+    expect(picked, '存过第 2 节，回来却没有任何一行是选中的').toBeTruthy();
+    expect((picked!.textContent || '').trim().startsWith('2')).toBe(true);
+  });
+
+  it('★ 换章之后：上一章选中的节不能带到新章', async () => {
+    await mount('userA');
+    await goTo('诗篇', 23);
+    await click(verseRows()[1]);                       // 选中第 2 节
+    expect(pickedVerseRow()).toBeTruthy();
+
+    /* 跟随房间跳到另一章（silent 分支）——这条路原来不清选中的节。 */
+    await goTo('罗马书', 8);
+    expect(await waitForChapter('罗马书 8')).toBe('罗马书 8');
+    expect(pickedVerseRow(), '换了章还留着上一章的节，主持人一发布就是错的').toBeUndefined();
+  });
+
+  it('★ 换房间 / 换身份之后，选中的节要清掉', async () => {
+    await mount('userA');
+    await goTo('诗篇', 23);
+    await click(verseRows()[0]);
+    expect(pickedVerseRow()).toBeTruthy();
+
+    await rerender('userB', 'preaching_room');         // 同一实例换房换人
+    await settle();
+    expect(pickedVerseRow(), '乙进来看到甲选的那一节').toBeUndefined();
+  });
+
+  it('★ 选节只落盘，不发布给房间', async () => {
+    await mount('userA');
+    await goTo('诗篇', 23);
+    publishMock.mockClear();
+    await click(verseRows()[2]);
+    expect(publishMock, '选节绝不发布').not.toHaveBeenCalled();
+    expect(JSON.parse(fake.raw(keyFor('userA')) || '{}')).toMatchObject({ chapter: 23, verse: 3 });
+  });
+
+  it('★ 读屏读得到经文本身：可访问名称里要有正文，不能只剩「第 N 节」', async () => {
+    await mount('userA');
+    await goTo('诗篇', 23);
+    const row = verseRows()[0];
+    const label = row.getAttribute('aria-label');
+    const body = (row.textContent || '').replace(/^\d+\s*/, '').trim();
+    expect(body.length, '正文得有内容').toBeGreaterThan(0);
+    /* 有 aria-label 就会**顶掉**正文：要么别设，要么把正文包进去。 */
+    if (label) expect(label).toContain(body.slice(0, 6));
+  });
+});
