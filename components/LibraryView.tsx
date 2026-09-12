@@ -1,7 +1,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Search, BookOpen, Bot, Send, X, FileText, Headphones, Download, Star } from 'lucide-react';
-import { generateTheologicalResponse } from '../services/geminiService';
+import { generateTheologicalResponse, aiFailed } from '../services/geminiService';
 import { MODAL_LAYER } from '../services/layers';
 import BookAdminPanel from './library/BookAdminPanel';
 import { canManageLibraryBooks } from '../services/permissions';
@@ -76,6 +76,8 @@ const LibraryView: React.FC = () => {
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [aiQuery, setAiQuery] = useState("");
   const [aiResponse, setAiResponse] = useState("");
+  /** 这次为什么没有回答。null 表示没出错。 */
+  const [aiError, setAiError] = useState<'not-configured' | 'error' | 'empty' | null>(null);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<'全部' | '神学藏书' | '宣教资料库'>('全部');
@@ -187,23 +189,31 @@ const LibraryView: React.FC = () => {
     };
   }, [searchQuery]);
 
+  /**
+   * 问一句。**失败不是回答**：以前无论没配密钥、连不上还是超时，那句话都被
+   * 塞进答复卡片，底下还跟着「注：AI 生成内容仅供学术参考」—— 等于把系统
+   * 错误署成了 AI 的神学回答。现在成败分开走。
+   */
   const handleAiAsk = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!aiQuery.trim()) return;
     setLoading(true);
     setAiResponse("");
+    setAiError(null);
     try {
       const TIMEOUT_MS = 15000;
-      const timeoutPromise = new Promise<string>((_, reject) =>
+      const timeoutPromise = new Promise<never>((_, reject) =>
         window.setTimeout(() => reject(new Error('timeout')), TIMEOUT_MS)
       );
-      const response = await Promise.race([
+      const answer = await Promise.race([
         generateTheologicalResponse(aiQuery),
         timeoutPromise,
       ]);
-      setAiResponse(response);
+      if (aiFailed(answer)) setAiError(answer.reason);
+      else setAiResponse(answer.text);
     } catch {
-      setAiResponse('暂时无法生成回答，请稍后重试');
+      /* 超时：问出去了但没等到答复 —— 这跟「AI 答不上来」不是一回事。 */
+      setAiError('error');
     } finally {
       setLoading(false);
     }
@@ -478,7 +488,20 @@ const LibraryView: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 bg-slate-50">
-              {!aiResponse && !loading && (
+              {aiError && !loading && (
+                <div
+                  role="alert"
+                  data-testid="ai-error"
+                  className="bg-amber-50 border border-amber-100 text-amber-800 p-4 rounded-xl text-xs leading-relaxed"
+                >
+                  {aiError === 'not-configured'
+                    ? '学术助手还没接通 —— 学院尚未为这个 App 配置 AI 服务，这里暂时问不了。课程与图书馆的资料照常可以看。'
+                    : aiError === 'empty'
+                      ? 'AI 这次没有给出内容，可以换个说法再问一次。'
+                      : '没能拿到回答：请求没送到或没等到答复（连不上 / 超时）。这不是 AI 答不上来，是这次根本没问到 —— 可以稍后再试。'}
+                </div>
+              )}
+              {!aiResponse && !aiError && !loading && (
                 <div className="text-center text-slate-400 mt-16">
                   <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Bot size={32} className="text-slate-300" />

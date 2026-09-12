@@ -10,10 +10,40 @@ const getAi = (): GoogleGenAI | null => {
   return _ai;
 };
 
+/**
+ * 一次问答的结果。**成败分开，措辞归界面。**
+ *
+ * 原来无论成败都回一个字符串：
+ *
+ * ```
+ * 没配密钥  一段叫人去改配置文件、重启开发服务器的提示 —— 说给开发看的，
+ *           却发到了学员眼前
+ * 抛异常    「连接错误：无法连接到某个数据库」—— 并没有那样一个库，
+ *           连不上的是模型接口
+ * 空回复    「抱歉，我现在无法生成回应。」
+ * ```
+ *
+ * 界面把它们原样塞进答复卡片，底下还跟着「注：AI 生成内容仅供学术参考」——
+ * 一条系统错误被署名成了 AI 的神学回答。现在只回结构化结果。
+ */
+export type AiAnswer =
+  | { ok: true; text: string }
+  | { ok: false; reason: 'not-configured' | 'error' | 'empty' };
+
+/**
+ * 失败的那一支。
+ *
+ * 本仓 tsconfig 没开 strictNullChecks，`if (answer.ok)` 收窄不了联合类型
+ * （services/apiResult 的 `failed()` 就是为这个存在的）。用同一套写法。
+ */
+export function aiFailed(a: AiAnswer): a is Extract<AiAnswer, { ok: false }> {
+  return a.ok !== true;
+}
+
 export const generateTheologicalResponse = async (
   query: string,
   context: 'general' | 'devotional' | 'scripture' = 'general'
-): Promise<string> => {
+): Promise<AiAnswer> => {
   try {
     let systemInstruction = "";
 
@@ -31,9 +61,7 @@ export const generateTheologicalResponse = async (
     }
 
     const ai = getAi();
-    if (!ai) {
-      return "提示：尚未配置 GEMINI_API_KEY，AI 功能暂不可用。请在项目根目录创建 .env 文件并填入 GEMINI_API_KEY=你的密钥 后重启 dev server。";
-    }
+    if (!ai) return { ok: false, reason: 'not-configured' };
 
     // Fixed: Updated to use recommended gemini-3-flash-preview model for text tasks
     const response = await ai.models.generateContent({
@@ -45,9 +73,10 @@ export const generateTheologicalResponse = async (
       }
     });
 
-    return response.text || "抱歉，我现在无法生成回应。";
+    const text = response.text?.trim();
+    return text ? { ok: true, text } : { ok: false, reason: 'empty' };
   } catch (error) {
     console.error("Error calling Gemini API:", error);
-    return "连接错误：无法连接到神学数据库，请稍后再试。";
+    return { ok: false, reason: 'error' };
   }
 };

@@ -31,7 +31,6 @@ import {
   Minus, Plus as PlusIcon, Mic2,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { generateTheologicalResponse } from '../../services/geminiService';
 import { loadScripture } from '../../services/scriptureService';
 import type { Room, RoomType, Participant, GiftEffect, BibleChapter } from './types';
 import type { Conversation, ChatMessage, Contact } from '../CommunityView';
