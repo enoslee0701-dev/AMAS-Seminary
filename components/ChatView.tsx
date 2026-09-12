@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { MOCK_COURSES, MOCK_USER } from '../constants';
 import { THEME_CONFIGS } from './VoiceRoom';
-import { loadChatMessages, saveChatMessages } from '../services/chatMessages';
+import { loadChatMessages, saveChatMessages, CHAT_SAVE_FAILED_MESSAGE } from '../services/chatMessages';
 import type { Room, RoomType } from './VoiceRoom';
 import { initialAvatar } from '../services/imageFallback';
 import { putImageDataURI, useImageUrl } from '../services/imageStore';
@@ -23,7 +23,8 @@ interface Message {
   text?: string;
   isMe: boolean;
   time: string;
-  status: 'sent' | 'delivered' | 'read';
+  /** 只有 'sent'（本机已写下）。没有传输层，就没有 delivered / read 可言。 */
+  status: 'sent';
   type: 'text' | 'image' | 'video' | 'location' | 'file' | 'audio' | 'course' | 'verse' | 'prayer' | 'question' | 'room-invite' | 'assignment' | 'notice';
   content?: string;
   imageId?: string; // For type:'image' — IndexedDB key (preferred over inline base64).
@@ -129,13 +130,13 @@ const INITIAL_CONVERSATIONS: Conversation[] = [
 
 const INITIAL_MESSAGES: Record<string, Message[]> = {
   'c1': [
-    { id: 'm1', text: '同学你好，这里是教务处。', isMe: false, time: '09:40', status: 'read', type: 'text' },
-    { id: 'm2', text: '请记得提交下学期的选课申请表，截止日期是本周五任务。', isMe: false, time: '09:45', status: 'read', type: 'text' }
+    { id: 'm1', text: '同学你好，这里是教务处。', isMe: false, time: '09:40', status: 'sent', type: 'text' },
+    { id: 'm2', text: '请记得提交下学期的选课申请表，截止日期是本周五任务。', isMe: false, time: '09:45', status: 'sent', type: 'text' }
   ],
   'c2': [
-    { id: 'm1', text: '最近怎么样？听说你家里有些事情。', isMe: true, time: '昨天 14:20', status: 'read', type: 'text' },
-    { id: 'm2', text: '是啊，不过现在好多了。', isMe: false, time: '昨天 14:30', status: 'read', type: 'text' },
-    { id: 'm3', text: '谢谢你的代祷！事情已经顺利解决了。', isMe: false, time: '昨天 14:31', status: 'read', type: 'text' }
+    { id: 'm1', text: '最近怎么样？听说你家里有些事情。', isMe: true, time: '昨天 14:20', status: 'sent', type: 'text' },
+    { id: 'm2', text: '是啊，不过现在好多了。', isMe: false, time: '昨天 14:30', status: 'sent', type: 'text' },
+    { id: 'm3', text: '谢谢你的代祷！事情已经顺利解决了。', isMe: false, time: '昨天 14:31', status: 'sent', type: 'text' }
   ]
 };
 
@@ -281,8 +282,13 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
   /* 落盘按身份分桶；没有身份就不写（没有归属可言）。
      **写本机 ≠ 送达对方** —— 这一版的会话没有传输层，写进去只意味着
      「你自己再打开那个会话时看得到」。 */
+  const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
-    saveChatMessages(currentUserId, messages);
+    /* 返回值原来没人看：配额满 / 隐私模式下写不进去，界面照旧显示这几条，
+       重开 App 却回到上次保存的状态，而且一个字都不说。
+       没有身份时本来就不写（没有归属可言），那不是失败，不拿去烦用户。 */
+    if (!currentUserId) { setSaveFailed(false); return; }
+    setSaveFailed(!saveChatMessages(currentUserId, messages).persisted);
   }, [messages, currentUserId]);
 
   /* 换人登录 / 登出时按新身份重算，否则上一个身份的记录还留在内存里，
@@ -804,6 +810,15 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
 
         {/* Message Stream */}
         <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4 scrollbar-hide bg-[#f1f3f5]">
+            {saveFailed && (
+                <div
+                    data-testid="chat-save-failed"
+                    role="status"
+                    className="mx-1 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+                >
+                    {CHAT_SAVE_FAILED_MESSAGE}
+                </div>
+            )}
             {currentMessages.map((msg) => (
                 <div key={msg.id} className={`flex w-full ${msg.isMe ? 'justify-end' : 'justify-start'} animate-fade-in`}>
                     {!msg.isMe && (
@@ -843,7 +858,10 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                         
                         <div className="mt-1 flex items-center px-1">
                             <span className="text-[9px] text-slate-400 font-medium">{msg.time}</span>
-                            {msg.isMe && msg.status === 'read' && <CheckCircle size={10} className="ml-1.5 text-blue-500 opacity-60" />}
+                            {/* 这里原来有一枚蓝色的「已读」勾（`msg.status === 'read'`）。
+                                这一版的会话**没有传输层** —— 消息只写进本机自己的桶，
+                                对方收不到，更谈不上读过。那枚勾是界面自己编的，撤掉。
+                                真接通投递之后再谈送达/已读，见 OPEN_ISSUES。 */}
                         </div>
                     </div>
                 </div>
