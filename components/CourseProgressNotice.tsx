@@ -51,14 +51,24 @@ const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
     ? `设备上还是上一次那份（已完成 ${kept.completedLessons} 节 · ${kept.progress}%），重开 App 后回到那一份`
     : '设备上也没有这门课的进度，重开 App 后这次的进度就没了';
 
+  /* 账号那边是「确定没记上」还是「不确定」，两句都要跟着它走：
+     确定没记上 → 换台设备就是看不到；
+     不确定（network / 5xx，云端可能已经收下） → 换台设备**能不能**看到也就不确定，
+     不能一口咬定看不到（监督在 9abea50 上指出的那处矛盾）。
+     另：这是普通 <p>，写 `**没能**` 会把星号原样显示出来 —— 不用 markdown 强调。 */
+  const accountKnownMissed = didNotHappen(status.reason);
+  const otherDeviceTail = accountKnownMissed
+    ? '换一台设备登录看不到。'
+    : '换一台设备登录能不能看到，要等这次同步的结果确认。';
+
   const deviceTail =
     savedThisTime === true
-      ? '这次的进度已经记在这台设备上，重开 App 还在；但换一台设备登录看不到。'
+      ? `这次的进度已经记在这台设备上，重开 App 还在；${otherDeviceTail}`
       : savedThisTime === false
-        ? `这次的进度**没能**记到这台设备上：${keptText}。`
-        : `这次是否记到这台设备上不确定：${keptText}。`;
+        ? `这次的进度没能记到这台设备上：${keptText}。${otherDeviceTail}`
+        : `这次是否记到这台设备上不确定：${keptText}。${otherDeviceTail}`;
 
-  const accountTail = didNotHappen(status.reason)
+  const accountTail = accountKnownMissed
     ? '这次的进度没有同步到你的账号。'
     : '账号那边是否已记上还不确定。';
   const head = `${failureMessage(status.reason, '保存学习进度')}${accountTail}${deviceTail}`;

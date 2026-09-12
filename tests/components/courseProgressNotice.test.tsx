@@ -149,6 +149,30 @@ describe('这一次到底存下了没有（监督在 5cf84d9 上指出）', () =
     expect(text()).not.toContain('没有同步到你的账号');
   });
 
+  it('★ 云端结果不确定时，不许断言「换一台设备看不到」（监督在 9abea50 上指出）', async () => {
+    saveCourseProgress('c1', 60, 3);
+    failed('network', { progress: 60, completedLessons: 3, localSaved: true });
+    await mount('c1');
+    expect(text()).toContain('账号那边是否已记上还不确定');
+    expect(text(), 'network 可能云端已经收下了').not.toContain('换一台设备登录看不到');
+    expect(text()).toContain('能不能看到');
+  });
+
+  it('★ 确定没送到账号时，才说得上换一台设备看不到', async () => {
+    saveCourseProgress('c1', 60, 3);
+    failed('not-configured', { progress: 60, completedLessons: 3, localSaved: true });
+    await mount('c1');
+    expect(text()).toContain('换一台设备登录看不到');
+  });
+
+  it('★ 提示里不出现 markdown 星号（普通 <p> 会原样显示）', async () => {
+    saveCourseProgress('c1', 20, 1);
+    failed('not-configured', { progress: 40, completedLessons: 2, localSaved: false });
+    await mount('c1');
+    expect(text()).not.toContain('**');
+    expect(text()).not.toContain('*');
+  });
+
   it('★ 只看这门课自己的那份', async () => {
     saveCourseProgress('c2', 90, 9);                        // 另一门课有留存
     failed('not-configured', { progress: 40, completedLessons: 2, localSaved: false });
