@@ -1,6 +1,6 @@
 
-import React, { useEffect, useState } from 'react';
-import { appendScopedItem } from '../../services/scopedLocalStore';
+import React, { useEffect, useRef, useState } from 'react';
+import { appendScopedItem, getScopedIdentity } from '../../services/scopedLocalStore';
 
 import { HeroSection } from './HeroSection';
 import QuestionAnswerView from './QuestionAnswerView';
@@ -78,6 +78,59 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
      type: ''
   });
 
+  /**
+   * 这份表单是**谁开始填的**。
+   *
+   * 归属在开始编辑的那一刻就定下来，不看提交那一刻是谁登录着。原来只在写盘时按
+   * 「当前身份」分桶 —— 甲填到一半换成乙再提交，甲的姓名、电话就被转存到乙名下
+   * （监督在 c8442dc 上纠正）。身份一变：
+   *
+   * ```
+   * 不写甲   他已经不在这台设备的当前会话里
+   * 不写乙   这根本不是他填的
+   * 不展示   甲填的内容立刻从这一屏拿掉，别摆在乙眼前
+   * 不谎称   一个字都不说成「已经留档」
+   * ```
+   *
+   * 说明：今天这条路径**在真实 App 里走不到** —— 退出登录会整屏换成 AuthView，
+   * CollegeView 连同表单一起卸载（tests/components/College/admissionDraftIdentity
+   * 里用真实退出路径核过）。这一层是防御性的，免得以后改了外层渲染就悄悄漏出去。
+   */
+  const formOwnerRef = useRef<string | null>(null);
+  const certOwnerRef = useRef<string | null>(null);
+  const [ownerChangedNote, setOwnerChangedNote] = useState<string | null>(null);
+
+  const claimOwner = (ref: React.MutableRefObject<string | null>) => {
+    if (ref.current === null) ref.current = getScopedIdentity();
+  };
+  const ownerStillSame = (ref: React.MutableRefObject<string | null>) =>
+    ref.current === null || ref.current === getScopedIdentity();
+
+  const EMPTY_ADMISSION = {
+    name: '', englishName: '', gender: '男', nationality: '中国',
+    dob: '', status: '新生', time: '', major: '',
+    phone: '', wechat: '', email: '', address: '', description: '',
+  };
+  const EMPTY_CERT = { name: '', phone: '', email: '', address: '', type: '' };
+
+  /** 身份变了：把上一个人填的内容从这一屏拿掉，什么都不写，也不说成已保存。 */
+  const dropStaleAdmission = () => {
+    formOwnerRef.current = null;
+    setFormData(EMPTY_ADMISSION);
+    setFormSubmitted(false);
+    setFormSaved(false);
+    setFormError(null);
+    setOwnerChangedNote('账号已经变了：刚才那份内容属于上一个登录的人，没有保存到任何账号，也已从这一屏移除。');
+  };
+  const dropStaleCert = () => {
+    certOwnerRef.current = null;
+    setCertFormData(EMPTY_CERT);
+    setCertFormSubmitted(false);
+    setCertSaved(false);
+    setCertFormError(null);
+    setOwnerChangedNote('账号已经变了：刚才那份内容属于上一个登录的人，没有保存到任何账号，也已从这一屏移除。');
+  };
+
   const [formError, setFormError] = useState<string | null>(null);
   /** 同上，入学申请那份。 */
   const [formSaved, setFormSaved] = useState(false);
@@ -107,6 +160,7 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
        backend/src/routes/ 里也没有对应路由（机构合作有 /api/cooperation，
        所以这不是「后端还没上线」，是这张表从来没接过）。
        只往本机留一份，界面上照实说，并给出真的送达办法。 */
+    if (!ownerStillSame(formOwnerRef)) { dropStaleAdmission(); return; }
     setFormSaved(persistSubmission('amas_admission_submissions', formData));
     setFormSubmitted(true);
   };
@@ -123,11 +177,8 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
     setFormSubmitted(false);
     setFormError(null);
     if (!formSaved) return;
-    setFormData({
-      name: '', englishName: '', gender: '男', nationality: '中国',
-      dob: '', status: '新生', time: '', major: '',
-      phone: '', wechat: '', email: '', address: '', description: ''
-    });
+    formOwnerRef.current = null;
+    setFormData(EMPTY_ADMISSION);
   };
 
   const handleCertSubmit = (e: React.FormEvent) => {
@@ -139,6 +190,7 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
       }
       if(!/^\d{7,}$/.test(certFormData.phone.replace(/\D/g, ''))) { setCertFormError('电话号码格式不正确'); return; }
       /* 同上：证明申请也没有任何接收方。 */
+      if (!ownerStillSame(certOwnerRef)) { dropStaleCert(); return; }
       setCertSaved(persistSubmission('amas_cert_submissions', certFormData));
       setCertFormSubmitted(true);
   };
@@ -148,7 +200,8 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
     setCertFormSubmitted(false);
     setCertFormError(null);
     if (!certSaved) return;
-    setCertFormData({ name: '', phone: '', email: '', address: '', type: '' });
+    certOwnerRef.current = null;
+    setCertFormData(EMPTY_CERT);
   };
 
   const handleItemClick = (itemName: string) => {
@@ -232,8 +285,16 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
          formSubmitted={formSubmitted}
          formSaved={formSaved}
          formData={formData}
-         formError={formError}
-         setFormData={setFormData}
+         /* 账号变了那条也走同一块提示区（它就是这张表单当前的状态）。 */
+         formError={ownerChangedNote ?? formError}
+         setFormData={(d) => {
+           /* 每次编辑都先认一次主：第一次编辑固定归属；身份变了就把上一个人的
+              内容拿掉，而不是接着往下填。 */
+           claimOwner(formOwnerRef);
+           if (!ownerStillSame(formOwnerRef)) { dropStaleAdmission(); return; }
+           setOwnerChangedNote(null);
+           setFormData(d);
+         }}
          handleFormSubmit={handleFormSubmit}
          resetAdmissionForm={resetAdmissionForm}
        />
@@ -253,8 +314,13 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
          certFormSubmitted={certFormSubmitted}
          certSaved={certSaved}
          certFormData={certFormData}
-         certFormError={certFormError}
-         setCertFormData={setCertFormData}
+         certFormError={ownerChangedNote ?? certFormError}
+         setCertFormData={(d) => {
+           claimOwner(certOwnerRef);
+           if (!ownerStillSame(certOwnerRef)) { dropStaleCert(); return; }
+           setOwnerChangedNote(null);
+           setCertFormData(d);
+         }}
          handleCertSubmit={handleCertSubmit}
          resetCertForm={resetCertForm}
        />

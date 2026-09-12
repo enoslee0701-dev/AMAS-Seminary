@@ -100,14 +100,61 @@ describe('留档归谁', () => {
     expect(text()).toContain('没能把内容保存下来');
   });
 
-  it('★ 填到一半换了账号：留档进的是**当下这个**账号的桶，不串到上一个', async () => {
+  it('★ 填到一半换了账号：谁的桶都不写，也不把甲的内容留给乙看（监督在 c8442dc 上纠正）', async () => {
+    /* 上一版把「进当下这个账号的桶」钉成了正确行为 —— 那等于把甲填的姓名、电话
+       转存到乙名下。归属必须在**开始编辑的那一刻**固定：身份变了，这份内容既不
+       写甲（他已经不在这台设备的当前会话里）、也不写乙（根本不是他填的），
+       更不该继续显示在乙眼前。 */
     await mount('入学申请表');
     fillAdmission();
     setScopedIdentity('userB');           // 换人（App 换账号时走的就是这一步）
     await submit();
 
     expect(readBucket('amas_admission_submissions', 'userA'), '甲的桶不该被写').toBeNull();
-    expect(readBucket('amas_admission_submissions', 'userB')).toHaveLength(1);
+    expect(readBucket('amas_admission_submissions', 'userB'), '乙的桶更不该被写').toBeNull();
+    expect(text(), '不能说成已经留档').not.toContain('内容留在这台设备上');
+    expect(text()).toContain('账号已经变了');
+    expect(byPlaceholder('请输入姓名')?.value, '甲填的内容不该继续摆在乙眼前').toBe('');
+  });
+
+  it('★ 换账号之后再编辑：先把上一个人的内容清掉，之后这一屏才是乙的', async () => {
+    await mount('入学申请表');
+    fillAdmission();
+    setScopedIdentity('userB');
+
+    /* 换人之后的第一次编辑：这一下只用来「换主」—— 上一个人填的全部拿掉。
+       （传进来的那份 payload 里裹着甲的其它字段，不能整份收下；
+       让乙重打一次，比悄悄把甲的东西留在他表单里干净。） */
+    setInput(byPlaceholder('请输入姓名'), '乙第一次敲');
+    await settle();
+    expect(byPlaceholder('请输入姓名')?.value, '这一下先清场').toBe('');
+    expect(byPlaceholder('+86')?.value, '甲的电话不能留在乙这一屏上').toBe('');
+    expect(text()).toContain('账号已经变了');
+
+    /* 再打就是乙自己的了。 */
+    setInput(byPlaceholder('请输入姓名'), '乙自己填的');
+    await settle();
+    expect(byPlaceholder('请输入姓名')?.value).toBe('乙自己填的');
+  });
+
+  it('★ 开具证明同样：换账号之后不写任何桶、不展示上一个人的内容', async () => {
+    await mount('开具证明');
+    setInput(byPlaceholder('请输入姓名'), '测试用名');
+    setInput(byPlaceholder('联系电话'), '1234567890');
+    const sel = host.querySelector('select') as HTMLSelectElement | null;
+    if (!sel) throw new Error('找不到证明类型');
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')?.set;
+    act(() => {
+      setter?.call(sel, sel.options[1].value);
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    setScopedIdentity('userB');
+    await submit();
+
+    expect(readBucket('amas_cert_submissions', 'userA')).toBeNull();
+    expect(readBucket('amas_cert_submissions', 'userB')).toBeNull();
+    expect(text()).toContain('账号已经变了');
+    expect(byPlaceholder('请输入姓名')?.value).toBe('');
   });
 });
 
@@ -161,5 +208,20 @@ describe('存不下的时候', () => {
     await withQuotaFailure(async () => { await submit(); });
     await click(btn(/^知道了$/));
     expect(byPlaceholder('请输入姓名')?.value).toBe('测试用名');
+  });
+});
+
+describe('真实 App 里这条路径走得到吗（按原退出路径核）', () => {
+  /**
+   * 上面那几条是**防御性**的：拿 setScopedIdentity 直接换身份来验守卫。
+   * 但在真实 App 里，退出登录会把整屏换成 AuthView —— CollegeView 连同表单一起
+   * 卸载，填到一半的内容根本活不到「换了个人还在同一屏」那一刻。
+   * 这条用例把这个前提钉住：**前提变了（比如以后改成不卸载），这里会先红。**
+   */
+  it('★ App 未登录时整屏是 AuthView，学院那一屏不在树上', async () => {
+    const fs = await import('node:fs');
+    const app = fs.readFileSync('App.tsx', 'utf8');
+    /* 这是 App 里那道「没登录就整屏替换」的判断（中间隔着 toast 那一段，放宽窗口）。 */
+    expect(app).toMatch(/if \(!isLoggedIn\)[\s\S]{0,800}<AuthView/);
   });
 });
