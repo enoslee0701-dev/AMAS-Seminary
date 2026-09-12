@@ -13,9 +13,10 @@ let status: { state: string; reason?: string; retryable?: boolean; meta?: { cour
 let listener: ((s: unknown) => void) | null = null;
 const retryMock = vi.fn();
 
+/* 契约：每门课一个桶，取状态与订阅都要带 courseId。 */
 vi.mock('../../services/courseProgressSync', () => ({
-  getCourseProgressStatus: () => status,
-  subscribeCourseProgress: (fn: (s: unknown) => void) => { listener = fn; return () => { listener = null; }; },
+  getCourseProgressStatus: (id: string) => (status.meta?.courseId === id ? status : { state: 'idle' }),
+  subscribeCourseProgress: (_id: string, fn: (s: unknown) => void) => { listener = fn; return () => { listener = null; }; },
   retryCourseProgress: (...a: unknown[]) => retryMock(...a),
 }));
 
@@ -69,7 +70,7 @@ describe('学习进度同步提示', () => {
     const b = [...host.querySelectorAll('button')].find(x => /重试保存进度/.test(x.textContent || ''));
     expect(b).not.toBeUndefined();
     await act(async () => { b!.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
-    expect(retryMock).toHaveBeenCalled();
+    expect(retryMock).toHaveBeenCalledWith('c1');   // 重试的是这门课
     expect(parseInt(b!.style.minHeight, 10)).toBeGreaterThanOrEqual(44);
   });
 

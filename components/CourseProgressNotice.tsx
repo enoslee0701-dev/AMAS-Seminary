@@ -18,16 +18,20 @@ import { didNotHappen } from '../services/writeOutcome';
  * 仍然不替服务端断言：连不上 / 5xx 的时候它可能已经收下了，
  * 只能说「是否已记上还不确定」（判据见 services/writeOutcome.ts）。
  *
- * 只在 `courseId` 与当前这门课对得上时显示 —— 别的课的失败不该挂在这一页。
+ * 每门课一个桶，只订阅这门课自己的状态 —— 别的课的失败不该挂在这一页。
  */
 const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
-  const [status, setStatus] = useState<CourseProgressStatus>(() => getCourseProgressStatus());
+  const [status, setStatus] = useState<CourseProgressStatus>(() => getCourseProgressStatus(courseId));
   const [retrying, setRetrying] = useState(false);
 
-  useEffect(() => subscribeCourseProgress(setStatus), []);
+  /* 每门课一个桶（见 services/courseProgressSync.ts）——
+     订阅这门课自己的那一个，别的课失败跟这一页无关。 */
+  useEffect(() => {
+    setStatus(getCourseProgressStatus(courseId));
+    return subscribeCourseProgress(courseId, setStatus);
+  }, [courseId]);
 
   if (status.state !== 'failed' || !status.reason) return null;
-  if (status.meta?.courseId !== courseId) return null;
 
   const head = didNotHappen(status.reason)
     ? `${failureMessage(status.reason, '保存学习进度')}这次的进度没有存到你的账号，重开 App 后会回到上次保存的位置。`
@@ -46,7 +50,7 @@ const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
           disabled={retrying}
           onClick={async () => {
             setRetrying(true);
-            try { await retryCourseProgress(); } finally { setRetrying(false); }
+            try { await retryCourseProgress(courseId); } finally { setRetrying(false); }
           }}
           className="mt-2 inline-flex items-center px-3.5 rounded-full bg-amber-600 text-white text-[11px] font-bold disabled:opacity-60"
           style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
