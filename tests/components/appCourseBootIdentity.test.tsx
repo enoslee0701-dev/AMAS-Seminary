@@ -48,7 +48,10 @@ vi.mock('../../services/authService', () => ({
   changePassword: async () => ({ ok: false }),
   updateMe: async () => ({ ok: false }),
 }));
-vi.mock('../../services/announcementsService', () => ({ listAnnouncements: async () => [] }));
+/* 契约是 ApiResult：回数组会让 App 把 newsItems 设成 undefined，Dashboard 直接炸。 */
+vi.mock('../../services/announcementsService', () => ({
+  listAnnouncements: async () => ({ ok: false, reason: 'not-configured' }),
+}));
 vi.mock('../../services/courseProgressSync', () => ({
   pushCourseProgress: async () => {},
   getCourseProgressStatus: () => ({ state: 'idle' }),

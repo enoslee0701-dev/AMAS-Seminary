@@ -6,6 +6,9 @@
  *
  * 跑的是这三个文件：
  *
+ *   tests/components/appAccountSwitchBoot.test.tsx    **走真实退出 / 登录 UI**：换账号后
+ *                                                     目录与进度要为新账号重新加载，
+ *                                                     旧账号的数字不留在屏幕上
  *   tests/components/appCourseBootIdentity.test.tsx   **挂真的 App**：启动请求在飞时
  *                                                     换账号 / 登出，甲的服务端进度
  *                                                     不许落进乙的桶或屏幕
@@ -24,6 +27,7 @@ import path from 'node:path';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const files = [
+  'tests/components/appAccountSwitchBoot.test.tsx',
   'tests/components/appCourseBootIdentity.test.tsx',
   'tests/components/courseBootScheduling.test.tsx',
   'tests/services/courseBootChain.test.ts',

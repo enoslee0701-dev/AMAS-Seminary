@@ -458,7 +458,14 @@ const App: React.FC = () => {
   // fetch per-user progress and merge it in so each course displays this
   // user's progress rather than zeroed defaults. An empty / failed response
   // keeps the existing local list — mirroring the announcements pattern.
+  /* 依赖 currentUserId：**换个人登录就要重新加载一次**。
+     原来依赖数组是 `[]` —— 一辈子只跑一次。于是甲退出、乙在同一个 App 实例里登录
+     （App 本身不会重挂），乙的目录与服务端进度**从来没人去取**：乙在别的设备上学的
+     进度，这台设备上永远看不到，除非把 App 整个重开。
+     实测见 tests/components/appAccountSwitchBoot.test.tsx（走真实的退出 / 登录 UI）。
+     没有身份时不发请求；换人时上一次的响应由 cancelled + owner 两道一起挡掉。 */
   useEffect(() => {
+    if (!currentUserId) return;
     let cancelled = false;
     (async () => {
       /* 这两个请求带的是**发起时那个账号**的登录态。响应是异步的，回来时可能已经
@@ -507,7 +514,7 @@ const App: React.FC = () => {
     })();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [currentUserId]);
 
   const unreadCount = conversations.reduce((acc, curr) => acc + (curr.unread || 0), 0);
 
