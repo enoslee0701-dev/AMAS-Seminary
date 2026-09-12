@@ -70,8 +70,9 @@ import {
 import { failed, failureMessage, type FailureReason } from './services/apiResult';
 import { pushCourseProgress } from './services/courseProgressSync';
 import {
-  readCourseProgress, saveCourseProgress, mergeProgress,
+  readCourseProgress, saveCourseProgress,
   applyProgressToCourses, writeCourseProgressMap, stripProgressForCache,
+  initialCoursesFromCache, progressFromCourses, resolveBootProgress,
   type ProgressMap,
 } from './services/courseProgressStore';
 
@@ -400,27 +401,23 @@ const App: React.FC = () => {
   const [viewingUserProfile, setViewingUserProfile] = useState<{name: string; avatar: string; role: string; id: string} | null>(null);
 
   // --- Course State ---
-  const [allCourses, setAllCourses] = useState<Course[]>(() => {
-    try {
-      const savedCoursesStr = localStorage.getItem('amas_courses');
-      if (!savedCoursesStr) return MOCK_COURSES;
-      const savedCourses: Course[] = JSON.parse(savedCoursesStr);
-      const savedMap = new Map(savedCourses.map(c => [c.id, c]));
-      const mergedCourses = MOCK_COURSES.map(mockCourse => {
-        const savedCourse = savedMap.get(mockCourse.id);
-        if (savedCourse) {
-          return { ...mockCourse, ...savedCourse };
-        }
-        return mockCourse; 
-      });
-      const customCourses = savedCourses.filter(c => !MOCK_COURSES.find(m => m.id === c.id));
-      /* 首屏就贴当前账号自己那份进度：缓存里的进度一律作废（它不带账号），
-         这个账号没有记录的课就是 0。 */
-      return applyProgressToCourses([...mergedCourses, ...customCourses], readCourseProgress());
-    } catch (e) {
-      return MOCK_COURSES;
-    }
-  });
+  /* 首屏：目录来自缓存（拿不到 / 坏了 / 读的时候抛，都退回内置那份），
+     进度只认当前账号自己那份。
+     原来这里有两条路会把进度整个绕开 —— 缓存不存在直接 return MOCK_COURSES、
+     catch 里也是 —— 于是离线重启、或浏览器存储被禁的设备上首屏一律 0%，
+     要等挂载后的 effect 才补回来。正确性不该指望一个 effect，所以三条路收成
+     一个纯函数（services/courseProgressStore.initialCoursesFromCache），
+     坏情况在用例里逐条喂过。 */
+  const [allCourses, setAllCourses] = useState<Course[]>(() => initialCoursesFromCache({
+    readRaw: () => localStorage.getItem('amas_courses'),
+    base: MOCK_COURSES,
+    progress: readCourseProgress(),
+  }));
+
+  /* 启动那个请求是在 effect 里发的，回来时要拿**当下**的课程列表去合并，
+     不能用闭包里那份快照（那就是「迟到的响应把新进度顶回去」的来源）。 */
+  const allCoursesRef = useRef<Course[]>(allCourses);
+  useEffect(() => { allCoursesRef.current = allCourses; }, [allCourses]);
 
   /* 目录缓存是**不带账号**的（课名、讲师、封面、课时数是公共信息）。
      所以写进去之前把个人进度清掉 —— 否则甲学到 60% 之后，乙在同一台设备登录，
@@ -476,10 +473,16 @@ const App: React.FC = () => {
         // Fetch progress concurrently so the merge is one render hop.
         const myProgress = await listMyProgress();
         if (cancelled) return;
-        /* 服务端那份与**这台设备上记下的**那份合并，每门课各取进度多的一个：
-           本机可能是上报失败留下的最新一次，服务端可能是换台设备学的
-           （规则见 services/courseProgressStore.mergeProgress）。 */
-        const p = mergeProgress(readCourseProgress(), myProgress as ProgressMap);
+        /* 三方合并，每门课各取进度多的一个：**界面上当下那份** / 本机那份 /
+           服务端那份。带上界面那份是因为这个请求可能回得很慢，这期间用户还在学 ——
+           只用本机+服务端合并的话，一个迟到的旧快照会把屏幕上的 60% 顶回 20%；
+           那次本机落盘要是又正好失败，新进度就只剩界面上这一份。
+           （规则见 services/courseProgressStore.resolveBootProgress） */
+        const p = resolveBootProgress({
+          onScreen: progressFromCourses(allCoursesRef.current),
+          local: readCourseProgress(),
+          server: myProgress as ProgressMap,
+        });
         /* 合并结果写回本机 —— 里面可能有**服务端更靠前**的那几门课，不写回的话
            下次离线打开又回到旧的那份。写不成只记日志：那种情况下服务端仍有那份，
            没有东西会丢。 */

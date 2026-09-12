@@ -171,10 +171,10 @@ describe('目录缓存里不许带个人进度', () => {
     expect(firstPaintForA[0], '甲自己的那份还在').toMatchObject({ progress: 60, completedLessons: 3 });
   });
 
-  it('★ App 首屏与写缓存都接上了', async () => {
+  it('★ App 写缓存前清进度；首屏那条改走 initialCoursesFromCache（行为见 courseBootChain）', async () => {
     const fs = await import('node:fs');
     const app = fs.readFileSync('App.tsx', 'utf8');
     expect(app).toContain('stripProgressForCache(allCourses)');
-    expect(app).toContain('applyProgressToCourses([...mergedCourses, ...customCourses], readCourseProgress())');
+    expect(app).toContain('initialCoursesFromCache({');
   });
 });

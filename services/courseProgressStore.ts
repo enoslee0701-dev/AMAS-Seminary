@@ -151,3 +151,86 @@ export function stripProgressForCache<T extends { progress?: number; completedLe
 ): T[] {
   return courses.map(c => ({ ...c, progress: 0, completedLessons: 0 }));
 }
+
+/**
+ * 从课程列表里取出进度（用来把**界面上当下那份**也纳入合并）。
+ */
+export function progressFromCourses<T extends { id: string; progress?: number; completedLessons?: number }>(
+  courses: T[],
+): ProgressMap {
+  const out: ProgressMap = {};
+  for (const c of courses) {
+    if (!c?.id) continue;
+    out[c.id] = {
+      progress: typeof c.progress === 'number' ? c.progress : 0,
+      completedLessons: typeof c.completedLessons === 'number' ? c.completedLessons : 0,
+    };
+  }
+  return out;
+}
+
+/**
+ * 启动时三方合并：**界面上当下那份 / 本机那份 / 服务端那份，各取进度多的**。
+ *
+ * 为什么要带上「界面上当下那份」：启动请求可能回得很慢，这期间用户还在学。
+ * 只拿本机 + 服务端合并的话，一个迟到的旧快照就会把屏幕上的 60% 顶回 20%；
+ * 本机那次落盘要是又正好失败（配额满 / 隐私模式），新进度就只剩界面上这一份，
+ * 更不能丢。
+ */
+export function resolveBootProgress(input: {
+  onScreen: ProgressMap;
+  local: ProgressMap;
+  server: ProgressMap;
+}): ProgressMap {
+  return mergeProgress(mergeProgress(input.onScreen, input.local), input.server);
+}
+
+/**
+ * 首屏的课程列表：**目录**来自缓存（拿不到就用内置那份），**进度**只认当前账号
+ * 自己那份。
+ *
+ * 这段原来写在 App 的 useState 初始化里，有两条路会把进度整个绕开：
+ *
+ * ```
+ * 缓存不存在        return MOCK_COURSES        ← 没贴进度
+ * 解析/读取抛异常    catch → return MOCK_COURSES ← 没贴进度
+ * ```
+ *
+ * 于是离线重启、或浏览器存储被禁的设备上，学员看到的首屏一律是 0%
+ * （要等挂载后的 effect 才补回来 —— 而正确性不该指望一个 effect）。
+ * 收成纯函数之后三条路都走同一个出口，也能用假的读取器把坏情况一条条喂进来。
+ */
+export function initialCoursesFromCache<T extends { id: string; progress?: number; completedLessons?: number }>(input: {
+  /** 读原始缓存字节。允许抛 —— 隐私模式 / 存储被禁时就是会抛。 */
+  readRaw: () => string | null;
+  /** 内置目录（缓存拿不到时的底）。 */
+  base: T[];
+  /** 当前账号的进度（readCourseProgress()）。 */
+  progress: ProgressMap;
+}): T[] {
+  let cached: T[] | null = null;
+  try {
+    const raw = input.readRaw();
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) cached = parsed as T[];
+    }
+  } catch {
+    cached = null;                       // 读不出来 / 坏了 —— 当作没有缓存
+  }
+
+  const catalog = cached
+    ? (() => {
+      const byId = new Map(cached!.filter(c => c && c.id).map(c => [c.id, c]));
+      const merged = input.base.map(b => {
+        const hit = byId.get(b.id);
+        return hit ? { ...b, ...hit } : b;
+      });
+      const extras = cached!.filter(c => c && c.id && !input.base.some(b => b.id === c.id));
+      return [...merged, ...extras];
+    })()
+    : input.base;
+
+  /* 缓存里的进度一律作废（那个键不带账号），一律按当前账号那份贴。 */
+  return applyProgressToCourses(catalog, input.progress);
+}
