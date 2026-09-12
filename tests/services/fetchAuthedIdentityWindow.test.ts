@@ -23,12 +23,17 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 let sessionUserId: string | null = 'userA';
 let tokenGate: Promise<void> = Promise.resolve();
+/** 每次读会话都记一笔：用来验「令牌与身份是不是同一次快照」。 */
+const sessionReads: Array<string | null> = [];
 
 vi.mock('../../services/supabaseAuth', () => ({
   supabaseEnabled: true,
   supabase: null,
-  currentSession: async () => (sessionUserId ? { user: { id: sessionUserId } } : null),
-  /* 取令牌要等一会儿 —— 真实里就是 SDK 在刷新 / 读会话。 */
+  currentSession: async () => {
+    await tokenGate;
+    sessionReads.push(sessionUserId);
+    return sessionUserId ? { user: { id: sessionUserId }, access_token: `token-${sessionUserId}` } : null;
+  },
   accessToken: async () => { await tokenGate; return sessionUserId ? `token-${sessionUserId}` : null; },
   currentUser: async () => (sessionUserId ? { id: sessionUserId } : null),
   signIn: async () => ({}),
@@ -43,6 +48,7 @@ const calls: Array<{ url: string; auth: string | null }> = [];
 beforeEach(() => {
   vi.resetModules();
   calls.length = 0;
+  sessionReads.length = 0;
   sessionUserId = 'userA';
   tokenGate = Promise.resolve();
   (globalThis as unknown as { fetch: typeof fetch }).fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -104,5 +110,97 @@ describe('等令牌的那一段里换了账号', () => {
     const res = await m.fetchAuthed('http://backend.test/api/courses/progress');
     expect(res.status).toBe(200);
     expect(calls).toHaveLength(1);
+  });
+});
+
+
+describe('令牌与身份必须来自同一次会话快照（监督在 f626278 上指出）', () => {
+  it('★ 反例：取到 B 的令牌之后身份又晃回 A —— owner 检查不能因此放行', async () => {
+    /* 时序：等待中身份变 B（这一刻取到 token-userB）→ 随即又变回 A
+       → 如果 owner 是在**第二次**读身份时才取，检查会通过，
+       可 header 里带的是 B 的令牌。 */
+    let release: () => void = () => {};
+    tokenGate = new Promise<void>(r => { release = r; });
+
+    const m = await svc();
+    const p = m.fetchAuthed(
+      'http://backend.test/api/push/unregister',
+      { method: 'POST' },
+      { expectedOwner: 'userA' },
+    );
+
+    sessionUserId = 'userB';
+    release();
+    await Promise.resolve();
+    sessionUserId = 'userA';          // 又晃回来
+
+    let sent = true;
+    try { await p; } catch { sent = false; }
+
+    if (sent) {
+      expect(calls[0].auth, '放行了就必须是 A 的令牌，不能是 B 的').toBe('Bearer token-userA');
+    } else {
+      expect(calls, '拦下了就一条都不该发').toHaveLength(0);
+    }
+  });
+
+  it('★ 令牌与身份出自同一次读会话（不再分两次各读一遍）', async () => {
+    const m = await svc();
+    await m.fetchAuthed('http://backend.test/api/x', {}, { expectedOwner: 'userA' });
+    expect(sessionReads.length, '一次请求只读一次会话快照').toBe(1);
+  });
+});
+
+describe('401 之后的重发：第一次请求已经出去了', () => {
+  /**
+   * 先把**当前实现的事实**说清楚：AUTH-M7 之后后端不再签发 token，
+   * `performRefresh()` 一律 `clear()` 并返回 null。所以 401 之后
+   * `fetchAuthed` 直接把那个 401 交回调用方，**根本不会重发** ——
+   * 「刷新期间换人导致重发被拦」这条路径今天走不到。
+   *
+   * 那守卫还留着做什么：万一以后 refresh 又能签出 token，重发就会发生；
+   * 到那时**第一次请求已经出去了**，结果只能算「不确定」，
+   * 不能沿用发送前那句「一个字节都没发 / 确定没做」。
+   * 下面两条把「现在的事实」和「语义约定」分别钉住。
+   */
+  it('★ 现在的事实：401 之后不重发，原样把 401 交回去（没有第二条请求）', async () => {
+    let first = true;
+    (globalThis as unknown as { fetch: typeof fetch }).fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const headers = new Headers(init?.headers ?? {});
+      calls.push({ url: String(input), auth: headers.get('authorization') });
+      if (first) { first = false; sessionUserId = 'userB'; return new Response('{}', { status: 401 }); }
+      return new Response('{}', { status: 200 });
+    }) as typeof fetch;
+
+    const m = await svc();
+    const res = await m.fetchAuthed(
+      'http://backend.test/api/push/unregister',
+      { method: 'POST' },
+      { expectedOwner: 'userA' },
+    );
+    expect(res.status).toBe(401);
+    expect(calls, '只发了第一条；refresh 拿不到新 token 就不会重发').toHaveLength(1);
+  });
+
+  it('★ 语义约定：发送前拦下 firstRequestSent=false；发送后拦下必须是 true', async () => {
+    const m = await svc();
+    const before = new m.IdentityChangedError('userA', 'userB', false);
+    const after = new m.IdentityChangedError('userA', 'userB', true);
+    expect(before.firstRequestSent).toBe(false);
+    expect(after.firstRequestSent).toBe(true);
+    /* 措辞也分开：发送后那条不许说成「没发出去」。 */
+    expect(before.message).toContain('before');
+    expect(after.message).toContain('after');
+  });
+
+  it('★ 发送之前就拦下的那种，firstRequestSent 为 false', async () => {
+    let release: () => void = () => {};
+    tokenGate = new Promise<void>(r => { release = r; });
+    const m = await svc();
+    const p = m.fetchAuthed('http://backend.test/api/y', {}, { expectedOwner: 'userA' });
+    sessionUserId = 'userB';
+    release();
+    await expect(p).rejects.toMatchObject({ name: 'IdentityChangedError', firstRequestSent: false });
+    expect(calls).toHaveLength(0);
   });
 });

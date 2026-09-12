@@ -224,7 +224,10 @@ export async function registerWithBackend(expectedOwner?: string | null): Promis
  * ok / reason       服务端那份令牌记录撤没撤掉：
  *                   no-token          拿不到设备令牌，撤销没做
  *                   platform-unknown  平台探测失败，什么都没做，也无从判断
- *                   identity-changed  等待期间换了账号，这次操作作废（没有发出去）
+ *                   identity-changed  发请求**之前**换了账号 —— 确定没做
+ *                   identity-changed-after-send
+ *                                     第一次请求已经发出去，之后（401 刷新期间）
+ *                                     换了账号、重发被拦 —— **撤没撤掉不确定**
  *                   not-configured    没有服务端地址
  *                   unauthorized      被拒（登录态可能过期）
  *                   network           请求没回来 —— 撤没撤掉**不确定**
@@ -241,7 +244,7 @@ export interface PushLocalCleanup {
 }
 
 export type PushUnregisterReason =
-  | 'no-token' | 'platform-unknown' | 'identity-changed'
+  | 'no-token' | 'platform-unknown' | 'identity-changed' | 'identity-changed-after-send'
   | 'not-configured' | 'unauthorized' | 'network' | 'server-error';
 
 export type PushUnregisterResult =
@@ -318,7 +321,14 @@ export async function unregister(expectedOwner?: string | null): Promise<PushUnr
   } catch (err) {
     /* 取令牌那一段里换了人 —— 请求没发出去，结果是确定的「没做」，
        不能混进「网络不确定」那一档。 */
-    if (err instanceof IdentityChangedError) return { ok: false, reason: 'identity-changed', local };
+    if (err instanceof IdentityChangedError) {
+      /* 发送前拦下 = 确定没做；发送后拦下 = 第一次已经出去了，结果不确定。 */
+      return {
+        ok: false,
+        reason: err.firstRequestSent ? 'identity-changed-after-send' : 'identity-changed',
+        local,
+      };
+    }
     /* 请求没回来：可能已经删了，也可能没发出去 —— 结果不确定。 */
     return { ok: false, reason: 'network', local };
   }

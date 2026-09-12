@@ -376,10 +376,26 @@ async function ensureFreshAccessToken(): Promise<string | null> {
  * retries once after a refresh on 401. Use this for all authed calls to
  * the backend.
  */
-/** 身份在「等令牌」那一段里变了 —— 请求没有发出去。 */
+/**
+ * 身份在请求过程中变了。
+ *
+ * `firstRequestSent` 必须分清 —— 这决定调用方能不能说「确定没做」：
+ *
+ * ```
+ * false  还没发出去就拦下了     → 确定没做
+ * true   第一次已经发出去（401 后刷新期间换的人，重发被拦）
+ *        → 服务端收没收到、处理没处理**不确定**，不许说成「一个字节都没发」
+ * ```
+ */
 export class IdentityChangedError extends Error {
-  constructor(public expectedOwner: string | null, public actualOwner: string | null) {
-    super('identity changed before the authed request was sent');
+  constructor(
+    public expectedOwner: string | null,
+    public actualOwner: string | null,
+    public firstRequestSent: boolean = false,
+  ) {
+    super(firstRequestSent
+      ? 'identity changed after the first authed request was sent'
+      : 'identity changed before the authed request was sent');
     this.name = 'IdentityChangedError';
   }
 }
@@ -400,24 +416,37 @@ export interface FetchAuthedOptions {
   expectedOwner?: string | null;
 }
 
-/** 当前身份：Supabase 在用时以会话为准，否则用本机缓存的那份。 */
-async function currentIdentity(): Promise<string | null> {
-  try {
-    if (supabaseEnabled) {
-      const sess = await currentSession();
-      return (sess as { user?: { id?: string } } | null)?.user?.id ?? null;
+/**
+ * **一次**读出令牌与身份 —— 两者必须出自同一份快照。
+ *
+ * 原来是 `await 取令牌` 之后再 `await 读身份`：中间还能再换一次人。
+ * 实测反例（监督在 f626278 上指出）：等待中先变 B（这一刻取到 B 的令牌）、
+ * 随即晃回 A —— 第二次读身份看到的是 A，检查放行，可 header 里带的是 B 的令牌。
+ * 现在 Supabase 路径只读一次 `currentSession()`，令牌与 `user.id` 都从它来。
+ */
+async function authSnapshot(): Promise<{ access: string | null; owner: string | null }> {
+  if (supabaseEnabled) {
+    try {
+      const sess = (await currentSession()) as
+        { access_token?: string | null; user?: { id?: string } } | null;
+      return { access: sess?.access_token ?? null, owner: sess?.user?.id ?? null };
+    } catch {
+      return { access: null, owner: null };
     }
-    return getCurrentUser()?.id ?? null;
-  } catch {
-    return null;
   }
+  /* 本地路径：过期时这一步会 await refresh()，之后同步读一次缓存身份。 */
+  const access = await ensureFreshAccessToken();
+  return { access, owner: getCurrentUser()?.id ?? null };
 }
 
-async function assertSameOwner(opts: FetchAuthedOptions | undefined): Promise<void> {
+function assertSameOwner(
+  opts: FetchAuthedOptions | undefined,
+  snapshotOwner: string | null,
+  firstRequestSent: boolean,
+): void {
   if (!opts || opts.expectedOwner === undefined) return;
-  const actual = await currentIdentity();
-  if (actual !== opts.expectedOwner) {
-    throw new IdentityChangedError(opts.expectedOwner ?? null, actual);
+  if (snapshotOwner !== opts.expectedOwner) {
+    throw new IdentityChangedError(opts.expectedOwner ?? null, snapshotOwner, firstRequestSent);
   }
 }
 
@@ -426,19 +455,23 @@ export async function fetchAuthed(
   init: RequestInit = {},
   opts?: FetchAuthedOptions,
 ): Promise<Response> {
-  let access = await ensureFreshAccessToken();
-  await assertSameOwner(opts);                    // 取完令牌、发出去之前再核一次
+  /* 令牌与身份出自同一份快照 —— 中间不再留「又换回来」的缝。 */
+  const first = await authSnapshot();
+  assertSameOwner(opts, first.owner, false);      // 还没发出去 → 拦下就是「确定没做」
   const headers = new Headers(init.headers ?? {});
-  if (access) headers.set('authorization', `Bearer ${access}`);
+  if (first.access) headers.set('authorization', `Bearer ${first.access}`);
   let res = await fetch(input, { ...init, headers });
   if (res.status !== 401) return res;
 
   // 401 — try a single refresh + retry.
-  access = await refresh();
+  const access = await refresh();
   if (!access) return res; // give the original 401 back to the caller
-  await assertSameOwner(opts);                    // 重发之前同样再核一次
+  /* 到这里**第一次请求已经发出去了**：重发要拦，但结果只能算「不确定」，
+     所以带上 firstRequestSent=true，让调用方分得开。 */
+  const retrySnapshot = await authSnapshot();
+  assertSameOwner(opts, retrySnapshot.owner, true);
   const retryHeaders = new Headers(init.headers ?? {});
-  retryHeaders.set('authorization', `Bearer ${access}`);
+  retryHeaders.set('authorization', `Bearer ${retrySnapshot.access ?? access}`);
   res = await fetch(input, { ...init, headers: retryHeaders });
   return res;
 }

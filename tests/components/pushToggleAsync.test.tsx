@@ -165,6 +165,20 @@ describe('③ 关闭的说法要准确', () => {
     expect(text()).not.toContain('这台设备已停止接收');
   });
 
+  it('★ 第一次请求已发出、之后换人被拦：说成「不确定」，不说「没发出去」', async () => {
+    await mount();
+    await clickPush();
+    await settle();
+    unregisterMock.mockResolvedValue({
+      ok: false, reason: 'identity-changed-after-send', local: { attempted: true, ok: true },
+    });
+    await clickPush();
+    await settle();
+    expect(text()).toContain('已经发出去一次');
+    expect(text()).toContain('不确定');
+    expect(text(), '这一档不能说成没有发出去').not.toContain('这次撤销没有发出去');
+  });
+
   it('★ 平台没探明：不说本机清理做过了，也不对服务端那份下结论', async () => {
     await mount();
     await clickPush();

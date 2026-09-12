@@ -95,6 +95,7 @@ const PUSH_REVOKE_NOTE: Record<string, string> = {
   'no-token': '拿不到这台设备的推送令牌，学院那边的注册记录没有撤销。',
   'platform-unknown': '这台设备的运行环境没有探明，学院那边的注册记录撤没撤掉无从判断。',
   'identity-changed': '过程中账号发生了变化，这次撤销没有发出去。',
+  'identity-changed-after-send': '过程中账号发生了变化：撤销请求已经发出去一次，学院那边收没收到、撤没撤掉不确定。',
   'not-configured': '没有配置学院服务器地址，学院那边的注册记录没有撤销。',
   unauthorized: '撤销请求被拒绝（登录状态可能已过期），学院那边的注册记录没有撤销。',
   network: '撤销请求没有回应，学院那边的注册记录撤没撤掉不确定。',
