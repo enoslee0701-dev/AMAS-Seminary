@@ -15,7 +15,7 @@ import {
   Cross, Activity, Eye, Anchor, Sun, Wind, Hammer, Church, Search, Play,
 } from 'lucide-react';
 import { STOCK_PHOTOS } from '../../services/stockPhotos';
-import { fetchServerPtState, mergePtState, schedulePtStatePush, isPtSyncAvailable } from '../../services/ptSyncService';
+import { fetchServerPtState, mergePtState, schedulePtStatePush, isPtSyncAvailable, ptSyncIdentity } from '../../services/ptSyncService';
 
 // Locally bundled photo (public/images/stock) — decorative banner strip.
 const STOCK_STUDY_BG = STOCK_PHOTOS.libraryBooks;
@@ -50,8 +50,12 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
     if (syncedRef.current || !isPtSyncAvailable()) return;
     syncedRef.current = true;
     let cancelled = false;
+    /* 服务端那份是按人存的。取回到合并之间要是换了人，就会把甲的 XP 与
+       灵修札记合进乙的本机状态 —— 取之前把身份记下来，回来再核一次。 */
+    const owner = ptSyncIdentity();
     void fetchServerPtState().then(server => {
       if (cancelled || !server) return;
+      if (!owner || ptSyncIdentity() !== owner) return;
       setState(local => mergePtState(local, server));
     });
     return () => { cancelled = true; };

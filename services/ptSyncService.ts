@@ -7,7 +7,7 @@
 // degrades to local-only (previous behavior).
 
 import type { PTUserState, PTJournalEntry } from '../components/PocketTheology/types';
-import { fetchAuthed, getAccessToken } from './authService';
+import { fetchAuthed, getAccessToken, getCurrentUser } from './authService';
 
 function apiBase(): string {
   const v = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL ?? '').toString();
@@ -17,6 +17,17 @@ function apiBase(): string {
 /** True when both a backend and a signed-in user session are present. */
 export function isPtSyncAvailable(): boolean {
   return apiBase().length > 0 && Boolean(getAccessToken());
+}
+
+/**
+ * 现在这份同步算在谁头上。没有身份返回 null。
+ *
+ * 服务端那一行是**按人存的**，所以「是谁的」必须能说得出来：
+ * 上报时要绑发起者，取回后合并前也要再核一次。
+ */
+export function ptSyncIdentity(): string | null {
+  const id = getCurrentUser()?.id;
+  return typeof id === 'string' && id ? id : null;
 }
 
 /** GET the server copy. null → no backend / not signed in / no row / error. */
@@ -84,11 +95,16 @@ export function mergePtState(local: PTUserState, server: PTUserState): PTUserSta
 
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingState: PTUserState | null = null;
+let pendingOwner: string | null = null;
 
 async function flushPush(): Promise<void> {
   const state = pendingState;
+  const owner = pendingOwner;
   pendingState = null;
+  pendingOwner = null;
   if (!state || !isPtSyncAvailable()) return;
+  // 换人了（或登出了）：这份不是他的，宁可丢一次上报也不能写进别人那一行
+  if (!owner || ptSyncIdentity() !== owner) return;
   try {
     await fetchAuthed(`${apiBase()}/api/pt/state`, {
       method: 'PUT',
@@ -107,6 +123,11 @@ async function flushPush(): Promise<void> {
 export function schedulePtStatePush(state: PTUserState, debounceMs = 2000): void {
   if (!isPtSyncAvailable()) return;
   pendingState = state;
+  /* 发起时把身份记下来。这一档是 2000ms 防抖，**这点时间足够换一个人登录** ——
+     定时器触发时若不核对，就会拿乙的令牌把甲的 XP / 连续天数 / 灵修札记
+     PUT 进乙那一行，而那一行是跨设备的，后果会跟着乙到别的设备上。
+     growthSyncService 早就是这么做的，只有这里漏了。 */
+  pendingOwner = ptSyncIdentity();
   if (pushTimer) clearTimeout(pushTimer);
   pushTimer = setTimeout(() => { pushTimer = null; void flushPush(); }, debounceMs);
 }
