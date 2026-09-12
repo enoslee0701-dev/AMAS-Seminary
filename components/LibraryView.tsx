@@ -95,7 +95,10 @@ const LibraryView: React.FC = () => {
      services/libraryCatalogCache）。 */
   const [books, setBooks] = useState<Book[]>(() => {
     /* 有缓存就用缓存那份 —— **包括「缓存下来的空目录」**（学院确实清空了书目）。
-       `?? FALLBACK_BOOKS` 会把空目录也换成示例书，不能那么写。 */
+       这里判的是「有没有缓存」，不是「缓存里有没有书」：根因在读那一层 ——
+       `readLibraryCache` 原来对空目录返回 null，于是空目录被当成「没缓存」
+       回落到示例书。（跟 `??` 无关：`??` 只对 null / undefined 回退，
+       `[]` 本来就不会触发它 —— 这条上一版注释写错了，监督已纠正。） */
     const cached = readLibraryCache<Book>(withIcon);
     return cached ? cached.books : FALLBACK_BOOKS;
   });

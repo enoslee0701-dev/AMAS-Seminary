@@ -312,11 +312,26 @@ export async function uploadCourseFile(
  * access token and trigger a browser save (a plain <a href> can't send auth).
  * Returns false if there's no backend or the request fails.
  */
+/**
+ * 一次下载**到底做到了哪一步**。
+ *
+ * 这个函数能确认的只有：文件的字节从学院那边取回来了，并把它交给了浏览器 /
+ * WebView 去保存。**保没保到这台设备上，App 无从知道** —— 那由系统的下载设置
+ * 决定；原生外壳（WKWebView 之类）里 `<a download>` 还可能被直接忽略。
+ * 所以结果里只回报事实：取回来了、交出去了、以及这个环境认不认 `download` 属性。
+ */
+export interface CourseFileHandoff {
+  /** 字节已取回并交给系统保存。 */
+  handedOff: true;
+  /** 这个环境的 <a> 认不认 download 属性（认也不代表系统真的会存）。 */
+  downloadAttrSupported: boolean;
+}
+
 export async function downloadCourseFile(
   courseId: string,
   fileId: string,
   filename: string,
-): Promise<ApiResult<true>> {
+): Promise<ApiResult<CourseFileHandoff>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
   try {
@@ -328,13 +343,17 @@ export async function downloadCourseFile(
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
+    /* 这个环境认不认 download 属性 —— 认得出来的事实就只有这一条。 */
+    const downloadAttrSupported = 'download' in a;
     a.href = url;
     a.download = filename || 'file';
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    return apiOk(true as const);
+    /* 到此为止：字节取回来了、也交给系统了。**没有任何回执说明文件真的落在了
+       这台设备上**，所以这里不叫「下载成功」，叫「交出去了」。 */
+    return apiOk({ handedOff: true as const, downloadAttrSupported });
   } catch (err) {
     console.warn('[coursesService.downloadCourseFile] network error:', err);
     return apiFail('network');

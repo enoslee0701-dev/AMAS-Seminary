@@ -352,11 +352,15 @@ describe('★ 课件下载失败：跟上传同一套口径', () => {
     expect(alertBox()?.textContent).toContain('文件没有下载下来');
   });
 
-  it('★ 失败不记「已下载」—— 那个标记是说「我拿到过这份资料」', async () => {
+  /** 文件行上那枚标记（说明文字里也有「已取回」三个字，所以只能按元素找）。 */
+  const retrievedBadge = () =>
+    [...host.querySelectorAll('span')].find(el => (el.textContent || '').trim() === '已取回') || null;
+
+  it('★ 失败不记「已取回」—— 那个标记是说「我拿到过这份资料」', async () => {
     downloadMock.mockResolvedValue(FAIL_503);
     await mountWithFile();
     await clickDownload();
-    expect(text()).not.toContain('已下载');
+    expect(retrievedBadge()).toBeNull();
   });
 
   it('★ 503 给重试，点了真会重发', async () => {
@@ -380,12 +384,31 @@ describe('★ 课件下载失败：跟上传同一套口径', () => {
       .find(b => /重试下载/.test((b.textContent || '').trim()))).toBeUndefined();
   });
 
-  it('下载成功：错误收掉，记上已下载', async () => {
-    downloadMock.mockResolvedValue({ ok: true, data: true });
+  it('★ 取回成功：错误收掉，记上「已取回」—— 但不说成「已下载 / 已离线缓存」', async () => {
+    /* App 能确认的只有「字节取回来了、交给系统保存了」。文件有没有真的落在这台
+       设备上收不到任何回执（原生外壳里 <a download> 可能被直接忽略），
+       所以不许写「已下载」「已离线缓存」。真机 NOT_RUN —— 正因为验不了，
+       措辞才必须收到能确认的那一步为止。 */
+    downloadMock.mockResolvedValue({ ok: true, data: { handedOff: true, downloadAttrSupported: true } });
     await mountWithFile();
     await clickDownload();
     expect(alertBox()).toBeNull();
-    expect(text()).toContain('已下载');
+    expect(retrievedBadge(), '文件行上要出现「已取回」那枚标记').not.toBeNull();
+    expect(text()).not.toContain('已下载');
+    expect(text()).not.toContain('已离线缓存');
+  });
+
+  it('★ 资料页说清楚「已取回」到底是什么意思', async () => {
+    await mountWithFile();
+    expect(text()).toContain('交给系统保存');
+    expect(text()).toContain('无法确认');
+  });
+
+  it('★ 源码里不再有那两句没凭据的话', async () => {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync('components/CourseDetailView.tsx', 'utf8');
+    expect(src).not.toContain('>已下载<');
+    expect(src).not.toContain("'已离线缓存'");
   });
 });
 

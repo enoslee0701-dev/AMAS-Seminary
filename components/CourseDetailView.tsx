@@ -85,9 +85,13 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   const [showShareToast, setShowShareToast] = useState(false);
   const [showDownloadToast, setShowDownloadToast] = useState(false);
   const [downloadFileName, setDownloadFileName] = useState("");
-  /* 「我下载过哪些课件」是**私人记录**（透露学习轨迹），不是设备状态 ——
-     真正的文件下到了系统下载目录，这里只是界面上的「已下载」标记。
-     原来存在全局键上，换个人登录就看见上一个人下过什么。按身份分桶。 */
+  /* 「我取回过哪些课件」是**私人记录**（透露学习轨迹），不是设备状态。
+     原来存在全局键上，换个人登录就看见上一个人下过什么。按身份分桶。
+
+     ⚠ 措辞：这个标记只能说明「App 从学院把文件取回来并交给系统保存了」。
+     文件有没有真的落在这台设备上，App 收不到任何回执 —— 原生外壳里
+     `<a download>` 还可能被直接忽略。所以界面上写「已取回」，
+     不写「已下载」「已离线缓存」（那是两句没有凭据的话）。 */
   const [downloaded, setDownloaded] = useState<Set<string>>(() => {
     try { return new Set(JSON.parse(readScoped('amas_downloaded_files') || '[]')); }
     catch { return new Set(); }
@@ -453,7 +457,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
            <button
              onClick={() => handleDownload(previewFile.title)}
              className="p-2 -mr-2 rounded-full hover:bg-blue-50 text-blue-600 transition relative"
-             aria-label={downloaded.has(previewFile.title) ? '已离线缓存' : '下载'}
+             aria-label={downloaded.has(previewFile.title) ? '已取回' : '下载'}
            >
               <Download size={20} />
               {downloaded.has(previewFile.title) && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-emerald-500 rounded-full border-2 border-white" />}
@@ -1021,7 +1025,10 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                   <>
                      <div className="bg-blue-50 p-3 rounded-lg flex items-start mb-1 border border-blue-100">
                         <AlertCircle size={16} className="text-blue-600 shrink-0 mt-0.5 mr-2" />
-                        <p className="text-xs text-blue-800 leading-relaxed">点击右侧按钮下载课程资料。</p>
+                        <p className="text-xs text-blue-800 leading-relaxed">
+                           点击右侧按钮取回课程资料。「已取回」表示 App 已经从学院把文件取下来交给系统保存；
+                           能不能在这台设备上找到它，取决于系统的下载设置 —— App 收不到回执，无法确认。
+                        </p>
                      </div>
                      {serverFiles.map((f) => {
                         const isDownloaded = downloaded.has(f.filename);
@@ -1033,7 +1040,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                               <div className="flex-1 min-w-0">
                                  <div className="flex items-center" style={{ gap: 6 }}>
                                     <h4 className="text-sm font-bold text-slate-800 truncate">{f.filename}</h4>
-                                    {isDownloaded && <span className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap">已下载</span>}
+                                    {isDownloaded && <span className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap">已取回</span>}
                                  </div>
                                  <p className="text-[10px] text-slate-400 mt-0.5">{formatSize(f.sizeBytes)} • {f.mime}</p>
                               </div>
