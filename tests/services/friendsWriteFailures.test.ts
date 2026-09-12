@@ -58,18 +58,41 @@ describe('发好友申请', () => {
     if (!failed(r)) expect(r.data.requestId).toBe('req-1');
   });
 
-  it('★ 409「申请已在」不是失败 —— 要说得出这是已经达成的状态', async () => {
+  it('★ 409「申请已在」不是失败，但**不含方向** —— 不许当成「我发的」', async () => {
+    /* pendingBetween 查的是任一方向（staging/friendStore.ts），
+       所以这句话也可能是「对方先给你发了申请」。 */
     respond(JSON.stringify({ error: 'Request already pending.' }), 409);
     const r = await (await svc()).sendFriendRequest('u2');
     expect(failed(r)).toBe(false);
-    if (!failed(r)) expect(r.data.alreadyPending).toBe(true);
+    if (!failed(r)) {
+      expect(r.data.conflict).toBe(true);
+      expect(r.data.conflictKind).toBe('request-exists');
+      expect(r.data.requestId).toBeUndefined();     // 没有 id，不能假装建成了
+    }
   });
 
   it('★ 409「已经是好友」同样不是失败', async () => {
     respond(JSON.stringify({ error: 'Already friends.' }), 409);
     const r = await (await svc()).sendFriendRequest('u2');
     expect(failed(r)).toBe(false);
-    if (!failed(r)) expect(r.data.alreadyFriends).toBe(true);
+    if (!failed(r)) expect(r.data.conflictKind).toBe('already-friends');
+  });
+
+  it('★ 409 但 body 认不出：保留未知，不猜', async () => {
+    respond(JSON.stringify({ error: '别的什么话' }), 409);
+    const r = await (await svc()).sendFriendRequest('u2');
+    expect(failed(r)).toBe(false);
+    if (!failed(r)) {
+      expect(r.data.conflict).toBe(true);
+      expect(r.data.conflictKind).toBe('unknown');
+    }
+  });
+
+  it('★ 409 连 body 都没有：一样是未知', async () => {
+    globalThis.fetch = vi.fn(async () => new Response('', { status: 409 })) as unknown as typeof fetch;
+    const r = await (await svc()).sendFriendRequest('u2');
+    expect(failed(r)).toBe(false);
+    if (!failed(r)) expect(r.data.conflictKind).toBe('unknown');
   });
 
   it('★ 403 是真失败，且分得出原因', async () => {
@@ -98,10 +121,23 @@ describe('发好友申请', () => {
 });
 
 describe('接受 / 拒绝 / 撤回 / 解除', () => {
-  it('★ 接受遇到 409（已经是好友）：按已达成处理，不报失败', async () => {
-    respond(JSON.stringify({ error: 'Already friends.' }), 409);
+  it('★ 接受成功才算接受', async () => {
+    respond(JSON.stringify({ ok: true }));
     const r = await (await svc()).acceptFriendRequest('req-1');
     expect(failed(r)).toBe(false);
+    if (!failed(r)) expect(r.data.accepted).toBe(true);
+  });
+
+  it('★ 接受遇到 404：申请已经不在了，**不等于成为好友**', async () => {
+    /* 实查后端 accept 分支只有 401/404/403/200/502，**没有 409** ——
+       那里的注释说「下一次 accept 会返回 409 可自愈」，与实现对不上，不照抄。 */
+    respond(JSON.stringify({ error: 'Request not found.' }), 404);
+    const r = await (await svc()).acceptFriendRequest('req-1');
+    expect(failed(r)).toBe(false);
+    if (!failed(r)) {
+      expect(r.data.accepted).toBe(false);
+      expect(r.data.gone).toBe(true);
+    }
   });
 
   it('★ 接受被 403 拒绝：是失败，说得出原因', async () => {

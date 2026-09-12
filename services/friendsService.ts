@@ -51,18 +51,32 @@ export interface FriendUser {
 /**
  * 发好友申请的结果。
  *
- * `alreadyPending` / `alreadyFriends` 对应后端的 **409**
- * （`backend/src/routes/friends.ts:101,104`）—— 那不是失败，
- * 是「你要的状态已经达成了」：申请已经在，或者两个人已经是好友。
+ * ## 409 是「已经有某种关系了」，但**方向不明**
  *
- * 这一条特别要紧：申请发出去、服务器写了、响应在路上丢了，用户再点一次
- * 会拿到 409。原来界面把它当失败，于是申请明明在，却被告知两次「请求失败」。
+ * 后端那两句 409（`backend/src/routes/friends.ts:101,104`）分别来自
+ * `areFriends` 与 `pendingBetween`，而 **`pendingBetween` 查的是任一方向**
+ * （`staging/friendStore.ts:101` 的注释与 SQL 都写着 or(a→b, b→a)）。
+ *
+ * 所以 `Request already pending` **不能证明这条申请是自己发的** —— 很可能是
+ * 对方先给你发了申请。上一版据此说「给对方的申请已经在了，等对方确认」，
+ * 于是双方互等：真正该做的是**当前用户去处理那条 incoming**。
+ *
+ * 这一层只如实转述服务端说了什么，**不猜方向**；到底是哪一种由调用方
+ * 重新读 incoming / outgoing / friends 去确定。
  */
+export type ConflictKind = 'already-friends' | 'request-exists' | 'unknown';
+
 export interface SentFriendRequest {
   /** 新建成功时才有；409 的情况下后端不返回 id。 */
   requestId?: string;
-  alreadyPending?: boolean;
-  alreadyFriends?: boolean;
+  /** 服务端回了 409：两人之间已经有好友关系或待处理申请。 */
+  conflict?: boolean;
+  /**
+   * 409 的种类。只认后端**原样写出来**的那两句；认不出就是 'unknown' ——
+   * 不从 body 里猜（上一版用 /friend/i 去猜，那是没有依据的）。
+   * 注意：`request-exists` 也**不含方向**，谁发给谁要另外查。
+   */
+  conflictKind?: ConflictKind;
 }
 
 /** POST /api/friends/requests */
@@ -76,10 +90,15 @@ export async function sendFriendRequest(targetUserId: string): Promise<ApiResult
       body: JSON.stringify({ targetUserId }),
     });
     if (res.status === 409) {
-      // 已经达成的状态，不是失败。分清是「已经是好友」还是「申请已在」
+      /* 不是失败，但也不是「申请已经发出去了」—— 只知道两人之间已经有某种关系。
+         种类只认后端原样那两句；别的一律 unknown，交给调用方去查实。 */
       let msg = '';
       try { msg = String(((await res.json()) as { error?: unknown })?.error ?? ''); } catch { /* 无 body 也无妨 */ }
-      return apiOk(/friend/i.test(msg) ? { alreadyFriends: true } : { alreadyPending: true });
+      const kind: ConflictKind =
+        msg === 'Already friends.' ? 'already-friends'
+        : msg === 'Request already pending.' ? 'request-exists'
+        : 'unknown';
+      return apiOk({ conflict: true, conflictKind: kind });
     }
     if (!res.ok) {
       console.warn('[friendsService.sendFriendRequest] backend rejected:', res.status);
@@ -119,16 +138,29 @@ export async function cancelFriendRequest(requestId: string): Promise<ApiResult<
 }
 
 /** POST /api/friends/requests/:id/accept — target accepts. */
-export async function acceptFriendRequest(requestId: string): Promise<ApiResult<true>> {
+/**
+ * POST /api/friends/requests/:id/accept
+ *
+ * **实查后端**（`backend/src/routes/friends.ts` 的 accept 分支）：只会回
+ * 401 / 404 / 403 / 200 / 502 —— **没有 409**。那里有一句注释说「下一次
+ * accept 会因为 areFriends 命中而返回 409，可自愈」，与实现对不上，
+ * 不能照抄。上一版据此把 409 当成功，是一个没有依据的假设，已去掉。
+ *
+ * 404 的含义是「这条申请已经不在了」：可能被对方撤回，也可能已经处理过。
+ * 那**不等于成为好友**，所以不谎报成功 —— 回 `{ accepted: false, gone: true }`，
+ * 由界面把那一条从列表里去掉并如实说明。
+ */
+export async function acceptFriendRequest(
+  requestId: string,
+): Promise<ApiResult<{ accepted: boolean; gone?: boolean }>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
   try {
     const res = await fetchAuthed(`${base}/api/friends/requests/${encodeURIComponent(requestId)}/accept`, {
       method: 'POST',
     });
-    /* 409 等状态说明「那件事已经不需要做了」—— 与用户要的状态一致，
-       按已达成处理，不报失败。 */
-    if (res.ok || res.status === 409) return apiOk(true as const);
+    if (res.ok) return apiOk({ accepted: true });
+    if (res.status === 404) return apiOk({ accepted: false, gone: true });
     return failureFromResponse(res);
   } catch (err) {
     console.warn('[friendsService.acceptFriendRequest] network error:', err);

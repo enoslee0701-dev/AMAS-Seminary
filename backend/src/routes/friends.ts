@@ -164,7 +164,9 @@ export function registerFriendRoutes(app: Express): void {
       }
       // 先建关系再删请求：反过来若中途失败，请求没了而关系也没建立，
       // 双方都无从恢复。这个顺序下最坏情况是「关系已建、请求还在」，
-      // 下一次 accept 会因为 areFriends 命中而返回 409，可自愈。
+      // 注意：这条路径**不会**回 409 —— 本分支只返回 401/404/403/200/502。
+      // （原注释说「下一次 accept 会因为 areFriends 命中而返回 409，可自愈」，
+      //   与实现不符：accept 里根本没有 areFriends 检查。前端不要照它写。）
       await addFriendship(rec.fromUserId, rec.toUserId);
       await deleteRequest(rec.id);
       res.status(200).json({ ok: true });

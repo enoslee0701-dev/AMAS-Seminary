@@ -694,15 +694,39 @@ const CommunityView: React.FC<CommunityViewProps> = ({
     if (!isFriendsBackendConfigured()) return;
     const r = await apiSendFriendRequest(contactId);
     if (!failed(r)) {
-      /* 409 也走这里：申请已经在、或者两个人已经是好友 —— 都是「你要的状态
-         已经达成」，保持 sent 别回滚。响应丢了之后用户再点一次就是这条路，
-         原来它被当成失败，于是申请明明在却被告知两次「请求失败」。 */
-      if (r.data.alreadyFriends) {
+      if (!r.data.conflict) return;              // 正常建成了，保持 sent
+      /*
+       * 409：两人之间已经有好友关系或待处理申请，**但服务端那句话不含方向** ——
+       * `pendingBetween` 查的是任一方向（backend/src/staging/friendStore.ts）。
+       * 上一版据此说「给对方的申请已经在了，等对方确认」，于是**双方互等**：
+       * 如果其实是对方先申请的，真正该做的是当前用户去处理那条 incoming。
+       *
+       * 所以不猜，重新读一次真实状态再说话。读不到就如实说读不到。
+       */
+      const [incoming, outgoing, friends] = await Promise.all([
+        apiListIncomingFriendRequests().catch(() => null),
+        apiListOutgoingFriendRequests().catch(() => null),
+        apiListFriends().catch(() => null),
+      ]);
+      if (friends?.some(f => f.id === contactId)) {
         setContacts(cs => cs.map(c => c.id === contactId ? { ...c, status: 'connected' } : c));
         showToast(`你和 ${contactName} 已经是好友了`);
-      } else if (r.data.alreadyPending) {
-        showToast(`给 ${contactName} 的申请已经在了，等对方确认`);
+        return;
       }
+      const theirs = incoming?.find(q => q.fromUserId === contactId);
+      if (theirs) {
+        /* 对方先发的。别再让两边互等 —— 把人带到待处理那一栏去确认。 */
+        setContacts(prev);                        // 我并没有发出申请，状态还原
+        setIncomingRequests(incoming ?? []);
+        showToast(`${contactName} 已经先给你发了好友申请，去「好友申请」里确认一下`);
+        return;
+      }
+      if (outgoing?.some(q => q.toUserId === contactId)) {
+        showToast(`给 ${contactName} 的申请已经在了，等对方确认`);
+        return;
+      }
+      /* 读不出来（请求失败，或三份都没命中）：不替服务端编一个方向。 */
+      showToast(`服务器说你们之间已经有申请或好友关系了，但这次没查清是哪一种；刷新看看`);
       return;
     }
     if (didNotHappen(r.reason)) {
@@ -718,6 +742,13 @@ const CommunityView: React.FC<CommunityViewProps> = ({
 
   const handleAcceptFriendRequest = async (req: FriendIncomingRequest) => {
     const r = await apiAcceptFriendRequest(req.id);
+    if (!failed(r) && r.data.gone) {
+      /* 404：这条申请已经不在了（对方撤回，或已经处理过）——
+         **不等于成为好友**，所以只把它从列表里去掉，不说「已成为好友」。 */
+      setIncomingRequests(rs => rs.filter(r2 => r2.id !== req.id));
+      showToast(`这条申请已经不在了，可能已被撤回或处理过`);
+      return;
+    }
     if (failed(r)) {
       showToast(didNotHappen(r.reason)
         ? `${failureMessage(r.reason, '接受好友申请')}这条申请还在。`
