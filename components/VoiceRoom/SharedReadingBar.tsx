@@ -28,6 +28,8 @@ interface Props {
   /** 我当前本地在读的位置。 */
   localBook: string;
   localChapter: number;
+  /** 我选中的那一节（没选就是整章）。发布与「房间已在此处」都要按节比。 */
+  localVerse?: number | null;
   /** 跳到房间当前位置。 */
   onGoToRoom: () => void;
   /** 把我当前位置发布为房间共同位置。 */
@@ -36,7 +38,7 @@ interface Props {
 }
 
 const SharedReadingBar: React.FC<Props> = ({
-  reading, localBook, localChapter, onGoToRoom, onPublish, publishing,
+  reading, localBook, localChapter, localVerse = null, onGoToRoom, onPublish, publishing,
 }) => {
   const { position, status, error, canPublish, following, setFollowing } = reading;
 
@@ -49,9 +51,17 @@ const SharedReadingBar: React.FC<Props> = ({
   }
 
   const roomLabel = position ? formatLocation(position) : null;
-  const localLabel = `${localBook} ${localChapter}`;
+  const localLabel = formatLocation({ book: localBook, chapter: localChapter, verse: localVerse });
+  /*
+   * 按**节**比，不只比章。
+   *
+   * 原来只比书 + 章：房间已在约翰福音 3 时，主持人选了第 16 节，按钮仍然显示
+   * 「房间已在此处」并禁用 —— 同一章里换一节根本发不出去，按节定位到这里断掉。
+   * （verse 两边都归一成 null 再比：后端没设节时给的是 null，本地没选时也是 null。）
+   */
   const atRoomPosition = Boolean(position)
-    && position!.book === localBook && position!.chapter === localChapter;
+    && position!.book === localBook && position!.chapter === localChapter
+    && (position!.verse ?? null) === (localVerse ?? null);
 
   return (
     <Shell>

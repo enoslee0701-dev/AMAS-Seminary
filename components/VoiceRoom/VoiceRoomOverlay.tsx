@@ -105,6 +105,15 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
        后端与 roomReadingService 早就支持 verse，缺的只是这个入口
        （docs/project-memory/CURRENT_STATE.md「当前未实现」记的那条）。 */
     const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
+    /**
+     * 每一节那一行的 DOM 节点，用来把它滚到眼前。
+     *
+     * 只在**不是我自己点的**那几条路上滚：房间跟随、回到房间进度、进房恢复。
+     * 自己点的那一节本来就在手指底下，页面再跳一下只会打断阅读。
+     */
+    const verseNodesRef = useRef(new Map<number, HTMLElement>());
+    /** 等着被滚到眼前的那一节（正文还没画出来时先记着）。 */
+    const pendingScrollVerseRef = useRef<number | null>(null);
     const [publishingReading, setPublishingReading] = useState(false);
     /**
      * OPEN_ISSUES #4：我自己读到哪，退出再进来还得在。
@@ -166,7 +175,9 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      * tests/components/VoiceRoom/personalReadingPosition.test.tsx）。
      */
     type ApplyResult = { applied: boolean; book: string; chapter: number };
-    const applyScriptureRef = useRef<((book: string, chapter: number, silent?: boolean) => Promise<ApplyResult>) | null>(null);
+    const applyScriptureRef = useRef<
+      ((book: string, chapter: number, silent?: boolean, verse?: number | null) => Promise<ApplyResult>) | null
+    >(null);
     const [showBibleSelector, setShowBibleSelector] = useState(false);
     const [bibleViewMode, setBibleViewMode] = useState(true);
     const [bibleSelectionStep, setBibleSelectionStep] = useState<'books' | 'chapters'>('books');
@@ -257,8 +268,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       activeVoiceRoom.id,
       activeVoiceRoom.type === 'bible',
       // 走 ref：真正的加载函数在下面才定义，这里不能直接引用。
-      React.useCallback((p: { book: string; chapter: number }) => {
-        void applyScriptureRef.current?.(p.book, p.chapter, true);
+      /* p.verse 必须一路带到阅读器：主持人发布的是「约翰福音 3:16」，
+         跟随者只换到第 3 章、不落到第 16 节，等于让人自己在整章里找。 */
+      React.useCallback((p: { book: string; chapter: number; verse?: number | null }) => {
+        void applyScriptureRef.current?.(p.book, p.chapter, true, p.verse ?? null);
       }, []),
     );
 
@@ -632,7 +645,13 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      * **这个函数只改本地阅读器，永远不写服务器。**
      * 发布房间位置是另一条显式路径（publishReading）。
      */
-    const handleSelectScripture = async (book: string, chapter: number, silent = false): Promise<ApplyResult> => {
+    const handleSelectScripture = async (
+      book: string,
+      chapter: number,
+      silent = false,
+      /** 这次要落到第几节（房间发布的位置 / 恢复我上次读到的那一节）。没有就是整章。 */
+      verse: number | null = null,
+    ): Promise<ApplyResult> => {
       /* 发起这次翻页的上下文。下面可能要 await 取经文，回来之后这三样都可能变了。 */
       const owner = getScopedIdentity();
       const roomId = activeVoiceRoom.id;
@@ -694,8 +713,15 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       /* 换章就不该再停在上一章的某一节 —— **跟随房间那条（silent）也一样**。
          原来只在 `!silent && owner` 里清，于是跟随换章 / 没有身份时，
          上一章的节会跟到新章，主持人一发布就是错的节（实测见
-         tests/components/VoiceRoom/personalReadingPosition.test.tsx）。 */
-      setSelectedVerse(null);
+         tests/components/VoiceRoom/personalReadingPosition.test.tsx）。
+
+         `verse` 是这次**明确要去的那一节**（房间发布的位置 / 回到房间进度）；
+         没给就还是清空。这一句在 `stillCurrent()` 之后，所以过期的请求
+         既改不了屏幕，也套不上节。 */
+      setSelectedVerse(verse);
+      /* 高亮还不够：整章二十几行，那一节可能在屏幕外。请求把它带到眼前。
+         只有这条路（房间跟随 / 恢复）会请求滚动，用户自己点的那一下不滚。 */
+      if (verse !== null) pendingScrollVerseRef.current = verse;
       if (!silent && isBibleRoom && owner) {
         setReadingSaveFailed(!writePersonalReadingPosition(activeVoiceRoom.id, { book, chapter }, owner));
       }
@@ -771,11 +797,34 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
         if (currentRoomIdRef.current !== restoreRoom) return;    // 换房了
         if (getScopedIdentity() !== restoreOwner) return;        // 换人了
         /* 存过第几节就把那一节也选回来 —— 只恢复「我自己的」那一份，
-           不碰房间共同位置（applyScripture 走的是 silent 分支）。 */
+           不碰房间共同位置（applyScripture 走的是 silent 分支）。
+           选中还不算「回到原处」：屏幕也得停在那一行，否则存的是第 16 节，
+           回来看到的还是章首。滚动请求跟着这几道守卫一起发，晚到的那份到不了这里。 */
+        if (saved.verse) pendingScrollVerseRef.current = saved.verse;
         setSelectedVerse(saved.verse ?? null);
       });
       return () => { cancelled = true; };
     }, [isBibleRoom, activeVoiceRoom.id, currentUserId, reading.status, reading.position, reading.following]);
+
+    /**
+     * 把请求过的那一节滚到眼前。
+     *
+     * 分两步是有原因的：请求滚动的时候（跟随 / 恢复）正文可能还在网络上，
+     * 那一行根本还没进 DOM。所以先记下想去第几节，等这一帧渲染完再滚。
+     *
+     * 三道闸：
+     *   还在取经文        等下一帧，别对着上一章的行滚
+     *   选中的节已经变了   说明有更新的一次选择/跟随顶掉了它，这次作废
+     *   这一章没有这一行   （章比节号短）不滚，也不再等——请求就此了结
+     */
+    useEffect(() => {
+      const want = pendingScrollVerseRef.current;
+      if (want === null) return;
+      if (isFetchingScripture) return;
+      pendingScrollVerseRef.current = null;
+      if (selectedVerse !== want) return;
+      verseNodesRef.current.get(want)?.scrollIntoView?.({ block: 'center' });
+    });
 
     /**
      * 点某一节：本地选中 + 记进我自己的位置（不发布给房间）。
@@ -1517,10 +1566,13 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                             reading={reading}
                             localBook={currentBibleChapter.book}
                             localChapter={currentBibleChapter.chapter}
+                            localVerse={selectedVerse}
                             publishing={publishingReading}
                             onGoToRoom={() => {
                                 const p = reading.position;
-                                if (p) void handleSelectScripture(p.book, p.chapter, true);
+                                /* 房间发的是「约翰福音 3:16」，回去就得回到第 16 节，
+                                   不是只回到第 3 章。 */
+                                if (p) void handleSelectScripture(p.book, p.chapter, true, p.verse ?? null);
                             }}
                             onPublish={() => { void publishReading(); }}
                         />
@@ -1609,6 +1661,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                                                   <button
                                                     key={idx}
                                                     type="button"
+                                                    ref={el => {
+                                                      if (el) verseNodesRef.current.set(num, el);
+                                                      else verseNodesRef.current.delete(num);
+                                                    }}
                                                     onClick={() => selectVerse(num)}
                                                     aria-pressed={picked}
                                                     /* 不设 aria-label —— 那会把正文顶掉，读屏只念得到「第 N 节」。
