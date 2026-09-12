@@ -93,7 +93,12 @@ const LibraryView: React.FC = () => {
   /* 首屏：上次在线存下来的真书目优先，没有才用那 6 本示例。
      课程目录和公告早就这么做了，图书馆一直缺这一层（见
      services/libraryCatalogCache）。 */
-  const [books, setBooks] = useState<Book[]>(() => readLibraryCache<Book>(withIcon)?.books ?? FALLBACK_BOOKS);
+  const [books, setBooks] = useState<Book[]>(() => {
+    /* 有缓存就用缓存那份 —— **包括「缓存下来的空目录」**（学院确实清空了书目）。
+       `?? FALLBACK_BOOKS` 会把空目录也换成示例书，不能那么写。 */
+    const cached = readLibraryCache<Book>(withIcon);
+    return cached ? cached.books : FALLBACK_BOOKS;
+  });
   const [catalog, setCatalog] = useState<CatalogStatus>({ source: 'loading' });
 
   /* 书目管理入口。角色取的是**服务端那份**（fetchRoles 走同一个 my_roles RPC），
@@ -135,9 +140,18 @@ const LibraryView: React.FC = () => {
       /* 重试又没成。**之前拿到过真书目就留着它**（标成 stale），
          不要换成示例书 —— 一份可能有点旧的真书目，比六本跟学院无关的
          示例书有用得多，也更接近事实。只有从来没拿到过才回落到示例。 */
-      setCatalog(prev => (prev.source === 'server' || prev.source === 'stale'
-        ? { source: 'stale', reason: res.reason }
-        : { source: 'fallback', reason: res.reason }));
+      setCatalog(prev => {
+        if (prev.source === 'server' || prev.source === 'stale') {
+          return { source: 'stale', reason: res.reason };
+        }
+        /* 正在用离线缓存那份：重试又失败**不改来源** —— 列表里仍是上次存下的
+           学院书目，标成「示例条目」就是把真书目说成了假的
+           （监督在 4d56f4d 上指出）。 */
+        if (prev.source === 'cache') {
+          return { source: 'cache', reason: res.reason, fetchedAt: prev.fetchedAt };
+        }
+        return { source: 'fallback', reason: res.reason };
+      });
       return;
     }
     const fresh = res.data.map(toLocalBook);

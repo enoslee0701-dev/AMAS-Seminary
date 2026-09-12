@@ -103,7 +103,9 @@ const mountRaw = async (
   document.body.appendChild(host);
   root = createRoot(host);
   root.render(<Comp server={server} onDone={n => seen.push(n)} />);
-  await macrotask();
+  /* 等到组件真的跑过一轮 effect（onDone 报过一次）——只等一个宏任务在机器忙的
+     时候不一定够，boot 的 .then 还没挂上，后面的 release 就白放了。 */
+  for (let i = 0; i < 50 && seen.length === 0; i += 1) await macrotask();
   return seen;
 };
 const macrotask = () => new Promise<void>(r => { setTimeout(r, 0); });
@@ -170,8 +172,7 @@ describe('同一批里：点完「学一节」紧接着远端响应落地', () =
     const server = new Promise<ProgressMap>(res => { release = res; });
     const seen = await mountRaw(BootWithUpdater, server);
     release({ c1: { progress: 80, completedLessons: 4 } });
-    await macrotask();
-    await macrotask();
+    for (let i = 0; i < 50 && seen.at(-1) !== 4; i += 1) await macrotask();
     expect(seen.at(-1)).toBe(4);
   });
 });

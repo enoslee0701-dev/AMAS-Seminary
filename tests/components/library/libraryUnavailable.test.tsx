@@ -398,7 +398,10 @@ describe('★ 离线时看得到上次那份真书目（第五十二包）', () 
     expect(text()).toContain('以下是示例条目');
   });
 
-  it('★ 服务端回了空书目：不拿它盖掉上次存下的那份', async () => {
+  it('★ 服务端回了空书目：那是已知的空目录，缓存跟着更新（见下面的返修用例）', async () => {
+    /* 第五十二包原来在这里断言「空的不许盖掉上次那份」——监督在 4d56f4d 上纠正：
+       成功回的空是**已知事实**，拒收它会让学院清空书目之后、下次离线又把旧目录
+       复活。语义已改，这条也跟着改。 */
     listBooksMock.mockResolvedValue({ ok: true, data: serverBooks });
     await mount();
     act(() => root.unmount()); host.remove();
@@ -410,15 +413,48 @@ describe('★ 离线时看得到上次那份真书目（第五十二包）', () 
     listBooksMock.mockResolvedValue({ ok: true, data: [] });
     await mount();
     expect(text(), '这次服务端说没有书，就显示没有').not.toContain('认识神');
+  });
+});
 
-    /* 但缓存里那份不该被一份空的覆盖掉 —— 下次离线还得靠它。 */
+describe('★ 离线缓存的两处返修（监督在 4d56f4d 上指出）', () => {
+  const remount = async () => {
     act(() => root.unmount()); host.remove();
     host = document.createElement('div');
     document.body.appendChild(host);
     root = createRoot(host);
+    await mount();
+  };
+
+  it('★ 缓存在用时点重试又失败：仍按「离线的那份」说，不许标成示例条目', async () => {
+    listBooksMock.mockResolvedValue({ ok: true, data: serverBooks });
+    await mount();
     listBooksMock.mockReset();
     listBooksMock.mockResolvedValue(FAIL_503);
+    await remount();                                  // 离线打开：用缓存
+    expect(text()).toContain('上次在线时存下的学院书目');
+
+    click(btnByText(/重试加载书目/));                  // 重试又失败
+    await settle();
+    expect(text(), '书目还是那份真的').toContain('认识神');
+    expect(text(), '不能把学院书目标成示例条目').not.toContain('以下是示例条目');
+    expect(text()).toContain('上次在线时存下的学院书目');
+  });
+
+  it('★ 服务端确认「一本都没有」：那是已知的空目录，下次离线不该复活旧目录', async () => {
+    listBooksMock.mockResolvedValue({ ok: true, data: serverBooks });
     await mount();
     expect(text()).toContain('认识神');
+
+    listBooksMock.mockReset();
+    listBooksMock.mockResolvedValue({ ok: true, data: [] });   // 学院清空了书目
+    await remount();
+    expect(text(), '这次服务端说没有').not.toContain('认识神');
+
+    listBooksMock.mockReset();
+    listBooksMock.mockResolvedValue(FAIL_503);                 // 再离线打开
+    await remount();
+    expect(text(), '不能让上一份非空目录复活').not.toContain('认识神');
+    expect(text(), '也不该冒充示例书').not.toContain('以下是示例条目');
+    expect(banner(), '空目录也要说清是离线的那份').not.toBeNull();
   });
 });

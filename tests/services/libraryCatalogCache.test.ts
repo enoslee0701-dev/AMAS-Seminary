@@ -49,10 +49,20 @@ describe('存下来、读回去', () => {
     expect(cacheDateText(back!.fetchedAt)).toBe('2026-09-13');
   });
 
-  it('★ 空书目不写 —— 别拿一份空的把上次那份盖掉', () => {
+  it('★ 服务端确认的空目录要存得下（「成功空」≠「失败未知」）', () => {
+    /* 监督在 4d56f4d 上指出：拒收空数组会让学院清空书目之后，
+       下次离线重开又把旧目录复活。成功回的空就是已知事实，照存。
+       失败那条路调用方本来就不会来写这一层。 */
     writeLibraryCache(BOOKS);
-    expect(writeLibraryCache([])).toBe(false);
-    expect(readLibraryCache()!.books).toHaveLength(2);
+    expect(writeLibraryCache([])).toBe(true);
+    expect(readLibraryCache()!.books).toHaveLength(0);
+  });
+
+  it('★ 存下来的空目录是「有缓存且为空」，不是「没有缓存」', () => {
+    writeLibraryCache([]);
+    const back = readLibraryCache();
+    expect(back, '不能回 null —— 那会让界面回落到示例书').not.toBeNull();
+    expect(back!.books).toEqual([]);
   });
 
   it('★ 没存过就是 null（调用方据此回落到示例）', () => {
@@ -60,7 +70,7 @@ describe('存下来、读回去', () => {
   });
 
   it('★ 坏 JSON / 不是对象 / books 不是数组 —— 一律当没有，不崩', () => {
-    for (const bad of ['{不是 JSON', '"字符串"', '{"books":"不是数组"}', '{"books":[]}']) {
+    for (const bad of ['{不是 JSON', '"字符串"', '{"books":"不是数组"}', '{"books":[{"nope":1}]}']) {
       localStorage.setItem(LIBRARY_CACHE_KEY, bad);
       expect(readLibraryCache()).toBeNull();
     }
