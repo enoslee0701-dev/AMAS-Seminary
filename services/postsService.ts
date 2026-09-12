@@ -209,7 +209,10 @@ export async function createPost(input: CreatePostInput): Promise<ApiResult<Mapp
        **很可能已经写了**，归成 network 会让界面说出「只留在这台设备上」
        这种没有依据的话。归 server-error —— 上层把它算作「结果不明」。 */
     try {
-      const raw = (await res.json()) as ServerPost;
+      const raw = (await res.json()) as ServerPost | null;
+      /* 200 但 body 是 null / 没有 id：帖子**可能已经建了**，但这次答复不成形。
+         不能当成功（界面会拿它替换乐观条目），也不能说成没建。 */
+      if (!raw || typeof raw !== 'object' || !raw.id) return apiFail('server-error', res.status);
       return apiOk(toMappedPost(raw));
     } catch (err) {
       console.warn('[postsService.createPost] response unreadable:', err);
@@ -247,7 +250,12 @@ export async function likePost(id: string): Promise<ApiResult<{ likes: number; l
     });
     if (!res.ok) return failureFromResponse(res);
     try {
-      return apiOk((await res.json()) as { likes: number; likedByMe: boolean });
+      const body = (await res.json()) as { likes?: unknown; likedByMe?: unknown } | null;
+      // 拿不到可用的计数就不算成功 —— 界面会直接用这两个字段渲染
+      if (!body || typeof body.likes !== 'number' || typeof body.likedByMe !== 'boolean') {
+        return apiFail('server-error', res.status);
+      }
+      return apiOk({ likes: body.likes, likedByMe: body.likedByMe });
     } catch {
       return apiFail('server-error', res.status);   // 2xx 但读不出来：多半已经记上了
     }
@@ -269,7 +277,9 @@ export async function addComment(id: string, content: string): Promise<ApiResult
     });
     if (!res.ok) return failureFromResponse(res);
     try {
-      return apiOk((await res.json()) as PostComment);
+      const body = (await res.json()) as PostComment | null;
+      if (!body || typeof body !== 'object' || !body.id) return apiFail('server-error', res.status);
+      return apiOk(body);
     } catch {
       return apiFail('server-error', res.status);   // 同上
     }

@@ -107,12 +107,33 @@ export async function uploadRecording(
       console.warn('[recordingService.upload] backend rejected:', res.status);
       return failureFromResponse(res);
     }
-    /* 2xx 之后读不出 body：录音**很可能已经上传并分享了**，不能说成没传。 */
+    /*
+     * 2xx **不等于**拿到了可用的答复。
+     *
+     * 服务端回 200 但 body 是 `null` / `{}` / 形状不对时，原来直接
+     * `apiOk(body)` —— 于是 `{ ok: true, data: null }`，界面看 `!failed(r)`
+     * 就宣布「录音已上传并分享至校友圈」。**这是我上一包引进的回归**：
+     * 在那之前 null 是失败。（监督 e240 实测。）
+     *
+     * 确认到 id 才算成功；读不出来 / 形状不对一律算**结果不明** ——
+     * 录音可能真的已经存下了，只是这次答复不成形，所以不能说成没传。
+     */
+    let body: unknown = null;
     try {
-      return apiOk((await res.json()) as { id: string; uploadedAt: number });
+      body = await res.json();
     } catch {
       return apiFail('server-error', res.status);
     }
+    /* 形参已经叫 rec（那是本机录下来的东西），这里另起名字，别盖掉它 */
+    const saved = body as { id?: unknown; uploadedAt?: unknown } | null;
+    if (!saved || typeof saved !== 'object' || typeof saved.id !== 'string' || saved.id === '') {
+      console.warn('[recordingService.upload] 200 但响应里没有可用的 id');
+      return apiFail('server-error', res.status);
+    }
+    return apiOk({
+      id: saved.id,
+      uploadedAt: typeof saved.uploadedAt === 'number' ? saved.uploadedAt : Date.now(),
+    });
   } catch (err) {
     console.warn('[recordingService.upload] network error:', err);
     return apiFail('network');

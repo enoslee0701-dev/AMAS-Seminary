@@ -88,7 +88,11 @@ async function callResult<T>(path: string, init?: RequestInit): Promise<ApiResul
        **很可能已经执行了**，归成 network 会让上层说出「没有送出」这种
        没有依据的话。归 server-error —— 上层把它算作「结果不明」。 */
     try {
-      return apiOk((await res.json()) as T);
+      const body = await res.json();
+      /* 200 但 body 是 null / 不是对象：这些端点全都返回对象，拿到别的
+         说明答复不成形。不能当成功（上层会宣布「已发布」），也不能说成没做。 */
+      if (!body || typeof body !== 'object') return apiFail('server-error', res.status);
+      return apiOk(body as T);
     } catch {
       return apiFail('server-error', res.status);
     }

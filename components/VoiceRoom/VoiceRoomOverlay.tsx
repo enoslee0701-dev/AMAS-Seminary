@@ -572,7 +572,9 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
         const me = participants.find(p => p.id === 'me');
         setRecordingUploadState('uploading');
         const result = await uploadRecording(lastRecording, activeVoiceRoom.id, me?.id ?? 'me');
-        if (!failed(result)) {
+        /* 双保险：服务层已经确认过响应里有 id，这里再挡一次 ——
+           「已上传并分享」是对用户的承诺，没有拿到那条记录的 id 就不能说。 */
+        if (!failed(result) && result.data?.id) {
             setRecordingUploadState('done');
             showToast('录音已上传并分享至校友圈');
         } else {
@@ -589,9 +591,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
-            showToast(didNotHappen(result.reason)
-                ? `${failureMessage(result.reason, '上传录音')}录音没有上传，已下载到本机保存。`
-                : `${failureMessage(result.reason, '上传录音')}是否已经上传并分享还不确定；录音已下载到本机保存，去校友圈看一眼再决定要不要重发。`);
+            const reason = failed(result) ? result.reason : 'server-error';
+            showToast(didNotHappen(reason)
+                ? `${failureMessage(reason, '上传录音')}录音没有上传，已下载到本机保存。`
+                : `${failureMessage(reason, '上传录音')}是否已经上传并分享还不确定；录音已下载到本机保存，去校友圈看一眼再决定要不要重发。`);
         }
         setShowShareRecordingModal(false);
     };
