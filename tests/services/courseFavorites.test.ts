@@ -301,18 +301,47 @@ describe('保存时的整理', () => {
   });
 });
 
-describe('★ 源码级：本机没存下时界面要说一句', () => {
-  /* 这一层只能钉住接线 —— App 那个 updater 没法在组件级单独驱。
-     `persisted` 以前**没有任何调用方用它**：星星已经亮了、本机其实没存下，
-     重开就没了，而界面一个字都没说。成功仍然不弹（收藏是轻动作，
-     每次都弹太吵，这条决定保留）。 */
-  it('App 的收藏处理用上了 persisted，并且只在失败时提示', async () => {
+describe('★ 本机没存下时说的那句话，两个方向都得成立', () => {
+  /* 监督 evente1a 实测的反例：磁盘上原本有 c1，**取消**收藏时写入失败 ——
+     界面成了空的，可磁盘里那条还在，重开又是 c1。上一版说「重开 App 后会消失」，
+     取消那一半正好说反。 */
+
+  it('★ 文案不断言收藏一定消失', async () => {
+    const { FAVORITE_SAVE_FAILED_MESSAGE } = await import('../../services/courseFavorites');
+    expect(FAVORITE_SAVE_FAILED_MESSAGE).not.toContain('会消失');
+    expect(FAVORITE_SAVE_FAILED_MESSAGE).toContain('可能回到之前的状态');
+  });
+
+  it('★ 新增收藏写失败：磁盘上确实没有这条（文案对）', () => {
+    const store = useFakeStorage();
+    saveCourseFavorites('userA', ['c1']);              // 先有一条
+    store.mode = 'throw';
+    const r = saveCourseFavorites('userA', ['c1', 'c2']);
+    expect(r.persisted).toBe(false);
+    store.mode = 'ok';
+    expect(loadCourseFavorites('userA')).toEqual(['c1']);   // c2 没进去
+  });
+
+  it('★ 取消收藏写失败：磁盘上那条**还在** —— 所以不能说「会消失」', () => {
+    const store = useFakeStorage();
+    saveCourseFavorites('userA', ['c1']);
+    store.mode = 'throw';
+    const r = saveCourseFavorites('userA', []);
+    expect(r.persisted).toBe(false);
+    store.mode = 'ok';
+    expect(loadCourseFavorites('userA'), '重开还是会看到 c1').toEqual(['c1']);
+  });
+
+  it('★ 源码级：副作用在事件处理里，不在 updater 里；成功仍然安静', async () => {
+    /* App 那个处理函数没法在组件级单独驱，这条读源码钉住接线。
+       updater 必须是纯函数 —— showToast 放进去等于渲染期副作用，还可能弹两次。 */
     const fs = await import('node:fs');
     const src = fs.readFileSync('App.tsx', 'utf8');
-    expect(src).toContain('const saved = saveCourseFavorites(currentUser?.id, next);');
-    expect(src).toContain('if (!saved.persisted)');
-    expect(src).toContain('这次收藏没能存到这台设备上');
-    /* 措辞不许越界：这里本来就只存本机，不涉及云端同步 */
-    expect(src).not.toContain('收藏已同步');
+    expect(src).toContain('const next = favoriteCourseIds.includes(courseId)');
+    expect(src).toContain('if (!saved.persisted) showToast(FAVORITE_SAVE_FAILED_MESSAGE);');
+    /* 没有 showToast 落在 setFavoriteCourseIds 的 updater 里 */
+    const updaterBlock = src.slice(src.indexOf('const handleToggleFavorite'), src.indexOf('const handleCourseClick'));
+    expect(updaterBlock).not.toContain('setFavoriteCourseIds(prev =>');
+    expect(src).not.toContain('这次收藏没能存到这台设备上，重开 App 后会消失');
   });
 });

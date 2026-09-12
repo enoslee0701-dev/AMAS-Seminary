@@ -93,6 +93,27 @@ export function loadCourseFavorites(userId?: string | null): string[] {
 }
 
 /** 保存结果。`persisted=false` 表示只在本次运行期间有效。 */
+/**
+ * 本机没存下时对用户说的那句话。
+ *
+ * ## 为什么是「可能回到之前的状态」而不是「会消失」
+ *
+ * 收藏是**双向**的：
+ *
+ * ```
+ * 新增收藏写失败   磁盘上没有这条 → 重开就没了
+ * 取消收藏写失败   磁盘上**那条还在** → 重开它又回来了
+ * ```
+ *
+ * 上一版只写了「重开 App 后会消失」，取消收藏那一半正好说反 ——
+ * 磁盘里原本有 c1，取消失败之后界面是空的、重开却还是 c1。
+ * （监督 evente1a 实测。）
+ *
+ * 所以说法要对两个方向都成立：**这次更改没保存**，重开以磁盘上那份为准。
+ */
+export const FAVORITE_SAVE_FAILED_MESSAGE =
+  '这次收藏更改没能保存到这台设备上，重开 App 后可能回到之前的状态。';
+
 export interface SaveFavoritesResult {
   ids: string[];
   persisted: boolean;

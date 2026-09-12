@@ -50,7 +50,7 @@ import { useTranslation } from 'react-i18next';
 import { getAccessToken, getCurrentUser, me as fetchMe, logout as apiLogout } from './services/authService';
 import { initialAvatar } from './services/imageFallback';
 import { loadCustomGroups } from './services/customGroups';
-import { loadCourseFavorites, saveCourseFavorites } from './services/courseFavorites';
+import { loadCourseFavorites, saveCourseFavorites, FAVORITE_SAVE_FAILED_MESSAGE } from './services/courseFavorites';
 import { setAssessmentIdentity } from './services/assessmentStorage';
 import { setScopedIdentity } from './services/scopedLocalStore';
 import { hasPendingDiscoverHandoff } from './services/christianProfile/discoverHandoff';
@@ -601,25 +601,25 @@ const App: React.FC = () => {
   };
 
   const handleToggleFavorite = (courseId: string) => {
-    setFavoriteCourseIds(prev => {
-      const next = prev.includes(courseId)
-        ? prev.filter(id => id !== courseId)
-        : [...prev, courseId];
-      /* 落盘写在 updater 里：下一个值就在手上，不用再搭一个 effect 去跟。
-         这个 updater 只写 localStorage，不调别的组件的 setState，
-         所以不会触发 React 的跨组件更新警告。
-
-         成功不弹提示 —— 收藏是个轻动作，每次都弹太吵（这条决定保留）。
-         但**失败要说**：persisted=false 意味着这台设备上根本没存下
-         （配额满 / 隐私模式 / 没有身份可归属），界面上那颗星却已经亮了，
-         重开 App 就没了。星星亮着而实际没存，是界面在断言一件没发生的事。
-         注意措辞：这里本来就只存本机，不涉及「同步到云端」。 */
-      const saved = saveCourseFavorites(currentUser?.id, next);
-      if (!saved.persisted) {
-        showToast('这次收藏没能存到这台设备上，重开 App 后会消失。');
-      }
-      return next;
-    });
+    /*
+     * 落盘与提示都放在**事件处理里**，不放进 setState 的 updater。
+     *
+     * updater 必须是纯函数：React 可能重复调用它（StrictMode 下就会），
+     * 而 showToast 会去改别的 state —— 放在里面等于在渲染期做副作用，
+     * 还可能弹两次。上一版把落盘塞进 updater 时那句「只写 localStorage、
+     * 不调别的组件的 setState」还成立，加了提示之后就不成立了。
+     * （监督在 a135211 上点名。）
+     *
+     * 成功不弹提示 —— 收藏是个轻动作，每次都弹太吵（这条决定保留）。
+     * 失败要说，而且说法必须对**两个方向**都成立：见
+     * services/courseFavorites.ts 的 FAVORITE_SAVE_FAILED_MESSAGE。
+     */
+    const next = favoriteCourseIds.includes(courseId)
+      ? favoriteCourseIds.filter(id => id !== courseId)
+      : [...favoriteCourseIds, courseId];
+    setFavoriteCourseIds(next);
+    const saved = saveCourseFavorites(currentUser?.id, next);
+    if (!saved.persisted) showToast(FAVORITE_SAVE_FAILED_MESSAGE);
   };
 
   const handleCourseClick = (courseId: string) => {
