@@ -134,3 +134,20 @@ export function writeCourseProgressMap(map: ProgressMap, owner?: string | null):
     return false;
   }
 }
+
+/**
+ * 目录缓存里**不放个人进度**。
+ *
+ * `amas_courses` 是一份不带账号的目录缓存（课名、讲师、封面、课时数…），
+ * 可写进去的是整个课程对象 —— 里面带着 `progress` / `completedLessons`。
+ * 于是甲学到 60% 之后，乙在同一台设备登录，**首屏**拿到的初始值就是甲的 60%
+ * （按身份重算要等挂载后的 effect 才跑）。
+ *
+ * 目录本身是公共的，缓存它没问题；个人进度归 `amas_course_progress:user:<id>`。
+ * 所以写缓存之前把这两个字段清成 0。
+ */
+export function stripProgressForCache<T extends { progress?: number; completedLessons?: number }>(
+  courses: T[],
+): T[] {
+  return courses.map(c => ({ ...c, progress: 0, completedLessons: 0 }));
+}

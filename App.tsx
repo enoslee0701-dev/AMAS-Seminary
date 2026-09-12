@@ -71,7 +71,7 @@ import { failed, failureMessage, type FailureReason } from './services/apiResult
 import { pushCourseProgress } from './services/courseProgressSync';
 import {
   readCourseProgress, saveCourseProgress, mergeProgress,
-  applyProgressToCourses, writeCourseProgressMap,
+  applyProgressToCourses, writeCourseProgressMap, stripProgressForCache,
   type ProgressMap,
 } from './services/courseProgressStore';
 
@@ -414,14 +414,22 @@ const App: React.FC = () => {
         return mockCourse; 
       });
       const customCourses = savedCourses.filter(c => !MOCK_COURSES.find(m => m.id === c.id));
-      return [...mergedCourses, ...customCourses];
+      /* 首屏就贴当前账号自己那份进度：缓存里的进度一律作废（它不带账号），
+         这个账号没有记录的课就是 0。 */
+      return applyProgressToCourses([...mergedCourses, ...customCourses], readCourseProgress());
     } catch (e) {
       return MOCK_COURSES;
     }
   });
 
+  /* 目录缓存是**不带账号**的（课名、讲师、封面、课时数是公共信息）。
+     所以写进去之前把个人进度清掉 —— 否则甲学到 60% 之后，乙在同一台设备登录，
+     首屏拿到的初始值就是甲的 60%（按身份重算要等挂载后的 effect 才跑）。
+     进度归 amas_course_progress:user:<id>，见 services/courseProgressStore。 */
   useEffect(() => {
-    localStorage.setItem('amas_courses', JSON.stringify(allCourses));
+    try {
+      localStorage.setItem('amas_courses', JSON.stringify(stripProgressForCache(allCourses)));
+    } catch { /* 存不下就算了：目录下次照样能从服务端拿 */ }
   }, [allCourses]);
 
   // One-time migration: move legacy inline base64 course thumbnails out of

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { setScopedIdentity } from '../../services/scopedLocalStore';
 import {
   readCourseProgress, saveCourseProgress, mergeProgress, COURSE_PROGRESS_KEY,
-  applyProgressToCourses, writeCourseProgressMap,
+  applyProgressToCourses, writeCourseProgressMap, stripProgressForCache,
 } from '../../services/courseProgressStore';
 
 /**
@@ -135,5 +135,46 @@ describe('接线：App 真的用上了这一层', () => {
     expect(app).toContain('pushCourseProgress(courseId, progress, completedLessons, undefined, localSaved)');
     expect(app, '合并结果要写回本机').toContain('writeCourseProgressMap(p)');
     expect(app, '启动与换账号都要贴一次').toContain('applyProgressToCourses(prev, readCourseProgress())');
+  });
+});
+
+describe('目录缓存里不许带个人进度', () => {
+  /**
+   * `amas_courses` 是一份**不带账号**的目录缓存，可写进去的是整个课程对象 ——
+   * 里面带着 progress / completedLessons。甲学到 60% 之后，乙在同一台设备登录，
+   * 首屏拿到的初始值就是甲的 60%（按身份重算要等挂载后的 effect 才跑）。
+   * 反例见 evidence-app-round51/catalog-cache-before.cjs。
+   */
+  it('★ 写缓存前清掉进度，目录字段一个不动', () => {
+    const cached = stripProgressForCache([
+      { id: 'c1', title: '哥林多前书', instructor: '某老师', progress: 60, completedLessons: 3 },
+    ]);
+    expect(cached[0]).toMatchObject({ id: 'c1', title: '哥林多前书', instructor: '某老师' });
+    expect(cached[0].progress).toBe(0);
+    expect(cached[0].completedLessons).toBe(0);
+  });
+
+  it('★ 重演换账号首屏：缓存 + 当前账号那份 = 乙看到 0，不是甲的 60', () => {
+    setScopedIdentity('userA');
+    saveCourseProgress('c1', 60, 3);
+    const catalogCache = stripProgressForCache(
+      applyProgressToCourses([{ id: 'c1', title: 'A', progress: 0, completedLessons: 0 }], readCourseProgress()),
+    );
+    expect(catalogCache[0].progress, '缓存里不能留下 60').toBe(0);
+
+    setScopedIdentity('userB');
+    const firstPaintForB = applyProgressToCourses(catalogCache, readCourseProgress());
+    expect(firstPaintForB[0]).toMatchObject({ progress: 0, completedLessons: 0 });
+
+    setScopedIdentity('userA');
+    const firstPaintForA = applyProgressToCourses(catalogCache, readCourseProgress());
+    expect(firstPaintForA[0], '甲自己的那份还在').toMatchObject({ progress: 60, completedLessons: 3 });
+  });
+
+  it('★ App 首屏与写缓存都接上了', async () => {
+    const fs = await import('node:fs');
+    const app = fs.readFileSync('App.tsx', 'utf8');
+    expect(app).toContain('stripProgressForCache(allCourses)');
+    expect(app).toContain('applyProgressToCourses([...mergedCourses, ...customCourses], readCourseProgress())');
   });
 });
