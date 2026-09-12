@@ -753,11 +753,21 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           {/* Rows */}
           <div>
             {newsItems.slice(0, 3).map((news) => (
-              <div
+              /* 原本是带 onClick 的 <div>：鼠标能点，键盘 Tab 不过去、读屏念不到、
+                 回车也没反应。同一个文件里的精选课程卡早就因为这个改成了 button，
+                 公告行漏了。aria-label 带上标题 —— 读屏用户听到的不能只是「按钮」。 */
+              <button
                 key={news.id}
+                type="button"
                 onClick={() => onViewChange(ViewState.ALL_ANNOUNCEMENTS)}
-                className="flex items-center justify-between cursor-pointer"
-                style={{ paddingTop: 8, paddingBottom: 8 }}
+                aria-label={`公告：${news.title}`}
+                className="w-full text-left flex items-center justify-between cursor-pointer"
+                /* 8px 上下 padding 时整行只有 36 高 —— 变成真控件之后
+                   verify-touch-targets 立刻抓到它低于本仓 44×44 的下限。
+                   这里不用 SectionHeader 那种负 margin 收高的写法：三行是竖着挨着的，
+                   负 margin 会让相邻两行的热区互相压住，反而说不清点到了谁。
+                   直接给到 44，卡片高 24px —— 这是为达标付的实际代价。 */
+                style={{ paddingTop: 12, paddingBottom: 12, minHeight: 44 }}
               >
                 <div className="flex items-center min-w-0 flex-1 pr-3" style={{ gap: 10 }}>
                   <span
@@ -789,7 +799,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                 >
                   {news.date}
                 </span>
-              </div>
+              </button>
             ))}
             {newsItems.length === 0 && (
               <p

@@ -206,3 +206,49 @@ describe('★ 源码级：App.tsx 真的把来源传给了首页', () => {
     expect(src).toContain('newsStatus={newsStatus}');     // 首页
   });
 });
+
+describe('首页公告预览 · 键盘与读屏够得到', () => {
+  /**
+   * 三条公告原本是带 onClick 的 `<div>`：鼠标能点，**键盘 Tab 不过去、
+   * 读屏也念不到**，回车更没反应。同一个文件里的「精选免费公开课」卡片
+   * 早就因为同样的原因改成了 `<button>`（见 Dashboard.tsx 里那条注释），
+   * 公告行漏了。
+   *
+   * 可访问名称要带上标题 —— 读屏用户听到的不能只是「按钮」。
+   */
+  const rows = () =>
+    [...host.querySelectorAll('button')]
+      .filter(b => (b.textContent || '').includes('示例公告'));
+
+  it('★ 每条公告是真正可聚焦的控件，不是 div', async () => {
+    await mount({});
+    expect(rows().length).toBe(NEWS.length);
+    for (const b of rows()) {
+      expect(b.tagName).toBe('BUTTON');
+      expect(b.getAttribute('type')).toBe('button');
+    }
+  });
+
+  it('★ 读屏念得出是哪一条公告', async () => {
+    await mount({});
+    const names = rows().map(b => b.getAttribute('aria-label') || b.textContent || '');
+    expect(names.some(n => n.includes('示例公告一'))).toBe(true);
+  });
+
+  it('★ 点了还是去公告页（行为没变）', async () => {
+    let went: unknown = null;
+    await act(async () => {
+      root.render(
+        <Dashboard
+          onViewChange={(v) => { went = v; }}
+          onOpenCollegeItem={() => {}}
+          onOpenCoursePath={() => {}}
+          newsItems={NEWS}
+          setNewsItems={() => {}}
+        />,
+      );
+    });
+    click(rows()[0]);
+    expect(went).not.toBeNull();
+  });
+});
