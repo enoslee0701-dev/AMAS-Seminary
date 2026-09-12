@@ -133,7 +133,9 @@ describe('接线：App 真的用上了这一层', () => {
     const app = fs.readFileSync('App.tsx', 'utf8');
     expect(app, '落盘结果要带给提示层').toContain('const localSaved = saveCourseProgress(courseId, progress, completedLessons)');
     expect(app).toContain('pushCourseProgress(courseId, progress, completedLessons, undefined, localSaved)');
-    expect(app, '合并结果要写回本机').toContain('writeCourseProgressMap(base)');
+    /* 写回要带上发起时的身份（换人了那一层自己会拒）——
+       行为见 tests/components/appCourseBootIdentity.test.tsx。 */
+    expect(app, '合并结果要写回本机，且带发起时的身份').toContain('writeCourseProgressMap(base, owner)');
     expect(app, '启动与换账号都要贴一次').toContain('applyProgressToCourses(prev, readCourseProgress())');
   });
 });

@@ -53,7 +53,7 @@ import { loadMyRoom, saveMyRoom } from './services/myRoomStore';
 import { loadCustomGroups } from './services/customGroups';
 import { loadCourseFavorites, saveCourseFavorites, FAVORITE_SAVE_FAILED_MESSAGE } from './services/courseFavorites';
 import { setAssessmentIdentity } from './services/assessmentStorage';
-import { setScopedIdentity } from './services/scopedLocalStore';
+import { setScopedIdentity, getScopedIdentity } from './services/scopedLocalStore';
 import { hasPendingDiscoverHandoff } from './services/christianProfile/discoverHandoff';
 import { listAnnouncements } from './services/announcementsService';
 import {
@@ -461,13 +461,19 @@ const App: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      /* 这两个请求带的是**发起时那个账号**的登录态。响应是异步的，回来时可能已经
+         换了人 —— 那一刻若照常读写「当前」那一桶，就是把甲的服务端进度合进乙的
+         本机桶、并贴到乙的屏幕上（实测见
+         tests/components/appCourseBootIdentity.test.tsx）。所以发起时记下身份，
+         回来先核一次；不是同一个人就整条响应作废。 */
+      const owner = getScopedIdentity();
       try {
         const remote = await listCourses();
-        if (cancelled) return;
+        if (cancelled || getScopedIdentity() !== owner) return;
         if (!Array.isArray(remote) || remote.length === 0) return;
         // Fetch progress concurrently so the merge is one render hop.
         const myProgress = await listMyProgress();
-        if (cancelled) return;
+        if (cancelled || getScopedIdentity() !== owner) return;
         /* 本机那份 + 服务端那份先合（各取进度多的一个）——这一步有 I/O 和写盘，
            必须留在 updater 外面（updater 要纯，而且并发下可能跑两次）。 */
         const base = mergeProgress(readCourseProgress(), myProgress as ProgressMap);
@@ -481,7 +487,8 @@ const App: React.FC = () => {
            它仍然只活在这次会话里，重开就没了。CourseProgressNotice 对那种情况
            说的是「这次的进度没能记到这台设备上：设备上还是上一次那份」，
            没有扩大承诺；不要因为有了这次写回就改口。 */
-        if (!writeCourseProgressMap(base)) {
+        /* 写回也带上发起时的身份：那一层自己再核一次，换人了就不写。 */
+        if (!writeCourseProgressMap(base, owner)) {
           console.warn('[App] 合并后的学习进度没能写回本机');
         }
         /* 再跟**屏幕上当下那份**合，而且在 updater 里拿 prev —— 不用 ref。
