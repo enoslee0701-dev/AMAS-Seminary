@@ -85,16 +85,30 @@ export interface Conversation {
   isGroup?: boolean;
 }
 
+/**
+ * 静态会话种子。
+ *
+ * `isOnline` 与 `unread` 一律为「没有」——**这两件事这一版都无从知道**：
+ * 没有联系人 presence 通道（roomPresenceService 是语音房的在线人数，
+ * 不是这个），聊天也没有传输层，没人给你发过消息，自然谈不上未读。
+ *
+ * 原来种子里写死 `unread: 2` / `unread: 1`，底部导航就常年挂着一个 3。
+ * 点进会话时 `handleChatClick` 会把那一条清零，可这份种子每次启动都重算 ——
+ * 于是重开 App 那 3 条「未读」又回来了。
+ *
+ * 字段和渲染分支都留着：真接上投递与 presence 以后照常能用。
+ * 示例会话内容本身不动。
+ */
 export const INITIAL_CONVERSATIONS: Conversation[] = [
   {
     id: 'c1',
     userId: 'u1',
     userName: '教务处通知',
     userAvatar: initialAvatar('u1', '教务处'),
-    isOnline: true,
+    isOnline: false,
     lastMessage: '请记得提交下学期的选课申请表，截止日期是本周五。',
     time: '09:45',
-    unread: 2,
+    unread: 0,
     role: 'Admin'
   },
   {
@@ -102,7 +116,7 @@ export const INITIAL_CONVERSATIONS: Conversation[] = [
     userId: 'u2',
     userName: '林恩典',
     userAvatar: initialAvatar('u2', '林恩典'),
-    isOnline: true,
+    isOnline: false,
     lastMessage: '谢谢你的代祷！事情已经顺利解决了。',
     time: '昨天',
     unread: 0,
@@ -116,7 +130,7 @@ export const INITIAL_CONVERSATIONS: Conversation[] = [
     isOnline: false,
     lastMessage: '论文的大纲我已经看过了，有几个地方需要修改。',
     time: '星期一',
-    unread: 1,
+    unread: 0,
     role: 'Professor'
   },
   {

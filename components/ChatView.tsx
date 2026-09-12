@@ -93,13 +93,18 @@ interface Conversation {
   isGroup?: boolean;
 }
 
+/* 静态联系人种子。
+   `isOnline` 一律 false：全仓唯一的 presence 面是 roomPresenceService，
+   那是**语音房的在线人数**，跟某个联系人此刻在不在线没有关系。
+   没有这个通道就不画绿点 —— 顶栏那颗点原来由种子写死的 true 点亮，
+   在说一件 App 无从知道的事。渲染分支留着，真接上 presence 以后照常能用。 */
 const INITIAL_CONVERSATIONS: Conversation[] = [
   {
     id: 'c1',
     userId: 'u1',
     userName: '教务处通知',
     userAvatar: initialAvatar('u1', '教务处'),
-    isOnline: true,
+    isOnline: false,
     role: 'ADMIN'
   },
   {
@@ -107,7 +112,7 @@ const INITIAL_CONVERSATIONS: Conversation[] = [
     userId: 'u2',
     userName: '林恩典',
     userAvatar: initialAvatar('u2', '林恩典'),
-    isOnline: true,
+    isOnline: false,
     role: 'M.Div 2022'
   },
   {
