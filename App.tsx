@@ -49,6 +49,7 @@ import { CheckCircle, Mic } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getAccessToken, getCurrentUser, me as fetchMe, logout as apiLogout } from './services/authService';
 import { initialAvatar } from './services/imageFallback';
+import { loadMyRoom, saveMyRoom } from './services/myRoomStore';
 import { loadCustomGroups } from './services/customGroups';
 import { loadCourseFavorites, saveCourseFavorites, FAVORITE_SAVE_FAILED_MESSAGE } from './services/courseFavorites';
 import { setAssessmentIdentity } from './services/assessmentStorage';
@@ -308,22 +309,22 @@ const App: React.FC = () => {
   const [isMicOn, setIsMicOn] = useState(false);
   const [myRoom, setMyRoom] = useState<Room | null>(() => {
     try {
-      const saved = localStorage.getItem('amas_my_room');
-      if (!saved) return null;
-      const parsed = JSON.parse(saved) as Omit<Room, 'icon'> & { type: RoomType };
+      /* 原来这里直接读写全局键 `amas_my_room`，而 Room 里有 password（私密房口令）——
+         同一台设备换个账号登录，「我的房间」就成了上一个人那间，连口令一起继承。
+         现在走 services/myRoomStore（按账号分桶，见那里的说明）。 */
+      const parsed = loadMyRoom<Omit<Room, 'icon'> & { type: RoomType }>();
+      if (!parsed) return null;
       const config = THEME_CONFIGS[parsed.type];
       return { ...parsed, icon: config?.icon };
     } catch { return null; }
   });
   useEffect(() => {
-    try {
-      if (myRoom) {
-        const { icon, ...serializable } = myRoom as any;
-        localStorage.setItem('amas_my_room', JSON.stringify(serializable));
-      } else {
-        localStorage.removeItem('amas_my_room');
-      }
-    } catch {}
+    if (myRoom) {
+      const { icon, ...serializable } = myRoom as any;
+      saveMyRoom(serializable);
+    } else {
+      saveMyRoom(null);
+    }
   }, [myRoom]);
   const [posts, setPosts] = useState<CommunityPost[]>(INITIAL_POSTS);
   const [showToastMsg, setShowToastMsg] = useState<string | null>(null);
@@ -369,6 +370,17 @@ const App: React.FC = () => {
      上一个身份的收藏还留在内存里，下一个人看得见。 */
   useEffect(() => {
     setFavoriteCourseIds(loadCourseFavorites(currentUserId));
+  }, [currentUserId]);
+
+  /* 「我开的那间房」同理，而且更要紧：Room 里带 password。
+     换人之后不重算的话，甲那间房会留在内存里，跟着上面那个 effect
+     被写进**乙的**桶 —— 等于把甲的房间连口令一起送给乙。
+     这里不去动 activeVoiceRoom（人还在房里就让他自己退），只重算归属。 */
+  const skipFirstMyRoomReload = useRef(true);
+  useEffect(() => {
+    if (skipFirstMyRoomReload.current) { skipFirstMyRoomReload.current = false; return; }
+    const parsed = loadMyRoom<Omit<Room, 'icon'> & { type: RoomType }>();
+    setMyRoom(parsed ? { ...parsed, icon: THEME_CONFIGS[parsed.type]?.icon } : null);
   }, [currentUserId]);
 
   // --- User Profile Modal State ---
