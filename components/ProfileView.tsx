@@ -16,13 +16,13 @@ import { listFavorites as libListFavorites } from '../services/libraryService';
 import { useLibraryFavorites, seedFromServer as seedLibraryFavorites } from '../services/libraryFavorites';
 import { listFriends } from '../services/friendsService';
 import { listMyProgress, type ProgressEntry } from '../services/coursesService';
-import { changePassword, getAccessToken, updateMe } from '../services/authService';
+import { changePassword, getAccessToken, getCurrentUser, updateMe } from '../services/authService';
 import {
   requestPermission as pushRequestPermission,
   registerWithBackend as pushRegisterWithBackend,
   unregister as pushUnregister,
 } from '../services/pushService';
-import { failed, failureMessage } from '../services/apiResult';
+import { failed, failureMessage, classifyFailure } from '../services/apiResult';
 import { didNotHappen } from '../services/writeOutcome';
 import {
   uploadImage,
@@ -320,16 +320,26 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     //    mock-user path used by the screenshot/demo flow, which never had a
     //    server-side account to PATCH.
     if (!getAccessToken()) return;
+    /* 这次保存算在谁头上。下面要等网络，回来时可能已经换了账号 ——
+       那时这句提示会弹给**新账号**的人看，而他什么都没保存过。 */
+    const owner = getCurrentUser()?.id ?? null;
     updateMe({
       name: editForm.name,
       degree: editForm.degree,
       bio: editForm.bio,
       avatar: editForm.avatar,
-    }).catch(() => {
-      // Local state already reflects the user's intent — keep it. The avatar
-      // file itself was uploaded successfully, so we don't want to revert the
-      // visible change just because the metadata POST 4xx'd / network blipped.
-      setPushToast('保存失败，仅本地生效');
+    }).catch((err: unknown) => {
+      if ((getCurrentUser()?.id ?? null) !== owner) return;   // 换人了，别打扰他
+      /* 本机状态保留用户的意图（头像文件本身已经传上去了），不因为一次
+         元数据 PATCH 失败就把看得见的改动退回去。
+         但**话不能说死**：原来一律「保存失败，仅本地生效」——
+         「仅本地生效」是对服务端的断言，而网络断了 / 5xx 的时候
+         它可能已经存下了（判据见 services/writeOutcome.ts）。 */
+      const status = (err as { status?: unknown })?.status;
+      const reason = classifyFailure(typeof status === 'number' ? status : undefined);
+      setPushToast(didNotHappen(reason)
+        ? `${failureMessage(reason, '保存资料')}改动只在这台设备上生效了。`
+        : `${failureMessage(reason, '保存资料')}是否已经保存到服务器还不确定；本机先按你改的显示。`);
     });
   };
 
