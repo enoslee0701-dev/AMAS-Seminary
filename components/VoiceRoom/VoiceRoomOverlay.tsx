@@ -10,6 +10,10 @@ import { getCurrentUser } from '../../services/authService';
 import { registerRoom, isBackendConfigured } from '../../services/roomService';
 import { appendToChats } from '../../services/chatMessages';
 import SermonNotesPanel from './SermonNotesPanel';
+import {
+  readPersonalReadingPosition, writePersonalReadingPosition,
+} from '../../services/personalReadingPosition';
+import { getScopedIdentity } from '../../services/scopedLocalStore';
 import { VARIANT, MODAL_WIDTH, type RoomVariant } from './prayerTheme';
 import {
   Heart, MessageCircle, Share2, MoreHorizontal,
@@ -96,6 +100,15 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      */
     const localBrowseRef = useRef({ book: INITIAL_BIBLE_DATA[0].book, chapter: INITIAL_BIBLE_DATA[0].chapter });
     const [publishingReading, setPublishingReading] = useState(false);
+    /**
+     * OPEN_ISSUES #4：我自己读到哪，退出再进来还得在。
+     *
+     * 只碰本机存储，按身份 + 房间分桶（services/personalReadingPosition.ts）。
+     * **不发布、不修改房间共同位置** —— 那是另一条显式路径（publishReading）。
+     */
+    const [readingSaveFailed, setReadingSaveFailed] = useState(false);
+    /** 个人位置只在进房时恢复一次，之后翻到哪算哪。 */
+    const personalRestoredRef = useRef(false);
     /** 跟随房间位置时调用的加载函数。定义在下方，这里先占位。 */
     const applyScriptureRef = useRef<((book: string, chapter: number, silent?: boolean) => Promise<void>) | null>(null);
     const [showBibleSelector, setShowBibleSelector] = useState(false);
@@ -556,6 +569,8 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      * 发布房间位置是另一条显式路径（publishReading）。
      */
     const handleSelectScripture = async (book: string, chapter: number, silent = false) => {
+      /* 发起这次翻页的是谁。下面要 await 取经文，回来之后身份可能已经变了。 */
+      const owner = getScopedIdentity();
       setShowBibleSelector(false);
       const local = INITIAL_BIBLE_DATA.find(b => b.book === book && b.chapter === chapter);
       let scriptureContent: string[] = [];
@@ -578,6 +593,19 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       // 记录「我自己主动翻到了哪里」。这只是本地状态，绝不写服务器——
       // 普通成员浏览别处不该把整个房间拖走。
       localBrowseRef.current = { book, chapter };
+      /*
+       * 落盘我自己的位置（OPEN_ISSUES #4）。
+       *
+       * 只记 `silent === false` 那一次 —— 也就是我自己点出来的。
+       * 跟随房间跳转走的是 silent 分支：那是**房间**的位置，服务器已经存着，
+       * 下次进来跟随会再带我过去；把它写成「我的位置」，等于用主持人的进度
+       * 悄悄盖掉我自己读到哪。
+       *
+       * owner 在函数最开头就取了：上面 await 过网络，这段时间足够换一个人登录。
+       */
+      if (!silent && isBibleRoom && owner) {
+        setReadingSaveFailed(!writePersonalReadingPosition(activeVoiceRoom.id, { book, chapter }, owner));
+      }
       if (silent) return;
       if (isPreachingRoom) {
          setRoomChats(prev => [...prev, {
@@ -601,6 +629,35 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
 
     // 让 useSharedReading 的 onFollow 能调到上面的加载函数
     useEffect(() => { applyScriptureRef.current = handleSelectScripture; });
+
+    /**
+     * 进房时把我自己上次读到的地方带回来（OPEN_ISSUES #4）。
+     *
+     * ## 为什么要等 reading.status
+     *
+     * 房间共同位置是异步问出来的。不等就恢复，会和跟随跳转抢同一个阅读器，
+     * 谁后返回谁赢 —— 那是个竞态，不是行为。所以：
+     *
+     * ```
+     * status === 'loading'                还没问出来，等着，先不动
+     * 有共同位置 且 我在跟随               房间赢，这次不恢复我的位置
+     * 其余（没共同位置 / 没跟随 / 问不到）  恢复我自己的
+     * ```
+     *
+     * 「问不到」也恢复：那时候房间位置根本是未知的，不会有人来带我走，
+     * 更不该因此把我扔回创世记 1。
+     *
+     * 恢复走 silent 分支：不刷 toast、不发布、不写服务器。
+     */
+    useEffect(() => {
+      if (!isBibleRoom || personalRestoredRef.current) return;
+      if (reading.status === 'loading') return;
+      personalRestoredRef.current = true;
+      if (reading.position && reading.following) return;
+      const saved = readPersonalReadingPosition(activeVoiceRoom.id);
+      if (!saved) return;
+      void applyScriptureRef.current?.(saved.book, saved.chapter, true);
+    }, [isBibleRoom, activeVoiceRoom.id, reading.status, reading.position, reading.following]);
 
     /**
      * 主持人显式发布房间共同阅读位置。
@@ -1388,6 +1445,14 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                                             <Users size={16} />
                                         </button>
                                     </div>
+
+                                    {/* 存不进去就说一句，别谎称保存成功；下一次存成了自己消失。
+                                        只是一行小字，不弹窗、不挡阅读。 */}
+                                    {readingSaveFailed && (
+                                        <p role="status" className="text-[10px] text-amber-300/80 px-1 mb-1 leading-relaxed">
+                                            阅读位置没能保存在这台设备上，下次进来可能回到开头。
+                                        </p>
+                                    )}
 
                                     <div className="flex-1 bg-[#1a1a2e]/60 border border-white/5 rounded-3xl p-5 shadow-2xl backdrop-blur-md overflow-y-auto scrollbar-hide max-h-[440px]">
                                         <div className="space-y-4">

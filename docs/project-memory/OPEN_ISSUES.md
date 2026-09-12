@@ -59,10 +59,10 @@ App 内没有任何音频播放能力。P0 已拆掉假播放条，现只显示�
 
 ---
 
-## #4 个人阅读进度未持久化
+## #4 个人阅读进度未持久化 — `CLOSED`（2026-09-12）
 
 ```
-status:    OPEN
+status:    CLOSED
 severity:  low
 owner:     unassigned
 phase:     P1-2 之后
@@ -70,6 +70,27 @@ phase:     P1-2 之后
 
 退出读经室后本地阅读位置丢失。房间共同位置已持久化（`room_reading_state`），
 个人位置没有。
+
+**核实过仍然存在**（不是旧文档过时）：`VoiceRoomOverlay` 里
+`currentBibleChapter` 是 `useState(INITIAL_BIBLE_DATA[0])`，全仓没有任何
+个人位置的持久化键。组件级实测：进读经室翻到诗篇 23 → 退出 → 再进来，
+显示回到创世记 1（修前 7 条红，见
+`tests/components/VoiceRoom/personalReadingPosition.test.tsx`）。
+
+现在按**身份 + 房间**存在本机（`services/personalReadingPosition.ts`，
+复用 `scopedLocalStore` 的分桶 / 写后核对 / 归属绑定）：
+
+```
+只记我自己点出来的那一次    跟随房间跳转不算「我的位置」——
+                            那是房间的进度，写进来等于用主持人的位置盖掉我的
+不发布、不改房间共同位置    有断言钉住 publishReadingPosition 一次都没调用
+房间有共同位置且我在跟随     房间赢，个人位置这次不恢复
+没有身份                    不写，也不读别人的
+坏数据 / 旧全局内容         当没有；不删原字节，也不归给登录者
+存不进去                    面板上一行小字说明，不谎称保存成功
+```
+
+**仍未验**：真实语音房（要麦克风与传输通道，本地起不来）、真机。
 
 ---
 
