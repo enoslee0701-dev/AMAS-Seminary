@@ -20,6 +20,8 @@ export interface CertFormData {
 // 15. 开具证明 (Issue Certificates)
 interface IssueCertificateProps extends SubViewProps {
   certFormSubmitted: boolean;
+  /** 本机那份留档写成了没有。 */
+  certSaved: boolean;
   certFormData: CertFormData;
   certFormError: string | null;
   setCertFormData: (data: CertFormData) => void;
@@ -30,6 +32,7 @@ interface IssueCertificateProps extends SubViewProps {
 export const IssueCertificateView = ({
   onBack,
   certFormSubmitted,
+  certSaved,
   certFormData,
   certFormError,
   setCertFormData,
@@ -85,9 +88,18 @@ export const IssueCertificateView = ({
                        <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 animate-bounce-subtle">
                           <CheckCircle size={24} />
                        </div>
-                       <h3 className="font-bold text-slate-800">提交成功</h3>
-                       <p className="text-xs text-slate-500 mt-1 mb-4">请留意您的邮箱或电话通知</p>
-                       <button onClick={resetCertForm} className="bg-blue-900 text-white px-6 py-2 rounded-xl text-xs font-bold">再提交一份</button>
+                       {/* 原来写「提交成功 · 请留意您的邮箱或电话通知」。这一步只往
+                           本机写了一份：全仓没有证明申请的服务，后端也没有对应路由，
+                           没有人会收到，更不会有通知。 */}
+                       <h3 className="font-bold text-slate-800">这份申请还没有送到学院</h3>
+                       <p className="text-xs text-slate-600 mt-1 mb-2 leading-relaxed">
+                          这一版 App 还没有接通证明申请的提交通道：
+                          {certSaved ? '内容只留在这台设备上' : '而且这台设备也没能把内容保存下来'}，教务处收不到。
+                       </p>
+                       <p className="text-xs text-slate-600 mb-4 leading-relaxed">
+                          要真正申请，请把内容发到教务处邮箱 <span className="font-bold">zhang.student@amas.hk</span>。
+                       </p>
+                       <button onClick={resetCertForm} className="bg-blue-900 text-white px-6 py-2 rounded-xl text-xs font-bold">知道了</button>
                     </div>
                  </div>
               )}

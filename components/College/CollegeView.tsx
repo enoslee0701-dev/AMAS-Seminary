@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState } from 'react';
+import { appendScopedItem } from '../../services/scopedLocalStore';
 
 import { HeroSection } from './HeroSection';
 import QuestionAnswerView from './QuestionAnswerView';
@@ -67,6 +68,8 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
 
   // Form State for Certificate Issuance
   const [certFormSubmitted, setCertFormSubmitted] = useState(false);
+  /** 本机那份留档写成了没有 —— 没写成就不能说「留在这台设备上」。 */
+  const [certSaved, setCertSaved] = useState(false);
   const [certFormData, setCertFormData] = useState<CertFormData>({
      name: '',
      phone: '',
@@ -76,15 +79,19 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
   });
 
   const [formError, setFormError] = useState<string | null>(null);
+  /** 同上，入学申请那份。 */
+  const [formSaved, setFormSaved] = useState(false);
   const [certFormError, setCertFormError] = useState<string | null>(null);
 
-  const persistSubmission = (key: string, data: any) => {
-    try {
-      const existing = JSON.parse(localStorage.getItem(key) || '[]');
-      existing.push({ ...data, submittedAt: new Date().toISOString() });
-      localStorage.setItem(key, JSON.stringify(existing));
-    } catch {}
-  };
+  /**
+   * 本机留档。**这不是提交** —— 见下面两个 handler 上的说明。
+   *
+   * 原来直接写不带身份的全局键，同一台设备换个人填表，姓名、生日、电话、
+   * 微信、邮箱、住址就堆在同一份数组里（聊天、成长档案、事工合作都已经改过
+   * 这一类）。现在按身份分桶，写没写成如实回报 —— 界面据此不乱说「已保存」。
+   */
+  const persistSubmission = (key: string, data: any): boolean =>
+    appendScopedItem(key, { ...data, submittedAt: new Date().toISOString() }).persisted;
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,7 +103,11 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
     const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if(!emailRe.test(formData.email)) { setFormError('邮箱格式不正确'); return; }
     if(!/^\d{7,}$/.test(formData.phone.replace(/\D/g, ''))) { setFormError('电话号码格式不正确'); return; }
-    persistSubmission('amas_admission_submissions', formData);
+    /* ⚠ 这一步**没有把申请发给任何人**：全仓没有入学申请的服务，后端
+       backend/src/routes/ 里也没有对应路由（机构合作有 /api/cooperation，
+       所以这不是「后端还没上线」，是这张表从来没接过）。
+       只往本机留一份，界面上照实说，并给出真的送达办法。 */
+    setFormSaved(persistSubmission('amas_admission_submissions', formData));
     setFormSubmitted(true);
   };
 
@@ -118,7 +129,8 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
          return;
       }
       if(!/^\d{7,}$/.test(certFormData.phone.replace(/\D/g, ''))) { setCertFormError('电话号码格式不正确'); return; }
-      persistSubmission('amas_cert_submissions', certFormData);
+      /* 同上：证明申请也没有任何接收方。 */
+      setCertSaved(persistSubmission('amas_cert_submissions', certFormData));
       setCertFormSubmitted(true);
   };
 
@@ -207,6 +219,7 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
        <AdmissionApplicationView
          onBack={backToMenu}
          formSubmitted={formSubmitted}
+         formSaved={formSaved}
          formData={formData}
          formError={formError}
          setFormData={setFormData}
@@ -227,6 +240,7 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
        <IssueCertificateView
          onBack={backToMenu}
          certFormSubmitted={certFormSubmitted}
+         certSaved={certSaved}
          certFormData={certFormData}
          certFormError={certFormError}
          setCertFormData={setCertFormData}

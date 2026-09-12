@@ -442,6 +442,8 @@ export const GraduationRequirementsView = ({ onBack }: SubViewProps) => {
 // 13. 入学申请表 (Admission Application Form)
 interface AdmissionApplicationProps extends SubViewProps {
   formSubmitted: boolean;
+  /** 本机那份留档写成了没有。没写成就不能说「留在这台设备上」。 */
+  formSaved: boolean;
   formData: AdmissionFormData;
   formError: string | null;
   setFormData: (data: AdmissionFormData) => void;
@@ -452,6 +454,7 @@ interface AdmissionApplicationProps extends SubViewProps {
 export const AdmissionApplicationView = ({
   onBack,
   formSubmitted,
+  formSaved,
   formData,
   formError,
   setFormData,
@@ -472,12 +475,23 @@ export const AdmissionApplicationView = ({
          {formSubmitted && (
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[2px] p-4 animate-fade-in">
                <div className="bg-white p-6 rounded-2xl shadow-2xl flex flex-col items-center animate-scale-in max-w-xs w-full">
-                  <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4 animate-bounce-subtle">
-                     <CheckCircle size={32} />
+                  {/* 原来这里写「申请提交成功 · 教务处将于 3 个工作日内联系您」。
+                      可这一步只往本机 localStorage 写了一份 —— 全仓没有入学申请的
+                      服务，后端也没有对应路由。**没有任何人会收到这份申请**，
+                      而报考的人会照着这句话一直等下去。照实说，并给真能送达的办法。 */}
+                  <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mb-4">
+                     <AlertCircle size={32} />
                   </div>
-                  <h3 className="text-lg font-bold text-slate-900 mb-2">申请提交成功</h3>
-                  <p className="text-xs text-slate-500 text-center mb-4">感谢您的申请！<br/>教务处将于 3 个工作日内通过邮件 / 电话联系您。</p>
-                  <button onClick={resetAdmissionForm} className="w-full bg-blue-900 text-white py-2.5 rounded-xl text-xs font-bold">完成</button>
+                  <h3 className="text-lg font-bold text-slate-900 mb-2">这份申请还没有送到学院</h3>
+                  <p className="text-xs text-slate-600 text-center leading-relaxed mb-3">
+                     这一版 App 还没有接通入学申请的提交通道：{formSaved ? '内容只留在这台设备上（只有这个账号看得到）' : '而且这台设备也没能把内容保存下来'}，
+                     教务处收不到，也不会有人因此联系您。
+                  </p>
+                  <p className="text-xs text-slate-600 text-center leading-relaxed mb-4">
+                     要真正报名，请把同样的内容发到教务处邮箱
+                     <span className="font-bold"> zhang.student@amas.hk</span>，或联系当地分校同工。
+                  </p>
+                  <button onClick={resetAdmissionForm} className="w-full bg-blue-900 text-white py-2.5 rounded-xl text-xs font-bold">知道了</button>
                </div>
             </div>
          )}
@@ -711,7 +725,8 @@ export const AdmissionApplicationView = ({
                className="w-full bg-gradient-to-r from-blue-900 to-blue-800 text-white py-4 rounded-2xl font-bold text-base shadow-xl shadow-blue-900/20 hover:shadow-blue-900/30 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center"
             >
                <Send size={18} className="mr-2" />
-               提交入学申请
+               {/* 不叫「提交入学申请」—— 这一步送不到学院。 */}
+               填好了，看怎么送到学院
             </button>
          </form>
 
@@ -722,7 +737,9 @@ export const AdmissionApplicationView = ({
                   "网上学习者可以使用别名申请。",
                   "正式学历课程必须填写真实身份信息。",
                   "联系方式（电话、邮箱）必须保持畅通。",
-                  "提交后，教务处将在 3 个工作日内审核。"
+                  /* 原来这里写「提交后，教务处将在 3 个工作日内审核」——
+                     这一版根本没有提交通道，这句承诺没有对象。 */
+                  "这一版 App 还不能把申请送到学院：填好后请把内容发到教务处邮箱 zhang.student@amas.hk。"
                ].map((note, i) => (
                   <div key={i} className="flex items-start text-xs text-slate-500">
                      <div className="w-1.5 h-1.5 rounded-full bg-slate-300 mt-1.5 mr-2 shrink-0"></div>
