@@ -189,11 +189,30 @@ const goTo = async (book: string, chapter: number) => {
     await click(document.querySelector('button[class*="-ml-1"]') ?? undefined);
   }
   if (!byText(book)) await click(byText('新约'));
+  if (!byText(book)) await click(byText('旧约'));
   await click(byText(book));
   await click(byText(String(chapter)));
 };
 
+/* ── 逆序返回的夹具 ──────────────────────────────────────────────────
+   把 loadScripture 挂起，按名字**逐个**放行。谁先返回由用例说了算，
+   不靠 sleep 去「碰」出一个竞态 —— 那种写法既抓不稳，也掩盖问题。 */
+type PendingLoad = { book: string; chapter: number; resolve: (v: string[]) => void };
+const pendingLoads: PendingLoad[] = [];
+const holdAllLoads = () => {
+  loadScriptureMock.mockImplementation((book: string, chapter: number) =>
+    new Promise<string[]>(resolve => { pendingLoads.push({ book, chapter, resolve }); }));
+};
+const releaseLoad = async (book: string, chapter: number) => {
+  const i = pendingLoads.findIndex(d => d.book === book && d.chapter === chapter);
+  if (i < 0) throw new Error(`没有挂起的取经文请求：${book} ${chapter}`);
+  const [d] = pendingLoads.splice(i, 1);
+  await act(async () => { d.resolve([`${book}${chapter}:1 假经文一节`]); });
+  await settle();
+};
+
 beforeEach(() => {
+  pendingLoads.length = 0;
   fake = new FakeStorage();
   realStorage = window.localStorage;
   Object.defineProperty(window, 'localStorage', { value: fake, configurable: true, writable: true });
@@ -395,5 +414,104 @@ describe('#4 · 与房间共同位置的边界', () => {
 
     expect(await waitForChapter('诗篇 23')).toBe('诗篇 23');
     expect(publishMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('#4 · 回来晚了的请求不许改写屏幕（监督复现的那条）', () => {
+  /**
+   * 监督复现：预存罗马书 8 → 进房触发恢复、请求挂住 → 用户自己选了内置的
+   * 诗篇 23（同步，立刻显示）→ 那个旧的恢复请求这时才返回 → 画面被拽回罗马书 8。
+   *
+   * 根因不在「恢复」本身：`handleSelectScripture` 在 await 之后**无条件**
+   * setState，谁后返回谁赢。加恢复只是把这条一直都在的路径暴露出来 ——
+   * 主持人跟随的新位置、换房间、换身份，同样能被一个回来晚的旧请求盖掉。
+   */
+
+  it('★ 旧恢复回来晚了：不许盖掉用户刚翻到的那一章', async () => {
+    fake.seed(keyFor('userA'), JSON.stringify({ book: '罗马书', chapter: 8 }));
+    holdAllLoads();
+    await mount('userA');
+    expect(loadScriptureMock).toHaveBeenCalledWith('罗马书', 8);   // 恢复已发出、挂住
+
+    await goTo('诗篇', 23);                 // 内置章，同步就显示出来了
+    expect(shownChapter()).toBe('诗篇 23');
+
+    await releaseLoad('罗马书', 8);          // 旧的这时才回来
+    expect(shownChapter()).toBe('诗篇 23');  // 屏幕不许自己跳走
+  });
+
+  it('★ 两个取经文请求逆序返回：后发的赢，先发的丢掉', async () => {
+    holdAllLoads();
+    await mount('userA');
+
+    await goTo('罗马书', 8);        // 先发，挂住
+    await goTo('以赛亚书', 40);      // 后发，挂住
+
+    await releaseLoad('以赛亚书', 40);
+    expect(shownChapter()).toBe('以赛亚书 40');
+
+    await releaseLoad('罗马书', 8);              // 先发的这时才回来
+    expect(shownChapter()).toBe('以赛亚书 40');   // 不许被拽回去
+  });
+
+  it('★ 逆序返回时，存下来的也得是用户最后选的那一章', async () => {
+    holdAllLoads();
+    await mount('userA');
+    await goTo('罗马书', 8);
+    await goTo('以赛亚书', 40);
+    await releaseLoad('以赛亚书', 40);
+    await releaseLoad('罗马书', 8);
+    expect(fake.raw(keyFor('userA'))).toBe(JSON.stringify({ book: '以赛亚书', chapter: 40 }));
+  });
+
+  it('★ 等待期间换了身份：屏幕也不许被那份旧结果改写（不只是别写错桶）', async () => {
+    holdAllLoads();
+    await mount('userA');
+    await goTo('罗马书', 8);
+    setScopedIdentity('userB');
+    await releaseLoad('罗马书', 8);
+
+    expect(shownChapter()).toBe('创世记 1');
+    expect(fake.raw(keyFor('userA'))).toBeUndefined();
+    expect(fake.raw(keyFor('userB'))).toBeUndefined();
+  });
+
+  it('★ 房间共同位置到了之后，旧恢复不许把人从共同位置拽走', async () => {
+    readingConfigured = true;
+    fetchReadingMock.mockResolvedValue({
+      ok: true, state: { position: null, capabilities: { canPublish: false } },
+    } as never);
+    fake.seed(keyFor('userA'), JSON.stringify({ book: '罗马书', chapter: 8 }));
+    holdAllLoads();
+
+    await mount('userA');
+    expect(loadScriptureMock).toHaveBeenCalledWith('罗马书', 8);   // 房间没位置 → 恢复发出、挂住
+
+    /* 主持人发布了位置。回到前台会立刻重取 —— 这是 useSharedReading 本来就有的
+       路径（visibilitychange），比等轮询稳，也不用假定时器。 */
+    fetchReadingMock.mockResolvedValue({
+      ok: true,
+      state: {
+        position: { book: '诗篇', chapter: 23, verse: null, revision: 9 },
+        capabilities: { canPublish: false },
+      },
+    } as never);
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(await waitForChapter('诗篇 23')).toBe('诗篇 23');
+
+    await releaseLoad('罗马书', 8);           // 旧恢复这时才回来
+    expect(shownChapter()).toBe('诗篇 23');   // 跟随的位置不许被它盖掉
+    expect(publishMock).not.toHaveBeenCalled();
+  });
+
+  it('★ 旧请求还挂着的时候选了内置章：正文要出来，不许卡在转圈上', async () => {
+    holdAllLoads();
+    await mount('userA');
+    await goTo('罗马书', 8);
+    expect(text()).toContain('正在获取经文');
+
+    await goTo('诗篇', 23);                       // 内置章，不走网络
+    expect(text()).not.toContain('正在获取经文');
+    expect(shownChapter()).toBe('诗篇 23');
   });
 });

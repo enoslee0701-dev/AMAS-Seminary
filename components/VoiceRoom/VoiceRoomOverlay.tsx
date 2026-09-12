@@ -109,6 +109,21 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     const [readingSaveFailed, setReadingSaveFailed] = useState(false);
     /** 个人位置只在进房时恢复一次，之后翻到哪算哪。 */
     const personalRestoredRef = useRef(false);
+    /**
+     * 每次翻页领一个号，**只有最新那一号有权把结果画到屏幕上**。
+     *
+     * 监督复现出来的那条：预存罗马书 8 → 进房触发恢复、请求挂住 →
+     * 用户自己选了内置的诗篇 23（同步，立刻显示）→ 那个旧的恢复请求这时才返回
+     * → 画面被拽回罗马书 8。用户明明刚刚翻过去，屏幕自己跳走了。
+     *
+     * 根因是 `handleSelectScripture` 在 await 之后无条件 setState，
+     * 谁后返回谁赢。加恢复只是把这条路径**暴露**出来：主持人跟随的新位置、
+     * 换房间、换身份，同样都能被一个回来晚的旧请求盖掉。
+     */
+    const readingReqRef = useRef(0);
+    /** 当前房间 id 的最新值 —— 闭包里那个是发起时的快照，比不出变化。 */
+    const currentRoomIdRef = useRef(activeVoiceRoom.id);
+    useEffect(() => { currentRoomIdRef.current = activeVoiceRoom.id; }, [activeVoiceRoom.id]);
     /** 跟随房间位置时调用的加载函数。定义在下方，这里先占位。 */
     const applyScriptureRef = useRef<((book: string, chapter: number, silent?: boolean) => Promise<void>) | null>(null);
     const [showBibleSelector, setShowBibleSelector] = useState(false);
@@ -569,25 +584,48 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      * 发布房间位置是另一条显式路径（publishReading）。
      */
     const handleSelectScripture = async (book: string, chapter: number, silent = false) => {
-      /* 发起这次翻页的是谁。下面要 await 取经文，回来之后身份可能已经变了。 */
+      /* 发起这次翻页的上下文。下面可能要 await 取经文，回来之后这三样都可能变了。 */
       const owner = getScopedIdentity();
+      const roomId = activeVoiceRoom.id;
+      const reqId = ++readingReqRef.current;
+      /**
+       * 这次请求还算不算数。
+       *
+       * 三个条件缺一不可，**UI 应用和落盘都要过这一关** ——
+       * 只拦住「别写进别人的桶」是不够的：屏幕被一个旧请求拽走，
+       * 和把位置存错人一样是错的。
+       */
+      const stillCurrent = () =>
+        readingReqRef.current === reqId
+        && currentRoomIdRef.current === roomId
+        && getScopedIdentity() === owner;
+
       setShowBibleSelector(false);
       const local = INITIAL_BIBLE_DATA.find(b => b.book === book && b.chapter === chapter);
       let scriptureContent: string[] = [];
       if (local) {
         scriptureContent = local.content;
+        /* 内置章是同步拿到的。上一次请求可能还挂在网络上、转圈还亮着 ——
+           这次既然立刻就能显示，就把那个转圈收掉，否则正文被它挡着。 */
+        setIsFetchingScripture(false);
       } else {
         setIsFetchingScripture(true);
         showToast(`正在获取 ${book} 第${chapter}章...`);
         try {
            scriptureContent = await loadScripture(book, chapter);
         } catch (e) {
+           /* 旧请求失败了就闷声退场：用户早翻到别处了，不该再弹一句「获取失败」，
+              更不该把转圈关掉 —— 那个转圈现在归新请求管。 */
+           if (!stillCurrent()) return;
            showToast("获取失败，请重试");
            setIsFetchingScripture(false);
            return;
         }
+        /* 回来晚了：丢掉这份结果。屏幕上是用户更新的选择 / 房间的新位置。 */
+        if (!stillCurrent()) return;
         setIsFetchingScripture(false);
       }
+      if (!stillCurrent()) return;
       const newChapterData: BibleChapter = { book, chapter, content: scriptureContent };
       setCurrentBibleChapter(newChapterData);
       // 记录「我自己主动翻到了哪里」。这只是本地状态，绝不写服务器——

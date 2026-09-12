@@ -16,6 +16,7 @@ import net from 'node:net';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startFakeSupabase, provisionUser, supabaseEnv, seedSystemRooms} from './helpers/regression-auth.mjs';
 import puppeteer from 'puppeteer-core';
+import { claimShotDir } from './helpers/shot-dir.mjs';
 
 const CHROME = process.env.CHROME_PATH
   || ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -24,7 +25,12 @@ const CHROME = process.env.CHROME_PATH
 if (!CHROME) { console.error('找不到 Chrome'); process.exit(1); }
 
 const TMP = '.tmp-phase5';
-const OUT = 'screenshots/phase5';
+/* 原来是 `const OUT = 'screenshots/phase5'` —— 直接盖用户那两张图。
+   同 verify-rooms-render 的教训，改走安全输出目录。 */
+const { dir: OUT } = claimShotDir({
+  envVar: 'PHASE5_SHOT_DIR',
+  fallbackPrefix: '.tmp-shots/phase5',
+});
 const checks = [];
 const check = (name, ok, detail = '') => {
   checks.push({ name, ok, detail });
@@ -71,7 +77,8 @@ const api = (base) => async (method, path, body, token) => {
 // ---------------------------------------------------------------- 1. backend
 rmSync(TMP, { recursive: true, force: true });
 mkdirSync(TMP, { recursive: true });
-mkdirSync(OUT, { recursive: true });
+/* 目录由 claimShotDir 原子占用，这里不再自己建 —— 再 mkdir 一次会把
+   「新目录」这个保证弄模糊。 */
 
 const apiPort = await freePort();
 const webPort = await freePort();

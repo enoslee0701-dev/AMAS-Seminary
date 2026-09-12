@@ -38,6 +38,7 @@ backend/.tmp-test/
 # #26：npm run dev 的一次性开发库（不再写 canonical backend/data/amas.sqlite）
 backend/.tmp-dev/
 .tmp-rooms/
+.tmp-shots/          # 回归探针的截图输出（每次跑一个新目录）
 .tmp-presence/
 .tmp-reading/
 

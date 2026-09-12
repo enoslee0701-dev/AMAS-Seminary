@@ -12,6 +12,8 @@ import { existsSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startFakeSupabase, provisionUser, supabaseEnv, seedSystemRooms} from './helpers/regression-auth.mjs';
 import net from 'node:net';
+import path from 'node:path';
+import { claimShotDir } from './helpers/shot-dir.mjs';
 import puppeteer from 'puppeteer-core';
 
 const CHROME = process.env.CHROME_PATH
@@ -22,6 +24,14 @@ if (!CHROME) { console.error('找不到 Chrome'); process.exit(1); }
 
 /** MockTransport 的虚拟成员。这些人不存在，绝不能出现在正式成员列表里。 */
 const MOCK_NAMES = ['王牧师', '李姊妹', 'Daniel', 'Mary', '张弟兄', 'Grace'];
+
+/* 截图输出目录：全新目录 / 原子占用 / 绝不落在 screenshots/ 下。
+   为什么要有这条规矩，见 scripts/helpers/shot-dir.mjs 的文件头。 */
+const { file: shotPath } = claimShotDir({
+  envVar: 'ROOMS_SHOT_DIR',
+  /* 不能用 .tmp-rooms —— 那是本脚本自己的测试库目录，下面 rmSync 就删了 */
+  fallbackPrefix: '.tmp-shots/rooms',
+});
 
 /** 共享阅读位置条的源码。用于断言那些「无共享状态时不显示」的入口确实实现了。 */
 const READING_BAR = readFileSync('components/VoiceRoom/SharedReadingBar.tsx', 'utf8');
@@ -211,7 +221,7 @@ for (const room of ROOMS) {
       !body.includes('这一生最美的祝福') || !/正在播放/.test(body));
   }
 
-  await page.screenshot({ path: `screenshots/rooms/${room.name}.png` });
+  await page.screenshot({ path: shotPath(room.name) });
 
   // 退房：点返回/最小化，回到列表
   await page.evaluate(() => {
@@ -267,7 +277,7 @@ console.log('');
     body.includes('房间阅读进度暂时无法同步') ? '已如实提示' : '(未显示房间位置)');
   check('backend 失败后本地翻章仍可用（章节选择器仍在）',
     body.includes('创世记') || body.includes('起初'));
-  await page.screenshot({ path: 'screenshots/rooms/读经室-presence-failure.png' });
+  await page.screenshot({ path: shotPath('读经室-presence-failure') });
 }
 
 check('全程无 JS 运行时错误', errors.length === 0, errors[0]?.slice(0, 160) ?? '');
