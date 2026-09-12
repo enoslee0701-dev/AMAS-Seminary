@@ -38,6 +38,10 @@ vi.mock('../../services/cooperationService', () => ({
 }));
 vi.mock('../../services/scopedLocalStore', () => ({
   appendScopedItem: (...a: unknown[]) => appendMock(...a),
+  /* 组件还会读回上一份留档（恢复入口）。这一组用例只看提交结果，
+     所以读的那边给空：没有留档，横幅不出现，不干扰下面的断言。 */
+  readScoped: () => null,
+  getScopedIdentity: () => 'u1',
 }));
 
 import CooperationView from '../../components/CooperationView';

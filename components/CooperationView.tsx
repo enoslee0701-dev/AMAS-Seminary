@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronLeft, Building2, Handshake, BookOpen, Users, ArrowRight, MessageSquare, ShieldCheck, Globe, Send, CheckCircle } from 'lucide-react';
 import { submitCooperation, isBackendConfigured } from '../services/cooperationService';
-import { appendScopedItem, readScoped } from '../services/scopedLocalStore';
+import { appendScopedItem, readScoped, getScopedIdentity } from '../services/scopedLocalStore';
 
 interface CooperationViewProps {
   onBack: () => void;
@@ -49,6 +49,11 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
    * 隔离仍由 scopedLocalStore 那一层负责：没有身份读不到，
    * 有身份也只读得到自己那个桶。这里不放宽它。
    */
+  /* 读留档跟着当前身份走。今天这个视图在会话结束时会被整屏替换掉
+     （App 里 `if (!isLoggedIn) return <AuthView/>`，实测确认过），
+     所以「组件还挂着就换了账号」这条路径**目前走不到**；
+     这里把身份放进依赖是防御性的，免得以后改了外层渲染就悄悄漏出去。 */
+  const scopedIdentity = getScopedIdentity();
   const lastDraft = React.useMemo<Record<string, string> | null>(() => {
     try {
       const raw = readScoped('amas_cooperation_submissions');
@@ -60,7 +65,8 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
     } catch {
       return null;                              // 存坏了就当没有，不崩在这一屏
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopedIdentity]);
   const [draftRestored, setDraftRestored] = useState(false);
 
   /* 本机留档。原来直接写全局键 `amas_cooperation_submissions`，不看是谁 ——
@@ -68,9 +74,19 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
      （这份数据**全仓只有写、没有读**，界面上不回显；所以问题在存储层，
      不是「乙在界面上看见了甲的邮箱」。）现在经 services/scopedLocalStore.ts
      按身份分桶，写失败如实返回。 */
-  const persistLocal = (): boolean =>
+  /**
+   * 本机留档。**连同「这次到底送没送出」一起记下来**。
+   *
+   * 上一版只存了表单内容，于是重开之后恢复横幅只能一律说「上次没送出……
+   * 再提交一次」—— 把刚做好的防重复承诺在这个入口上弄丢了：如果上次其实是
+   * 网络断了（可能已经送达），这句催促正好制造重复申请。（监督 event72dc。）
+   *
+   * 旧记录没有这个字段 —— **没有证据就按「不确定」处理**，不替它编一个结论。
+   */
+  const persistLocal = (sentState: 'no' | 'unknown'): boolean =>
     appendScopedItem('amas_cooperation_submissions', {
       ...formData,
+      sent: sentState,
       submittedAt: new Date().toISOString(),
     }).persisted;
 
@@ -85,6 +101,8 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
     if (!emailRe.test(formData.email)) { setFormError('邮箱格式不正确'); return; }
     setSubmitting(true);
     setSent('no');        // 每次提交重新判定，别沿用上一次的结论
+    /* setState 是异步的，而下面落盘就要用这次的结论 —— 用局部变量带着走。 */
+    let sentAtThisPoint: 'no' | 'unknown' = 'no';
 
     // Prefer the backend when configured. On any error (network / server /
     // unconfigured) we fall back to the existing localStorage flow so the
@@ -116,7 +134,10 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
          offline 是请求压根没发（服务端地址为空）；
          network / server 则可能已经送达并处理了，只是响应没回来 ——
          那种情况下不许说「学院还没收到」，更不该叫人再提交一次。 */
-      if (errKind === 'network' || errKind === 'server') setSent('unknown');
+      if (errKind === 'network' || errKind === 'server') {
+        sentAtThisPoint = 'unknown';
+        setSent('unknown');
+      }
     }
 
     /* 走到这里有两种：**确定没送出**（没配后端，请求压根没发），
@@ -125,7 +146,7 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
 
        「内容已暂存在这台设备上」这句也要有凭据：看 persistLocal() 的返回值，
        写不成就不能这么说。 */
-    setOutcome(persistLocal() ? 'local' : 'none');
+    setOutcome(persistLocal(sentAtThisPoint) ? 'local' : 'none');
     setIsSubmitted(true);
     setSubmitting(false);
   };
@@ -246,10 +267,17 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
                 className="mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
               >
                 <p>
-                  上次有一份没送出的内容留在这台设备上
+                  {lastDraft.sent === 'no'
+                    ? '上次那份没有送出去'
+                    : '上次那份是否送到学院还不确定'}
                   {typeof lastDraft.submittedAt === 'string' && lastDraft.submittedAt
                     ? `（${String(lastDraft.submittedAt).slice(0, 10)}）` : ''}
-                  ，只在这台设备、这个账号下看得到。可以填回表单再提交一次。
+                  ，内容留在这台设备上，只有这个账号看得到。
+                  {lastDraft.sent === 'no'
+                    ? '可以填回表单再提交一次。'
+                    /* 结果不明（含旧记录：没有证据就按不确定算）——
+                       不催重复提交，先建议确认 */
+                    : '可以填回表单，但先别急着直接重发；建议先邮件问学院有没有收到。'}
                 </p>
                 <button
                   type="button"
