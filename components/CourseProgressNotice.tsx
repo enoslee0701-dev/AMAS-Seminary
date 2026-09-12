@@ -34,20 +34,34 @@ const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
 
   if (status.state !== 'failed' || !status.reason) return null;
 
-  /* 同步失败之后，这台设备上到底还留没留着这门课的进度 —— 看本机那份
-     （services/courseProgressStore，按账号分桶）。留着就别说「会回到上次保存的
-     位置」，那句话在有本机留存之后是假的；没留着才是原来那句。 */
-  const localEntry = readCourseProgress()[courseId];
-  const keptHere = !!localEntry;
+  /**
+   * 这台设备上，**这一次**的进度到底存下了没有。
+   *
+   * 上一版只看「本机有没有这门课的记录」（`!!localEntry`）—— 那只能说明有过记录，
+   * 不能说明是这一次的。反例（监督在 5cf84d9 上指出）：旧的 20% 早已落盘，
+   * 这次的 40% 本机写失败、云同步也失败，记录还在 20%，界面却说「这次已经记下了，
+   * 重开还在」。所以判据用**这次写入的真实结果**（`meta.localSaved`，由 App 把
+   * `saveCourseProgress()` 的返回值带进来），并在失败时把设备上**实际留着的那份**
+   * 报出来。
+   */
+  const attempted = status.meta;
+  const savedThisTime = attempted?.localSaved;          // true / false / undefined(不确定)
+  const kept = readCourseProgress()[courseId];
+  const keptText = kept
+    ? `设备上还是上一次那份（已完成 ${kept.completedLessons} 节 · ${kept.progress}%），重开 App 后回到那一份`
+    : '设备上也没有这门课的进度，重开 App 后这次的进度就没了';
 
-  const tail = didNotHappen(status.reason)
-    ? (keptHere
-      ? '这次的进度没有同步到你的账号：这台设备上已经记下了，重开 App 还在；但换一台设备登录看不到。'
-      : '这次的进度没有存到你的账号，这台设备上也没能记下，重开 App 后会回到上次保存的位置。')
-    : (keptHere
-      ? '账号那边是否已记上还不确定；这台设备上已经记下了，换一台设备登录可能看不到。'
-      : '账号那边是否已记上还不确定，这台设备上也没能记下。');
-  const head = `${failureMessage(status.reason, '保存学习进度')}${tail}`;
+  const deviceTail =
+    savedThisTime === true
+      ? '这次的进度已经记在这台设备上，重开 App 还在；但换一台设备登录看不到。'
+      : savedThisTime === false
+        ? `这次的进度**没能**记到这台设备上：${keptText}。`
+        : `这次是否记到这台设备上不确定：${keptText}。`;
+
+  const accountTail = didNotHappen(status.reason)
+    ? '这次的进度没有同步到你的账号。'
+    : '账号那边是否已记上还不确定。';
+  const head = `${failureMessage(status.reason, '保存学习进度')}${accountTail}${deviceTail}`;
 
   return (
     <div

@@ -71,6 +71,7 @@ import { failed, failureMessage, type FailureReason } from './services/apiResult
 import { pushCourseProgress } from './services/courseProgressSync';
 import {
   readCourseProgress, saveCourseProgress, mergeProgress,
+  applyProgressToCourses, writeCourseProgressMap,
   type ProgressMap,
 } from './services/courseProgressStore';
 
@@ -379,13 +380,9 @@ const App: React.FC = () => {
   /* 学习进度也按身份重算：上一个人的进度不能留在界面上（他的那份在他自己的桶里，
      这里只是把内存中的课程对象换成当前账号那一份）。 */
   useEffect(() => {
-    const mine = readCourseProgress();
-    setAllCourses(prev => prev.map(c => {
-      const entry = mine[c.id];
-      return entry
-        ? { ...c, progress: entry.progress, completedLessons: entry.completedLessons }
-        : { ...c, progress: 0, completedLessons: 0 };
-    }));
+    /* 挂载时也跑一次：离线启动（拿不到目录、也拿不到服务端进度）就靠这一条把
+       这台设备上记下的进度贴回课程列表 —— 否则「离线打开还在」只是句空话。 */
+    setAllCourses(prev => applyProgressToCourses(prev, readCourseProgress()));
   }, [currentUserId]);
 
   /* 「我开的那间房」同理，而且更要紧：Room 里带 password。
@@ -475,13 +472,13 @@ const App: React.FC = () => {
            本机可能是上报失败留下的最新一次，服务端可能是换台设备学的
            （规则见 services/courseProgressStore.mergeProgress）。 */
         const p = mergeProgress(readCourseProgress(), myProgress as ProgressMap);
-        const merged = remote.map(c => {
-          const entry = p[c.id];
-          return entry
-            ? { ...c, progress: entry.progress, completedLessons: entry.completedLessons }
-            : c;
-        });
-        setAllCourses(merged);
+        /* 合并结果写回本机 —— 里面可能有**服务端更靠前**的那几门课，不写回的话
+           下次离线打开又回到旧的那份。写不成只记日志：那种情况下服务端仍有那份，
+           没有东西会丢。 */
+        if (!writeCourseProgressMap(p)) {
+          console.warn('[App] 合并后的学习进度没能写回本机');
+        }
+        setAllCourses(applyProgressToCourses(remote, p));
       } catch (err) {
         console.warn('[App] listCourses failed:', err);
       }
@@ -667,14 +664,16 @@ const App: React.FC = () => {
     setAllCourses(prev => prev.map(c => c.id === courseId ? { ...c, progress, completedLessons } : c));
     /* 先记在这台设备上（按账号分桶）。在这之前进度只活在 state 里：没配后端 /
        连不上时，标记完成重开 App 就全部归零 —— 学习进度记录是答应学员的事，
-       不能只在联网时才算数。落盘成没成由 CourseProgressNotice 如实说。 */
-    saveCourseProgress(courseId, progress, completedLessons);
+       不能只在联网时才算数。
+       **返回值要带下去**：只看「本机有没有这门课的记录」不能证明这一次存成了
+       （旧的还在、这次写失败，那条记录不是这一次的）。 */
+    const localSaved = saveCourseProgress(courseId, progress, completedLessons);
     /* 原来是 `apiSetCourseProgress(...).catch(...)` —— 那个函数失败时返回 null、
        **从来不抛**，所以那个 catch 一次都没执行过，进度没存上去是完全无声的。
        而这里没有本机持久化：进度只在 state 里，启动时从 listMyProgress() 重灌，
        失败之后重开 App 就回到上次保存的位置。现在交给带反馈的同步层，
        失败由 CourseProgressNotice 说一句并给重试。 */
-    void pushCourseProgress(courseId, progress, completedLessons);
+    void pushCourseProgress(courseId, progress, completedLessons, undefined, localSaved);
   };
 
   const handleChatClick = (contactId?: string) => {

@@ -28,6 +28,15 @@ export interface CourseProgressMeta {
   courseId: string;
   progress: number;
   completedLessons: number;
+  /**
+   * **这一次**的进度有没有落到本机（services/courseProgressStore 的返回值）。
+   *
+   * 界面据此说话。只看「本机有没有这门课的记录」是不够的：旧的 20% 早就落盘、
+   * 这次的 40% 写失败时，记录还在、可它不是这一次的 —— 那时说「这次已经记下了」
+   * 就是假的（监督在 5cf84d9 上指出的反例）。`undefined` 表示调用方没给，
+   * 界面按「不确定」处理。
+   */
+  localSaved?: boolean;
 }
 
 type Payload = CourseProgressMeta;
@@ -79,8 +88,9 @@ export function pushCourseProgress(
   progress: number,
   completedLessons: number,
   owner: string | null = currentOwner(),
+  localSaved?: boolean,
 ): Promise<void> {
-  const meta: CourseProgressMeta = { courseId, progress, completedLessons };
+  const meta: CourseProgressMeta = { courseId, progress, completedLessons, localSaved };
   return trackerFor(owner, courseId).run(meta, owner, meta);
 }
 

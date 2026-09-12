@@ -102,3 +102,35 @@ export function mergeProgress(local: ProgressMap, server: ProgressMap): Progress
   }
   return out;
 }
+
+/**
+ * 把一份进度贴到课程列表上。
+ *
+ * App 启动、以及换账号之后都走这一条：**当前账号没有的课一律归零**，
+ * 免得上一个人的进度留在界面上。
+ */
+export function applyProgressToCourses<T extends { id: string; progress?: number; completedLessons?: number }>(
+  courses: T[],
+  map: ProgressMap,
+): T[] {
+  return courses.map(c => {
+    const entry = map[c.id];
+    return entry
+      ? { ...c, progress: entry.progress, completedLessons: entry.completedLessons }
+      : { ...c, progress: 0, completedLessons: 0 };
+  });
+}
+
+/**
+ * 整份写回（启动合并之后用）。
+ *
+ * 合并的结果里可能有**服务端更靠前**的那几门课 —— 不写回本机的话，下次离线打开
+ * 又回到旧的那份。写不成只记日志：这种情况下服务端仍有那份，没有东西会丢。
+ */
+export function writeCourseProgressMap(map: ProgressMap, owner?: string | null): boolean {
+  try {
+    return writeScoped(COURSE_PROGRESS_KEY, JSON.stringify(map), owner);
+  } catch {
+    return false;
+  }
+}
