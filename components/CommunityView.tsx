@@ -1450,6 +1450,17 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                         </button>
                     </div>
 
+                    {/* 后端没内容时这一栏落回内置示例（见 community/data.ts）。
+                        内容留着，但要说清楚它是什么 —— 真动态回来时 isSample
+                        不在，这句说明也就不出现。 */}
+                    {posts.some(p => p.isSample) && (
+                        <div className="px-4 mt-4">
+                            <p className="text-[10px] text-slate-500 leading-relaxed bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2">
+                                以下是 App 内置的示例动态，<b>不是同工们真实发布的内容</b>；学院后端接通后会换成真实动态。
+                            </p>
+                        </div>
+                    )}
+
                     <div className="px-4 space-y-8 mt-6 pb-10">
                         {posts.map(post => (
                             <div key={post.id} className="flex items-start animate-fade-in-up">

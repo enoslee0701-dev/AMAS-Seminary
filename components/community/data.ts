@@ -45,6 +45,11 @@ export interface CommunityPost {
   likedByUsers: Liker[];
   commentList?: Comment[];
   category: string;
+  /**
+   * 这条是 App 内置的示例内容吗。
+   * 后端回来的动态没有这个标记 —— 界面据此决定要不要挂那句「以下是内置示例」。
+   */
+  isSample?: boolean;
   connectionStatus: 'none' | 'sent' | 'connected';
   sharedRoom?: Room;
   linkedCourseId?: string; // Support linking a course
@@ -146,6 +151,23 @@ export const INITIAL_CONVERSATIONS: Conversation[] = [
   }
 ];
 
+/**
+ * 示例动态。**内容留着，编出来的互动一律清零。**
+ *
+ * 原来这两条带着：
+ *
+ * ```
+ * likedByMe: true          界面上那颗心是红的 —— 说「你赞过这条」，可用户没有
+ * likedByUsers: [ me, … ]  赞过的人里第一个就是「你」
+ * likes: 3 / 56            没有任何来源
+ * commentList: […]         两条具名的评论
+ * ```
+ *
+ * 「你赞过」把一个动作安在**用户自己**头上；其余的跟通知那一屏同类
+ * （具名的人做过某事）。现在赞数 / 评论数为 0、赞过的人为空、评论列表为空，
+ * 并带 `isSample: true`，界面据此说明它是内置内容。
+ * 后端真有动态时这两条会被整体替换掉，那句说明也就不出现。
+ */
 export const INITIAL_POSTS: CommunityPost[] = [
   {
     id: 'p1',
@@ -156,32 +178,12 @@ export const INITIAL_POSTS: CommunityPost[] = [
     content: '今早灵修读到诗篇23篇，“他使我的灵魂苏醒”。在期末考试的压力中，感谢神赐下的平安。求主这也保守正在准备讲道的同学们。',
     images: [STOCK_PHOTOS.prayer],
     timestamp: '2小时前',
-    likes: 3,
-    comments: 2,
-    likedByMe: true,
-    likedByUsers: [
-        { id: 'me', name: MOCK_USER.name, avatar: MOCK_USER.avatar },
-        { id: 'u3', name: '张彼得', avatar: initialAvatar('u3', '张彼得') },
-        { id: 'u4', name: 'Sarah Chen', avatar: initialAvatar('u4', 'Sarah Chen') },
-    ],
-    commentList: [
-        {
-            id: 'c1',
-            userId: 'u3',
-            userName: '张彼得',
-            content: '阿们！这句经文也常常安慰我任务。',
-            userAvatar: initialAvatar('u3', '张彼得'),
-            userRole: 'B.Th 2024'
-        },
-        {
-            id: 'c2',
-            userId: 'u4',
-            userName: 'Sarah Chen',
-            content: '加油！为你祷告。',
-            userAvatar: initialAvatar('u4', 'Sarah Chen'),
-            userRole: 'D.Min 2023'
-        }
-    ],
+    likes: 0,
+    comments: 0,
+    likedByMe: false,
+    likedByUsers: [],
+    isSample: true,
+    commentList: [],
     category: 'general',
     connectionStatus: 'connected',
   },
@@ -194,13 +196,11 @@ export const INITIAL_POSTS: CommunityPost[] = [
     content: '请大家为我在缅甸北部的短宣代祷。这里网络信号不好，但孩子们对福音的渴慕让我很感动。特别为明天的布道会祷告，求圣灵动工！',
     images: [STOCK_PHOTOS.campusCommunity, STOCK_PHOTOS.discipleship],
     timestamp: '4小时前',
-    likes: 56,
+    likes: 0,
     comments: 0,
     likedByMe: false,
-    likedByUsers: [
-        { id: 'u2', name: '林恩典', avatar: initialAvatar('u2', '林恩典') },
-        { id: 'u5', name: '王以诺', avatar: initialAvatar('u5', '王以诺') },
-    ],
+    likedByUsers: [],
+    isSample: true,
     category: 'mission',
     connectionStatus: 'none',
   },
