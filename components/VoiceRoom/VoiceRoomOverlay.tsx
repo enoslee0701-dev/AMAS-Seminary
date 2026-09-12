@@ -157,7 +157,16 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     const currentRoomIdRef = useRef(activeVoiceRoom.id);
     useEffect(() => { currentRoomIdRef.current = activeVoiceRoom.id; }, [activeVoiceRoom.id]);
     /** 跟随房间位置时调用的加载函数。定义在下方，这里先占位。 */
-    const applyScriptureRef = useRef<((book: string, chapter: number, silent?: boolean) => Promise<void>) | null>(null);
+    /**
+     * 返回**这次到底有没有真的应用**（以及应用的是哪一卷哪一章）。
+     *
+     * 原来返回 void：请求过期、加载失败都只是 `return`，Promise 照样 resolve ——
+     * 调用方（恢复个人位置那条）分不出「应用了」和「早退了」，于是晚到的那次
+     * 恢复照样把旧节套到新账号 / 新房间 / 别的章上（实测见
+     * tests/components/VoiceRoom/personalReadingPosition.test.tsx）。
+     */
+    type ApplyResult = { applied: boolean; book: string; chapter: number };
+    const applyScriptureRef = useRef<((book: string, chapter: number, silent?: boolean) => Promise<ApplyResult>) | null>(null);
     const [showBibleSelector, setShowBibleSelector] = useState(false);
     const [bibleViewMode, setBibleViewMode] = useState(true);
     const [bibleSelectionStep, setBibleSelectionStep] = useState<'books' | 'chapters'>('books');
@@ -623,7 +632,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      * **这个函数只改本地阅读器，永远不写服务器。**
      * 发布房间位置是另一条显式路径（publishReading）。
      */
-    const handleSelectScripture = async (book: string, chapter: number, silent = false) => {
+    const handleSelectScripture = async (book: string, chapter: number, silent = false): Promise<ApplyResult> => {
       /* 发起这次翻页的上下文。下面可能要 await 取经文，回来之后这三样都可能变了。 */
       const owner = getScopedIdentity();
       const roomId = activeVoiceRoom.id;
@@ -657,16 +666,16 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
         } catch (e) {
            /* 旧请求失败了就闷声退场：用户早翻到别处了，不该再弹一句「获取失败」，
               更不该把转圈关掉 —— 那个转圈现在归新请求管。 */
-           if (!stillCurrent()) return;
+           if (!stillCurrent()) return { applied: false, book, chapter };
            showToast("获取失败，请重试");
            setIsFetchingScripture(false);
-           return;
+           return { applied: false, book, chapter };
         }
         /* 回来晚了：丢掉这份结果。屏幕上是用户更新的选择 / 房间的新位置。 */
-        if (!stillCurrent()) return;
+        if (!stillCurrent()) return { applied: false, book, chapter };
         setIsFetchingScripture(false);
       }
-      if (!stillCurrent()) return;
+      if (!stillCurrent()) return { applied: false, book, chapter };
       const newChapterData: BibleChapter = { book, chapter, content: scriptureContent };
       setCurrentBibleChapter(newChapterData);
       // 记录「我自己主动翻到了哪里」。这只是本地状态，绝不写服务器——
@@ -690,7 +699,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       if (!silent && isBibleRoom && owner) {
         setReadingSaveFailed(!writePersonalReadingPosition(activeVoiceRoom.id, { book, chapter }, owner));
       }
-      if (silent) return;
+      if (silent) return { applied: true, book, chapter };
       if (isPreachingRoom) {
          setRoomChats(prev => [...prev, {
             id: `sys-${Date.now()}`,
@@ -709,6 +718,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       } else {
          showToast(`已切换至 ${book} 第${chapter}章`);
       }
+      return { applied: true, book, chapter };
     };
 
     // 让 useSharedReading 的 onFollow 能调到上面的加载函数
@@ -748,12 +758,23 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       if (reading.position && reading.following) return;
       const saved = readPersonalReadingPosition(activeVoiceRoom.id);
       if (!saved) return;
-      void applyScriptureRef.current?.(saved.book, saved.chapter, true).then(() => {
+      /* 取经文要等网络。回来之前可能换了人、换了房、用户自己翻到别处，
+         或者干脆取失败 —— 这几种情况下**这次恢复一律不算数**，
+         尤其不能把上一个账号存的节套到新账号 / 新房间 / 别的章上。 */
+      let cancelled = false;
+      const restoreOwner = getScopedIdentity();
+      const restoreRoom = activeVoiceRoom.id;
+      void applyScriptureRef.current?.(saved.book, saved.chapter, true).then(r => {
+        if (cancelled) return;                                   // effect 已经重来了
+        if (!r?.applied) return;                                 // 加载失败 / 被更新的请求顶掉
+        if (r.book !== saved.book || r.chapter !== saved.chapter) return;
+        if (currentRoomIdRef.current !== restoreRoom) return;    // 换房了
+        if (getScopedIdentity() !== restoreOwner) return;        // 换人了
         /* 存过第几节就把那一节也选回来 —— 只恢复「我自己的」那一份，
-           不碰房间共同位置（applyScripture 走的是 silent 分支）。
-           放在章加载之后设，免得换章那一步又把它清掉。 */
+           不碰房间共同位置（applyScripture 走的是 silent 分支）。 */
         setSelectedVerse(saved.verse ?? null);
       });
+      return () => { cancelled = true; };
     }, [isBibleRoom, activeVoiceRoom.id, currentUserId, reading.status, reading.position, reading.following]);
 
     /**

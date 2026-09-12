@@ -710,3 +710,81 @@ describe('按节定位 · 选中的那一节要真的活得下来', () => {
     if (label) expect(label).toContain(body.slice(0, 6));
   });
 });
+
+describe('按节定位 · 恢复是异步的，晚到的那一份不能乱套', () => {
+  /**
+   * 恢复要先去取经文（非内置章会走网络）。这段时间里可能：换人、换房、
+   * 用户自己又翻到别处、或者干脆取失败。**晚回来的那次恢复一律不算数** ——
+   * 尤其不能把上一个账号存的节套到新账号 / 新房间 / 别的章上。
+   *
+   * ⚠ 用例设计上有个坑（第一版就掉进去了）：要是泄漏的节号在当前这一章里
+   * **不存在**，屏幕上根本没有那一行，断言就会「因为看不见而通过」。
+   * 所以这里一律用小节号（第 2 节），当前章里一定有这一行。
+   */
+  const deferredScripture = () => {
+    let release: (v: string[]) => void = () => {};
+    let fail: (e: unknown) => void = () => {};
+    loadScriptureMock.mockImplementation(() => new Promise<string[]>((res, rej) => {
+      release = res; fail = rej;
+    }));
+    return { release: (v: string[]) => release(v), fail: (e: unknown) => fail(e) };
+  };
+  const CHAPTER = ['1 起初有道', '2 这道太初与神同在', '3 万物是借着他造的'];
+
+  it('★ 恢复还没回来就换了身份（同一间房）：晚到的那一份不选节、也不换章', async () => {
+    fake.seed(keyFor('userA'), JSON.stringify({ book: '约翰福音', chapter: 1, verse: 2 }));
+    const gate = deferredScripture();
+
+    await mount('userA');                       // 恢复发起，卡在取经文
+    await rerender('userB', ROOM);              // 同一实例、同一间房，换成乙
+    await settle();
+    const before = shownChapter();
+
+    gate.release(CHAPTER);                      // 甲的那次现在才回来
+    await settle();
+
+    expect(pickedVerseRow(), '晚到的恢复把甲存的节套到乙头上了').toBeUndefined();
+    expect(shownChapter(), '也不该把章换成甲存的那一章').toBe(before);
+  });
+
+  it('★ 恢复时取经文失败：不套 saved.verse', async () => {
+    fake.seed(keyFor('userA'), JSON.stringify({ book: '约翰福音', chapter: 1, verse: 2 }));
+    const gate = deferredScripture();
+
+    await mount('userA');
+    expect(shownChapter()).toBe('创世记 1');     // 还停在默认章（有第 2 行）
+    gate.fail(new Error('network down'));
+    await settle();
+
+    expect(pickedVerseRow(), '章都没加载成功，节不该被选中').toBeUndefined();
+  });
+
+  it('★ 恢复在飞时用户自己翻到别处：以用户那次为准，晚到的恢复不抢', async () => {
+    fake.seed(keyFor('userA'), JSON.stringify({ book: '约翰福音', chapter: 1, verse: 2 }));
+    const gate = deferredScripture();
+
+    await mount('userA');
+    await goTo('诗篇', 23);                      // 内置章，立刻生效（有第 2 行）
+    expect(shownChapter()).toBe('诗篇 23');
+
+    gate.release(CHAPTER);
+    await settle();
+
+    expect(shownChapter(), '晚到的恢复把用户翻的那一章顶掉了').toBe('诗篇 23');
+    expect(pickedVerseRow(), '更不该在这一章上选中第 2 节').toBeUndefined();
+  });
+
+  it('★ 一切正常时照常恢复到那一节（别把守卫写成永不恢复）', async () => {
+    fake.seed(keyFor('userA'), JSON.stringify({ book: '约翰福音', chapter: 1, verse: 2 }));
+    const gate = deferredScripture();
+
+    await mount('userA');
+    gate.release(CHAPTER);
+    await settle();
+
+    expect(await waitForChapter('约翰福音 1')).toBe('约翰福音 1');
+    const picked = pickedVerseRow();
+    expect(picked, '正常路径必须恢复得到那一节').toBeTruthy();
+    expect((picked!.textContent || '').trim().startsWith('2')).toBe(true);
+  });
+});
