@@ -100,6 +100,11 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      * 而不必把它塞进依赖数组导致轮询重建。
      */
     const localBrowseRef = useRef({ book: INITIAL_BIBLE_DATA[0].book, chapter: INITIAL_BIBLE_DATA[0].chapter });
+    /* 我正看着第几节（纯本地）。点一下经文行就选中，再点一下取消。
+       **选节不会发布给房间** —— 发布仍只在主持人显式点「带领大家读」时发生。
+       后端与 roomReadingService 早就支持 verse，缺的只是这个入口
+       （docs/project-memory/CURRENT_STATE.md「当前未实现」记的那条）。 */
+    const [selectedVerse, setSelectedVerse] = useState<number | null>(null);
     const [publishingReading, setPublishingReading] = useState(false);
     /**
      * OPEN_ISSUES #4：我自己读到哪，退出再进来还得在。
@@ -678,6 +683,8 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
        * owner 在函数最开头就取了：上面 await 过网络，这段时间足够换一个人登录。
        */
       if (!silent && isBibleRoom && owner) {
+        /* 换了章就不再停留在上一章的某一节。 */
+        setSelectedVerse(null);
         setReadingSaveFailed(!writePersonalReadingPosition(activeVoiceRoom.id, { book, chapter }, owner));
       }
       if (silent) return;
@@ -736,15 +743,36 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     }, [isBibleRoom, activeVoiceRoom.id, currentUserId, reading.status, reading.position, reading.following]);
 
     /**
+     * 点某一节：本地选中 + 记进我自己的位置（不发布给房间）。
+     * 再点同一节就取消选中，位置回到整章。
+     */
+    const selectVerse = (verse: number) => {
+      const owner = getScopedIdentity();
+      const next = selectedVerse === verse ? null : verse;
+      setSelectedVerse(next);
+      if (!isBibleRoom || !owner) return;
+      const { book, chapter } = localBrowseRef.current;
+      setReadingSaveFailed(!writePersonalReadingPosition(
+        activeVoiceRoom.id,
+        next === null ? { book, chapter } : { book, chapter, verse: next },
+        owner,
+      ));
+    };
+
+    /**
      * 主持人显式发布房间共同阅读位置。
      * **只有点击才会触发**——翻页、搜索、跟随都不会调用它。
      */
     const publishReading = async () => {
       const { book, chapter } = localBrowseRef.current;
+      const verse = selectedVerse;            // 选了哪一节就带哪一节，没选就是整章
       setPublishingReading(true);
-      const r = await reading.publish(book, chapter);
+      const r = await reading.publish(book, chapter, verse);
       setPublishingReading(false);
-      if (r.ok) { showToast(`已带领大家读 ${book} 第${chapter}章`); return; }
+      if (r.ok) {
+        showToast(verse ? `已带领大家读 ${book} ${chapter}:${verse}` : `已带领大家读 ${book} 第${chapter}章`);
+        return;
+      }
       // 失败绝不显示「已同步」
       if (r.code === 'CONFLICT') showToast('另一位主持人刚刚更新了位置，已为你刷新');
       else if (r.code === 'FORBIDDEN') showToast('只有房间主持人可以设置共同阅读位置');
@@ -1537,12 +1565,26 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                                                     <Loader2 size={28} className="animate-spin mb-2"/>
                                                     <span className="text-[10px] font-bold uppercase tracking-widest">正在获取经文...</span>
                                                 </div>
-                                            ) : currentBibleChapter.content.map((verse, idx) => (
-                                                <p key={idx} className="font-serif text-white/80" style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}>
-                                                    <span className="text-[0.7em] text-blue-400 align-top mr-1.5 font-sans font-black opacity-80">{verse.match(/^\d+/)?.[0] || idx + 1}</span>
+                                            ) : currentBibleChapter.content.map((verse, idx) => {
+                                                const num = Number(verse.match(/^\d+/)?.[0] ?? idx + 1);
+                                                const picked = selectedVerse === num;
+                                                return (
+                                                  /* 整行可点：选中 = 记住我读到这一节（主持人还可以按这一节带读）。
+                                                     用 button 而不是带 onClick 的 <p> —— 键盘与读屏要进得来。 */
+                                                  <button
+                                                    key={idx}
+                                                    type="button"
+                                                    onClick={() => selectVerse(num)}
+                                                    aria-pressed={picked}
+                                                    aria-label={`第 ${num} 节`}
+                                                    className={`w-full text-left font-serif rounded-xl px-2 py-1 transition-colors ${picked ? 'bg-blue-500/15 text-white' : 'text-white/80 hover:bg-white/5'}`}
+                                                    style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}
+                                                  >
+                                                    <span className="text-[0.7em] text-blue-400 align-top mr-1.5 font-sans font-black opacity-80">{num}</span>
                                                     {verse.replace(/^\d+\s?/, '')}
-                                                </p>
-                                            ))}
+                                                  </button>
+                                                );
+                                            })}
                                         </div>
                                     </div>
                                 </div>

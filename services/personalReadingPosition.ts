@@ -34,6 +34,15 @@ import { readScoped, writeScoped } from './scopedLocalStore';
 export interface PersonalReadingPosition {
   book: string;
   chapter: number;
+  /**
+   * 读到第几节。没有就是「整章开头」——**旧记录不带这个字段，照常有效**。
+   *
+   * 后端与 roomReadingService 一路早就支持 verse（`publishReadingPosition(..., {verse})`、
+   * `formatLocation` 会渲染成「约翰福音 3:16」），个人位置这边一直只存到章，
+   * 于是退出再进来只能回到整章开头 —— 原需求
+   * （docs/project-memory/CURRENT_STATE.md「当前未实现」）记的就是这条。
+   */
+  verse?: number;
 }
 
 /** 每间房一个键，再由 scopedLocalStore 按身份分一层。 */
@@ -62,7 +71,12 @@ export function readPersonalReadingPosition(roomId: string): PersonalReadingPosi
     const o = parsed as Record<string, unknown>;
     if (typeof o.book !== 'string' || o.book === '') return null;
     if (typeof o.chapter !== 'number' || !Number.isInteger(o.chapter) || o.chapter < 1) return null;
-    return { book: o.book, chapter: o.chapter };
+    /* verse 是**可选**的：没有、或形状不对，都只是「没有这一节」，
+       章仍然有效 —— 不能因为一个坏的节号把整条位置作废。 */
+    const verseOk = typeof o.verse === 'number' && Number.isInteger(o.verse) && o.verse >= 1;
+    return verseOk
+      ? { book: o.book, chapter: o.chapter, verse: o.verse as number }
+      : { book: o.book, chapter: o.chapter };
   } catch {
     return null;   // 存坏了就当没有；原字节留在那儿不动
   }
@@ -84,9 +98,14 @@ export function writePersonalReadingPosition(
   owner?: string | null,
 ): boolean {
   try {
+    /* 只写认得的字段；verse 不合法就当没有这一节（不写进去）。 */
+    const verseOk = typeof position.verse === 'number'
+      && Number.isInteger(position.verse) && position.verse >= 1;
     return writeScoped(
       personalReadingKey(roomId),
-      JSON.stringify({ book: position.book, chapter: position.chapter }),
+      JSON.stringify(verseOk
+        ? { book: position.book, chapter: position.chapter, verse: position.verse }
+        : { book: position.book, chapter: position.chapter }),
       owner,
     );
   } catch {
