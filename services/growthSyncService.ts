@@ -75,6 +75,15 @@ export function subscribeGrowthSync(fn: (s: GrowthSyncStatus) => void): () => vo
 
 /** 上一次没推成功的那份档案，留着给重试用（连同它属于谁）。 */
 let lastFailed: { state: unknown; owner: string | null } | null = null;
+/**
+ * 每次真正发出去的上报领一个号。
+ *
+ * 没有它的时候谁后返回谁写状态：v1 还挂着、v2 推上去成功了、v1 这才失败 ——
+ * 于是 `lastFailed` 被填回**旧的 v1**，用户点「重试同步」会把旧档案 PUT 上去，
+ * 盖掉服务器上更新的那份。owner 相同也照样发生：身份隔离拦不住版本倒退。
+ * （监督在 6d8684b 上指出，本机可控响应复现过。）
+ */
+let pushSeq = 0;
 
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let pending: unknown = null;
@@ -101,6 +110,17 @@ async function flush(): Promise<void> {
  * 失败不抛给调用方（上报本来就是尽力而为），但不再无声无息。
  */
 async function push(state: unknown, owner: string | null): Promise<void> {
+  const seq = ++pushSeq;
+  /**
+   * 这次的结果还算不算数：
+   *
+   * ```
+   * seq === pushSeq              没有更新的一次上报 —— 旧的回来晚了一律丢掉，
+   *                              否则会把状态拉回去、还把旧档案留作重试内容
+   * 身份没变                     换人之后这条提示属于上一个账号，不许写给新的人
+   * ```
+   */
+  const stillCurrent = () => seq === pushSeq && getAssessmentIdentity() === owner;
   setStatus({ state: 'syncing' });
   try {
     const res = await fetchAuthed(`${apiBase()}/api/growth/state`, {
@@ -108,6 +128,7 @@ async function push(state: unknown, owner: string | null): Promise<void> {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ state }),
     });
+    if (!stillCurrent()) return;
     if (!res.ok) {
       lastFailed = { state, owner };
       setStatus({ state: 'failed', reason: classifyFailure(res.status), retryable: true });
@@ -117,6 +138,7 @@ async function push(state: unknown, owner: string | null): Promise<void> {
     setStatus({ state: 'synced' });
   } catch {
     // localStorage 里那份一直都在；这里失败的只是「同步到账号」这一步
+    if (!stillCurrent()) return;
     lastFailed = { state, owner };
     setStatus({ state: 'failed', reason: 'network', retryable: true });
   }
