@@ -3,7 +3,7 @@ import { setScopedIdentity } from '../../services/scopedLocalStore';
 import {
   captureDiscoverHandoff, readDiscoverHandoff, readDiscoverHandoffState,
   claimDiscoverHandoff, dismissDiscoverHandoff, hasPendingDiscoverHandoff,
-  SUPPORTED_ASSESSMENT,
+  readClaimedDiscoverHandoffs, SUPPORTED_ASSESSMENT,
 } from '../../services/christianProfile/discoverHandoff';
 
 /**
@@ -82,6 +82,80 @@ describe('没人认领的那份：不说成「你做的」', () => {
     setScopedIdentity(null);                 // 没有身份，写不进任何账号
     expect(claimDiscoverHandoff()).toBe(false);
     expect(readDiscoverHandoff()).not.toBeNull();
+  });
+});
+
+
+describe('第二次测评（监督 event4cda 的反例）', () => {
+  /**
+   * 上一版把「认领过的那一份」当成唯一真相：认领 + 关掉之后，
+   * 后来再从网页带回来的**新结果**永远显示不出来 ——
+   * readDiscoverHandoffState 还是那份旧的 20 分，hasPending 恒为 false。
+   * 未认领那一路也一样：关闭只记了一个账号级时间戳，于是**以后任何**新交接
+   * 都被这一个时间戳挡住。
+   *
+   * 现在每一份交接有自己的身份（id 由版本 + 时间 + 分数推导），
+   * 关闭只针对那一份；新的一份照样能显示、能认领；旧的已认领内容留着不覆盖。
+   */
+  const captureWith = (value: number) => {
+    setUrl(`?assessment=${SUPPORTED_ASSESSMENT}&areas=bible:${value}`);
+    return captureDiscoverHandoff();
+  };
+
+  it('★ 认领并关掉之后，新带回来的结果仍然显示得出来', () => {
+    setScopedIdentity('userA');
+    captureWith(20);
+    expect(claimDiscoverHandoff()).toBe(true);
+    dismissDiscoverHandoff();
+    expect(hasPendingDiscoverHandoff()).toBe(false);
+
+    captureWith(80);                       // 又做了一次网页测评
+    expect(hasPendingDiscoverHandoff(), '新结果被旧的已认领记录挡住了').toBe(true);
+    const st = readDiscoverHandoffState()!;
+    expect(st.handoff.areas[0].value).toBe(80);
+    expect(st.claimed, '新的这份还没认领').toBe(false);
+  });
+
+  it('★ 认领新的一份，不覆盖旧的已认领内容', () => {
+    setScopedIdentity('userA');
+    captureWith(20);
+    claimDiscoverHandoff();
+    captureWith(80);
+    expect(claimDiscoverHandoff()).toBe(true);
+
+    const all = readClaimedDiscoverHandoffs();
+    expect(all.map(h => h.areas[0].value), '两份都要留着').toEqual([20, 80]);
+    expect(readDiscoverHandoffState()!.handoff.areas[0].value, '显示最新那份').toBe(80);
+  });
+
+  it('★ 未认领时关掉的是那一份，不是以后所有份', () => {
+    setScopedIdentity('userA');
+    captureWith(20);
+    dismissDiscoverHandoff();              // 没认领就关掉
+    expect(hasPendingDiscoverHandoff()).toBe(false);
+
+    captureWith(80);
+    expect(hasPendingDiscoverHandoff(), '关掉一份不该屏蔽后面的').toBe(true);
+    expect(readDiscoverHandoffState()!.handoff.areas[0].value).toBe(80);
+  });
+
+  it('★ 关掉的只是当前这一份：回落到自己认领过的那份，再关一次才安静', () => {
+    /* 关闭是**针对一份**的。关掉新来的 80 之后，自己先前认领、从没关过的 20
+       仍然是自己的记录，照旧显示得出来（要清静就再关一次）。
+       这样才不会出现「关掉一份把所有份一起永久屏蔽」——那正是上一版的毛病。 */
+    setScopedIdentity('userA');
+    captureWith(20);
+    claimDiscoverHandoff();
+    captureWith(80);
+    dismissDiscoverHandoff();              // 关掉未认领的新那份
+
+    const back = readDiscoverHandoffState()!;
+    expect(back.claimed).toBe(true);
+    expect(back.handoff.areas[0].value).toBe(20);
+
+    dismissDiscoverHandoff();              // 自己那份也关掉
+    expect(hasPendingDiscoverHandoff()).toBe(false);
+    expect(readClaimedDiscoverHandoffs().map(h => h.areas[0].value), '记录都留着').toEqual([20]);
   });
 });
 

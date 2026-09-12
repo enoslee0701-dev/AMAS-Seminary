@@ -67,8 +67,10 @@ export interface DiscoverHandoff {
   entry: string;
   areas: DiscoverArea[];
   capturedAt: string;
-  /** 用户已经看过并关掉了横幅 */
+  /** 用户已经看过并关掉了横幅（针对**这一份**，不影响以后带回来的新结果） */
   dismissedAt?: string;
+  /** 被某个账号认领的时间。未认领的那份没有这个字段。 */
+  claimedAt?: string;
 }
 
 /** 解析 "bible:72,doctrine:55" —— 未知 key、超范围、重复项一律丢弃 */
@@ -103,6 +105,52 @@ function parseHandoff(raw: string | null): DiscoverHandoff | null {
   }
 }
 
+function parseList(raw: string | null): DiscoverHandoff[] {
+  if (!raw) return [];
+  try {
+    const v = JSON.parse(raw);
+    if (Array.isArray(v)) return v.filter(h => h && Array.isArray(h.areas) && h.areas.length) as DiscoverHandoff[];
+    /* 上一版把「已认领」存成单个对象。读到旧形状就当成只有一条，不丢。 */
+    if (v && Array.isArray(v.areas) && v.areas.length) return [v as DiscoverHandoff];
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * 一份交接的身份。
+ *
+ * 上一版没有这个东西，于是「关掉」只能记成一个账号级的时间戳、「已认领」也
+ * 只有一份 —— 结果是：认领并关掉之后，**后来再从网页带回来的新结果永远显示
+ * 不出来**（监督 event4cda 的反例）。现在按内容推导一个稳定 id：
+ * 题库版本 + 采集时间 + 五项分数。同一份重复读到还是同一个 id，
+ * 换一次测评就是另一个 id。
+ */
+export function discoverHandoffId(h: DiscoverHandoff): string {
+  const areas = (h.areas || []).map(a => `${a.key}:${a.value}`).join(',');
+  return `${h.assessment || SUPPORTED_ASSESSMENT}|${h.capturedAt || ''}|${areas}`;
+}
+
+/** 这个账号认领过的那些，按认领先后排。**只增不改**，旧的不被新的覆盖。 */
+export function readClaimedDiscoverHandoffs(): DiscoverHandoff[] {
+  return parseList(readScoped(CLAIMED_KEY));
+}
+
+function writeClaimed(list: DiscoverHandoff[]): boolean {
+  return writeScoped(CLAIMED_KEY, JSON.stringify(list));
+}
+
+/** 这个账号在未认领状态下关掉过哪些（按 id 记，不是一个时间戳）。 */
+function dismissedUnclaimedIds(): string[] {
+  try {
+    const v = JSON.parse(readScoped(UNCLAIMED_DISMISS_KEY) || '[]');
+    return Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 export interface DiscoverHandoffState {
   handoff: DiscoverHandoff;
   /**
@@ -112,56 +160,97 @@ export interface DiscoverHandoffState {
    * 不能说「你做的」。
    */
   claimed: boolean;
+  /** 这一份已经被关掉了（界面不再打扰，但记录还在）。 */
+  dismissed: boolean;
 }
 
-/** 当前账号那份（认领过的）；没有就退回那份未认领的。 */
+/**
+ * 现在该显示哪一份。
+ *
+ * ```
+ * 新带进来的（未认领、这个账号没关掉、也还没认领过）   优先 —— 它是最新的结果
+ * 否则：自己认领过、还没关掉的最新一份
+ * 都没有：把最近的一份原样返回并标 dismissed（兼容「关掉之后记录还在」的读法）
+ * ```
+ */
 export function readDiscoverHandoffState(): DiscoverHandoffState | null {
-  const mine = parseHandoff(readScoped(CLAIMED_KEY));
-  if (mine) return { handoff: mine, claimed: true };
-  const unclaimed = parseHandoff(getRaw(STORE_KEY));
-  if (unclaimed) return { handoff: unclaimed, claimed: false };
+  const incoming = parseHandoff(getRaw(STORE_KEY));
+  const claimedList = readClaimedDiscoverHandoffs();
+  const incomingId = incoming ? discoverHandoffId(incoming) : '';
+  const alreadyClaimed = !!incoming && claimedList.some(c => discoverHandoffId(c) === incomingId);
+  const incomingDismissed = !!incoming && (
+    dismissedUnclaimedIds().includes(incomingId)
+    /* 没登录时没有账号可分，沿用记在这份记录自己身上的老做法 */
+    || (!getScopedIdentity() && !!incoming.dismissedAt)
+  );
+
+  if (incoming && !alreadyClaimed && !incomingDismissed) {
+    return { handoff: incoming, claimed: false, dismissed: false };
+  }
+
+  const liveClaimed = [...claimedList].reverse().find(c => !c.dismissedAt);
+  if (liveClaimed) return { handoff: liveClaimed, claimed: true, dismissed: false };
+
+  if (incoming) return { handoff: incoming, claimed: alreadyClaimed, dismissed: true };
+  const lastClaimed = claimedList[claimedList.length - 1];
+  if (lastClaimed) return { handoff: lastClaimed, claimed: true, dismissed: true };
   return null;
 }
 
-/** 兼容旧调用点：只要内容，不问归属。 */
+/** 兼容旧调用点：只要内容，不问归属，也不管关没关掉。 */
 export function readDiscoverHandoff(): DiscoverHandoff | null {
   return readDiscoverHandoffState()?.handoff ?? null;
 }
 
 /**
- * 「这是我做的」。把那份未认领的搬进当前账号的桶 —— **先写成功再删源**，
- * 写不成（没登录 / 写不进去）就什么都不动，返回 false。
+ * 「这是我做的」。把那份未认领的**追加**进当前账号的清单 —— 旧的已认领内容
+ * 一条不动（上一版是整份覆盖）。先写成功再删源；写不成（没登录 / 写不进去）
+ * 就什么都不动，返回 false。
  */
 export function claimDiscoverHandoff(): boolean {
-  const unclaimed = parseHandoff(getRaw(STORE_KEY));
-  if (!unclaimed) return false;
-  if (!writeScoped(CLAIMED_KEY, JSON.stringify(unclaimed))) return false;
-  try { localStorage.removeItem(STORE_KEY); } catch { /* 删不掉也不影响：认领过的优先 */ }
+  const incoming = parseHandoff(getRaw(STORE_KEY));
+  if (!incoming) return false;
+  const id = discoverHandoffId(incoming);
+  const list = readClaimedDiscoverHandoffs();
+  if (!list.some(c => discoverHandoffId(c) === id)) {
+    list.push({ ...incoming, claimedAt: new Date().toISOString() } as DiscoverHandoff);
+  }
+  if (!writeClaimed(list)) return false;
+  try { localStorage.removeItem(STORE_KEY); } catch { /* 删不掉也不影响：认领过的那份优先 */ }
   return true;
 }
 
-/** 有交接记录、且**这个账号**还没关掉横幅 */
+/** 有交接记录、且**这个账号**还没把它关掉 */
 export function hasPendingDiscoverHandoff(): boolean {
   const st = readDiscoverHandoffState();
-  if (!st) return false;
-  if (st.claimed) return !st.handoff.dismissedAt;
-  /* 未认领那份是共用的：关掉只记在当前账号名下，别人那边照旧。
-     没登录时退回原来的做法（那时本来就没有账号可分）。 */
-  if (getScopedIdentity()) return !readScoped(UNCLAIMED_DISMISS_KEY);
-  return !st.handoff.dismissedAt;
+  return !!st && !st.dismissed;
 }
 
+/**
+ * 关掉当前这一份。**只关这一份** —— 以后再带回来的新结果照样会显示
+ * （上一版未认领那一路记的是一个账号级时间戳，把后面所有交接都挡住了）。
+ */
 export function dismissDiscoverHandoff(): void {
   const st = readDiscoverHandoffState();
-  if (!st) return;
+  if (!st || st.dismissed) return;
+  const id = discoverHandoffId(st.handoff);
+
   if (st.claimed) {
-    writeScoped(CLAIMED_KEY, JSON.stringify({ ...st.handoff, dismissedAt: new Date().toISOString() }));
+    const list = readClaimedDiscoverHandoffs().map(c => (
+      discoverHandoffId(c) === id ? { ...c, dismissedAt: new Date().toISOString() } : c
+    ));
+    writeClaimed(list);
     return;
   }
+
   if (getScopedIdentity()) {
-    writeScoped(UNCLAIMED_DISMISS_KEY, new Date().toISOString());
+    const ids = dismissedUnclaimedIds();
+    if (!ids.includes(id)) ids.push(id);
+    writeScoped(UNCLAIMED_DISMISS_KEY, JSON.stringify(ids));
     return;
   }
+
+  /* 没登录：那时本来就没有账号可分，记在这份记录自己身上（原行为）。 */
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify({ ...st.handoff, dismissedAt: new Date().toISOString() }));
   } catch {}
