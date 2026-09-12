@@ -338,6 +338,37 @@ export interface CourseFileHandoff {
   downloadAttrSupported: boolean;
 }
 
+/**
+ * 取回一份课程资料的**字节**，交给调用方自己处置（本机留存走这一条）。
+ *
+ * 和 `downloadCourseFile` 的区别只在最后一步：那个把字节交给系统去保存
+ * （`a.click()`，不回执）；这个把字节原样返回，由 `courseMaterialStore`
+ * 写进 IndexedDB 并**读回来逐字节比对**，所以「已离线保存」才说得出口。
+ *
+ * **授权一点没放宽**：同一个 auth-gated GET、同一个 `fetchAuthed`。
+ * 没权限就是 403，一个字节也拿不到，更谈不上留存。
+ */
+export async function fetchCourseFileBytes(
+  courseId: string,
+  fileId: string,
+): Promise<ApiResult<{ bytes: ArrayBuffer; mime: string; sizeBytes: number }>> {
+  const base = apiBase();
+  if (!base) return apiFail('not-configured');
+  try {
+    const res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(courseId)}/files/${encodeURIComponent(fileId)}`);
+    if (!res.ok) {
+      console.warn('[coursesService.fetchCourseFileBytes] backend rejected:', res.status);
+      return failureFromResponse(res);
+    }
+    const bytes = await res.arrayBuffer();
+    const mime = res.headers?.get?.('content-type') || 'application/octet-stream';
+    return apiOk({ bytes, mime, sizeBytes: bytes.byteLength });
+  } catch (err) {
+    console.warn('[coursesService.fetchCourseFileBytes] network error:', err);
+    return apiFail('network');
+  }
+}
+
 export async function downloadCourseFile(
   courseId: string,
   fileId: string,

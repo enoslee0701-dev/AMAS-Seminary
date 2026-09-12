@@ -10,10 +10,15 @@ import {
   listCourseFiles,
   uploadCourseFile,
   downloadCourseFile,
+  fetchCourseFileBytes,
   isBackendConfigured as isCoursesBackendConfigured,
   type CourseFile,
 } from '../services/coursesService';
-import { readScoped, writeScoped, appendScopedItem } from '../services/scopedLocalStore';
+import {
+  saveMaterial, listMaterials, readMaterialBlob, deleteMaterial,
+  type MaterialMeta,
+} from '../services/courseMaterialStore';
+import { readScoped, writeScoped, appendScopedItem, getScopedIdentity } from '../services/scopedLocalStore';
 import { failed, failureMessage, isRetryable } from '../services/apiResult';
 
 // Helper to compress images
@@ -334,6 +339,96 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   const handleRealDownload = async (f: CourseFile) => {
     setDownloadError(null);
     await doDownload(f);
+  };
+
+  /* ── 讲义留在 App 里、离线也读得到 ─────────────────────────────────────
+   *
+   * 「已取回」说得再准，也只是「尝试交给系统保存」。这一段做的是另一件事：
+   * 把字节写进本机（IndexedDB），**写完读回来逐字节比对**，比对过了才敢说
+   * 「已离线保存」。没网的时候这份还在，打开读的就是当初那些字节。
+   *
+   * 授权一点没放宽：字节仍然来自 auth-gated 的 GET；存与读都按身份分桶，
+   * 换个账号既列不到也读不出（services/courseMaterialStore.ts）。
+   * 删除只有下面那颗按钮这一条路 —— 容量不够是拒绝新文件，不替用户清旧的。
+   */
+  const [offlineSaved, setOfflineSaved] = useState<MaterialMeta[]>([]);
+  /** 正在保存哪一份（按 fileId）。 */
+  const [offlineBusy, setOfflineBusy] = useState<string | null>(null);
+  /** 这一份的结果说明：成功不说话，失败才说，且说得出具体是哪一种。 */
+  const [offlineNote, setOfflineNote] = useState<{ fileId: string; msg: string } | null>(null);
+
+  const refreshOffline = React.useCallback(async () => {
+    setOfflineSaved(await listMaterials(getScopedIdentity(), course.id));
+  }, [course.id]);
+
+  useEffect(() => { void refreshOffline(); }, [refreshOffline]);
+
+  const savedMeta = (fileId: string) => offlineSaved.find(m => m.fileId === fileId) || null;
+
+  /** 保存失败时说什么。每一种都指名道姓，不并成一句「保存失败」。 */
+  const offlineFailMsg = (reason: string, keptExisting: boolean): string => {
+    if (reason === 'no-identity') return '还没有登录，没法把讲义存进这个账号里。文件没有保存。';
+    if (reason === 'unavailable') return '这台设备的浏览器不让 App 存文件（隐私模式或系统太旧）。文件没有保存。';
+    if (reason === 'quota') return '本机存放讲义的空间满了，这一份没有保存；已经存下的讲义一份没少，可以先删掉用不上的再试。';
+    if (reason === 'verify-failed') {
+      return keptExisting
+        ? '存进去之后读回来对不上，没有留下这份没验过的文件。'
+        : '存进去之后读回来对不上，这一份没有保存，**原来存的同名文件也已经不在了**，请重新保存一次。';
+    }
+    return '写入本机时出错，这一份没有保存。';
+  };
+
+  /** 用户显式点「离线保存」。成功 = 事务完成且读回来逐字节对得上。 */
+  const handleSaveOffline = async (f: CourseFile) => {
+    setOfflineBusy(f.id);
+    setOfflineNote(null);
+    try {
+      const got = await fetchCourseFileBytes(course.id, f.id);
+      if (failed(got)) {
+        /* 连字节都没取到：跟原来的下载失败同一套措辞，不谈保存。 */
+        setOfflineNote({ fileId: f.id, msg: `${failureMessage(got.reason, `取回 ${f.filename}`)}文件没有保存。` });
+        return;
+      }
+      const r = await saveMaterial(
+        getScopedIdentity(),
+        { courseId: course.id, fileId: f.id, filename: f.filename, mime: got.data.mime || f.mime },
+        got.data.bytes,
+      );
+      if (!r.ok) {
+        setOfflineNote({ fileId: f.id, msg: offlineFailMsg(r.reason ?? 'error', r.keptExisting) });
+        await refreshOffline();
+        return;
+      }
+      await refreshOffline();
+    } finally {
+      setOfflineBusy(null);
+    }
+  };
+
+  /** 离线打开：读回本机那份字节。读不出来就直说，不假装打开了。 */
+  const handleOpenOffline = async (m: MaterialMeta) => {
+    const blob = await readMaterialBlob(getScopedIdentity(), m.courseId, m.fileId);
+    if (!blob) {
+      setOfflineNote({ fileId: m.fileId, msg: '这份离线讲义读不出来了，可以重新保存一次。' });
+      return;
+    }
+    try {
+      const url = URL.createObjectURL(blob);
+      const win = window.open(url, '_blank');
+      if (!win) {
+        setOfflineNote({ fileId: m.fileId, msg: '文件在这台设备上，但系统没有把它打开（可能被拦了）。' });
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      setOfflineNote({ fileId: m.fileId, msg: '文件在这台设备上，但这个环境打不开它。' });
+    }
+  };
+
+  /** 删除本机这一份。**只有用户点这颗按钮才会发生。** */
+  const handleDeleteOffline = async (m: MaterialMeta) => {
+    const okDel = await deleteMaterial(getScopedIdentity(), m.courseId, m.fileId);
+    if (!okDel) setOfflineNote({ fileId: m.fileId, msg: '没能删掉这份离线讲义。' });
+    await refreshOffline();
   };
 
   const formatSize = (bytes: number) => {
@@ -1021,6 +1116,39 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                   </button>
                )}
 
+               {/*
+                  离线那一份：**列不到服务器时也要在**。
+                  没网时 listCourseFiles 回空数组，上面那张表就空了 ——
+                  而讲义其实躺在这台设备上。这里只列「服务器列表里没有的」那些，
+                  联网时不会重复显示。
+               */}
+               {offlineSaved.filter(m => !serverFiles.some(f => f.id === m.fileId)).length > 0 && (
+                  <div className="mb-2">
+                     <p className="text-[11px] font-black text-slate-500 mb-1.5">已离线保存在这台设备上</p>
+                     {offlineSaved.filter(m => !serverFiles.some(f => f.id === m.fileId)).map(m => (
+                        <div key={m.fileId} className="flex items-center p-3 bg-white rounded-xl border border-emerald-100 shadow-sm mb-1.5">
+                           <div className="w-9 h-9 bg-emerald-50 rounded-lg flex items-center justify-center text-emerald-600 shrink-0 mr-3">
+                              <FileText size={18} />
+                           </div>
+                           <div className="flex-1 min-w-0">
+                              <div className="flex items-center" style={{ gap: 6 }}>
+                                 <h4 className="text-sm font-bold text-slate-800 truncate">{m.filename}</h4>
+                                 <span className="text-[9px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full whitespace-nowrap">已离线保存</span>
+                              </div>
+                              <p className="text-[10px] text-slate-400 mt-0.5">{formatSize(m.sizeBytes)} • {m.mime}</p>
+                              <div className="flex items-center mt-1.5" style={{ gap: 8 }}>
+                                 <button onClick={() => handleOpenOffline(m)} className="text-[11px] font-bold text-emerald-700 underline underline-offset-2">离线打开</button>
+                                 <button onClick={() => handleDeleteOffline(m)} className="text-[11px] font-bold text-slate-400 hover:text-rose-600">删除离线文件</button>
+                              </div>
+                              {offlineNote?.fileId === m.fileId && (
+                                 <p role="status" className="text-[10.5px] text-amber-700 mt-1 leading-relaxed">{offlineNote.msg}</p>
+                              )}
+                           </div>
+                        </div>
+                     ))}
+                  </div>
+               )}
+
                {serverFiles.length > 0 ? (
                   <>
                      <div className="bg-blue-50 p-3 rounded-lg flex items-start mb-1 border border-blue-100">
@@ -1028,10 +1156,13 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                         <p className="text-xs text-blue-800 leading-relaxed">
                            点击右侧按钮取回课程资料。「已取回」表示 App 已经把文件取下来，并<b>尝试</b>交给系统保存；
                            系统接没接手、能不能在这台设备上找到它，App 收不到回执，无法确认。
+                           想在没网的时候也能看，用「离线保存到这台设备」——
+                           那一份存在 App 自己这里，<b>写完会读回来逐字节核对</b>，核对过了才显示「已离线保存」。
                         </p>
                      </div>
                      {serverFiles.map((f) => {
                         const isDownloaded = downloaded.has(f.filename);
+                        const saved = savedMeta(f.id);
                         return (
                            <div key={f.id} className="flex items-center p-4 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-blue-300 hover:shadow-md transition-all group">
                               <div className="w-10 h-10 bg-rose-50 rounded-lg flex items-center justify-center text-rose-500 shrink-0 mr-3">
@@ -1041,8 +1172,40 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                                  <div className="flex items-center" style={{ gap: 6 }}>
                                     <h4 className="text-sm font-bold text-slate-800 truncate">{f.filename}</h4>
                                     {isDownloaded && <span className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap">已取回</span>}
+                                    {/* 「已离线保存」只在字节写进本机并读回来比对通过之后才出现 */}
+                                    {saved && <span className="text-[9px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full whitespace-nowrap">已离线保存</span>}
                                  </div>
                                  <p className="text-[10px] text-slate-400 mt-0.5">{formatSize(f.sizeBytes)} • {f.mime}</p>
+                                 {/* 离线留存：成功不吹，失败才说，且说得出是哪一种失败 */}
+                                 <div className="flex items-center flex-wrap mt-1.5" style={{ gap: 8 }}>
+                                    {saved ? (
+                                       <>
+                                          <button
+                                             onClick={() => handleOpenOffline(saved)}
+                                             className="text-[11px] font-bold text-emerald-700 underline underline-offset-2"
+                                          >
+                                             离线打开
+                                          </button>
+                                          <button
+                                             onClick={() => handleDeleteOffline(saved)}
+                                             className="text-[11px] font-bold text-slate-400 hover:text-rose-600"
+                                          >
+                                             删除离线文件
+                                          </button>
+                                       </>
+                                    ) : (
+                                       <button
+                                          onClick={() => handleSaveOffline(f)}
+                                          disabled={offlineBusy === f.id}
+                                          className="text-[11px] font-bold text-blue-700 underline underline-offset-2 disabled:opacity-50"
+                                       >
+                                          {offlineBusy === f.id ? '保存中…' : '离线保存到这台设备'}
+                                       </button>
+                                    )}
+                                 </div>
+                                 {offlineNote?.fileId === f.id && (
+                                    <p role="status" className="text-[10.5px] text-amber-700 mt-1 leading-relaxed">{offlineNote.msg}</p>
+                                 )}
                               </div>
                               <button
                                  onClick={() => handleRealDownload(f)}
