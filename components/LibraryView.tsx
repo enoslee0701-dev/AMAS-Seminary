@@ -254,6 +254,9 @@ const LibraryView: React.FC = () => {
     '神学藏书': books.filter(b => b.category === '神学藏书').length,
     '宣教资料库': books.filter(b => b.category === '宣教资料库').length,
   };
+  /* 原来写的是 `{counts[...]}+ 册` —— 那个「+」把一个数得出来的实数说成了
+     「不止这些」，一本都没有时还会显示「0+ 册」。按实数说，没有就说没有。 */
+  const volumeLabel = (n: number) => (n > 0 ? `${n} 册` : '暂无');
 
   const q = searchQuery.toLowerCase();
   const filteredBooks = books.filter(b =>
@@ -266,7 +269,11 @@ const LibraryView: React.FC = () => {
       {/* Search Header - Deep Blue Gradient */}
       <div className="bg-gradient-to-br from-blue-900 to-blue-700 pt-safe-top px-6 pb-6 rounded-b-2xl text-white shadow-lg sticky top-0 z-20">
         <h2 className="text-lg font-bold mb-1">AMAS 电子图书馆</h2>
-        <p className="text-blue-200 text-[10px] mb-4">访问超过 5,000 份神学学术资源</p>
+        {/* 原来这里写「访问超过 5,000 份神学学术资源」—— 写死的，这个 App 里
+            没有 5,000 份东西，也没有任何地方数得出这个数。而且书目拿不到时，
+            下面那条横幅正说着「以下是示例条目，不是学院书目」，同一屏自己打自己。
+            标语不报数，数目由下面两张分类卡片按实数显示。 */}
+        <p className="text-blue-200 text-[10px] mb-4">神学与宣教资源检索</p>
         <div className="relative">
           {/* placeholder 一开始打字就消失，读屏用户此后拿不到这个框是干什么的。 */}
           <input
@@ -315,7 +322,7 @@ const LibraryView: React.FC = () => {
              <BookOpen size={20} />
           </div>
           <h3 className={`font-bold text-sm ${activeCategory === '神学藏书' ? 'text-white' : 'text-slate-800'}`}>神学藏书</h3>
-          <p className={`text-[10px] mt-1 ${activeCategory === '神学藏书' ? 'text-blue-200' : 'text-slate-500'}`}>{counts['神学藏书']}+ 册</p>
+          <p className={`text-[10px] mt-1 ${activeCategory === '神学藏书' ? 'text-blue-200' : 'text-slate-500'}`}>{volumeLabel(counts['神学藏书'])}</p>
         </button>
         <button
           onClick={() => setActiveCategory(activeCategory === '宣教资料库' ? '全部' : '宣教资料库')}
@@ -325,7 +332,7 @@ const LibraryView: React.FC = () => {
              <Bot size={20} />
           </div>
           <h3 className={`font-bold text-sm ${activeCategory === '宣教资料库' ? 'text-white' : 'text-slate-800'}`}>宣教资料库</h3>
-          <p className={`text-[10px] mt-1 ${activeCategory === '宣教资料库' ? 'text-blue-200' : 'text-slate-500'}`}>{counts['宣教资料库']}+ 册</p>
+          <p className={`text-[10px] mt-1 ${activeCategory === '宣教资料库' ? 'text-blue-200' : 'text-slate-500'}`}>{volumeLabel(counts['宣教资料库'])}</p>
         </button>
       </div>
 
