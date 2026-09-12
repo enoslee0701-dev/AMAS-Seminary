@@ -20,6 +20,18 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
   const [formError, setFormError] = useState<string | null>(null);
   /** 这次提交实际走到了哪一步。措辞按它分，不一律说「已提交」。 */
   const [outcome, setOutcome] = useState<'server' | 'local' | 'none'>('none');
+  /**
+   * 学院到底收没收到 —— **这一条不许猜**。
+   *
+   * ```
+   * no        确定没送出：没配后端地址，请求压根没发出去
+   * unknown   结果不明：网络断了 / 5xx —— 请求**可能已经送达并处理**，只是响应丢了
+   * ```
+   *
+   * 上一版两种都写成「学院那边还没有收到……请稍后再提交一次」。前半句在 unknown
+   * 之下是没有依据的断言；后半句更糟：会让人**重复申请**。
+   */
+  const [sent, setSent] = useState<'no' | 'unknown'>('no');
 
   /* 本机留档。原来直接写全局键 `amas_cooperation_submissions`，不看是谁 ——
      同一台设备上换个人填表，机构名、联系人、邮箱、电话就堆在同一份数组里。
@@ -42,6 +54,7 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
     const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRe.test(formData.email)) { setFormError('邮箱格式不正确'); return; }
     setSubmitting(true);
+    setSent('no');        // 每次提交重新判定，别沿用上一次的结论
 
     // Prefer the backend when configured. On any error (network / server /
     // unconfigured) we fall back to the existing localStorage flow so the
@@ -69,14 +82,19 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
         setSubmitting(false);
         return;
       }
-      // network/server/offline — fall through to local persistence so the
-      // user still gets a confirmation (parity with previous behavior).
+      /* 落到下面的本机留档。**这里要分清「确定没送出」和「结果不明」**：
+         offline 是请求压根没发（服务端地址为空）；
+         network / server 则可能已经送达并处理了，只是响应没回来 ——
+         那种情况下不许说「学院还没收到」，更不该叫人再提交一次。 */
+      if (errKind === 'network' || errKind === 'server') setSent('unknown');
     }
 
-    /* 走到这里说明**没有送到服务器**（没配后端，或网络 / 服务端出错）。
-       原来这里照样切到「申请已提交 …… 2 个工作日内邮件联系」，
-       那是不实的：没有任何东西被送出去，也没有人会收到。
-       现在按实际结果分三种说法，见下面的成功页。 */
+    /* 走到这里有两种：**确定没送出**（没配后端，请求压根没发），
+       或**结果不明**（网络 / 5xx —— 可能已经送达并处理了）。
+       `sent` 已经在上面记好，措辞按它分，见下面的成功页。
+
+       「内容已暂存在这台设备上」这句也要有凭据：看 persistLocal() 的返回值，
+       写不成就不能这么说。 */
     setOutcome(persistLocal() ? 'local' : 'none');
     setIsSubmitted(true);
     setSubmitting(false);
@@ -99,14 +117,22 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
             <CheckCircle size={40} />
           </div>
           <h2 className="text-2xl font-black text-slate-900 mb-3 tracking-tight">
-            {outcome === 'server' ? '申请已提交' : '申请还没送出'}
+            {outcome === 'server'
+              ? '申请已提交'
+              : sent === 'unknown' ? '这次是否送到还不确定' : '申请还没送出'}
           </h2>
           <p className="text-slate-500 text-sm leading-relaxed mb-4 max-w-xs">
             {outcome === 'server'
               ? '感谢您对 AMAS 的关注！我们的机构合作专员将在 2 个工作日内通过邮件与您取得联系。'
-              : outcome === 'local'
-                ? '这次没能连上服务器，内容只暂存在这台设备上，学院那边还没有收到。请稍后在网络正常时再提交一次。'
-                : '这次没能连上服务器，而且连暂存到本机也失败了（可能是浏览器存储已满或处于隐私模式）。内容没有保留，请稍后重新填写提交。'}
+              : sent === 'unknown'
+                /* 结果不明：不说「学院没收到」，也不叫人再提交一次 —— 那会造成重复申请 */
+                ? (outcome === 'local'
+                    ? '请求已经发出去，但没收到服务器的答复，学院是否已经收到还不确定。内容已暂存在这台设备上。先别急着重复提交，可以直接邮件联系学院确认。'
+                    : '请求已经发出去，但没收到服务器的答复，学院是否已经收到还不确定；而且内容也没能存到本机（可能是浏览器存储已满或处于隐私模式）。先别急着重复提交，可以直接邮件联系学院确认，必要时请自行保留您填写的内容。')
+                /* 确定没送出（没配服务器地址）：这时才说得上「还没收到」，也才该叫人再提交一次 */
+                : (outcome === 'local'
+                    ? '这个版本没有配置服务器地址，申请没有发出去，学院那边还没有收到。内容已暂存在这台设备上，请稍后在网络正常时再提交一次。'
+                    : '这个版本没有配置服务器地址，申请没有发出去；而且连暂存到本机也失败了（可能是浏览器存储已满或处于隐私模式）。内容没有保留，请稍后重新填写提交。')}
           </p>
           {outcome !== 'server' && (
             <p className="text-[11px] text-slate-400 leading-relaxed mb-6 max-w-xs">
