@@ -98,11 +98,20 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     setCurrentLang(lang);
     try { window.location.reload(); } catch {}
   };
-  // Push-notifications opt-in. Persisted in localStorage so the toggle
-  // state survives reloads; the actual native registration is re-run
-  // on every toggle-on (the device token may have rotated).
+  /**
+   * 推送开关。**按账号存**（跟隐私开关同一条理由，这一处原来漏了）。
+   *
+   * 注册本身就是按人做的：`registerWithBackend()` 走 fetchAuthed，设备令牌绑在
+   * 当时登录的那个账号上。开关状态却存在不带账号的 `amas_push_enabled` 上 ——
+   * 于是同一台设备甲开了推送、乙登录时开关显示「已开」，而乙的账号从没注册过，
+   * 界面等于替乙保证「会收到通知」；甲关掉，乙那边也跟着显示已关。
+   *
+   * 旧的全局值归属不明：scopedLocalStore 会把原字节挪进隔离位留底、不判给任何人，
+   * 界面回到「未开启」—— 保守一点，不替谁声称会收到通知，想要再打开一次即可
+   * （打开本来就会重新注册，令牌轮换时也需要）。
+   */
   const [pushEnabled, setPushEnabled] = useState<boolean>(() => {
-    try { return localStorage.getItem('amas_push_enabled') === '1'; }
+    try { return readScoped('amas_push_enabled') === '1'; }
     catch { return false; }
   });
   const [pushBusy, setPushBusy] = useState(false);
@@ -129,7 +138,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
           return; // stays off
         }
         setPushEnabled(true);
-        try { localStorage.setItem('amas_push_enabled', '1'); } catch {}
+        try { writeScoped('amas_push_enabled', '1'); } catch {}
         setPushToast('已启用推送通知');
       } finally {
         setPushBusy(false);
@@ -139,7 +148,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
       try {
         await pushUnregister();
         setPushEnabled(false);
-        try { localStorage.setItem('amas_push_enabled', '0'); } catch {}
+        try { writeScoped('amas_push_enabled', '0'); } catch {}
       } finally {
         setPushBusy(false);
       }
