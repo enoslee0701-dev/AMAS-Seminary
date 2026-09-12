@@ -582,7 +582,22 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   const feedCoverInputRef = useRef<HTMLInputElement>(null);
   const handleFeedCoverChange = (e: React.ChangeEvent<HTMLInputElement>) => { if (e.target.files && e.target.files[0]) { const reader = new FileReader(); reader.onload = (event) => { const result = event.target?.result as string; setFeedCoverImage(result); /* 封面按身份分桶；图片是 dataURL，很容易把存储撑爆，所以写不成要说一声。 */ if (!writeScoped('amas_feed_cover', result)) { showToast('封面已换上，但这台设备没能保存（存储可能已满），下次打开会回到原来的封面'); } }; reader.readAsDataURL(e.target.files[0]); } };
   
-  const [prayerRequests, setPrayerRequests] = useState([ { id: '1', title: '为世界和平祷告', content: '求主止息各地的战争与纷争，赐下平安在地上。', count: 128, timestamp: '刚刚更新', isPraying: false }, { id: '2', title: '为神学院的发展', content: '愿神预备更多的师资与资源，造就合用的工人。', count: 85, timestamp: '刚刚更新', isPraying: false }, { id: '3', title: '为未得之民', content: '求庄稼的主打发工人出去，收他的庄稼。', count: 256, timestamp: '刚刚更新', isPraying: false }, ]);
+  /**
+   * 校友圈这一栏的代祷事项：**源码里写死的三条示例**。
+   *
+   * 原来它还配了三样编出来的东西：`count: 128/85/256`（「N 位正在代祷」）、
+   * 三个 `initialAvatar` 生成的头像、`timestamp: '刚刚更新'`，外加一个
+   * 「已参与代祷」的 toast —— 而那个 toast 背后只改了本机 state，谁也收不到。
+   * ARCHITECTURE_RULES 的 Deprecated 清单里逐条点过名。
+   *
+   * 真的代祷墙在**祷告室**，有后端（prayer 12 个端点）。这里是那个功能的
+   * 假复制品，所以只保留文字示例并说清楚，把人引去真的那一个。
+   */
+  const prayerRequests = [
+    { id: '1', title: '为世界和平祷告', content: '求主止息各地的战争与纷争，赐下平安在地上。' },
+    { id: '2', title: '为神学院的发展', content: '愿神预备更多的师资与资源，造就合用的工人。' },
+    { id: '3', title: '为未得之民', content: '求庄稼的主打发工人出去，收他的庄稼。' },
+  ];
 
   useEffect(() => { setActiveTab(initialTab); if(initialTab === 'directory') setDirectoryTab('messages'); }, [initialTab]);
   // Keep a ref to the latest posts list so async backend callbacks (which
@@ -795,7 +810,6 @@ const CommunityView: React.FC<CommunityViewProps> = ({
       setInputPassword("");
     }
   };
-  const handlePrayClick = (id: string) => { setPrayerRequests(prev => prev.map(req => { if (req.id === id) { return { ...req, count: req.isPraying ? req.count - 1 : req.count + 1, isPraying: !req.isPraying }; } return req; })); const req = prayerRequests.find(r => r.id === id); if (req && !req.isPraying) { showToast("已参与代祷"); } };
   const handleShareToFeed = (room: Room, comment: string) => { const newPost: CommunityPost = { id: `share-${Date.now()}`, userId: 'me', userName: MOCK_USER.name, userAvatar: MOCK_USER.avatar, userRole: MOCK_USER.degree, content: comment || `邀请大家来【${room.label}】一起交通！`, timestamp: '刚刚', likes: 0, comments: 0, likedByMe: false, likedByUsers: [], category: 'share', connectionStatus: 'none', sharedRoom: room }; setPosts([newPost, ...posts]); showToast("已分享到校友圈"); };
   const handleUpdateRoom = (updatedRoom: Room) => { if(myRoom && updatedRoom.id === myRoom.id) { setMyRoom(updatedRoom); } setActiveVoiceRoom(updatedRoom); };
   const handleEndRoom = () => { setMyRoom(null); setActiveVoiceRoom(null); showToast("房间已结束"); };
@@ -1469,32 +1483,34 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                         </div>
                     </div>
 
+                    {/* 这三条是写死的示例。说清楚它是什么、这里没有发布通道、
+                        真的代祷墙在哪儿 —— 不编人数、不摆凭空生成的头像、
+                        不给一个谁也收不到的「加入代祷」。 */}
+                    <div
+                      data-testid="prayer-wall-sample"
+                      role="status"
+                      className="p-4 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+                    >
+                        <p>
+                            以下三条是 App 内置的示例内容，不是同工们真实发布的代祷事项；
+                            校友圈这里还没有发布通道。真正的代祷墙在祷告室，
+                            那里可以发布代祷、也能看到别人发的。
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('rooms')}
+                            className="mt-2 inline-flex items-center px-4 rounded-full bg-rose-600 text-white text-[11px] font-bold"
+                            style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
+                        >
+                            去祷告室代祷墙
+                        </button>
+                    </div>
+
                     <div className="space-y-4">
                         {prayerRequests.map(req => (
-                            <div key={req.id} className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100 flex flex-col hover:shadow-md transition-shadow group">
-                                <div className="flex justify-between items-start mb-3">
-                                    <h4 className="font-bold text-slate-900 text-[15px]">{req.title}</h4>
-                                    <span className="text-[9px] text-slate-400 font-medium">{req.timestamp}</span>
-                                </div>
-                                <p className="text-xs text-slate-600 leading-relaxed mb-6 text-justify">{req.content}</p>
-                                <div className="flex items-center justify-between pt-4 border-t border-slate-50">
-                                    <div className="flex items-center">
-                                        <div className="flex -space-x-1.5 mr-2">
-                                            {[1,2,3].map(i => <img key={i} src={initialAvatar(`p${req.id}-${i}`)} className="w-5 h-5 rounded-full border border-white" />)}
-                                        </div>
-                                        <span className="text-[10px] text-slate-400 font-bold">{req.count} 位正在代祷</span>
-                                    </div>
-                                    <button 
-                                        onClick={() => handlePrayClick(req.id)}
-                                        className={`px-5 py-2 rounded-full text-xs font-black transition-all flex items-center active:scale-95 ${
-                                            req.isPraying 
-                                            ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' 
-                                            : 'bg-rose-50 text-rose-600 border border-rose-100'
-                                        }`}
-                                    >
-                                        {req.isPraying ? <><Check size={14} className="mr-1.5" /> 已代祷</> : <><Hand size={14} className="mr-1.5" /> 加入代祷</>}
-                                    </button>
-                                </div>
+                            <div key={req.id} className="bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100 flex flex-col">
+                                <h4 className="font-bold text-slate-900 text-[15px] mb-3">{req.title}</h4>
+                                <p className="text-xs text-slate-600 leading-relaxed text-justify">{req.content}</p>
                             </div>
                         ))}
                     </div>
