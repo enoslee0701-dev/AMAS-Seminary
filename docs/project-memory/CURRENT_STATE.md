@@ -499,11 +499,74 @@ prayer_room · praise_room · bible_reading · preaching_room · fellowship_room
 实时语音 / speaker state / mute / mic / raised hand   ← Phase 4B BLOCKED
 P1-3 交通室分享墙                                      ← NEXT
 P2  赞美室音频                                         ← 依赖版权授权
-个人阅读进度持久化
-按节定位的 UI（后端已支持 verse，阅读器无入口）
-共享滚动位置 / 多人光标
+共享滚动位置（像素级）/ 多人光标                        ← 需实时通道，见下节
 读经室实时推送（现为 3s 轮询）
 ```
+
+> 原来列在这里的「个人阅读进度持久化」与「按节定位的 UI」两行**已过期**，
+> 2026-09-13 本机实现并按下节列出证据；两者都不需要新后端 / 新权限 / 新通道。
+
+### 读经室：已离线实现的两项（2026-09-13）
+
+| 项 | 提交 | 实现落点 | 实测 |
+|---|---|---|---|
+| 个人阅读进度持久化（OPEN_ISSUES #4，早已 CLOSED） | 见 `ACCEPTANCE_HISTORY` | `services/personalReadingPosition.ts` 按 `身份 + 房间` 分桶；`VoiceRoomOverlay` 进房恢复 | `tests/components/VoiceRoom/personalReadingPosition.test.tsx` |
+| 按节定位的 UI（后端早支持 verse） | `a5149e7` → `05e2596` → `72945de` → `d2b78ca` | 点经文行选中并落盘 `{book, chapter, verse}`；主持人可按这一节发布；跟随者高亮并滚到该节；「回到房间进度」带节 | `tests/services/personalReadingVerse.test.ts` + 上表 + `tests/components/VoiceRoom/verseFollowLocate.test.tsx` |
+
+```
+一条命令复核        node scripts/verify-verse-locating.mjs   （3 文件 52 项，退出码即结论）
+验证条件            本机 happy-dom，网络全部替身（presence / 共同阅读 / 登记 / Gemini 均不出网）
+真实多人房间        NOT_RUN —— 没有两个真实账号在同一间房里跑过
+真机（Android/iOS）  NOT_RUN —— 本机缺 Android SDK/adb 与 Xcode 签名，见 takeover 状态文件
+```
+
+不可破坏的三条仍然成立，且各有断言钉着：
+**选个人节不发布** · **跟随不覆盖个人阅读进度** · **晚到的请求不改写屏幕**。
+
+### 共享滚动位置：做到哪一步了（2026-09-13 · `e6f3364`）
+
+原需求把「共享滚动位置」排除在 P1-2 之外（`DEVELOPMENT_ROADMAP.md` P1-2「不做什么」），
+契约是**主持人每换一处点一次「带领大家读这里」**。本轮补的是它留下的实际缺口：
+主持人一路往下读时，跟随者停在他上次想起来点的那一章。
+
+**已做（有界，无新面）**
+
+```
+入口     主持人显式打开的开关「同步我的位置」，默认关
+行为     开着：他翻到哪一章 / 选中哪一节，房间位置就跟到哪
+         关着：完全是原来的行为（翻页不广播）
+通道     PUT /api/rooms/:id/reading-position + 3s 轮询     ← 没有新通道
+角色     服务端 requireRoomManager 判定的 canPublish       ← 没有新权限
+粒度     书 / 章 / 节（后端本来就校验这三样）              ← 不发滚动像素
+节流     最快 3 秒一次且只发最新（后端 sessionCommandLimiter = 30 次/分钟/人）
+失败     409 / 429 / 403 一律**停掉自动同步并说明**；
+         网络与服务不确定时只说「没能确认这次同步的结果」，不断言服务端没收到
+```
+
+实测：`tests/components/VoiceRoom/autoShareReading.test.tsx`（修前 9 红 → 13 绿）、
+`tests/services/roomReadingErrorCodes.test.ts`（429 分档）；
+一条命令复核 `node scripts/verify-verse-locating.mjs`。
+**真实多人房间 / 真机 NOT_RUN。**
+
+**仍未做：像素级共享滚动 · 多人光标**
+
+它们不是「再写点前端」就能有的，卡点是真实的：
+
+```
+方案 A  继续用现有 PUT 发更细的位置
+        ✗ 每次滚动都写一次会撞上 30 次/分钟/人的命令限流；
+          要做就得调限流器 → 属于部署与安全配置决定，本会话不碰
+方案 B  实时通道（Supabase Realtime / WebSocket）
+        需要先定：谁能广播、谁能订阅（现有 room_members / moderator 角色
+        到频道策略的映射）、广播频率上限、断线回退到轮询的语义，
+        以及一份可用的凭据 —— 凭据与策略都属于真实配置，未授权不动
+方案 C  只把轮询调快
+        ✗ 治标；且 3s 已经是当初权衡过的值，改它要有真实流量依据
+```
+
+结论：**BLOCKED_ON_DECISION + BLOCKED_EXTERNAL**。
+需要的是一句产品决定（共享的是「滚动位置」还是「当前节」）加一套频道策略与凭据，
+不是更多前端代码。在那之前，「同步我的位置」已经覆盖了绝大多数带读场景。
 
 ---
 
