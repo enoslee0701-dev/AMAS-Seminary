@@ -3,7 +3,15 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 /* 服务层整块替掉：这里验的是**我们自己的异步与状态处理**，
-   不连后端、不碰真实身份。契约（函数名、返回 boolean）与真实服务一致。 */
+   不连后端、不碰真实身份。
+
+   契约在 2026-09-13 变了：这两个函数不再返回 boolean，而是
+   `ApiResult<true>`（失败带原因，404 在服务层按「它已经不在了」算成功）。
+   下面的替身跟着改成新形状 —— 这一层要验的东西（失败不删关系、连点只算一次、
+   迟到结果不串身份）一条没变。 */
+const OK = { ok: true, data: true } as const;
+/** 失败夹具。默认用 503：它属于「结果不明」，界面不该断言服务端没做。 */
+const ERR = (reason = 'unavailable', status = 503) => ({ ok: false, reason, status });
 const cancelMock = vi.fn();
 const unfriendMock = vi.fn();
 vi.mock('../../../services/friendsService', () => ({
@@ -88,7 +96,7 @@ afterEach(() => {
 
 describe('撤回申请', () => {
   it('成功才从列表里移掉，并给出提示', async () => {
-    cancelMock.mockResolvedValue(true);
+    cancelMock.mockResolvedValue(OK);
     render('userA');
     await act(async () => { await harness.cancel('r1'); });
     expect(cancelled).toEqual(['r1']);
@@ -96,11 +104,11 @@ describe('撤回申请', () => {
   });
 
   it('★ 失败时关系原封不动，不虚假删除', async () => {
-    cancelMock.mockResolvedValue(false);
+    cancelMock.mockResolvedValue(ERR());
     render('userA');
     await act(async () => { await harness.cancel('r1'); });
     expect(cancelled).toEqual([]);                 // 一条都没移
-    expect(toasts).toContain('撤回失败，请稍后重试');
+    expect(toasts.join(' ')).toContain('是否已撤回还不确定');   // 文案随契约更新：不再替服务端断言它没做
   });
 
   it('★ 服务抛异常也当失败处理，不删关系', async () => {
@@ -108,11 +116,11 @@ describe('撤回申请', () => {
     render('userA');
     await act(async () => { await harness.cancel('r1'); });
     expect(cancelled).toEqual([]);
-    expect(toasts).toContain('撤回失败，请稍后重试');
+    expect(toasts.join(' ')).toContain('是否已撤回还不确定');   // 文案随契约更新：不再替服务端断言它没做
   });
 
   it('★ 失败之后可以重试，重试成功就移掉', async () => {
-    cancelMock.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    cancelMock.mockResolvedValueOnce(ERR()).mockResolvedValueOnce(OK);
     render('userA');
     await act(async () => { await harness.cancel('r1'); });
     expect(cancelled).toEqual([]);
@@ -122,69 +130,69 @@ describe('撤回申请', () => {
   });
 
   it('★ 连点两下只发一次请求（第二下被挡住）', async () => {
-    const d = deferred<boolean>();
+    const d = deferred<unknown>();
     cancelMock.mockReturnValue(d.promise);
     render('userA');
     let first!: Promise<void>;
     let second!: Promise<void>;
     act(() => { first = harness.cancel('r1'); second = harness.cancel('r1'); });
     expect(cancelMock).toHaveBeenCalledTimes(1);      // ★ 只发了一次
-    await act(async () => { d.resolve(true); await first; await second; });
+    await act(async () => { d.resolve(OK); await first; await second; });
     expect(cancelled).toEqual(['r1']);
     expect(toasts.filter(t => t === '已撤回申请')).toHaveLength(1);   // 不重复提示
   });
 
   it('处理中会把这一条标成 busy，完成后清掉', async () => {
-    const d = deferred<boolean>();
+    const d = deferred<unknown>();
     cancelMock.mockReturnValue(d.promise);
     render('userA');
     let p!: Promise<void>;
     act(() => { p = harness.cancel('r1'); });
     expect(harness.busy().has('r1')).toBe(true);
-    await act(async () => { d.resolve(true); await p; });
+    await act(async () => { d.resolve(OK); await p; });
     expect(harness.busy().has('r1')).toBe(false);
   });
 
   it('★ 请求迟到：回来时已换人 —— 不动新身份的列表，也不提示', async () => {
-    const d = deferred<boolean>();
+    const d = deferred<unknown>();
     cancelMock.mockReturnValue(d.promise);
     render('userA');
     let p!: Promise<void>;
     act(() => { p = harness.cancel('r1'); });
     render('userB');                                  // 途中换人
-    await act(async () => { d.resolve(true); await p; });
+    await act(async () => { d.resolve(OK); await p; });
     expect(cancelled).toEqual([]);                    // ★ 没套到乙身上
     expect(toasts).toEqual([]);                       // 乙没做过这件事，不跟他说
   });
 
   it('★ 登出后请求才回来，同样不算数', async () => {
-    const d = deferred<boolean>();
+    const d = deferred<unknown>();
     cancelMock.mockReturnValue(d.promise);
     render('userA');
     let p!: Promise<void>;
     act(() => { p = harness.cancel('r1'); });
     render(null);
-    await act(async () => { d.resolve(true); await p; });
+    await act(async () => { d.resolve(OK); await p; });
     expect(cancelled).toEqual([]);
     expect(toasts).toEqual([]);
   });
 
   it('换走又换回来：结果仍然算数（归属没变）', async () => {
-    const d = deferred<boolean>();
+    const d = deferred<unknown>();
     cancelMock.mockReturnValue(d.promise);
     render('userA');
     let p!: Promise<void>;
     act(() => { p = harness.cancel('r1'); });
     render('userB');
     render('userA');
-    await act(async () => { d.resolve(true); await p; });
+    await act(async () => { d.resolve(OK); await p; });
     expect(cancelled).toEqual(['r1']);
   });
 });
 
 describe('解除好友', () => {
   it('成功才改状态，并说清跟谁解除了', async () => {
-    unfriendMock.mockResolvedValue(true);
+    unfriendMock.mockResolvedValue(OK);
     render('userA');
     await act(async () => { await harness.unfriend('u9', '林恩典'); });
     expect(unfriended).toEqual(['u9']);
@@ -192,11 +200,11 @@ describe('解除好友', () => {
   });
 
   it('★ 失败时好友关系原封不动', async () => {
-    unfriendMock.mockResolvedValue(false);
+    unfriendMock.mockResolvedValue(ERR());
     render('userA');
     await act(async () => { await harness.unfriend('u9', '林恩典'); });
     expect(unfriended).toEqual([]);                   // ★ 没有凭空删掉关系
-    expect(toasts).toContain('解除失败，请稍后重试');
+    expect(toasts.join(' ')).toContain('是否已解除还不确定');
   });
 
   it('★ 抛异常同样不删关系', async () => {
@@ -204,34 +212,34 @@ describe('解除好友', () => {
     render('userA');
     await act(async () => { await harness.unfriend('u9', '林恩典'); });
     expect(unfriended).toEqual([]);
-    expect(toasts).toContain('解除失败，请稍后重试');
+    expect(toasts.join(' ')).toContain('是否已解除还不确定');
   });
 
   it('★ 连点两下只解除一次', async () => {
-    const d = deferred<boolean>();
+    const d = deferred<unknown>();
     unfriendMock.mockReturnValue(d.promise);
     render('userA');
     let a!: Promise<void>; let b!: Promise<void>;
     act(() => { a = harness.unfriend('u9', '林'); b = harness.unfriend('u9', '林'); });
     expect(unfriendMock).toHaveBeenCalledTimes(1);
-    await act(async () => { d.resolve(true); await a; await b; });
+    await act(async () => { d.resolve(OK); await a; await b; });
     expect(unfriended).toEqual(['u9']);
   });
 
   it('★ 请求迟到：回来时已换人，不解除新身份的好友', async () => {
-    const d = deferred<boolean>();
+    const d = deferred<unknown>();
     unfriendMock.mockReturnValue(d.promise);
     render('userA');
     let p!: Promise<void>;
     act(() => { p = harness.unfriend('u9', '林'); });
     render('userB');
-    await act(async () => { d.resolve(true); await p; });
+    await act(async () => { d.resolve(OK); await p; });
     expect(unfriended).toEqual([]);                   // ★ 乙的好友没被动
     expect(toasts).toEqual([]);
   });
 
   it('失败之后可以重试', async () => {
-    unfriendMock.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    unfriendMock.mockResolvedValueOnce(ERR()).mockResolvedValueOnce(OK);
     render('userA');
     await act(async () => { await harness.unfriend('u9', '林'); });
     expect(unfriended).toEqual([]);
@@ -240,14 +248,14 @@ describe('解除好友', () => {
   });
 
   it('两个不同的人可以同时处理，互不挡', async () => {
-    const d1 = deferred<boolean>();
-    const d2 = deferred<boolean>();
+    const d1 = deferred<unknown>();
+    const d2 = deferred<unknown>();
     unfriendMock.mockReturnValueOnce(d1.promise).mockReturnValueOnce(d2.promise);
     render('userA');
     let a!: Promise<void>; let b!: Promise<void>;
     act(() => { a = harness.unfriend('u1', '甲'); b = harness.unfriend('u2', '乙'); });
     expect(unfriendMock).toHaveBeenCalledTimes(2);
-    await act(async () => { d1.resolve(true); d2.resolve(true); await a; await b; });
+    await act(async () => { d1.resolve(OK); d2.resolve(OK); await a; await b; });
     expect(unfriended.sort()).toEqual(['u1', 'u2']);
   });
 });

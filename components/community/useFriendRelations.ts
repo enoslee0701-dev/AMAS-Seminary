@@ -1,4 +1,21 @@
 import { useCallback, useRef, useState } from 'react';
+import { failureMessage, type ApiResult, type FailureReason } from '../../services/apiResult';
+import { didNotHappen } from '../../services/writeOutcome';
+
+/**
+ * 只有**形状正确的成功**才算成功。
+ *
+ * 不用 `!failed(r)`：那个判据只看 `r.ok === false`，于是任何不成形的值
+ * （旧契约的布尔、null、半截对象）都会被读成成功，照着往下删关系。
+ * 上一轮 e240 就是这么把一个失败变成假成功的，这里不再重演。
+ */
+const succeeded = (r: unknown): boolean =>
+  Boolean(r) && typeof r === 'object' && (r as { ok?: unknown }).ok === true;
+/** 拿得出原因就用，拿不出就按「结果不明」处理 —— 不替服务端断言它没做。 */
+const reasonOf = (r: unknown): FailureReason => {
+  const reason = (r as { reason?: unknown } | null)?.reason;
+  return typeof reason === 'string' ? reason as FailureReason : 'server-error';
+};
 import {
   cancelFriendRequest as apiCancelFriendRequest,
   unfriend as apiUnfriend,
@@ -78,18 +95,27 @@ export function useFriendRelations(opts: FriendRelationsOptions): FriendRelation
   const cancelRequest = useCallback(async (req: OutgoingRequest) => {
     if (!begin(req.id)) return;                 // 连点：第二下直接忽略
     const owner = currentIdRef.current;        // 发起时的身份
-    let ok = false;
+    let r: ApiResult<true> = { ok: false, reason: 'network' };
     try {
-      ok = await apiCancelFriendRequest(req.id);
+      r = await apiCancelFriendRequest(req.id);
     } catch {
-      ok = false;
+      r = { ok: false, reason: 'network' };
     } finally {
       end(req.id);
     }
     /* 回来时已经换人了：这个结果属于上一个身份，不能动现在这份列表。
        也不提示 —— 现在这个人没做过这件事，跟他说什么都是误导。 */
     if (currentIdRef.current !== owner) return;
-    if (!ok) { showToast('撤回失败，请稍后重试'); return; }
+    if (!succeeded(r)) {
+      /* 原来一律「撤回失败，请稍后重试」。现在按原因说，并且**不替服务端断言**：
+         连不上 / 5xx 的时候撤回可能已经生效了（判据见 services/writeOutcome.ts）。
+         404 已经在服务层按「它不在了」算成功，不会走到这里。 */
+      const reason = reasonOf(r);
+      showToast(didNotHappen(reason)
+        ? `${failureMessage(reason, '撤回申请')}这条申请还在。`
+        : `${failureMessage(reason, '撤回申请')}是否已撤回还不确定，刷新后再看一眼。`);
+      return;
+    }
     onRequestCancelled(req.id);                 // 只有成功才改列表
     showToast('已撤回申请');
   }, [begin, end, currentUserId, showToast, onRequestCancelled]);
@@ -97,16 +123,22 @@ export function useFriendRelations(opts: FriendRelationsOptions): FriendRelation
   const unfriendUser = useCallback(async (userId: string, displayName: string) => {
     if (!begin(userId)) return;
     const owner = currentIdRef.current;
-    let ok = false;
+    let r: ApiResult<true> = { ok: false, reason: 'network' };
     try {
-      ok = await apiUnfriend(userId);
+      r = await apiUnfriend(userId);
     } catch {
-      ok = false;
+      r = { ok: false, reason: 'network' };
     } finally {
       end(userId);
     }
     if (currentIdRef.current !== owner) return;
-    if (!ok) { showToast('解除失败，请稍后重试'); return; }
+    if (!succeeded(r)) {
+      const reason = reasonOf(r);
+      showToast(didNotHappen(reason)
+        ? `${failureMessage(reason, '解除好友')}这段关系没有改动。`
+        : `${failureMessage(reason, '解除好友')}是否已解除还不确定，刷新后再看一眼。`);
+      return;
+    }
     onUnfriended(userId);                       // 失败时**一点都不动**这段关系
     showToast(`已解除与 ${displayName} 的好友关系`);
   }, [begin, end, currentUserId, showToast, onUnfriended]);

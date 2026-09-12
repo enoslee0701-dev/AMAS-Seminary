@@ -692,18 +692,36 @@ const CommunityView: React.FC<CommunityViewProps> = ({
     setContacts(prev.map(c => c.id === contactId ? { ...c, status: 'sent' } : c));
     showToast(`已向 ${contactName} 发送好友申请`);
     if (!isFriendsBackendConfigured()) return;
-    const id = await apiSendFriendRequest(contactId);
-    if (!id) {
-      // Revert and inform the user; the backend rejected the call.
-      setContacts(prev);
-      showToast('请求失败');
+    const r = await apiSendFriendRequest(contactId);
+    if (!failed(r)) {
+      /* 409 也走这里：申请已经在、或者两个人已经是好友 —— 都是「你要的状态
+         已经达成」，保持 sent 别回滚。响应丢了之后用户再点一次就是这条路，
+         原来它被当成失败，于是申请明明在却被告知两次「请求失败」。 */
+      if (r.data.alreadyFriends) {
+        setContacts(cs => cs.map(c => c.id === contactId ? { ...c, status: 'connected' } : c));
+        showToast(`你和 ${contactName} 已经是好友了`);
+      } else if (r.data.alreadyPending) {
+        showToast(`给 ${contactName} 的申请已经在了，等对方确认`);
+      }
+      return;
     }
+    if (didNotHappen(r.reason)) {
+      // 服务端明确拒绝 / 请求没发出去：申请确实没建，回滚才对
+      setContacts(prev);
+      showToast(`${failureMessage(r.reason, '发送好友申请')}申请没有发出去。`);
+      return;
+    }
+    /* 结果不明（连不上 / 5xx / 答复不成形）：申请**可能已经建了**。
+       不回滚 —— 回滚会让用户以为没发出去而再点一次；也不说成功。 */
+    showToast(`${failureMessage(r.reason, '发送好友申请')}是否已经发出去还不确定，刷新后再看一眼，先别重复发。`);
   };
 
   const handleAcceptFriendRequest = async (req: FriendIncomingRequest) => {
-    const ok = await apiAcceptFriendRequest(req.id);
-    if (!ok) {
-      showToast('接受失败');
+    const r = await apiAcceptFriendRequest(req.id);
+    if (failed(r)) {
+      showToast(didNotHappen(r.reason)
+        ? `${failureMessage(r.reason, '接受好友申请')}这条申请还在。`
+        : `${failureMessage(r.reason, '接受好友申请')}是否已接受还不确定，刷新后再看一眼。`);
       return;
     }
     setIncomingRequests(rs => rs.filter(r => r.id !== req.id));
@@ -716,9 +734,11 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   };
 
   const handleRejectFriendRequest = async (req: FriendIncomingRequest) => {
-    const ok = await apiRejectFriendRequest(req.id);
-    if (!ok) {
-      showToast('操作失败');
+    const r = await apiRejectFriendRequest(req.id);
+    if (failed(r)) {
+      showToast(didNotHappen(r.reason)
+        ? `${failureMessage(r.reason, '拒绝好友申请')}这条申请还在。`
+        : `${failureMessage(r.reason, '拒绝好友申请')}是否已处理还不确定，刷新后再看一眼。`);
       return;
     }
     setIncomingRequests(rs => rs.filter(r => r.id !== req.id));
