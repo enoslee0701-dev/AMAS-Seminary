@@ -51,6 +51,7 @@ export type ReadingErrorCode =
   | 'FORBIDDEN'         // 不是 manager
   | 'NOT_SUPPORTED'     // 该房间没有共享阅读位置
   | 'INVALID'           // 位置非法
+  | 'RATE_LIMITED'      // 命令太频繁（sessionCommandLimiter：30 次/分钟/人）
   | 'UNAVAILABLE'       // 服务端数据集或数据库故障
   | 'NETWORK';
 
@@ -64,6 +65,10 @@ const enc = encodeURIComponent;
 
 function classify(status: number, code?: string): ReadingErrorCode {
   if (status === 409) return 'CONFLICT';
+  /* 429 原来落进 UNAVAILABLE（「服务端故障」），那是**误报**：服务没坏，
+     是这一分钟的命令配额用完了。开着「同步我的位置」时这一路会真的走到，
+     说法必须对得上，用户才知道「过一会儿再打开」而不是以为服务挂了。 */
+  if (status === 429) return 'RATE_LIMITED';
   if (status === 403 || status === 401) return 'FORBIDDEN';
   if (status === 404) return 'NOT_SUPPORTED';
   if (status === 400) return 'INVALID';

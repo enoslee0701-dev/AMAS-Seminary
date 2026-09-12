@@ -647,7 +647,11 @@ describe('#4 · 同一个实例里换房间 / 换身份', () => {
    ──────────────────────────────────────────────────────────────────────── */
 
 /** 经文行（现在是 button）。返回当前渲染出来的那几行。 */
-const verseRows = () => buttons().filter(b => b.getAttribute('aria-pressed') !== null);
+/* 经文行 = 有 aria-pressed **且**以节号开头。位置条上的「同步我的位置」
+   也带 aria-pressed，只按 aria-pressed 取会把它算成一行经文（第一版就这么
+   把节号整体错开了一位）。 */
+const verseRows = () => buttons().filter(b =>
+  b.getAttribute('aria-pressed') !== null && /^\d/.test((b.textContent || '').trim()));
 const pickedVerseRow = () => verseRows().find(b => b.getAttribute('aria-pressed') === 'true');
 
 describe('按节定位 · 选中的那一节要真的活得下来', () => {

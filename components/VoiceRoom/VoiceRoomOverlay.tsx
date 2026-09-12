@@ -116,6 +116,36 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     const pendingScrollVerseRef = useRef<number | null>(null);
     const [publishingReading, setPublishingReading] = useState(false);
     /**
+     * 「同步我的位置」—— 主持人**主动开启**的共享（原需求里的共享滚动位置，有界版）。
+     *
+     * ## 边界
+     *
+     * 开着的时候，我自己翻到哪一章 / 选中哪一节，就把那个位置发布为房间位置；
+     * 关着完全是原来的行为（翻页不广播，只有点「带领大家读」才发布）。
+     *
+     * ```
+     * 复用的通道   PUT /api/rooms/:id/reading-position + 3s 轮询（没有新通道）
+     * 复用的角色   服务端 requireRoomManager 判定的 canPublish（没有新权限）
+     * 粒度         书 / 章 / 节 —— 后端本来就校验这三样，**不发滚动像素**
+     * 节流         最快 3 秒一次，且只发最新位置
+     * ```
+     *
+     * 节流不是为了好看：后端 `sessionCommandLimiter` 是 **30 次/分钟/人**，
+     * 逐次翻页都发一遍，主持人会把自己打成 429。
+     *
+     * 像素级共享滚动与多人光标仍然没做 —— 那要实时通道，不在本包范围。
+     */
+    const AUTO_SHARE_MIN_INTERVAL_MS = 3_000;
+    const [autoShare, setAutoShare] = useState(false);
+    /** 自动同步停下来的原因（失败时如实说，不谎称还在同步）。 */
+    const [autoShareNote, setAutoShareNote] = useState<string | null>(null);
+    /** 开关的最新值 —— 节流回调里读的是闭包，state 比不出变化。 */
+    const autoShareRef = useRef(false);
+    useEffect(() => { autoShareRef.current = autoShare; }, [autoShare]);
+    const lastShareAtRef = useRef(0);
+    const pendingShareRef = useRef<{ roomId: string; book: string; chapter: number; verse: number | null } | null>(null);
+    const shareTimerRef = useRef(0);
+    /**
      * OPEN_ISSUES #4：我自己读到哪，退出再进来还得在。
      *
      * 只碰本机存储，按身份 + 房间分桶（services/personalReadingPosition.ts）。
@@ -637,6 +667,93 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     };
 
     /**
+     * 自动同步停下来时说什么。
+     *
+     * 措辞按「只说得准的那一句」：网络/服务不确定时**不断言服务端没收到** ——
+     * 请求可能已经到了。只有服务端明确拒绝（403/409/400/429）才说得出原因。
+     */
+    const autoShareStopNote = (code?: string): string => {
+      if (code === 'CONFLICT') return '另一位主持人刚刚也设置了房间位置，已停止同步我的位置，免得两个人互相顶掉。';
+      if (code === 'FORBIDDEN') return '你现在没有设置房间阅读位置的权限，已停止同步我的位置。';
+      if (code === 'RATE_LIMITED') return '位置更新太频繁，服务器这一次没有接受，已停止同步我的位置；过一会儿可以再打开。';
+      if (code === 'INVALID') return '这个经文位置无效，已停止同步我的位置。';
+      return '没能确认这次同步的结果，已停止同步我的位置；房间进度可能还停在上一次成功的位置。';
+    };
+
+    /** 停掉自动同步并说明原因。开关回到关闭，界面不再说「正在同步」。 */
+    const stopAutoShare = (note: string | null) => {
+      autoShareRef.current = false;
+      pendingShareRef.current = null;
+      if (shareTimerRef.current) { window.clearTimeout(shareTimerRef.current); shareTimerRef.current = 0; }
+      setAutoShare(false);
+      setAutoShareNote(note);
+    };
+
+    /**
+     * 把排着的那个位置真的发出去。
+     *
+     * 守卫和别处一样：卸载 = 撤销写入权；开关关了就不发；换房 / 换人之后
+     * 那个位置与现在这间房、这个人无关，一律丢掉（不是「发到新房间去」）。
+     */
+    const flushAutoShare = async () => {
+      const pos = pendingShareRef.current;
+      pendingShareRef.current = null;
+      if (!pos) return;
+      if (!aliveRef.current || !autoShareRef.current) return;
+      if (pos.roomId !== currentRoomIdRef.current) return;
+      const owner = getScopedIdentity();
+      lastShareAtRef.current = Date.now();
+      const r = await reading.publish(pos.book, pos.chapter, pos.verse);
+      if (!aliveRef.current || !autoShareRef.current) return;
+      if (getScopedIdentity() !== owner) return;          // 等待期间换了人
+      if (r.ok) { setAutoShareNote(null); return; }
+      stopAutoShare(autoShareStopNote(r.code));
+    };
+
+    /**
+     * 我自己的位置变了，排一次同步。
+     *
+     * 只排最新那一个：连着翻三章不会发三次请求，而是合并成「最后停在哪」。
+     * 跟随房间跳转（silent）不会走到这里 —— 那是**房间**带我走的，
+     * 再把它发回去只会和别的主持人打架。
+     */
+    const queueAutoShare = (book: string, chapter: number, verse: number | null) => {
+      if (!autoShareRef.current || !isBibleRoom) return;
+      pendingShareRef.current = { roomId: activeVoiceRoom.id, book, chapter, verse };
+      if (shareTimerRef.current) return;                  // 已经排着了，合并进去
+      const wait = Math.max(0, AUTO_SHARE_MIN_INTERVAL_MS - (Date.now() - lastShareAtRef.current));
+      shareTimerRef.current = window.setTimeout(() => {
+        shareTimerRef.current = 0;
+        void flushAutoShare();
+      }, wait);
+    };
+
+    /** 主持人点开关。打开时立刻把当前位置发出去 —— 他打开它就是这个意思。 */
+    const toggleAutoShare = () => {
+      if (autoShareRef.current) { stopAutoShare(null); return; }
+      autoShareRef.current = true;
+      setAutoShare(true);
+      setAutoShareNote(null);
+      const { book, chapter } = localBrowseRef.current;
+      queueAutoShare(book, chapter, selectedVerse);
+    };
+
+    /* 换房间 / 换人：开关跟着本人本房，不跟着组件实例走。挂起的那一次也作废。 */
+    useEffect(() => {
+      autoShareRef.current = false;
+      pendingShareRef.current = null;
+      if (shareTimerRef.current) { window.clearTimeout(shareTimerRef.current); shareTimerRef.current = 0; }
+      setAutoShare(false);
+      setAutoShareNote(null);
+    }, [activeVoiceRoom.id, currentUserId]);
+
+    /* 离开房间就不再替任何人发布位置。 */
+    useEffect(() => () => {
+      if (shareTimerRef.current) { window.clearTimeout(shareTimerRef.current); shareTimerRef.current = 0; }
+      pendingShareRef.current = null;
+    }, []);
+
+    /**
      * 加载并显示某章。
      *
      * `silent` 用于「跟随房间进度」自动跳转：跟随时不该刷 toast，
@@ -726,6 +843,9 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
         setReadingSaveFailed(!writePersonalReadingPosition(activeVoiceRoom.id, { book, chapter }, owner));
       }
       if (silent) return { applied: true, book, chapter };
+      /* 「同步我的位置」开着时，我自己翻到哪，房间就到哪（节流 + 只发最新）。
+         关着的话这一句什么都不做 —— 翻页不广播的原契约不变。 */
+      queueAutoShare(book, chapter, verse);
       if (isPreachingRoom) {
          setRoomChats(prev => [...prev, {
             id: `sys-${Date.now()}`,
@@ -841,6 +961,8 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
         next === null ? { book, chapter } : { book, chapter, verse: next },
         owner,
       ));
+      /* 开着共享时，选中哪一节房间就跟到哪一节；关着时选节仍然只是我自己的事。 */
+      queueAutoShare(book, chapter, next);
     };
 
     /**
@@ -861,6 +983,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       if (r.code === 'CONFLICT') showToast('另一位主持人刚刚更新了位置，已为你刷新');
       else if (r.code === 'FORBIDDEN') showToast('只有房间主持人可以设置共同阅读位置');
       else if (r.code === 'INVALID') showToast('这个经文位置无效');
+      else if (r.code === 'RATE_LIMITED') showToast('位置更新太频繁，这一次没有被接受，过一会儿再试');
       else showToast('同步失败，房间阅读进度未改变');
     };
 
@@ -1575,6 +1698,9 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                                 if (p) void handleSelectScripture(p.book, p.chapter, true, p.verse ?? null);
                             }}
                             onPublish={() => { void publishReading(); }}
+                            autoShare={autoShare}
+                            autoShareNote={autoShareNote}
+                            onToggleAutoShare={toggleAutoShare}
                         />
                     </div>
 

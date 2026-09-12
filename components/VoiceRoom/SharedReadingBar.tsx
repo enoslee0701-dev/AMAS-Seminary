@@ -35,10 +35,19 @@ interface Props {
   /** 把我当前位置发布为房间共同位置。 */
   onPublish: () => void;
   publishing?: boolean;
+  /**
+   * 「同步我的位置」：主持人主动开启后，他翻到哪房间就到哪（节流 3s，只发最新）。
+   * 关着时完全是原来的行为 —— 翻页不广播，只有显式点发布才改房间位置。
+   */
+  autoShare?: boolean;
+  onToggleAutoShare?: () => void;
+  /** 自动同步停下来的原因。失败时如实说，不继续显示「正在同步」。 */
+  autoShareNote?: string | null;
 }
 
 const SharedReadingBar: React.FC<Props> = ({
   reading, localBook, localChapter, localVerse = null, onGoToRoom, onPublish, publishing,
+  autoShare = false, onToggleAutoShare, autoShareNote = null,
 }) => {
   const { position, status, error, canPublish, following, setFollowing } = reading;
 
@@ -138,7 +147,30 @@ const SharedReadingBar: React.FC<Props> = ({
             {publishing ? '同步中…' : atRoomPosition ? '房间已在此处' : `带领大家读 ${localLabel}`}
           </button>
         )}
+        {/*
+          「同步我的位置」——**主持人自己打开**才生效，默认关闭。
+          开着时他翻到哪一章 / 选中哪一节，房间就跟到哪；关掉立刻停。
+          仍然走同一个 PUT 与同一套 canPublish 判定，没有新权限、新通道，
+          也不发滚动像素（像素级共享滚动与多人光标仍未实现）。
+        */}
+        {canPublish && onToggleAutoShare && (
+          <button
+            onClick={onToggleAutoShare}
+            aria-pressed={autoShare}
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold active:scale-95 ${
+              autoShare ? 'bg-emerald-500/25 text-emerald-200' : 'bg-white/10 text-white/70'}`}
+          >
+            <Radio size={11} /> {autoShare ? '正在同步我的位置' : '同步我的位置'}
+          </button>
+        )}
       </div>
+
+      {/* 停下来了就说清为什么。不说「已同步」，也不替服务器断言它没收到。 */}
+      {autoShareNote && (
+        <p role="status" className="mt-1.5 text-[10.5px] text-amber-200/75 leading-relaxed">
+          {autoShareNote}
+        </p>
+      )}
     </Shell>
   );
 };
