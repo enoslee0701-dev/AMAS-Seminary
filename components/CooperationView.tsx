@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronLeft, Building2, Handshake, BookOpen, Users, ArrowRight, MessageSquare, ShieldCheck, Globe, Send, CheckCircle } from 'lucide-react';
 import { submitCooperation, isBackendConfigured } from '../services/cooperationService';
-import { appendScopedItem } from '../services/scopedLocalStore';
+import { appendScopedItem, readScoped } from '../services/scopedLocalStore';
 
 interface CooperationViewProps {
   onBack: () => void;
@@ -32,6 +32,36 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
    * 之下是没有依据的断言；后半句更糟：会让人**重复申请**。
    */
   const [sent, setSent] = useState<'no' | 'unknown'>('no');
+  /**
+   * 上一次没送出、留在这台设备上的那份内容。
+   *
+   * ## 为什么要有它
+   *
+   * 送不出去时界面会说「内容已暂存在这台设备上」—— 存是真的存了
+   * （`appendScopedItem`，按身份分桶）。可 `amas_cooperation_submissions`
+   * **全仓只有写、没有读**：用户没有任何办法把它取回来，
+   * 也就无从「稍后再提交一次」。那句安慰话实际帮不上忙。
+   *
+   * 这里只做**读回来**：给一条说明和一个「填回表单」。
+   * **不删任何留档** —— 那是用户的数据；填回之后原件照旧留着，
+   * 提交成功也不清（清了等于替用户删东西）。
+   *
+   * 隔离仍由 scopedLocalStore 那一层负责：没有身份读不到，
+   * 有身份也只读得到自己那个桶。这里不放宽它。
+   */
+  const lastDraft = React.useMemo<Record<string, string> | null>(() => {
+    try {
+      const raw = readScoped('amas_cooperation_submissions');
+      if (!raw) return null;
+      const list = JSON.parse(raw);
+      if (!Array.isArray(list) || list.length === 0) return null;
+      const last = list[list.length - 1];      // 最近那一条
+      return last && typeof last === 'object' ? last as Record<string, string> : null;
+    } catch {
+      return null;                              // 存坏了就当没有，不崩在这一屏
+    }
+  }, []);
+  const [draftRestored, setDraftRestored] = useState(false);
 
   /* 本机留档。原来直接写全局键 `amas_cooperation_submissions`，不看是谁 ——
      同一台设备上换个人填表，机构名、联系人、邮箱、电话就堆在同一份数组里。
@@ -209,6 +239,37 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
                合作意向申请
             </h3>
             
+            {lastDraft && !draftRestored && (
+              <div
+                data-testid="coop-draft-recovery"
+                role="status"
+                className="mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+              >
+                <p>
+                  上次有一份没送出的内容留在这台设备上
+                  {typeof lastDraft.submittedAt === 'string' && lastDraft.submittedAt
+                    ? `（${String(lastDraft.submittedAt).slice(0, 10)}）` : ''}
+                  ，只在这台设备、这个账号下看得到。可以填回表单再提交一次。
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormData(prev => ({
+                      institution: typeof lastDraft.institution === 'string' ? lastDraft.institution : prev.institution,
+                      contactName: typeof lastDraft.contactName === 'string' ? lastDraft.contactName : prev.contactName,
+                      email: typeof lastDraft.email === 'string' ? lastDraft.email : prev.email,
+                      cooperationType: typeof lastDraft.cooperationType === 'string' ? lastDraft.cooperationType : prev.cooperationType,
+                      message: typeof lastDraft.message === 'string' ? lastDraft.message : prev.message,
+                    }));
+                    setDraftRestored(true);     // 只提示一次；原件不动
+                  }}
+                  className="mt-2 inline-flex items-center px-3.5 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+                  style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
+                >
+                  填回表单
+                </button>
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1">机构名称</label>
