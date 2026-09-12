@@ -73,19 +73,49 @@ const AnimatedCounter = ({ end, duration = 1000 }: { end: number, duration?: num
 };
 
 /**
- * 关掉推送之后，服务端那份注册**没撤销成**时说什么。
+ * 关掉推送之后说什么。**只说已知的事实，分成两句。**
  *
- * 两件事要分清：本机已经停止接收（监听移除了），但学院端的令牌记录还在就
- * 仍可能往这台设备推。所以这里一句都不写成「不会再收到通知」。
+ * 上一版每条文案都以「这台设备已停止接收」开头 —— 两处都站不住：
+ *
+ * ```
+ * 监听可能压根没移除     removeAllListeners 会失败，上一版把异常吞了
+ * 移除监听 ≠ 不再收到     系统要不要展示通知由设备的系统设置决定，App 说了不算
+ * ```
+ *
+ * 所以现在：第一句讲**本机监听**这件已知的事，第二句讲**学院那边的注册记录**，
+ * 末尾提一句系统设置在哪 —— 不对「这台设备还会不会收到通知」下任何结论。
  */
-const PUSH_REVOKE_NOTE: Record<string, string> = {
-  'no-token': '这台设备已停止接收；但拿不到设备令牌，学院那边的注册记录没有撤销，之后可能仍会收到推送。',
-  'not-configured': '这台设备已停止接收；但没有配置学院服务器地址，学院那边的注册记录没有撤销。',
-  unauthorized: '这台设备已停止接收；但撤销请求被拒绝（登录状态可能已过期），学院那边的注册记录没有撤销。',
-  network: '这台设备已停止接收；撤销请求没有回应，学院那边的注册记录撤没撤掉不确定。',
-  server_error: '这台设备已停止接收；但学院那边的注册记录没有撤销（服务端拒绝了这次请求）。',
-  'server-error': '这台设备已停止接收；但学院那边的注册记录没有撤销（服务端拒绝了这次请求）。',
+const PUSH_LOCAL_NOTE: Record<string, string> = {
+  done: '本机的通知监听已经移除。',
+  failed: '本机的通知监听没能移除（插件报错）。',
+  skipped: '没有去移除本机监听。',
 };
+
+const PUSH_REVOKE_NOTE: Record<string, string> = {
+  'no-token': '拿不到这台设备的推送令牌，学院那边的注册记录没有撤销。',
+  'platform-unknown': '这台设备的运行环境没有探明，学院那边的注册记录撤没撤掉无从判断。',
+  'identity-changed': '过程中账号发生了变化，这次撤销没有发出去。',
+  'not-configured': '没有配置学院服务器地址，学院那边的注册记录没有撤销。',
+  unauthorized: '撤销请求被拒绝（登录状态可能已过期），学院那边的注册记录没有撤销。',
+  network: '撤销请求没有回应，学院那边的注册记录撤没撤掉不确定。',
+  'server-error': '服务端拒绝了这次撤销，学院那边的注册记录没有撤销。',
+};
+
+/** 系统级通知归系统管，这一句无论成败都要带上。 */
+const PUSH_SYSTEM_HINT = '要彻底不再看到通知，请在设备的系统设置里关闭本应用的通知权限。';
+
+export function composePushOffNote(
+  local: { attempted: boolean; ok: boolean },
+  revokeReason: string | null,
+): string | null {
+  const localNote = !local.attempted
+    ? PUSH_LOCAL_NOTE.skipped
+    : (local.ok ? PUSH_LOCAL_NOTE.done : PUSH_LOCAL_NOTE.failed);
+  const revokeNote = revokeReason ? (PUSH_REVOKE_NOTE[revokeReason] ?? PUSH_REVOKE_NOTE['server-error']) : null;
+  /* 全都顺利（监听移除成功 + 服务端确认撤销）就不用啰嗦，只留系统设置那一句。 */
+  if (!revokeNote && local.attempted && local.ok) return null;
+  return [localNote, revokeNote, PUSH_SYSTEM_HINT].filter(Boolean).join('');
+}
 
 const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLogout, user: initialUser, courses, onNavigate, onOpenCourse }) => {
   const go = (view: ViewState) => onNavigate?.(view);
@@ -191,10 +221,8 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
         let saved = false;
         try { saved = writeScoped('amas_push_enabled', '0', owner); } catch { saved = false; }
         setPushSaveFailed(!saved);
-        /* 本机已经停止接收；服务端那份注册撤没撤掉是另一回事，如实说。 */
-        if (pushUnregisterFailed(res)) {
-          setPushRevokeNote(PUSH_REVOKE_NOTE[res.reason] ?? PUSH_REVOKE_NOTE.server_error);
-        }
+        /* 本机监听清理与服务端撤销是两件事，各说各的；不声称这台设备已停止接收。 */
+        setPushRevokeNote(composePushOffNote(res.local, pushUnregisterFailed(res) ? res.reason : null));
       } finally {
         if (stillMine()) setPushBusy(false);
       }

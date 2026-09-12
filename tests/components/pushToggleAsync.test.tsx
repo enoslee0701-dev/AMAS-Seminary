@@ -76,7 +76,7 @@ beforeEach(() => {
   setScopedIdentity('userA');
   requestPermissionMock.mockResolvedValue('granted');
   registerWithBackendMock.mockResolvedValue(true);
-  unregisterMock.mockResolvedValue({ ok: true });
+  unregisterMock.mockResolvedValue({ ok: true, local: { attempted: true, ok: true } });
 });
 afterEach(() => {
   if (root) act(() => root.unmount());
@@ -144,18 +144,43 @@ describe('③ 关闭的说法要准确', () => {
     await settle();
     expect(pushSwitch()!.getAttribute('aria-pressed')).toBe('true');
 
-    unregisterMock.mockResolvedValue({ ok: false, reason: 'no-token' });
+    unregisterMock.mockResolvedValue({ ok: false, reason: 'no-token', local: { attempted: true, ok: true } });
     await clickPush();                       // 再关掉
     await settle();
     expect(text()).toContain('学院那边的注册记录没有撤销');
     expect(text()).not.toContain('不会再收到通知');
+    /* 监督在 5908dc4 上指出的：这句断言站不住 —— 移除 JS 监听不等于系统不再展示通知。 */
+    expect(text()).not.toContain('这台设备已停止接收');
+    expect(text(), '系统级通知归系统设置管，要提一句').toContain('系统设置');
+  });
+
+  it('★ 本机监听没移除成功，就照实说没移除', async () => {
+    await mount();
+    await clickPush();
+    await settle();
+    unregisterMock.mockResolvedValue({ ok: true, local: { attempted: true, ok: false } });
+    await clickPush();
+    await settle();
+    expect(text()).toContain('没能移除');
+    expect(text()).not.toContain('这台设备已停止接收');
+  });
+
+  it('★ 平台没探明：不说本机清理做过了，也不对服务端那份下结论', async () => {
+    await mount();
+    await clickPush();
+    await settle();
+    unregisterMock.mockResolvedValue({ ok: false, reason: 'platform-unknown', local: { attempted: false, ok: false } });
+    await clickPush();
+    await settle();
+    expect(text()).toContain('没有去移除本机监听');
+    expect(text()).toContain('无从判断');
   });
 
   it('★ 撤销成功就安静收场', async () => {
     await mount();
     await clickPush();
     await settle();
-    unregisterMock.mockResolvedValue({ ok: true });
+    unregisterMock.mockResolvedValue({ ok: true, local: { attempted: true, ok: true } });
     await clickPush();
     await settle();
     expect(text()).not.toContain('学院那边的注册记录没有撤销');

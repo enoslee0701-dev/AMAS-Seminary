@@ -26,7 +26,7 @@
  * token-handoff dance.
  */
 
-import { fetchAuthed } from './authService';
+import { fetchAuthed, getCurrentUser } from './authService';
 
 export type PushPermission = 'granted' | 'denied' | 'unknown';
 export type PushPlatform = 'ios' | 'android' | 'web';
@@ -54,15 +54,46 @@ function apiBase(): string {
  * a no-op.
  */
 export async function isSupported(): Promise<boolean> {
+  return (await probePlatform()) === 'native';
+}
+
+/**
+ * 平台探测的**三态**结果。
+ *
+ * `isSupported()` 原来把自身抛异常也算成 false —— 于是「检测失败」和
+ * 「确定不是原生环境」分不开，`unregister()` 据此得出「从来没注册过、
+ * 一切正常」。检测失败推不出那个结论，所以这里单列一个 'unknown'。
+ */
+export type PushPlatformProbe = 'native' | 'web' | 'unknown';
+
+export async function probePlatform(): Promise<PushPlatformProbe> {
   try {
     const cap = await import('@capacitor/core').catch(() => null);
-    if (!cap?.Capacitor?.isNativePlatform?.()) return false;
+    if (!cap) return 'web';
+    const native = cap.Capacitor?.isNativePlatform?.();
+    if (!native) return 'web';
     // Try to lazy-load the plugin module. If the dependency or its
     // native pair isn't installed, we treat the feature as missing.
     const mod = await import('@capacitor/push-notifications').catch(() => null);
-    return Boolean(mod);
+    return mod ? 'native' : 'web';
   } catch {
-    return false;
+    /* 探测本身炸了：**不知道**这台设备算什么，不能当成「没注册过」。 */
+    return 'unknown';
+  }
+}
+
+/**
+ * 这次操作属于谁（以**登录态**为准 —— fetchAuthed 带的就是它）。
+ *
+ * 身份守卫原来只在界面层：service 内部 `register()` 要等插件回调、
+ * 之后才发 `fetchAuthed`，那一刻账号可能已经换人，等于拿 B 的登录态执行
+ * A 的操作（把 A 的令牌注册/撤销到 B 的账号上）。所以这一层自己也要守。
+ */
+function authIdentity(): string | null {
+  try {
+    return getCurrentUser()?.id ?? null;
+  } catch {
+    return null;
   }
 }
 
@@ -144,9 +175,12 @@ export async function register(): Promise<PushRegistration | null> {
  * localStorage('amas_push_enabled') alongside this call.
  */
 export async function registerWithBackend(): Promise<boolean> {
+  const owner = authIdentity();
   try {
     const reg = await register();
     if (!reg) return false;
+    /* 等插件回调这段时间里可能换了账号 —— 那就别用 B 的登录态注册 A 的令牌。 */
+    if (authIdentity() !== owner) return false;
     const base = apiBase();
     if (!base) return false;
     const res = await fetchAuthed(`${base}/api/push/register`, {
@@ -161,27 +195,48 @@ export async function registerWithBackend(): Promise<boolean> {
 }
 
 /**
- * 关掉推送的结果。
+ * 关掉推送的结果。**本机清理与服务端撤销分开回报。**
  *
- * 原来这个函数返回 `void`，而且**只移除了本机监听**：服务端那份令牌记录一直
- * 留着（`POST /api/push/unregister` 后端一直都在，只是要带 token）。于是界面
- * 一关开关就当成「以后不会再收到通知」—— 那是一句没有凭据的话，学院端照样
- * 可以往这台设备发。
- *
- * 现在会真去撤销，并把结果如实回报：
+ * 上一版有两处越界（监督在 5908dc4 上指出）：
  *
  * ```
- * ok: true                  服务端确认删掉了这台设备的令牌（或本机从来没注册过）
- * reason: 'no-token'        拿不到设备令牌，撤销**没做**
- * reason: 'not-configured'  没有服务端地址，撤销没做
- * reason: 'unauthorized'    登录态过期，撤销被拒
- * reason: 'network'         请求没回来 —— **撤销成没成不确定**
- * reason: 'server-error'    服务端拒绝或报错
+ * removeAllListeners 抛异常被吞掉，界面却一律说「这台设备已停止接收」
+ *   —— 监听可能压根没移除；而且移除 JS 监听 ≠ 系统不再展示通知
+ * isSupported() 自己抛异常时被当成「非原生、从来没注册过」→ ok: true
+ *   —— 检测失败推不出那个结论
  * ```
+ *
+ * 现在只回报**已知的事实**：
+ *
+ * ```
+ * local.attempted   有没有真的去移除本机监听（平台没探明就没去）
+ * local.ok          那次移除成没成
+ * ok / reason       服务端那份令牌记录撤没撤掉：
+ *                   no-token          拿不到设备令牌，撤销没做
+ *                   platform-unknown  平台探测失败，什么都没做，也无从判断
+ *                   identity-changed  等待期间换了账号，这次操作作废（没有发出去）
+ *                   not-configured    没有服务端地址
+ *                   unauthorized      被拒（登录态可能过期）
+ *                   network           请求没回来 —— 撤没撤掉**不确定**
+ *                   server-error      服务端拒绝或报错
+ * ```
+ *
+ * 至于「设备还会不会显示通知」，这一层不下结论 —— 系统级开关在设备的系统设置里。
  */
+export interface PushLocalCleanup {
+  /** 有没有真的去移除本机监听。 */
+  attempted: boolean;
+  /** 去了并且成功了才是 true。 */
+  ok: boolean;
+}
+
+export type PushUnregisterReason =
+  | 'no-token' | 'platform-unknown' | 'identity-changed'
+  | 'not-configured' | 'unauthorized' | 'network' | 'server-error';
+
 export type PushUnregisterResult =
-  | { ok: true }
-  | { ok: false; reason: 'no-token' | 'not-configured' | 'unauthorized' | 'network' | 'server-error' };
+  | { ok: true; local: PushLocalCleanup }
+  | { ok: false; reason: PushUnregisterReason; local: PushLocalCleanup };
 
 /**
  * 失败的那一支。本仓 tsconfig 没开 strictNullChecks，`if (res.ok)` 收窄不了
@@ -195,25 +250,32 @@ export function unregisterFailed(
 }
 
 export async function unregister(): Promise<PushUnregisterResult> {
-  let native = false;
-  try {
-    native = await isSupported();
-  } catch {
-    native = false;
+  const owner = authIdentity();
+  const platform = await probePlatform();
+  const local: PushLocalCleanup = { attempted: false, ok: false };
+
+  if (platform === 'unknown') {
+    /* 连这台设备算什么都没探明：没去动监听，也无从判断服务端那份。 */
+    return { ok: false, reason: 'platform-unknown', local };
   }
 
-  /* 本机监听先停掉（尽力而为，失败不影响下面的撤销判断）。 */
-  if (native) {
+  if (platform === 'native') {
+    local.attempted = true;
     try {
       const { PushNotifications } = await import('@capacitor/push-notifications');
       await PushNotifications.removeAllListeners();
+      local.ok = true;
     } catch {
-      // best-effort cleanup
+      local.ok = false;      // 移除失败就是失败，不吞
     }
-  } else {
-    /* 非原生环境根本没注册过任何令牌，没有什么可撤销的。 */
-    return { ok: true };
   }
+
+  if (platform === 'web') {
+    /* 这台设备从没走过原生注册流程，拿不到令牌，撤销这件事没做成。 */
+    return { ok: false, reason: 'no-token', local };
+  }
+
+  if (authIdentity() !== owner) return { ok: false, reason: 'identity-changed', local };
 
   /* 插件不提供「取当前令牌」，但重新注册一次拿回来的就是同一个 ——
      用它去撤销，就不必把令牌落到本机存储里。 */
@@ -224,10 +286,12 @@ export async function unregister(): Promise<PushUnregisterResult> {
   } catch {
     token = null;
   }
-  if (!token) return { ok: false, reason: 'no-token' };
+  /* 拿令牌也要等 —— 回来时账号可能已经换了，那就不能用 B 的登录态发这个请求。 */
+  if (authIdentity() !== owner) return { ok: false, reason: 'identity-changed', local };
+  if (!token) return { ok: false, reason: 'no-token', local };
 
   const base = apiBase();
-  if (!base) return { ok: false, reason: 'not-configured' };
+  if (!base) return { ok: false, reason: 'not-configured', local };
 
   try {
     const res = await fetchAuthed(`${base}/api/push/unregister`, {
@@ -235,12 +299,12 @@ export async function unregister(): Promise<PushUnregisterResult> {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ token }),
     });
-    if (res.ok) return { ok: true };
-    if (res.status === 401 || res.status === 403) return { ok: false, reason: 'unauthorized' };
-    return { ok: false, reason: 'server-error' };
+    if (res.ok) return { ok: true, local };
+    if (res.status === 401 || res.status === 403) return { ok: false, reason: 'unauthorized', local };
+    return { ok: false, reason: 'server-error', local };
   } catch {
     /* 请求没回来：可能已经删了，也可能没发出去 —— 结果不确定。 */
-    return { ok: false, reason: 'network' };
+    return { ok: false, reason: 'network', local };
   }
 }
 
