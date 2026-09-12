@@ -111,9 +111,18 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
     setFormSubmitted(true);
   };
 
+  /**
+   * 关掉那一屏。
+   *
+   * **只有真的存下来了才清空表单。** 存不下的时候（配额满 / 隐私模式）那份内容
+   * 就是用户唯一的底稿 —— 他还要照着它发邮件给教务处；一键清掉等于让他白填一遍。
+   * 原来无论存没存下都清，实测见
+   * tests/components/College/admissionDraftIdentity.test.tsx。
+   */
   const resetAdmissionForm = () => {
     setFormSubmitted(false);
     setFormError(null);
+    if (!formSaved) return;
     setFormData({
       name: '', englishName: '', gender: '男', nationality: '中国',
       dob: '', status: '新生', time: '', major: '',
@@ -134,9 +143,11 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
       setCertFormSubmitted(true);
   };
 
+  /** 同上：存不下就把填好的内容留着。 */
   const resetCertForm = () => {
     setCertFormSubmitted(false);
     setCertFormError(null);
+    if (!certSaved) return;
     setCertFormData({ name: '', phone: '', email: '', address: '', type: '' });
   };
 
