@@ -38,10 +38,14 @@ vi.mock('@capacitor/push-notifications', () => ({
     checkPermissions: async () => ({ receive: 'granted' }),
   },
 }));
+/* ⚠ 这一层把 fetchAuthed 整个替掉了，所以它验的是「调用之前」的守卫。
+   `fetchAuthed` **内部**取令牌那一段的换人窗口另有一份用真实实现的用例：
+   tests/services/fetchAuthedIdentityWindow.test.ts。 */
 vi.mock('../../services/authService', () => ({
   fetchAuthed: (...a: unknown[]) => fetchAuthedMock(...a),
   getCurrentUser: () => (currentUserId ? { id: currentUserId } : null),
   getAccessToken: () => (currentUserId ? `token-${currentUserId}` : null),
+  IdentityChangedError: class IdentityChangedError extends Error {},
 }));
 
 const BASE = 'http://backend.test';
@@ -203,5 +207,15 @@ describe('注销：中途换人不发请求；本机清理与服务端撤销分�
     const [url] = fetchAuthedMock.mock.calls[0] as [string];
     expect(url).toContain('/api/push/unregister');
     expect(bodyOf(fetchAuthedMock.mock.calls[0])).toEqual({ token: TOKEN });
+  });
+});
+
+describe('把发起身份交给 fetchAuthed（内部等待那一段的守卫）', () => {
+  it('★ 注册/注销都带上 expectedOwner', async () => {
+    const m = await svc();
+    await m.registerWithBackend();
+    await m.unregister();
+    const opts = fetchAuthedMock.mock.calls.map(c => c[2]);
+    expect(opts.every(o => o && 'expectedOwner' in o), '两处都要把发起身份传下去').toBe(true);
   });
 });

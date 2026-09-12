@@ -6,6 +6,8 @@
  *
  * 跑的是这四个隔离用例文件（插件与 fetch 全是替身）：
  *
+ *   tests/services/fetchAuthedIdentityWindow.test.ts  **真实 fetchAuthed** + 网络替身：
+ *                                                   取令牌那段等待里换账号
  *   tests/services/pushIdentityLifecycle.test.ts    注册/注销全程换人、登出、A→B→A
  *   tests/services/pushUnregisterSemantics.test.ts  平台探测失败、监听移除失败、撤销各原因
  *   tests/components/pushToggleAsync.test.tsx       界面层：迟到回调、落盘失败、关闭措辞
@@ -21,6 +23,7 @@ import path from 'node:path';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const files = [
+  'tests/services/fetchAuthedIdentityWindow.test.ts',
   'tests/services/pushIdentityLifecycle.test.ts',
   'tests/services/pushUnregisterSemantics.test.ts',
   'tests/components/pushToggleAsync.test.tsx',

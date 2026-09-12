@@ -26,7 +26,7 @@
  * token-handoff dance.
  */
 
-import { fetchAuthed, getCurrentUser } from './authService';
+import { fetchAuthed, getCurrentUser, IdentityChangedError } from './authService';
 
 export type PushPermission = 'granted' | 'denied' | 'unknown';
 export type PushPlatform = 'ios' | 'android' | 'web';
@@ -191,11 +191,13 @@ export async function registerWithBackend(expectedOwner?: string | null): Promis
     if (authIdentity() !== owner) return false;
     const base = apiBase();
     if (!base) return false;
+    /* 把发起时的身份也交给 fetchAuthed —— 它内部取令牌那一段还会等，
+       账号在那时变了就一个字节都别发（见 authService.FetchAuthedOptions）。 */
     const res = await fetchAuthed(`${base}/api/push/register`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ token: reg.token, platform: reg.platform }),
-    });
+    }, { expectedOwner: owner });
     return res.ok;
   } catch {
     return false;
@@ -309,11 +311,14 @@ export async function unregister(expectedOwner?: string | null): Promise<PushUnr
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ token }),
-    });
+    }, { expectedOwner: owner });
     if (res.ok) return { ok: true, local };
     if (res.status === 401 || res.status === 403) return { ok: false, reason: 'unauthorized', local };
     return { ok: false, reason: 'server-error', local };
-  } catch {
+  } catch (err) {
+    /* 取令牌那一段里换了人 —— 请求没发出去，结果是确定的「没做」，
+       不能混进「网络不确定」那一档。 */
+    if (err instanceof IdentityChangedError) return { ok: false, reason: 'identity-changed', local };
     /* 请求没回来：可能已经删了，也可能没发出去 —— 结果不确定。 */
     return { ok: false, reason: 'network', local };
   }

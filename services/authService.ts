@@ -376,8 +376,58 @@ async function ensureFreshAccessToken(): Promise<string | null> {
  * retries once after a refresh on 401. Use this for all authed calls to
  * the backend.
  */
-export async function fetchAuthed(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+/** 身份在「等令牌」那一段里变了 —— 请求没有发出去。 */
+export class IdentityChangedError extends Error {
+  constructor(public expectedOwner: string | null, public actualOwner: string | null) {
+    super('identity changed before the authed request was sent');
+    this.name = 'IdentityChangedError';
+  }
+}
+
+export interface FetchAuthedOptions {
+  /**
+   * 调用方**发起这次操作时**的身份。给了就在真正发请求之前再核一次：
+   * 不一致就抛 `IdentityChangedError`，一个字节都不发。
+   *
+   * 为什么需要它：`fetchAuthed` 自己内部有两段等待 ——
+   * `ensureFreshAccessToken()`（Supabase 路径要 await SDK 取会话；本地路径过期时
+   * await refresh()）和 401 之后的 refresh + 重发。账号要是在这两段里变了，
+   * 请求仍会带着**那一刻取到的**令牌发出去：Supabase 路径下取到的就是**新账号**的
+   * 令牌，于是 A 发起的操作被当成 B 执行（实测见
+   * tests/services/fetchAuthedIdentityWindow.test.ts）。
+   * 调用方在调用**之前**的守卫挡不住这一段。
+   */
+  expectedOwner?: string | null;
+}
+
+/** 当前身份：Supabase 在用时以会话为准，否则用本机缓存的那份。 */
+async function currentIdentity(): Promise<string | null> {
+  try {
+    if (supabaseEnabled) {
+      const sess = await currentSession();
+      return (sess as { user?: { id?: string } } | null)?.user?.id ?? null;
+    }
+    return getCurrentUser()?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function assertSameOwner(opts: FetchAuthedOptions | undefined): Promise<void> {
+  if (!opts || opts.expectedOwner === undefined) return;
+  const actual = await currentIdentity();
+  if (actual !== opts.expectedOwner) {
+    throw new IdentityChangedError(opts.expectedOwner ?? null, actual);
+  }
+}
+
+export async function fetchAuthed(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  opts?: FetchAuthedOptions,
+): Promise<Response> {
   let access = await ensureFreshAccessToken();
+  await assertSameOwner(opts);                    // 取完令牌、发出去之前再核一次
   const headers = new Headers(init.headers ?? {});
   if (access) headers.set('authorization', `Bearer ${access}`);
   let res = await fetch(input, { ...init, headers });
@@ -386,6 +436,7 @@ export async function fetchAuthed(input: RequestInfo | URL, init: RequestInit = 
   // 401 — try a single refresh + retry.
   access = await refresh();
   if (!access) return res; // give the original 401 back to the caller
+  await assertSameOwner(opts);                    // 重发之前同样再核一次
   const retryHeaders = new Headers(init.headers ?? {});
   retryHeaders.set('authorization', `Bearer ${access}`);
   res = await fetch(input, { ...init, headers: retryHeaders });
