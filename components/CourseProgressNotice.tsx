@@ -5,6 +5,7 @@ import {
 } from '../services/courseProgressSync';
 import { failureMessage } from '../services/apiResult';
 import { didNotHappen } from '../services/writeOutcome';
+import { readCourseProgress } from '../services/courseProgressStore';
 
 /**
  * 学习进度没能存到账号时的一行说明 + 重试。
@@ -33,9 +34,20 @@ const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
 
   if (status.state !== 'failed' || !status.reason) return null;
 
-  const head = didNotHappen(status.reason)
-    ? `${failureMessage(status.reason, '保存学习进度')}这次的进度没有存到你的账号，重开 App 后会回到上次保存的位置。`
-    : `${failureMessage(status.reason, '保存学习进度')}是否已记上还不确定；重开 App 后以账号里那份为准。`;
+  /* 同步失败之后，这台设备上到底还留没留着这门课的进度 —— 看本机那份
+     （services/courseProgressStore，按账号分桶）。留着就别说「会回到上次保存的
+     位置」，那句话在有本机留存之后是假的；没留着才是原来那句。 */
+  const localEntry = readCourseProgress()[courseId];
+  const keptHere = !!localEntry;
+
+  const tail = didNotHappen(status.reason)
+    ? (keptHere
+      ? '这次的进度没有同步到你的账号：这台设备上已经记下了，重开 App 还在；但换一台设备登录看不到。'
+      : '这次的进度没有存到你的账号，这台设备上也没能记下，重开 App 后会回到上次保存的位置。')
+    : (keptHere
+      ? '账号那边是否已记上还不确定；这台设备上已经记下了，换一台设备登录可能看不到。'
+      : '账号那边是否已记上还不确定，这台设备上也没能记下。');
+  const head = `${failureMessage(status.reason, '保存学习进度')}${tail}`;
 
   return (
     <div

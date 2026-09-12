@@ -69,6 +69,10 @@ import {
 } from './services/coursesService';
 import { failed, failureMessage, type FailureReason } from './services/apiResult';
 import { pushCourseProgress } from './services/courseProgressSync';
+import {
+  readCourseProgress, saveCourseProgress, mergeProgress,
+  type ProgressMap,
+} from './services/courseProgressStore';
 
 /**
  * Fullscreen fallback shown while the VoiceRoomOverlay lazy chunk loads.
@@ -372,6 +376,18 @@ const App: React.FC = () => {
     setFavoriteCourseIds(loadCourseFavorites(currentUserId));
   }, [currentUserId]);
 
+  /* 学习进度也按身份重算：上一个人的进度不能留在界面上（他的那份在他自己的桶里，
+     这里只是把内存中的课程对象换成当前账号那一份）。 */
+  useEffect(() => {
+    const mine = readCourseProgress();
+    setAllCourses(prev => prev.map(c => {
+      const entry = mine[c.id];
+      return entry
+        ? { ...c, progress: entry.progress, completedLessons: entry.completedLessons }
+        : { ...c, progress: 0, completedLessons: 0 };
+    }));
+  }, [currentUserId]);
+
   /* 「我开的那间房」同理，而且更要紧：Room 里带 password。
      换人之后不重算的话，甲那间房会留在内存里，跟着上面那个 effect
      被写进**乙的**桶 —— 等于把甲的房间连口令一起送给乙。
@@ -455,10 +471,14 @@ const App: React.FC = () => {
         // Fetch progress concurrently so the merge is one render hop.
         const myProgress = await listMyProgress();
         if (cancelled) return;
+        /* 服务端那份与**这台设备上记下的**那份合并，每门课各取进度多的一个：
+           本机可能是上报失败留下的最新一次，服务端可能是换台设备学的
+           （规则见 services/courseProgressStore.mergeProgress）。 */
+        const p = mergeProgress(readCourseProgress(), myProgress as ProgressMap);
         const merged = remote.map(c => {
-          const p = myProgress[c.id];
-          return p
-            ? { ...c, progress: p.progress, completedLessons: p.completedLessons }
+          const entry = p[c.id];
+          return entry
+            ? { ...c, progress: entry.progress, completedLessons: entry.completedLessons }
             : c;
         });
         setAllCourses(merged);
@@ -645,6 +665,10 @@ const App: React.FC = () => {
   // backend via the per-user progress endpoint. NOT the admin course PATCH.
   const handleCourseProgress = (courseId: string, progress: number, completedLessons: number) => {
     setAllCourses(prev => prev.map(c => c.id === courseId ? { ...c, progress, completedLessons } : c));
+    /* 先记在这台设备上（按账号分桶）。在这之前进度只活在 state 里：没配后端 /
+       连不上时，标记完成重开 App 就全部归零 —— 学习进度记录是答应学员的事，
+       不能只在联网时才算数。落盘成没成由 CourseProgressNotice 如实说。 */
+    saveCourseProgress(courseId, progress, completedLessons);
     /* 原来是 `apiSetCourseProgress(...).catch(...)` —— 那个函数失败时返回 null、
        **从来不抛**，所以那个 catch 一次都没执行过，进度没存上去是完全无声的。
        而这里没有本机持久化：进度只在 state 里，启动时从 listMyProgress() 重灌，

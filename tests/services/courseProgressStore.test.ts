@@ -1,0 +1,93 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { setScopedIdentity } from '../../services/scopedLocalStore';
+import {
+  readCourseProgress, saveCourseProgress, mergeProgress, COURSE_PROGRESS_KEY,
+} from '../../services/courseProgressStore';
+
+/**
+ * 学习进度的本机留存。
+ *
+ * 在这之前进度只在 React state + 服务端：没配后端 / 连不上时，标记完成只在
+ * 这次会话里有效，重开 App 全部归零（反例
+ * evidence-app-round47/progress-before.cjs：全仓没有任何一处把进度写进本机）。
+ *
+ * 这一层按账号分桶存，并给出与服务端那份的合并规则。
+ * 本机 fixture：只用 localStorage 与那一层，不连后端。
+ */
+
+beforeEach(() => { localStorage.clear(); setScopedIdentity(null); });
+afterEach(() => { localStorage.clear(); setScopedIdentity(null); });
+
+describe('记在这台设备上', () => {
+  it('★ 存了就读得回来（重开 App 不再归零）', () => {
+    setScopedIdentity('userA');
+    expect(saveCourseProgress('c1', 40, 2)).toBe(true);
+    expect(readCourseProgress().c1).toMatchObject({ progress: 40, completedLessons: 2 });
+  });
+
+  it('★ 按账号分开：换个人看不到上一个人的进度', () => {
+    setScopedIdentity('userA');
+    saveCourseProgress('c1', 40, 2);
+    setScopedIdentity('userB');
+    expect(readCourseProgress()).toEqual({});
+    saveCourseProgress('c1', 10, 1);
+    setScopedIdentity('userA');
+    expect(readCourseProgress().c1.completedLessons, '甲那份不该被乙覆盖').toBe(2);
+  });
+
+  it('★ 没有身份就不写', () => {
+    setScopedIdentity(null);
+    expect(saveCourseProgress('c1', 40, 2)).toBe(false);
+    expect(localStorage.getItem(COURSE_PROGRESS_KEY)).toBeNull();
+  });
+
+  it('★ 异步回调带着发起时的身份：换人了就放弃这次写入', () => {
+    setScopedIdentity('userA');
+    const owner = 'userA';
+    setScopedIdentity('userB');          // 等待期间换了人
+    expect(saveCourseProgress('c1', 90, 9, owner)).toBe(false);
+    expect(readCourseProgress()).toEqual({});
+  });
+
+  it('★ 存坏了当没有，不崩', () => {
+    setScopedIdentity('userA');
+    saveCourseProgress('c1', 40, 2);
+    localStorage.setItem(`${COURSE_PROGRESS_KEY}:user:userA`, '{不是 JSON');
+    expect(readCourseProgress()).toEqual({});
+  });
+});
+
+describe('和服务端那份合并：各取进度多的那一个', () => {
+  it('★ 服务端更靠前就用服务端的（换台设备学过）', () => {
+    const out = mergeProgress({ c1: { progress: 20, completedLessons: 1 } }, { c1: { progress: 60, completedLessons: 3 } });
+    expect(out.c1.completedLessons).toBe(3);
+  });
+
+  it('★ 本机更靠前就留本机的（上报失败那次）', () => {
+    const out = mergeProgress({ c1: { progress: 80, completedLessons: 4 } }, { c1: { progress: 20, completedLessons: 1 } });
+    expect(out.c1.completedLessons).toBe(4);
+  });
+
+  it('★ 两边各有各的课，一门都不丢', () => {
+    const out = mergeProgress({ a: { progress: 10, completedLessons: 1 } }, { b: { progress: 20, completedLessons: 2 } });
+    expect(Object.keys(out).sort()).toEqual(['a', 'b']);
+  });
+
+  it('★ 服务端给了坏数据就忽略它，不抹掉本机', () => {
+    const out = mergeProgress({ c1: { progress: 50, completedLessons: 5 } }, { c1: { bad: true } as never });
+    expect(out.c1.completedLessons).toBe(5);
+  });
+});
+
+describe('接线：App 真的用上了这一层', () => {
+  it('★ 标记完成先落本机，启动时与服务端那份合并，换账号按新身份重算', async () => {
+    const fs = await import('node:fs');
+    const app = fs.readFileSync('App.tsx', 'utf8');
+    expect(app, '标记完成要落本机').toContain('saveCourseProgress(courseId, progress, completedLessons)');
+    expect(app, '启动要合并两份').toContain('mergeProgress(readCourseProgress()');
+    /* 换账号重算：上一个人的进度不能留在界面上 */
+    const identityEffect = app.slice(app.indexOf('学习进度也按身份重算'), app.indexOf('我开的那间房'));
+    expect(identityEffect).toContain('readCourseProgress()');
+    expect(identityEffect).toContain('[currentUserId]');
+  });
+});
