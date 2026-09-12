@@ -434,9 +434,24 @@ async function authSnapshot(): Promise<{ access: string | null; owner: string | 
       return { access: null, owner: null };
     }
   }
-  /* 本地路径：过期时这一步会 await refresh()，之后同步读一次缓存身份。 */
-  const access = await ensureFreshAccessToken();
-  return { access, owner: getCurrentUser()?.id ?? null };
+  /* 本机令牌这条路同样要**成对读**：
+     原来是 `await ensureFreshAccessToken()` 之后才读身份 —— 中间隔着一个 await，
+     令牌可能是 B 的、身份已经换回 A，`expectedOwner: A` 就会放行 B 的令牌
+     （实测反例见 tests/services/fetchAuthedLocalSnapshot.test.ts）。
+     现在令牌与身份在**同一个同步块**里读：还够新就直接用这一对；
+     要刷新才 await，回来之后再同步读一对。 */
+  const token = getAccessToken();
+  const ownerNow = getCurrentUser()?.id ?? null;
+  if (token) {
+    const exp = decodeExp(token);
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (exp === null || exp - nowSec > REFRESH_LEEWAY_SEC) {
+      return { access: token, owner: ownerNow };
+    }
+  }
+  /* 到这里要么没令牌、要么快过期 —— 走刷新（本版恒返回 null，见 performRefresh）。 */
+  const refreshed = token ? await refresh() : null;
+  return { access: refreshed, owner: getCurrentUser()?.id ?? null };
 }
 
 function assertSameOwner(
