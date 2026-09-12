@@ -19,7 +19,7 @@ import { readChristianProfile, clearChristianProfile } from '../services/christi
 import type { ChristianProfile } from '../services/christianProfile/scoring';
 import type { AssessmentLevel } from '../services/christianProfile/items';
 import {
-  readDiscoverHandoff, dismissDiscoverHandoff, hasPendingDiscoverHandoff, weakestArea, AREA_LABEL,
+  readDiscoverHandoffState, claimDiscoverHandoff, dismissDiscoverHandoff, hasPendingDiscoverHandoff, weakestArea, AREA_LABEL,
   type DiscoverHandoff,
 } from '../services/christianProfile/discoverHandoff';
 
@@ -1088,10 +1088,13 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
   const [cpLevel, setCpLevel] = useState<AssessmentLevel>('quick');
   const [cp, setCp] = useState<ChristianProfile | null>(() => readChristianProfile());
   const openCp = (level: AssessmentLevel) => { setCpLevel(level); setMode('cp'); };
-  // 网页版快速探索（10 题）带过来的 5 项初步状态。只展示，不参与下面任何评分。
-  const [discover, setDiscover] = useState<DiscoverHandoff | null>(
-    () => (hasPendingDiscoverHandoff() ? readDiscoverHandoff() : null),
+  /* 网页版快速探索（10 题）带过来的 5 项初步状态。只展示，不参与下面任何评分。
+     **还要记住它认领了没有**：那份结果是登录之前落盘的，那一刻不知道是谁做的
+     （见 services/christianProfile/discoverHandoff.ts）。没认领就不能说「你做的」。 */
+  const [discoverState, setDiscoverState] = useState<{ handoff: DiscoverHandoff; claimed: boolean } | null>(
+    () => (hasPendingDiscoverHandoff() ? readDiscoverHandoffState() : null),
   );
+  const discover = discoverState?.handoff ?? null;
   const discoverWeakest = discover ? weakestArea(discover.areas) : null;
 
   // ---- 九维评估状态 ----
@@ -1791,10 +1794,21 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
               <div className="flex items-start" style={{ gap: 8 }}>
                 <div className="flex-1 min-w-0">
                   <p style={{ margin: 0, fontSize: 9.5, fontWeight: 800, letterSpacing: '1.5px', color: '#A9812F' }}>FROM WEB · 快速探索</p>
-                  <p style={{ margin: '3px 0 0', fontSize: 13, fontWeight: 900, color: '#5C4A1E' }}>你在网页上做的 10 题，结果带过来了</p>
+                  {/* 认领之前不说「你做的」—— 这份结果是登录前带进来的，
+                      同一台设备上可能是别人做的。 */}
+                  <p style={{ margin: '3px 0 0', fontSize: 13, fontWeight: 900, color: '#5C4A1E' }}>
+                    {discoverState?.claimed
+                      ? '你在网页上做的 10 题，结果带过来了'
+                      : '这台设备上做过一份网页 10 题，结果带过来了'}
+                  </p>
+                  {!discoverState?.claimed && (
+                    <p style={{ margin: '3px 0 0', fontSize: 10.5, lineHeight: 1.6, color: '#7A6A45' }}>
+                      是在登录之前做的，App 不知道是不是你 —— 认领之后才会收进你的档案。
+                    </p>
+                  )}
                 </div>
                 <button
-                  onClick={() => { dismissDiscoverHandoff(); setDiscover(null); }}
+                  onClick={() => { dismissDiscoverHandoff(); setDiscoverState(null); }}
                   aria-label="关闭" title="关闭"
                   className="p-1 rounded-full active:scale-90 transition shrink-0"
                   style={{ color: '#A9812F' }}
@@ -1817,6 +1831,21 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                 <p style={{ margin: '10px 0 0', fontSize: 11, lineHeight: 1.7, color: '#7A6A45' }}>
                   当时最值得先投入的是「{AREA_LABEL[discoverWeakest.key]}」。网页那 10 题只是起点，<b>不参与</b>下面的评分；12 项事奉倾向由 30 / 84 题独立测量。
                 </p>
+              )}
+              {!discoverState?.claimed && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    /* 认领成功才改说法；写不进去（比如没登录）就照旧，不假装收下了。 */
+                    if (claimDiscoverHandoff()) setDiscoverState(readDiscoverHandoffState());
+                  }}
+                  style={{
+                    marginTop: 10, minHeight: 44, padding: '0 16px', borderRadius: 999,
+                    background: '#C99A45', color: '#fff', fontSize: 11, fontWeight: 800,
+                  }}
+                >
+                  这是我做的，收进我的档案
+                </button>
               )}
             </div>
           )}

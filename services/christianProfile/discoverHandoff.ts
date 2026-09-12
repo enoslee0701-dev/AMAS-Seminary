@@ -1,3 +1,5 @@
+import { readScoped, writeScoped, getScopedIdentity } from '../scopedLocalStore';
+
 // AMAS · 网页版「信仰成长快速探索」(discover.html) → App 的交接
 //
 // discover.html（官网一份、App public/ 一份，官网是 SOURCE OF TRUTH）做完 10 题后
@@ -9,11 +11,24 @@
 // Level 0 的 5 项初步状态**不参与** Christian Profile 评分，也不推导任何事奉倾向。
 // 它是一条来源记录 / 对话起点，不是证据，因此刻意不写进 amas_ct_state_v2 的证据日志。
 
+/**
+ * 未认领的那一份：**登录之前**就落盘的原始交接结果（index.tsx 里 render 前解析
+ * URL），那一刻不知道是谁做的，所以既不能判给后来登录的人，也不能丢 ——
+ * 做题的人多半就是接着登录的那个人，这条转化路径是产品要的。
+ */
 const STORE_KEY = 'amas_discover_handoff_v1';
+/** 某个账号认领之后，这份结果搬进他自己的桶（scopedLocalStore 按账号分键）。 */
+const CLAIMED_KEY = 'amas_discover_handoff_claimed_v1';
+/** 「我把这张未认领的卡关掉了」—— 只记在当前账号名下，别替别人关。 */
+const UNCLAIMED_DISMISS_KEY = 'amas_discover_handoff_unclaimed_dismissed_v1';
 /** discover.html 在同源 localStorage 留下的入口面包屑（点了哪个按钮） */
 const SRC_BREADCRUMB_KEY = 'amas_discover_src';
 /** 只接受这一个版本；discover.html 改题库/计分时会同时改版本号，旧参数直接丢弃 */
 export const SUPPORTED_ASSESSMENT = 'quick-faith-v1';
+
+const getRaw = (key: string): string | null => {
+  try { return localStorage.getItem(key); } catch { return null; }
+};
 
 export const AREA_KEYS = ['bible', 'doctrine', 'devotion', 'service', 'disciple'] as const;
 export type DiscoverAreaKey = (typeof AREA_KEYS)[number];
@@ -77,10 +92,9 @@ export function weakestArea(areas: DiscoverArea[]): DiscoverArea | null {
   return areas.reduce<DiscoverArea | null>((min, a) => (!min || a.value < min.value ? a : min), null);
 }
 
-export function readDiscoverHandoff(): DiscoverHandoff | null {
+function parseHandoff(raw: string | null): DiscoverHandoff | null {
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return null;
     const h = JSON.parse(raw) as DiscoverHandoff;
     if (!h || !Array.isArray(h.areas) || !h.areas.length) return null;
     return h;
@@ -89,17 +103,67 @@ export function readDiscoverHandoff(): DiscoverHandoff | null {
   }
 }
 
-/** 有交接记录、且用户还没关掉横幅 */
+export interface DiscoverHandoffState {
+  handoff: DiscoverHandoff;
+  /**
+   * 这个账号认领过没有。
+   *
+   * `false` 意味着**不知道是谁做的** —— 界面上只能说「这台设备上做的」，
+   * 不能说「你做的」。
+   */
+  claimed: boolean;
+}
+
+/** 当前账号那份（认领过的）；没有就退回那份未认领的。 */
+export function readDiscoverHandoffState(): DiscoverHandoffState | null {
+  const mine = parseHandoff(readScoped(CLAIMED_KEY));
+  if (mine) return { handoff: mine, claimed: true };
+  const unclaimed = parseHandoff(getRaw(STORE_KEY));
+  if (unclaimed) return { handoff: unclaimed, claimed: false };
+  return null;
+}
+
+/** 兼容旧调用点：只要内容，不问归属。 */
+export function readDiscoverHandoff(): DiscoverHandoff | null {
+  return readDiscoverHandoffState()?.handoff ?? null;
+}
+
+/**
+ * 「这是我做的」。把那份未认领的搬进当前账号的桶 —— **先写成功再删源**，
+ * 写不成（没登录 / 写不进去）就什么都不动，返回 false。
+ */
+export function claimDiscoverHandoff(): boolean {
+  const unclaimed = parseHandoff(getRaw(STORE_KEY));
+  if (!unclaimed) return false;
+  if (!writeScoped(CLAIMED_KEY, JSON.stringify(unclaimed))) return false;
+  try { localStorage.removeItem(STORE_KEY); } catch { /* 删不掉也不影响：认领过的优先 */ }
+  return true;
+}
+
+/** 有交接记录、且**这个账号**还没关掉横幅 */
 export function hasPendingDiscoverHandoff(): boolean {
-  const h = readDiscoverHandoff();
-  return !!h && !h.dismissedAt;
+  const st = readDiscoverHandoffState();
+  if (!st) return false;
+  if (st.claimed) return !st.handoff.dismissedAt;
+  /* 未认领那份是共用的：关掉只记在当前账号名下，别人那边照旧。
+     没登录时退回原来的做法（那时本来就没有账号可分）。 */
+  if (getScopedIdentity()) return !readScoped(UNCLAIMED_DISMISS_KEY);
+  return !st.handoff.dismissedAt;
 }
 
 export function dismissDiscoverHandoff(): void {
-  const h = readDiscoverHandoff();
-  if (!h) return;
+  const st = readDiscoverHandoffState();
+  if (!st) return;
+  if (st.claimed) {
+    writeScoped(CLAIMED_KEY, JSON.stringify({ ...st.handoff, dismissedAt: new Date().toISOString() }));
+    return;
+  }
+  if (getScopedIdentity()) {
+    writeScoped(UNCLAIMED_DISMISS_KEY, new Date().toISOString());
+    return;
+  }
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify({ ...h, dismissedAt: new Date().toISOString() }));
+    localStorage.setItem(STORE_KEY, JSON.stringify({ ...st.handoff, dismissedAt: new Date().toISOString() }));
   } catch {}
 }
 
