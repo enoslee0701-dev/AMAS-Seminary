@@ -107,8 +107,34 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      * **不发布、不修改房间共同位置** —— 那是另一条显式路径（publishReading）。
      */
     const [readingSaveFailed, setReadingSaveFailed] = useState(false);
-    /** 个人位置只在进房时恢复一次，之后翻到哪算哪。 */
-    const personalRestoredRef = useRef(false);
+    /**
+     * 已经给哪一间房 + 哪个人恢复过位置了（`<roomId>::<userId>`）。
+     *
+     * 原来是个裸 boolean：同一个实例换房间或换身份时它还是 true，新房间的
+     * 位置就永远不恢复了。改成记「给谁恢复的」，换房/换人自然会再恢复一次，
+     * StrictMode 里同一组合重复跑也只恢复一次。
+     */
+    const restoredForRef = useRef<string | null>(null);
+    /**
+     * 这个实例还活着吗。
+     *
+     * **卸载 = 撤销写入权。** 监督二次复审复现：手动选罗马书 8 → 请求挂住
+     * → 退出房间（unmount）→ 同一个账号重新进来 → 选诗篇 23 并已正确落盘
+     * → 旧实例那个请求这时才返回，把存储改回罗马书 8。屏幕当时还是诗篇 23，
+     * **下次进来就回到错的位置了**。
+     *
+     * 上一版的三重判据（请求代次 / 房间 / 身份）拦不住它：那三个都是**实例内**
+     * 的 ref，旧实例里它们统统没变；而 localStorage 是全局的。
+     * 所以要有一条实例级的活性判据 —— 卸载之后，UI、落盘、副作用一律不许再做。
+     *
+     * 置 true 写在 effect 里而不是只靠初值：StrictMode 下会 mount → unmount →
+     * mount，只有 effect 会在重新挂载时把它扶正。
+     */
+    const aliveRef = useRef(true);
+    useEffect(() => {
+      aliveRef.current = true;
+      return () => { aliveRef.current = false; };
+    }, []);
     /**
      * 每次翻页领一个号，**只有最新那一号有权把结果画到屏幕上**。
      *
@@ -596,7 +622,8 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
        * 和把位置存错人一样是错的。
        */
       const stillCurrent = () =>
-        readingReqRef.current === reqId
+        aliveRef.current
+        && readingReqRef.current === reqId
         && currentRoomIdRef.current === roomId
         && getScopedIdentity() === owner;
 
@@ -688,14 +715,16 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      * 恢复走 silent 分支：不刷 toast、不发布、不写服务器。
      */
     useEffect(() => {
-      if (!isBibleRoom || personalRestoredRef.current) return;
+      if (!isBibleRoom) return;
+      const restoreKey = `${activeVoiceRoom.id}::${currentUserId ?? ''}`;
+      if (restoredForRef.current === restoreKey) return;
       if (reading.status === 'loading') return;
-      personalRestoredRef.current = true;
+      restoredForRef.current = restoreKey;
       if (reading.position && reading.following) return;
       const saved = readPersonalReadingPosition(activeVoiceRoom.id);
       if (!saved) return;
       void applyScriptureRef.current?.(saved.book, saved.chapter, true);
-    }, [isBibleRoom, activeVoiceRoom.id, reading.status, reading.position, reading.following]);
+    }, [isBibleRoom, activeVoiceRoom.id, currentUserId, reading.status, reading.position, reading.following]);
 
     /**
      * 主持人显式发布房间共同阅读位置。

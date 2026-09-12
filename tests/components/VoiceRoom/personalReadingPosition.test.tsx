@@ -102,16 +102,48 @@ const room = {
   hostId: 'system', members: 0,
 } as never;
 
-const mount = async (userId: string | null) => {
+const mount = async (userId: string | null, opts: { roomId?: string; strict?: boolean } = {}) => {
   setScopedIdentity(userId);
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
   mounted = true;
+  const Wrap = opts.strict ? React.StrictMode : React.Fragment;
+  await act(async () => {
+    root.render(
+      <Wrap>
+      <VoiceRoomOverlay
+        activeVoiceRoom={opts.roomId ? { ...(room as object), id: opts.roomId } as never : room}
+        isRoomMinimized={false}
+        setIsRoomMinimized={() => {}}
+        setActiveVoiceRoom={() => {}}
+        isMicOn={false}
+        setIsMicOn={() => {}}
+        showToast={() => {}}
+        contacts={[]}
+        conversations={[]}
+        initialChats={[]}
+        onUpdateRoom={() => {}}
+        onShareToFeed={() => {}}
+        onEndRoom={() => {}}
+        currentUserId={userId ?? undefined}
+      />
+      </Wrap>,
+    );
+  });
+  await settle();
+};
+
+/**
+ * **不卸载**地换房间 / 换身份 —— 同一个组件实例收到新的 props。
+ * 这跟 unmount + mount 是两件事：实例内的 ref 全都还在。
+ */
+const rerender = async (userId: string | null, roomId: string) => {
+  setScopedIdentity(userId);
   await act(async () => {
     root.render(
       <VoiceRoomOverlay
-        activeVoiceRoom={room}
+        activeVoiceRoom={{ ...(room as object), id: roomId } as never}
         isRoomMinimized={false}
         setIsRoomMinimized={() => {}}
         setActiveVoiceRoom={() => {}}
@@ -513,5 +545,99 @@ describe('#4 · 回来晚了的请求不许改写屏幕（监督复现的那条�
     await goTo('诗篇', 23);                       // 内置章，不走网络
     expect(text()).not.toContain('正在获取经文');
     expect(shownChapter()).toBe('诗篇 23');
+  });
+});
+
+describe('#4 · 卸载之后就没有写入权了（监督二次复审）', () => {
+  /**
+   * 监督复现：手动选罗马书 8 → 请求挂住 → 退出房间（unmount）→ 同一个账号
+   * 重新进来 → 选诗篇 23 并已正确落盘 → 旧实例那个请求这时才返回，
+   * 把存储改回罗马书 8。**屏幕当时还是诗篇 23，下次进来才发现回到了错的位置。**
+   *
+   * 上一版的三重判据（请求代次 / 房间 / 身份）拦不住：那三个都是**实例内**的 ref，
+   * 旧实例里统统没变；而 localStorage 是全局的。少的是一条实例级活性判据 ——
+   * 卸载即撤销写入权。
+   */
+
+  it('★ 退出后旧请求返回：不许改写新实例刚存好的位置', async () => {
+    holdAllLoads();
+    await mount('userA');
+    await goTo('罗马书', 8);          // 挂住
+    await unmount();                  // 退出房间
+
+    await mount('userA');             // 同一个账号重新进来
+    await goTo('诗篇', 23);
+    const stored = fake.raw(keyFor('userA'));
+    expect(stored).toContain('诗篇');
+
+    await releaseLoad('罗马书', 8);    // 旧实例的请求这时才回来
+    expect(fake.raw(keyFor('userA'))).toBe(stored);
+    expect(shownChapter()).toBe('诗篇 23');
+  });
+
+  it('☐ 退出后旧请求返回：屏幕也不许被它改写（护栏，修前也是绿的）', async () => {
+    /* 旧实例的 setState 打在已卸载的树上，本来就看不见 —— 这条修前也绿。
+       留着是护栏：真正出问题的是**落盘**那条（上面那个 ★）。 */
+    holdAllLoads();
+    await mount('userA');
+    await goTo('罗马书', 8);
+    await unmount();
+
+    await mount('userA');
+    await releaseLoad('罗马书', 8);
+    expect(shownChapter()).toBe('创世记 1');
+  });
+
+  it('☐ 退出后旧请求失败：也不许弹提示（护栏，修前也是绿的）', async () => {
+    loadScriptureMock.mockReset();
+    let reject: (e: Error) => void = () => {};
+    loadScriptureMock.mockImplementationOnce(() => new Promise<string[]>((_, rj) => { reject = rj; }));
+    loadScriptureMock.mockImplementation(async (b: string, c: number) => [`${b}${c}:1 假经文一节`]);
+
+    await mount('userA');
+    await goTo('罗马书', 8);
+    await unmount();
+
+    await mount('userA');
+    await act(async () => { reject(new Error('网络断了')); });
+    await settle();
+    expect(text()).not.toContain('获取失败');
+    expect(shownChapter()).toBe('创世记 1');
+  });
+});
+
+describe('#4 · 同一个实例里换房间 / 换身份', () => {
+  it('★ 不卸载地换到另一间房：恢复的是那一间房自己的位置', async () => {
+    /* 同一个实例收到新的 roomId。实例内的 ref 全都还在 ——
+       「已恢复过」如果是个裸 boolean，新房间的位置就永远不会恢复。 */
+    fake.seed('amas_reading_position_bible_reading:user:userA', JSON.stringify({ book: '诗篇', chapter: 23 }));
+    fake.seed('amas_reading_position_room_b:user:userA', JSON.stringify({ book: '罗马书', chapter: 8 }));
+
+    await mount('userA');
+    expect(await waitForChapter('诗篇 23')).toBe('诗篇 23');
+
+    await rerender('userA', 'room_b');
+    expect(await waitForChapter('罗马书 8')).toBe('罗马书 8');
+  });
+
+  it('★ 不卸载地换身份：恢复的是新身份自己的位置', async () => {
+    fake.seed(keyFor('userA'), JSON.stringify({ book: '诗篇', chapter: 23 }));
+    fake.seed(keyFor('userB'), JSON.stringify({ book: '罗马书', chapter: 8 }));
+
+    await mount('userA');
+    expect(await waitForChapter('诗篇 23')).toBe('诗篇 23');
+
+    await rerender('userB', ROOM);
+    expect(await waitForChapter('罗马书 8')).toBe('罗马书 8');
+  });
+
+  it('☐ StrictMode 下重复挂载：位置照样恢复（护栏，修前也是绿的）', async () => {
+    /* StrictMode 会 mount → unmount → mount。这一条**修前修后都绿** ——
+       记在这里是为了钉住：活性标记必须在 effect 里置 true，只靠初值的话
+       重新挂载后就永远停在 false，位置再也恢复不了。不是先红后绿的复现用例。 */
+    fake.seed(keyFor('userA'), JSON.stringify({ book: '诗篇', chapter: 23 }));
+    await mount('userA', { strict: true });
+    expect(await waitForChapter('诗篇 23')).toBe('诗篇 23');
+    expect(loadScriptureMock.mock.calls.filter(c => c[0] === '诗篇').length).toBe(0);  // 内置章，不走网络
   });
 });
