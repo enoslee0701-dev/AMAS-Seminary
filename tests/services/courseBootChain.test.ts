@@ -150,6 +150,8 @@ describe('App 侧的接线（行为已在上面逐条验过，这里只钉住调
     const app = fs.readFileSync('App.tsx', 'utf8');
     expect(app).toContain('initialCoursesFromCache({');
     expect(app, '不能再有绕开进度的 return MOCK_COURSES').not.toContain('if (!savedCoursesStr) return MOCK_COURSES;');
-    expect(app).toContain('onScreen: progressFromCourses(allCoursesRef.current)');
+    /* 合并改在 setAllCourses 的 updater 里拿 prev（不再用 ref）——
+       那条时序为什么必须这么写，见 tests/components/courseBootScheduling.test.tsx。 */
+    expect(app).toMatch(/setAllCourses\(prev =>[\s\S]{0,300}progressFromCourses\(prev\)/);
   });
 });

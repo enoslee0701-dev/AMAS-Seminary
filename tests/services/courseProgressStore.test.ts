@@ -133,7 +133,7 @@ describe('接线：App 真的用上了这一层', () => {
     const app = fs.readFileSync('App.tsx', 'utf8');
     expect(app, '落盘结果要带给提示层').toContain('const localSaved = saveCourseProgress(courseId, progress, completedLessons)');
     expect(app).toContain('pushCourseProgress(courseId, progress, completedLessons, undefined, localSaved)');
-    expect(app, '合并结果要写回本机').toContain('writeCourseProgressMap(p)');
+    expect(app, '合并结果要写回本机').toContain('writeCourseProgressMap(base)');
     expect(app, '启动与换账号都要贴一次').toContain('applyProgressToCourses(prev, readCourseProgress())');
   });
 });

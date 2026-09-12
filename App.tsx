@@ -70,9 +70,9 @@ import {
 import { failed, failureMessage, type FailureReason } from './services/apiResult';
 import { pushCourseProgress } from './services/courseProgressSync';
 import {
-  readCourseProgress, saveCourseProgress,
+  readCourseProgress, saveCourseProgress, mergeProgress,
   applyProgressToCourses, writeCourseProgressMap, stripProgressForCache,
-  initialCoursesFromCache, progressFromCourses, resolveBootProgress,
+  initialCoursesFromCache, progressFromCourses,
   type ProgressMap,
 } from './services/courseProgressStore';
 
@@ -414,11 +414,6 @@ const App: React.FC = () => {
     progress: readCourseProgress(),
   }));
 
-  /* 启动那个请求是在 effect 里发的，回来时要拿**当下**的课程列表去合并，
-     不能用闭包里那份快照（那就是「迟到的响应把新进度顶回去」的来源）。 */
-  const allCoursesRef = useRef<Course[]>(allCourses);
-  useEffect(() => { allCoursesRef.current = allCourses; }, [allCourses]);
-
   /* 目录缓存是**不带账号**的（课名、讲师、封面、课时数是公共信息）。
      所以写进去之前把个人进度清掉 —— 否则甲学到 60% 之后，乙在同一台设备登录，
      首屏拿到的初始值就是甲的 60%（按身份重算要等挂载后的 effect 才跑）。
@@ -473,23 +468,25 @@ const App: React.FC = () => {
         // Fetch progress concurrently so the merge is one render hop.
         const myProgress = await listMyProgress();
         if (cancelled) return;
-        /* 三方合并，每门课各取进度多的一个：**界面上当下那份** / 本机那份 /
-           服务端那份。带上界面那份是因为这个请求可能回得很慢，这期间用户还在学 ——
-           只用本机+服务端合并的话，一个迟到的旧快照会把屏幕上的 60% 顶回 20%；
-           那次本机落盘要是又正好失败，新进度就只剩界面上这一份。
-           （规则见 services/courseProgressStore.resolveBootProgress） */
-        const p = resolveBootProgress({
-          onScreen: progressFromCourses(allCoursesRef.current),
-          local: readCourseProgress(),
-          server: myProgress as ProgressMap,
-        });
+        /* 本机那份 + 服务端那份先合（各取进度多的一个）——这一步有 I/O 和写盘，
+           必须留在 updater 外面（updater 要纯，而且并发下可能跑两次）。 */
+        const base = mergeProgress(readCourseProgress(), myProgress as ProgressMap);
         /* 合并结果写回本机 —— 里面可能有**服务端更靠前**的那几门课，不写回的话
            下次离线打开又回到旧的那份。写不成只记日志：那种情况下服务端仍有那份，
            没有东西会丢。 */
-        if (!writeCourseProgressMap(p)) {
+        if (!writeCourseProgressMap(base)) {
           console.warn('[App] 合并后的学习进度没能写回本机');
         }
-        setAllCourses(applyProgressToCourses(remote, p));
+        /* 再跟**屏幕上当下那份**合，而且在 updater 里拿 prev —— 不用 ref。
+           实测（tests/components/courseBootScheduling.test.tsx）：非离散更新
+           （定时器 / 异步回调里 setState）时，更新 ref 的那个 effect 还排在调度器
+           的宏任务上，而响应的 .then 是微任务，先跑；那一刻读 ref 就会把屏幕上
+           刚学的 3 节顶回 1 节 —— 本机落盘又恰好失败时，那份进度就只剩屏幕这一份。
+           updater 拿的是提交序里最新的那份，没有这个窗口。 */
+        setAllCourses(prev => applyProgressToCourses(
+          remote,
+          mergeProgress(progressFromCourses(prev), base),
+        ));
       } catch (err) {
         console.warn('[App] listCourses failed:', err);
       }
