@@ -3,7 +3,13 @@ import { createPortal } from 'react-dom';
 import { Headset, Send, X } from 'lucide-react';
 import { getSupportReply, QUICK_QUESTIONS, isSmartMode } from '../services/aiSupportService';
 
-interface Msg { id: string; role: 'user' | 'model'; text: string }
+interface Msg {
+  id: string;
+  role: 'user' | 'model';
+  text: string;
+  /** 这条是智能模式掉下来之后、由内置 FAQ 顶上的 —— 要跟用户说一声。 */
+  degraded?: boolean;
+}
 
 const WELCOME =
   '您好，我是 AMAS 智能客服 🙌\n关于报名入学、学位课程、上课方式、证明开具等问题都可以问我。您也可以点击下方的常见问题快速开始。';
@@ -36,7 +42,10 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         .filter(m => m.id !== 'w')
         .map(m => ({ role: m.role, text: m.text }));
       const reply = await getSupportReply(q, history);
-      setMessages(prev => [...prev, { id: `m-${Date.now()}`, role: 'model', text: reply }]);
+      /* 顶上写着「AI 在线」的时候，答复到底是不是模型给的，要分得清。 */
+      setMessages(prev => [...prev, {
+        id: `m-${Date.now()}`, role: 'model', text: reply.text, degraded: reply.degraded,
+      }]);
     } finally {
       setBusy(false);
     }
@@ -95,6 +104,12 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               }}
             >
               {m.text}
+              {m.degraded && (
+                <p style={{ marginTop: 8, fontSize: 11, lineHeight: '16px', color: '#8A6A2F' }}>
+                  智能客服这会儿连不上，上面这条是常见问题里的现成答复 —— 不是针对你这句话生成的。
+                  需要准确答复请联系教务处邮箱。
+                </p>
+              )}
             </div>
           </div>
         ))}

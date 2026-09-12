@@ -69,7 +69,8 @@ const DEFAULT_ANSWER =
 
 export const QUICK_QUESTIONS = ['如何报名入学？', '有哪些学位课程？', '怎么上课和拿学分？', '如何开具证明？'];
 
-function faqAnswer(question: string): string {
+/** 命中的那条 FAQ；一条都没撞上就是 null（调用方据此说「没有现成答案」）。 */
+function faqEntryFor(question: string): FaqEntry | null {
   const q = question.toLowerCase();
   let best: FaqEntry | null = null;
   let bestHits = 0;
@@ -77,7 +78,7 @@ function faqAnswer(question: string): string {
     const hits = entry.keywords.filter(k => q.includes(k.toLowerCase())).length;
     if (hits > bestHits) { best = entry; bestHits = hits; }
   }
-  return best ? best.answer : DEFAULT_ANSWER;
+  return best;
 }
 
 let _ai: GoogleGenAI | null = null;
@@ -94,13 +95,37 @@ export function isSmartMode(): boolean {
 }
 
 /**
+ * 一次答复，连同**它是哪来的**。
+ *
+ * 原来只回一个字符串：智能模式失败时默默落回 FAQ 关键词匹配，而界面顶上
+ * 还写着「AI 在线」。用户拿到一段现成文本，没有任何办法分辨
+ *
+ * ```
+ * 这是模型针对我这句话答的   还是   关键词撞上的一条现成 FAQ
+ * ```
+ *
+ * FAQ 只按关键词命中 —— 问「学费能不能退」会撞上「学费」那条，答的是
+ * 「费用因课程而异」。答非所问本身不致命，**把它说成 AI 的回答**才是。
+ */
+export interface SupportReply {
+  text: string;
+  /** 'ai' = 模型答的；'faq' = 内置知识库里的现成答复。 */
+  source: 'ai' | 'faq';
+  /** 本来该由模型回答，这次没成（连不上 / 空回复），落回了 FAQ。 */
+  degraded: boolean;
+  /** FAQ 是否真的撞上了关键词；false 表示给的是那句「暂时没有现成的答案」。 */
+  matched: boolean;
+}
+
+/**
  * 获取客服回复。history 传入近几轮对话（user/assistant 交替）供 Gemini 参考。
  */
 export async function getSupportReply(
   question: string,
   history: { role: 'user' | 'model'; text: string }[] = [],
-): Promise<string> {
+): Promise<SupportReply> {
   const ai = getAi();
+  let degraded = false;
   if (ai) {
     try {
       const contents = [
@@ -113,10 +138,19 @@ export async function getSupportReply(
         config: { systemInstruction: SCHOOL_CONTEXT, temperature: 0.5 },
       });
       const text = response.text?.trim();
-      if (text) return text;
+      if (text) return { text, source: 'ai', degraded: false, matched: true };
+      /* 模型回了个空的 —— 跟连不上一样，这次不是模型答的。 */
+      degraded = true;
     } catch (err) {
       console.warn('[aiSupport] Gemini failed, falling back to FAQ:', err);
+      degraded = true;
     }
   }
-  return faqAnswer(question);
+  const hit = faqEntryFor(question);
+  return {
+    text: hit ? hit.answer : DEFAULT_ANSWER,
+    source: 'faq',
+    degraded,
+    matched: Boolean(hit),
+  };
 }
