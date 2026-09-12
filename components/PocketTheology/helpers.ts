@@ -3,6 +3,7 @@
 // (Extracted verbatim from PocketTheologyView.tsx lines 1116-1283.)
 // ============================================================
 
+import { readScoped, writeScoped } from '../../services/scopedLocalStore';
 import type { PTLesson, PTBadge, PTProgressEntry, PTStreak, PTJournalEntry, PTUserState, PTDeepDive } from './types';
 import { LEVELS, LESSONS, BADGES, XP_TIERS, GLOSSARY } from './constants';
 
@@ -10,6 +11,21 @@ import { LEVELS, LESSONS, BADGES, XP_TIERS, GLOSSARY } from './constants';
 // 7. HELPERS
 // ============================================================
 
+/**
+ * 口袋神学的本机状态键。
+ *
+ * **按账号分桶存**（经 services/scopedLocalStore，实际键是
+ * `amas_pt_state:user:<账号 id>`）。原来直接读写这个全局键，同一台设备换个
+ * 账号打开口袋神学，看到的就是上一个人的 XP、连续天数、每一关的完成记录、
+ * 收藏，以及 **journal —— 灵修札记**（用户自己写的东西）。
+ *
+ * 而且视图每次状态变化都 `schedulePtStatePush(state)`：甲留在本机的那份
+ * 会被当成**乙的**备份推到乙的账号里。
+ *
+ * 同一类这个仓修过好几处（聊天记录、评估档案、自建群、课程收藏、事工合作
+ * 留档），规矩一致：没有身份既不读也不写；写完读回核对；归属不明的旧字节
+ * 挪进 `amas_pt_state:unclaimed:v1` **留底不删**，不判给任何账号。
+ */
 export const STORAGE_KEY = 'amas_pt_state';
 export const todayStr = () => new Date().toISOString().slice(0, 10);
 export const yesterdayStr = () => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); };
@@ -30,13 +46,16 @@ export const fmtDate = (d: Date) => `${d.getMonth() + 1}月${d.getDate()}日`;
 export const defaultState = (): PTUserState => ({ xp: 0, streak: { current: 0, longest: 0, lastDate: '' }, progress: {}, badges: [], journal: [], dailyGoalMinutes: 3, favorites: [] });
 export const loadState = (): PTUserState => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = readScoped(STORAGE_KEY);
     if (!raw) return defaultState();
     const p = JSON.parse(raw);
     return { ...defaultState(), ...p, streak: { ...defaultState().streak, ...(p.streak || {}) }, progress: p.progress || {}, badges: p.badges || [], journal: p.journal || [], favorites: p.favorites || [] };
   } catch { return defaultState(); }
 };
-export const saveState = (s: PTUserState) => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch {} };
+/** 存这个账号那一份。没有身份时不写（那一层直接返回 false）。 */
+export const saveState = (s: PTUserState): boolean => {
+  try { return writeScoped(STORAGE_KEY, JSON.stringify(s)); } catch { return false; }
+};
 export const xpTierFor = (xp: number) => XP_TIERS.find(l => xp >= l.min && xp <= l.max) || XP_TIERS[0];
 
 export const lessonsOfLevel = (levelId: string) => LESSONS.filter(l => l.levelId === levelId).sort((a, b) => a.order - b.order);
