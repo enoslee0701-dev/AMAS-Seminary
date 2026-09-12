@@ -473,7 +473,14 @@ const App: React.FC = () => {
         const base = mergeProgress(readCourseProgress(), myProgress as ProgressMap);
         /* 合并结果写回本机 —— 里面可能有**服务端更靠前**的那几门课，不写回的话
            下次离线打开又回到旧的那份。写不成只记日志：那种情况下服务端仍有那份，
-           没有东西会丢。 */
+           没有东西会丢。
+
+           ⚠ 已知边界（如实记下，界面上不许把它说成已经保住了）：
+           这里写回的 `base` 只含**本机 + 服务端**两份。如果屏幕上那份更新、
+           而它当时落盘失败（配额满 / 隐私模式），这一步**不会**把它补写进去 ——
+           它仍然只活在这次会话里，重开就没了。CourseProgressNotice 对那种情况
+           说的是「这次的进度没能记到这台设备上：设备上还是上一次那份」，
+           没有扩大承诺；不要因为有了这次写回就改口。 */
         if (!writeCourseProgressMap(base)) {
           console.warn('[App] 合并后的学习进度没能写回本机');
         }

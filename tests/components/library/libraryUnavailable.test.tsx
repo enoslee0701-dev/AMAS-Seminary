@@ -77,6 +77,9 @@ const mount = async (roles: string[] = ['student']) => {
 };
 
 beforeEach(() => {
+  /* 书目现在会缓存到本机（services/libraryCatalogCache）——
+     用例之间必须清掉，否则上一条存下的书目会顶掉下一条要验的「回落到示例」。 */
+  localStorage.clear();
   listBooksMock.mockReset(); listFavoritesMock.mockReset();
   toggleFavoriteMock.mockReset(); rolesMock.mockReset();
   listFavoritesMock.mockResolvedValue([]);
@@ -353,5 +356,69 @@ describe('★ 收藏失败：也要说清是哪一种', () => {
   it('成功就不出提示', async () => {
     const t = await toggleWith({ ok: true, data: { favorited: true } });
     expect(t).not.toContain('没有完成');
+  });
+});
+
+describe('★ 离线时看得到上次那份真书目（第五十二包）', () => {
+  /**
+   * 课程目录与公告早就把上次拿到的真内容留在本机；图书馆一直没有 ——
+   * 离线 / 503 时只剩 6 本示例书，学员在线时浏览过的整馆书目一条都不剩。
+   */
+  it('★ 在线拿到过 → 再打开时拿不到 → 显示的是上次那份真书目，并说清是离线的', async () => {
+    listBooksMock.mockResolvedValue({ ok: true, data: serverBooks });
+    await mount();
+    expect(text()).toContain('认识神');
+    act(() => root.unmount()); host.remove();
+
+    /* 「下次打开」：这回后端不通。 */
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    listBooksMock.mockReset();
+    listBooksMock.mockResolvedValue(FAIL_503);
+    await mount();
+
+    expect(text(), '上次那份真书目要还在').toContain('认识神');
+    expect(text(), '不能退回示例书').not.toContain('以下是示例条目');
+    expect(banner(), '要说清楚这是离线的那份').not.toBeNull();
+    expect(text()).toContain('上次在线时存下的学院书目');
+  });
+
+  it('★ 从没在线拿到过：照旧回落到示例书并明说', async () => {
+    listBooksMock.mockResolvedValue(FAIL_503);
+    await mount();
+    expect(text()).toContain('以下是示例条目');
+    expect(text()).not.toContain('上次在线时存下的学院书目');
+  });
+
+  it('★ 缓存坏了：当没有，回落到示例书', async () => {
+    localStorage.setItem('amas_library_catalog_v1', '{坏掉的 JSON');
+    listBooksMock.mockResolvedValue(FAIL_503);
+    await mount();
+    expect(text()).toContain('以下是示例条目');
+  });
+
+  it('★ 服务端回了空书目：不拿它盖掉上次存下的那份', async () => {
+    listBooksMock.mockResolvedValue({ ok: true, data: serverBooks });
+    await mount();
+    act(() => root.unmount()); host.remove();
+
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    listBooksMock.mockReset();
+    listBooksMock.mockResolvedValue({ ok: true, data: [] });
+    await mount();
+    expect(text(), '这次服务端说没有书，就显示没有').not.toContain('认识神');
+
+    /* 但缓存里那份不该被一份空的覆盖掉 —— 下次离线还得靠它。 */
+    act(() => root.unmount()); host.remove();
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    listBooksMock.mockReset();
+    listBooksMock.mockResolvedValue(FAIL_503);
+    await mount();
+    expect(text()).toContain('认识神');
   });
 });

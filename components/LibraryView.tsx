@@ -23,8 +23,14 @@ import {
   failed, failureMessage, isRetryable,
   type FailureReason,
 } from '../services/apiResult';
+import { readLibraryCache, writeLibraryCache, cacheDateText } from '../services/libraryCatalogCache';
 
 type BookType = '电子书' | '有声书' | 'PDF';
+
+/** 缓存里没有图标（React 组件存不进 JSON），读回来按 type 重新配。 */
+const withIcon = <T extends { type?: string }>(b: T): T => (
+  { ...b, icon: b.type === '有声书' ? Headphones : FileText } as T
+);
 
 // Local UI book type — `id` is `string | number` to keep the existing mock
 // data working alongside backend-issued UUID strings. The component
@@ -69,6 +75,8 @@ const SEARCH_DEBOUNCE_MS = 300;
 type CatalogStatus =
   | { source: 'loading' }
   | { source: 'server' }
+  /** 这次没拿到，但**上次在线时存下来的真书目**还在（离线可用）。 */
+  | { source: 'cache'; reason: FailureReason; fetchedAt: string }
   | { source: 'fallback'; reason: FailureReason }
   | { source: 'stale'; reason: FailureReason };
 
@@ -82,7 +90,10 @@ const LibraryView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<'全部' | '神学藏书' | '宣教资料库'>('全部');
   const [previewBook, setPreviewBook] = useState<Book | null>(null);
-  const [books, setBooks] = useState<Book[]>(FALLBACK_BOOKS);
+  /* 首屏：上次在线存下来的真书目优先，没有才用那 6 本示例。
+     课程目录和公告早就这么做了，图书馆一直缺这一层（见
+     services/libraryCatalogCache）。 */
+  const [books, setBooks] = useState<Book[]>(() => readLibraryCache<Book>(withIcon)?.books ?? FALLBACK_BOOKS);
   const [catalog, setCatalog] = useState<CatalogStatus>({ source: 'loading' });
 
   /* 书目管理入口。角色取的是**服务端那份**（fetchRoles 走同一个 my_roles RPC），
@@ -129,7 +140,11 @@ const LibraryView: React.FC = () => {
         : { source: 'fallback', reason: res.reason }));
       return;
     }
-    setBooks(res.data.map(toLocalBook));
+    const fresh = res.data.map(toLocalBook);
+    setBooks(fresh);
+    /* 存下来，下次离线打开还看得到这份真书目。存不成不声张 ——
+       这一步失败不影响这次浏览，界面上也不会因此说「已缓存」。 */
+    writeLibraryCache(fresh);
     setCatalog({ source: 'server' });
   }, []);
 
@@ -139,9 +154,19 @@ const LibraryView: React.FC = () => {
       const res = await apiListBooks();
       if (cancelled) return;
       if (failed(res)) {
-        setCatalog({ source: 'fallback', reason: res.reason });
+        /* 拿不到书目时：上次在线存下来的那份还在，就用它并**说清楚是离线的那份**；
+           从来没存过才回落到示例书。 */
+        const cached = readLibraryCache<Book>(withIcon);
+        if (cached) {
+          setBooks(cached.books);
+          setCatalog({ source: 'cache', reason: res.reason, fetchedAt: cached.fetchedAt });
+        } else {
+          setCatalog({ source: 'fallback', reason: res.reason });
+        }
       } else {
-        setBooks(res.data.map(toLocalBook));
+        const fresh = res.data.map(toLocalBook);
+        setBooks(fresh);
+        writeLibraryCache(fresh);
         setCatalog({ source: 'server' });
       }
       // Favorites are per-user; listFavorites() returns [] when not
@@ -356,7 +381,9 @@ const LibraryView: React.FC = () => {
             <p>
               {catalog.source === 'fallback'
                 ? `以下是示例条目，不是学院书目。${failureMessage(catalog.reason, '加载书目')}`
-                : `显示的是上一次加载的结果，不是这次搜索的结果。${failureMessage(catalog.reason, '搜索书目')}`}
+                : catalog.source === 'cache'
+                  ? `${failureMessage(catalog.reason, '加载书目')}下面是这台设备上次在线时存下的学院书目${cacheDateText(catalog.fetchedAt) ? `（${cacheDateText(catalog.fetchedAt)}）` : ''}，可能不是最新的。`
+                  : `显示的是上一次加载的结果，不是这次搜索的结果。${failureMessage(catalog.reason, '搜索书目')}`}
             </p>
             {isRetryable(catalog.reason) && (
               <button

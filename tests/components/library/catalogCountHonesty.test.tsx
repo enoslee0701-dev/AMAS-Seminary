@@ -47,6 +47,9 @@ const settle = async () => { await act(async () => { await Promise.resolve(); aw
 const mount = async () => { act(() => { root.render(<LibraryView />); }); await settle(); };
 
 beforeEach(() => {
+  /* 书目现在会缓存到本机（services/libraryCatalogCache）——
+     用例之间必须清掉，否则上一条存下的书目会顶掉下一条要验的「回落到示例」。 */
+  localStorage.clear();
   listBooksMock.mockReset();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   host = document.createElement('div');
