@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import CourseProgressNotice from './CourseProgressNotice';
 import { ChevronLeft, ChevronDown, ChevronUp, Play, Lock, CheckCircle, FileText, Download, Clock, Share2, MoreHorizontal, BookOpen, AlertCircle, PlayCircle, PauseCircle, Heart, Flag, Link as LinkIcon, ZoomIn, ZoomOut, X, Edit2, Save, Image as ImageIcon, Upload, RefreshCw } from 'lucide-react';
 import { Course, TheologyCategory } from '../types';
 import { MOCK_COURSE_DETAILS } from '../constants';
@@ -898,6 +899,11 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
             </div>
          </div>
       </div>
+
+      {/* 进度没能存到账号时的一行说明与重试。成功 / 从没失败过都不显示。
+          措辞见 components/CourseProgressNotice.tsx：这里**没有**本机持久化，
+          所以不能说「本机记录还在」。 */}
+      <CourseProgressNotice courseId={course.id} />
 
       {/* 4. Tabs Navigation */}
       <div className="sticky top-[60px] z-30 bg-white border-b border-slate-200 shadow-sm flex text-sm font-bold text-slate-500">

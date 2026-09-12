@@ -186,17 +186,23 @@ export async function deleteCourse(id: string): Promise<ApiResult<true>> {
 }
 
 /**
- * POST /api/courses/:id/progress — authed user. Saves this user's
- * progress for the given course. Returns the saved {progress,
- * completedLessons} or null on failure.
+ * POST /api/courses/:id/progress — authed user.
+ *
+ * 失败带原因回去。原来一律 `return null`，而调用方写的是
+ * `apiSetCourseProgress(...).catch(...)` —— 这个函数**从来不抛**，
+ * 那个 catch 一次都没执行过，于是进度没存上去是完全无声的。
+ *
+ * ⚠ 这里没有本机持久化：进度只在 React state 里，启动时从
+ * `listMyProgress()` 重灌。所以失败之后重开 App 进度就没了 ——
+ * 措辞上不能照搬成长档案那句「本机记录还在」。
  */
 export async function setCourseProgress(
   id: string,
   progress: number,
   completedLessons: number,
-): Promise<ProgressEntry | null> {
+): Promise<ApiResult<ProgressEntry>> {
   const base = apiBase();
-  if (!base) return null;
+  if (!base) return apiFail('not-configured');
   try {
     const res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(id)}/progress`, {
       method: 'POST',
@@ -205,12 +211,19 @@ export async function setCourseProgress(
     });
     if (!res.ok) {
       console.warn('[coursesService.setCourseProgress] backend rejected:', res.status);
-      return null;
+      return failureFromResponse(res);
     }
-    return (await res.json()) as ProgressEntry;
+    /* 2xx 也要确认答复可用 —— 200 + null 被当成功那条教训见 e240。 */
+    try {
+      const body = (await res.json()) as ProgressEntry | null;
+      if (!body || typeof body !== 'object') return apiFail('server-error', res.status);
+      return apiOk(body);
+    } catch {
+      return apiFail('server-error', res.status);
+    }
   } catch (err) {
     console.warn('[coursesService.setCourseProgress] network error:', err);
-    return null;
+    return apiFail('network');
   }
 }
 

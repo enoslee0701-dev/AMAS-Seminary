@@ -67,6 +67,7 @@ import {
   setCourseProgress as apiSetCourseProgress,
 } from './services/coursesService';
 import { failed, failureMessage, type FailureReason } from './services/apiResult';
+import { pushCourseProgress } from './services/courseProgressSync';
 
 /**
  * Fullscreen fallback shown while the VoiceRoomOverlay lazy chunk loads.
@@ -623,9 +624,12 @@ const App: React.FC = () => {
   // backend via the per-user progress endpoint. NOT the admin course PATCH.
   const handleCourseProgress = (courseId: string, progress: number, completedLessons: number) => {
     setAllCourses(prev => prev.map(c => c.id === courseId ? { ...c, progress, completedLessons } : c));
-    apiSetCourseProgress(courseId, progress, completedLessons).catch(() => {
-      // No backend / no session: local-only is fine; boot-time merge re-hydrates.
-    });
+    /* 原来是 `apiSetCourseProgress(...).catch(...)` —— 那个函数失败时返回 null、
+       **从来不抛**，所以那个 catch 一次都没执行过，进度没存上去是完全无声的。
+       而这里没有本机持久化：进度只在 state 里，启动时从 listMyProgress() 重灌，
+       失败之后重开 App 就回到上次保存的位置。现在交给带反馈的同步层，
+       失败由 CourseProgressNotice 说一句并给重试。 */
+    void pushCourseProgress(courseId, progress, completedLessons);
   };
 
   const handleChatClick = (contactId?: string) => {
