@@ -109,6 +109,19 @@ phase:     P1-1
 **当前决定：暂不修改**，等 UI 审查后再定是否合并成一处。
 截图见 `screenshots/rooms/`。
 
+### 2026-09-13 复核（Mac 接续）
+
+仍然存在，形态与登记一致：房间顶栏那颗药丸（最多 3 个头像 + 在线数）与下方
+`RoomMembers` 卡片渲染的是**同一份** `presence`，所以人数不会互相矛盾 ——
+是观感重复，不是数据错误。（祷告室已经用 `!isPrayerRoom` 把顶栏那颗关掉了，
+其余四间房两处同时显示。）
+
+新证据（**未覆盖任何原截图**，落在独立目录）：
+`mac-runtime-logs/takeover-20260912/evidence-app-round12/rooms-shots/`
+
+**没有动它**：合并成一处要先定「留哪一个」，那正是本条登记里等的那次 UI 审查。
+两处都是真数据，谁也不算错，代码层挑不出客观正确答案 —— 需要人拍板。
+
 ---
 
 ## #6 五个内置房间均为 0 moderator
@@ -2263,3 +2276,61 @@ vitest 428/428 · tsc 干净 · build PASS
 
 设备偏好那一类（语言、推送开关、各种「不再提示」标记）按判据**应当**
 留在设备级，不改。若将来产品口径变了再说。
+
+---
+
+## #41 讲道录音：后端与产品承诺都在，界面**没有任何入口**
+
+```
+status:    OPEN — 需要产品决定（见下「要定的那一件事」）
+severity:  medium（文档承诺的能力，用户拿不到）
+owner:     unassigned
+phase:     2026-09-13 发现（Mac 接续，返修 e240 时查出）
+```
+
+### 事实（都是实查的，不是推断）
+
+```
+后端            backend/src/routes/recordings.ts 存在
+产品文档        PRODUCT_OVERVIEW.md:126  「preaching_room 讲道室 真实录音（MediaRecorder → 后端落库）」
+开发记录        app-product-report.md §18.1 把 录音 recordings 列在**真实链路**一栏
+前端服务        services/recordingService.ts 有 SermonRecorder 与 uploadRecording，都完整
+界面入口        **没有** —— VoiceRoomOverlay 里 toggleRecording 只有定义，
+                全仓零调用点；lastRecording 永远是 null，分享按钮恒 disabled，
+                分享弹窗打不开
+git 历史        toggleRecording 只在 ced17f9（Capacitor 重写）里出现过一次，
+                此后没被接线过
+```
+
+顺带一条旁证：`verify-rooms-render.mjs` 里那条长期红的
+`讲道室：专属内容出现「讲章」`（KNOWN_BASELINE_FAIL），很可能正是这个入口没接
+的连带结果 —— 讲道室没有属于自己的可见功能。**这只是线索，没有验证。**
+
+### 要定的那一件事
+
+`ARCHITECTURE_RULES.md §14（Voice 边界）` 写着 **「禁止 云端录音 · 本地录音 ·
+录制祷告 · 自动转写」**。那一节讲的是 Phase 4B 的实时语音与祷告室，
+**是否覆盖讲道室的讲道录音，两份文档对不上**：
+
+```
+PRODUCT_OVERVIEW + 产品报告 §18.1   讲道室有真实录音，是既定能力
+ARCHITECTURE_RULES §14              Voice 域禁止录音
+```
+
+而且接通它意味着**开始采集房间里所有人的声音**。谁能录、录之前怎么告知在场的人、
+录下来默认分享到哪里 —— 这些是人的决定，代码层挑不出客观正确答案。
+
+所以：**没有擅自接线**。接线本身是小事（现成的 `toggleRecording` 补一个按钮即可），
+但那等于替用户做了一个关于录音与知情的决定。
+
+### 定下来之后的最小做法（供参考，未实施）
+
+```
+若「应提供」   讲道室给一个录制按钮 → 复用现成 toggleRecording 与分享弹窗；
+               开始录制前明确告知在场的人；默认不自动分享，由人点「分享到校友圈」
+若「不提供」   把 PRODUCT_OVERVIEW 与 §18.1 里「真实录音」那两句改成实际状态，
+               并把 recordingService / toggleRecording 标为停用，别让下一个人
+               再以为它是通的
+```
+
+无论哪一种，**今天的状态都是不实的**：文档说有，用户拿不到。
