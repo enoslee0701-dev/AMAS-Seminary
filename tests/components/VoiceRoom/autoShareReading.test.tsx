@@ -126,6 +126,32 @@ const mount = async (userId: string | null) => {
   });
   await settle();
 };
+/** **不卸载**地换房间 / 换人：同一个组件实例收到新的 props（实例内的 ref 全都还在）。 */
+const rerender = async (userId: string | null, roomId: string) => {
+  setScopedIdentity(userId);
+  await act(async () => {
+    root.render(
+      <VoiceRoomOverlay
+        activeVoiceRoom={{ ...(room as object), id: roomId } as never}
+        isRoomMinimized={false}
+        setIsRoomMinimized={() => {}}
+        setActiveVoiceRoom={() => {}}
+        isMicOn={false}
+        setIsMicOn={() => {}}
+        showToast={() => {}}
+        contacts={[]}
+        conversations={[]}
+        initialChats={[]}
+        onUpdateRoom={() => {}}
+        onShareToFeed={() => {}}
+        onEndRoom={() => {}}
+        currentUserId={userId ?? undefined}
+      />,
+    );
+  });
+  await settle();
+};
+
 const unmount = async () => {
   if (!mounted) return;
   mounted = false;
@@ -397,5 +423,135 @@ describe('跟随者这一侧的边界（护栏）', () => {
 
     expect(JSON.parse(fake.raw(keyFor('member1')) || '{}'))
       .toMatchObject({ book: '诗篇', chapter: 23, verse: 2 });
+  });
+});
+
+describe('await 之后回来的旧响应，不许碰新一代的共享（监督 eventb7d）', () => {
+  /**
+   * 监督用固定源码提取的探针复现（`eventb7d-stale-response-probe.mjs`）：
+   *
+   * ```
+   * A 房 publish 卡在网络上
+   *   → 同一个人换到 B 房，主动打开新的共享
+   *     → A 那个 409 这时才回来
+   *       → stopAutoShare 把 **B 的新共享** 关掉了
+   * ```
+   *
+   * 根因：await 之后只比了「开关还开着吗」「还是同一个人吗」——
+   * 这两样在新一代里恰好都成立。只加房间判据也不够：**同一间房关掉再打开**
+   * 同样是新的一代，房间号一个字没变。判据得是**代号**。
+   *
+   * 下面用真实组件 + 可逐个放行的 publish 复现。**修前红的是前两条**
+   * （跨房、同房关开）；带 ☐ 的三条修前也绿，留着当护栏与对照 ——
+   * 尤其「当前这一代自己失败时确实要停机」，防止把守卫写成永不停机。
+   */
+
+  /** 挂起每一次 publish，按调用顺序逐个放行。 */
+  type Held = { book: string; chapter: number; verse: number | null; settle: (r: unknown) => void };
+  let held: Held[] = [];
+  const holdPublishes = () => {
+    held = [];
+    publishMock.mockImplementation((_r: string, book: string, chapter: number, opts: { verse?: number | null }) =>
+      new Promise(settle => { held.push({ book, chapter, verse: opts?.verse ?? null, settle }); }));
+  };
+  const releaseCall = async (i: number, result: unknown) => {
+    const h = held[i];
+    if (!h) throw new Error(`没有第 ${i} 次挂起的 publish（现在只有 ${held.length} 次）`);
+    await act(async () => { h.settle(result); });
+    await settle();
+  };
+  const CONFLICT = { ok: false, code: 'CONFLICT' };
+  const sharingOn = () => shareToggle()?.getAttribute('aria-pressed') === 'true';
+
+  it('★ 跨房间：A 房那次 409 晚回，不许关掉 B 房刚打开的共享', async () => {
+    holdPublishes();
+    await mount('host1');
+    await goTo('诗篇', 23);
+    await click(shareToggle());
+    await tick(0);
+    expect(held.length, 'A 房那次发布该已经发出去了').toBe(1);
+
+    await rerender('host1', 'bible_reading_b');     // 同一个人，换一间读经室
+    expect(sharingOn(), '换房之后开关本来就该是关的').toBe(false);
+
+    await click(shareToggle());                     // 在 B 房主动开启新的共享
+    await tick(3_000);
+    expect(held.length).toBe(2);
+    await releaseCall(1, { ok: true, state: roomState({ book: '诗篇', chapter: 23, verse: null }, true).state });
+    expect(sharingOn(), 'B 房的共享该是开着的').toBe(true);
+
+    await releaseCall(0, CONFLICT);                 // A 房那次现在才回来
+
+    expect(sharingOn(), 'A 房晚到的 409 把 B 房的新共享关掉了').toBe(true);
+    expect(text(), '还把 A 房的失败说到 B 房头上').not.toContain('另一位主持人');
+  });
+
+  it('★ 同一间房关掉再打开：旧的那次 409 晚回，同样不许关掉新一代', async () => {
+    /* 这条是「只加 room 判据」漏掉的那一半：房间号一个字没变。 */
+    holdPublishes();
+    await mount('host1');
+    await goTo('诗篇', 23);
+    await click(shareToggle());                     // 第一代
+    await tick(0);
+    expect(held.length).toBe(1);
+
+    await click(shareToggle());                     // 关
+    expect(sharingOn()).toBe(false);
+    await click(shareToggle());                     // 再开 = 第二代
+    await tick(3_000);
+    expect(held.length).toBe(2);
+    await releaseCall(1, { ok: true, state: roomState({ book: '诗篇', chapter: 23, verse: null }, true).state });
+    expect(sharingOn()).toBe(true);
+
+    await releaseCall(0, CONFLICT);                 // 第一代那次现在才回来
+
+    expect(sharingOn(), '旧一代的 409 关掉了重新打开的共享').toBe(true);
+    expect(text()).not.toContain('另一位主持人');
+  });
+
+  it('☐ 旧一代成功回来，也不许把新一代的停机提示擦掉（修前也绿：那时靠 autoShareRef 恰好挡住）', async () => {
+    holdPublishes();
+    await mount('host1');
+    await goTo('诗篇', 23);
+    await click(shareToggle());                     // 第一代，卡住
+    await tick(0);
+    await click(shareToggle());                     // 关
+    await click(shareToggle());                     // 第二代
+    await tick(3_000);
+    await releaseCall(1, CONFLICT);                 // 第二代自己失败 → 停机 + 提示
+
+    expect(sharingOn()).toBe(false);
+    expect(text()).toContain('另一位主持人');
+
+    await releaseCall(0, { ok: true, state: roomState({ book: '诗篇', chapter: 23, verse: null }, true).state });
+
+    expect(text(), '旧一代的成功把新一代的失败说明擦掉了').toContain('另一位主持人');
+    expect(sharingOn(), '更不该因为旧一代成功就自己开回来').toBe(false);
+  });
+
+  it('☐ 对照：当前这一代自己失败时，确实要停机并说明（修前也绿，用来挡「守卫写成永不停机」）', async () => {
+    holdPublishes();
+    await mount('host1');
+    await goTo('诗篇', 23);
+    await click(shareToggle());
+    await tick(0);
+
+    await releaseCall(0, CONFLICT);
+
+    expect(sharingOn(), '自己这一代失败了却还开着').toBe(false);
+    expect(text()).toContain('另一位主持人');
+  });
+
+  it('☐ 卸载之后旧响应回来：不改任何界面，也不报错（护栏，修前也绿）', async () => {
+    holdPublishes();
+    await mount('host1');
+    await goTo('诗篇', 23);
+    await click(shareToggle());
+    await tick(0);
+    await unmount();
+
+    await releaseCall(0, CONFLICT);                 // 人都走了，这次才回来
+
+    expect(document.body.textContent ?? '', '房间都退出了还在显示同步提示').not.toContain('另一位主持人');
   });
 });

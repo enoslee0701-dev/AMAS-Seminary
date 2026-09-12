@@ -143,7 +143,19 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     const autoShareRef = useRef(false);
     useEffect(() => { autoShareRef.current = autoShare; }, [autoShare]);
     const lastShareAtRef = useRef(0);
-    const pendingShareRef = useRef<{ roomId: string; book: string; chapter: number; verse: number | null } | null>(null);
+    /**
+     * 这一轮共享的**代号**。每次开启 / 关闭 / 换房 / 换人 / 卸载都换一代。
+     *
+     * 监督复现（`eventb7d-stale-response-probe.mjs`）：在 A 房发布卡在网络上时
+     * 换到 B 房并重新打开共享，A 那个 409 晚回来，`stopAutoShare` 把**B 的新共享**
+     * 关掉了 —— await 之后只比了「开关还开着吗」和「还是同一个人吗」，
+     * 这两样在新一代里恰好都成立。只加房间判据也不够：**同一间房关掉再打开**
+     * 同样是新一代，房间号一个字没变。
+     *
+     * 所以发送前后都比代号：旧代的响应既不许关新代的开关，也不许改它的提示。
+     */
+    const shareGenRef = useRef(0);
+    const pendingShareRef = useRef<{ gen: number; roomId: string; book: string; chapter: number; verse: number | null } | null>(null);
     const shareTimerRef = useRef(0);
     /**
      * OPEN_ISSUES #4：我自己读到哪，退出再进来还得在。
@@ -680,8 +692,13 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       return '没能确认这次同步的结果，已停止同步我的位置；房间进度可能还停在上一次成功的位置。';
     };
 
-    /** 停掉自动同步并说明原因。开关回到关闭，界面不再说「正在同步」。 */
+    /**
+     * 停掉自动同步并说明原因。开关回到关闭，界面不再说「正在同步」。
+     *
+     * **换一代**：还在飞的那次发布回来之后，不许再改任何开关 / 提示 / 排队项。
+     */
     const stopAutoShare = (note: string | null) => {
+      shareGenRef.current += 1;
       autoShareRef.current = false;
       pendingShareRef.current = null;
       if (shareTimerRef.current) { window.clearTimeout(shareTimerRef.current); shareTimerRef.current = 0; }
@@ -699,12 +716,22 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       const pos = pendingShareRef.current;
       pendingShareRef.current = null;
       if (!pos) return;
+      /* 发送前：这一项还属于当前这一代吗。 */
       if (!aliveRef.current || !autoShareRef.current) return;
+      if (pos.gen !== shareGenRef.current) return;
       if (pos.roomId !== currentRoomIdRef.current) return;
       const owner = getScopedIdentity();
       lastShareAtRef.current = Date.now();
       const r = await reading.publish(pos.book, pos.chapter, pos.verse);
-      if (!aliveRef.current || !autoShareRef.current) return;
+      /*
+       * 发送后：同一套判据再验一遍，**代号是其中最要紧的那一条**。
+       * 这段时间里可能换了房、换了人、关掉又打开 —— 那都是另一代的事，
+       * 这次的结果（成功或失败）与它无关，一个字都不许改到它头上。
+       */
+      if (!aliveRef.current) return;
+      if (pos.gen !== shareGenRef.current) return;
+      if (!autoShareRef.current) return;
+      if (pos.roomId !== currentRoomIdRef.current) return;
       if (getScopedIdentity() !== owner) return;          // 等待期间换了人
       if (r.ok) { setAutoShareNote(null); return; }
       stopAutoShare(autoShareStopNote(r.code));
@@ -719,7 +746,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      */
     const queueAutoShare = (book: string, chapter: number, verse: number | null) => {
       if (!autoShareRef.current || !isBibleRoom) return;
-      pendingShareRef.current = { roomId: activeVoiceRoom.id, book, chapter, verse };
+      pendingShareRef.current = { gen: shareGenRef.current, roomId: activeVoiceRoom.id, book, chapter, verse };
       if (shareTimerRef.current) return;                  // 已经排着了，合并进去
       const wait = Math.max(0, AUTO_SHARE_MIN_INTERVAL_MS - (Date.now() - lastShareAtRef.current));
       shareTimerRef.current = window.setTimeout(() => {
@@ -731,6 +758,9 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     /** 主持人点开关。打开时立刻把当前位置发出去 —— 他打开它就是这个意思。 */
     const toggleAutoShare = () => {
       if (autoShareRef.current) { stopAutoShare(null); return; }
+      /* 重新打开 = 新的一代：上一轮还在飞的那次发布回来后碰不到这一轮。
+         同一间房关掉再打开也是新一代 —— 房间号比不出这件事。 */
+      shareGenRef.current += 1;
       autoShareRef.current = true;
       setAutoShare(true);
       setAutoShareNote(null);
@@ -738,8 +768,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       queueAutoShare(book, chapter, selectedVerse);
     };
 
-    /* 换房间 / 换人：开关跟着本人本房，不跟着组件实例走。挂起的那一次也作废。 */
+    /* 换房间 / 换人：开关跟着本人本房，不跟着组件实例走。挂起的那一次也作废，
+       已经发出去、还没回来的那一次也就此与界面无关（换代）。 */
     useEffect(() => {
+      shareGenRef.current += 1;
       autoShareRef.current = false;
       pendingShareRef.current = null;
       if (shareTimerRef.current) { window.clearTimeout(shareTimerRef.current); shareTimerRef.current = 0; }
@@ -747,8 +779,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       setAutoShareNote(null);
     }, [activeVoiceRoom.id, currentUserId]);
 
-    /* 离开房间就不再替任何人发布位置。 */
+    /* 离开房间就不再替任何人发布位置；在飞的那一次回来也碰不到任何界面。 */
     useEffect(() => () => {
+      shareGenRef.current += 1;
+      autoShareRef.current = false;
       if (shareTimerRef.current) { window.clearTimeout(shareTimerRef.current); shareTimerRef.current = 0; }
       pendingShareRef.current = null;
     }, []);
