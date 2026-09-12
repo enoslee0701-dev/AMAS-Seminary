@@ -89,7 +89,10 @@ describe('没送出的内容要取得回来', () => {
     readMock.mockReturnValue(JSON.stringify([DRAFT]));
     await mount();
     expect(text()).toContain('这台设备');
-    expect(text()).toContain('只有这个账号看得到');
+    /* 「只有这个账号看得到」是一句安全保证，scopedLocalStore 给不了：
+       它只是按账号分桶存放，不加密，也拦不住能打开这台设备的人。 */
+    expect(text()).not.toContain('只有这个账号看得到');
+    expect(text()).toContain('按账号分开存放');
     expect(restoreBtn()).not.toBeUndefined();
   });
 

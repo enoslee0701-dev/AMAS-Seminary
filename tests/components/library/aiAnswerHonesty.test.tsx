@@ -89,11 +89,17 @@ describe('学术助手 · 失败不是回答', () => {
     expect(text(), '这不是 AI 生成的内容').not.toContain('AI 生成内容仅供学术参考');
   });
 
-  it('★ 连不上：说没问到，别说成 AI 答不上来', async () => {
+  it('★ 连不上 / 超时：只说这次没拿到回答，不断言对面没处理（监督指出）', async () => {
+    /* 上一版写的是「这次根本没问到」—— 超时只说明**我们没等到**，
+       请求可能已经送达、模型也可能已经答过。那是一句没有凭据的断言，
+       跟写入侧 writeOutcome 的规矩是同一条：结果不明就说不明。 */
     askMock.mockResolvedValue({ ok: false, reason: 'error' });
     await mount();
     await ask('什么是因信称义？');
     expect(text()).toContain('没能拿到回答');
+    expect(text()).toContain('无法确定');
+    expect(text(), '不许断言请求没送到').not.toContain('根本没问到');
+    expect(text()).not.toContain('请求没送到或没等到答复');
     expect(text()).not.toContain('神学数据库');
     expect(text()).not.toContain('AI 生成内容仅供学术参考');
   });

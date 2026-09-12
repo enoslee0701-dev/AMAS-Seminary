@@ -484,7 +484,11 @@ export const AdmissionApplicationView = ({
                   </div>
                   <h3 className="text-lg font-bold text-slate-900 mb-2">这份申请还没有送到学院</h3>
                   <p className="text-xs text-slate-600 text-center leading-relaxed mb-3">
-                     这一版 App 还没有接通入学申请的提交通道：{formSaved ? '内容只留在这台设备上（只有这个账号看得到）' : '而且这台设备也没能把内容保存下来'}，
+                     {/* 「只有这个账号看得到」是一句安全保证，本机留档给不了：
+                         那一层（services/scopedLocalStore）做的是**按账号分桶**——
+                         键名带账号 id、App 只读当前账号那一桶；它不加密，
+                         也拦不住能打开这台设备或浏览器存储的人。照实说到这一步为止。 */}
+                     这一版 App 还没有接通入学申请的提交通道：{formSaved ? '内容留在这台设备上，按账号分开存放（换个账号在 App 里看不到这一份；但这只是分开存放，不是加密，能打开这台设备的人仍可能看到）' : '而且这台设备也没能把内容保存下来'}，
                      教务处收不到，也不会有人因此联系您。
                   </p>
                   <p className="text-xs text-slate-600 text-center leading-relaxed mb-4">

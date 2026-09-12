@@ -3,6 +3,9 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 import CollegeView from '../../../components/College/CollegeView';
+/* 真的那一层（不是替身）：没有身份时它既不读也不写，留档会走「没能保存」那一路。
+   这一组要看的是**存下了之后**那句话，所以先给一个测试身份。 */
+import { setScopedIdentity } from '../../../services/scopedLocalStore';
 
 /**
  * 入学申请表 / 开具证明：**填完点提交，界面说成功，可什么都没送出去。**
@@ -70,8 +73,14 @@ const submitForm = async () => {
   await settle();
 };
 
-beforeEach(() => { localStorage.clear(); });
-afterEach(() => { act(() => root.unmount()); host.remove(); document.body.innerHTML = ''; localStorage.clear(); });
+beforeEach(() => { localStorage.clear(); setScopedIdentity('test-user'); });
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  document.body.innerHTML = '';
+  localStorage.clear();
+  setScopedIdentity(null);
+});
 
 describe('入学申请 · 没接通就别说提交成功', () => {
   /* 按产品实际的 placeholder 找框：姓名是「请输入姓名」，电话是「+86」，
@@ -120,6 +129,22 @@ describe('开具证明 · 同一条', () => {
     await submitForm();
     expect(text()).not.toContain('请留意您的邮箱或电话通知');
     expect(text()).toContain('还没有送到学院');
+  });
+});
+
+describe('本机留档的说法要准确（监督指出）', () => {
+  /* scopedLocalStore 做的是**按账号分桶**：键名带 userId，App 只读当前账号那一桶。
+     它不是加密，也拦不住能打开这台设备 / 浏览器存储的人。
+     所以不能说「只有这个账号看得到」—— 那是一句安全保证。 */
+  it('★ 不声称账号级的安全隔离', async () => {
+    await mount('入学申请表');
+    setInput(inputByPlaceholder('请输入姓名'), '测试用名');
+    setInput(inputByPlaceholder('+86'), '1234567890');
+    setInput(inputByPlaceholder('name@example.com'), 'someone@example.invalid');
+    await submitForm();
+    expect(text()).not.toContain('只有这个账号看得到');
+    expect(text()).toContain('按账号分开存放');
+    expect(text()).toContain('不是加密');
   });
 });
 

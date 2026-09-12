@@ -94,7 +94,7 @@ export const IssueCertificateView = ({
                        <h3 className="font-bold text-slate-800">这份申请还没有送到学院</h3>
                        <p className="text-xs text-slate-600 mt-1 mb-2 leading-relaxed">
                           这一版 App 还没有接通证明申请的提交通道：
-                          {certSaved ? '内容只留在这台设备上' : '而且这台设备也没能把内容保存下来'}，教务处收不到。
+                          {certSaved ? '内容留在这台设备上，按账号分开存放（不是加密，能打开这台设备的人仍可能看到）' : '而且这台设备也没能把内容保存下来'}，教务处收不到。
                        </p>
                        <p className="text-xs text-slate-600 mb-4 leading-relaxed">
                           要真正申请，请把内容发到教务处邮箱 <span className="font-bold">zhang.student@amas.hk</span>。

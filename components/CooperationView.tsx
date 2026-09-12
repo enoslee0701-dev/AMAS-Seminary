@@ -272,7 +272,10 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
                     : '上次那份是否送到学院还不确定'}
                   {typeof lastDraft.submittedAt === 'string' && lastDraft.submittedAt
                     ? `（${String(lastDraft.submittedAt).slice(0, 10)}）` : ''}
-                  ，内容留在这台设备上，只有这个账号看得到。
+                  {/* 原来这里写「只有这个账号看得到」—— 那是一句安全保证。
+                      scopedLocalStore 只是按账号分桶存放（键名带账号 id），
+                      不加密，也拦不住能打开这台设备的人。说到分开存放为止。 */}
+                  ，内容留在这台设备上，按账号分开存放（不是加密，能打开这台设备的人仍可能看到）。
                   {lastDraft.sent === 'no'
                     ? '可以填回表单再提交一次。'
                     /* 结果不明（含旧记录：没有证据就按不确定算）——
