@@ -10,6 +10,7 @@
 // UI 会显示「祷告室的多人功能需要连接服务器」，不伪装成已联通。
 
 import { fetchAuthed } from './authService';
+import { apiOk, apiFail, failureFromResponse, type ApiResult } from './apiResult';
 
 function apiBase(): string {
   const v = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL ?? '').toString();
@@ -63,19 +64,42 @@ export const EMPTY_STATE: PrayerRoomState = {
   topics: [], presence: [], shares: [], isHost: false, serverTime: 0,
 };
 
-async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
+/**
+ * 唯一的请求实现，**失败带原因回去**。
+ *
+ * 原来它是 `if (!res.ok) return null; catch { return null }` —— 401 / 403 /
+ * 501 / 503 / 5xx / 请求根本没发出去，到界面上全都是 null，面板只能说一句
+ * 「发布失败，请稍后再试」。而代祷墙是**真有后端**的（prayer 12 个端点）：
+ * 说错了归因，用户要么白查网络，要么以为自己没权限；503 之下「稍后再试」
+ * 还说得过去，403 / 501 之下再试一百次也一样。
+ *
+ * 分类与文案规矩沿用 services/apiResult.ts，不在这里另立一套。
+ */
+async function callResult<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
   const base = apiBase();
-  if (!base) return null;
+  if (!base) return apiFail('not-configured');
   try {
     const res = await fetchAuthed(`${base}${path}`, {
       ...init,
       headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
     });
-    if (!res.ok) return null;
-    return (await res.json()) as T;
+    if (!res.ok) return failureFromResponse(res);
+    return apiOk((await res.json()) as T);
   } catch {
-    return null;               // 网络失败静默降级，保留上一次的界面状态
+    return apiFail('network');
   }
+}
+
+/**
+ * 读路径用的薄适配：拿不到就 null，保留上一次的界面状态。
+ *
+ * 只有**一份**实现（callResult），这里不重复判断逻辑 —— 两份迟早漂移
+ * （ARCHITECTURE_RULES §10）。读路径暂时不需要区分原因：轮询失败时
+ * 界面本来就该保留上一次的状态，不该每一轮都弹一句话。
+ */
+async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
+  const r = await callResult<T>(path, init);
+  return r.ok ? r.data : null;
 }
 
 /**
@@ -104,7 +128,7 @@ export const fetchPrayerRoom = (roomId: string) =>
 
 /** 房主整体替换本次祷告主题。 */
 export const savePrayerTopics = (roomId: string, topics: string[]) =>
-  call<{ ok: boolean; topics: PrayerTopic[] }>(
+  callResult<{ ok: boolean; topics: PrayerTopic[] }>(
     `/api/rooms/${encodeURIComponent(roomId)}/prayer/topics`,
     { method: 'PUT', body: JSON.stringify({ topics }) },
   );
@@ -114,7 +138,7 @@ export const savePrayerTopics = (roomId: string, topics: string[]) =>
  * 唯一键是 (room_id, user_id, client_request_id)，user_id 由服务端从 JWT 取。
  */
 export const postPrayerShare = (roomId: string, text: string, isAnonymous = false, clientRequestId?: string) =>
-  call<{ ok: boolean; id: string; idempotentReplay?: boolean }>(
+  callResult<{ ok: boolean; id: string; idempotentReplay?: boolean }>(
     `/api/rooms/${encodeURIComponent(roomId)}/prayer/shares`,
     { method: 'POST', body: JSON.stringify({ text, isAnonymous, clientRequestId }) },
   );
@@ -126,27 +150,27 @@ export const REPORT_REASON_LABEL: Record<ReportReason, string> = {
   unsafe: '可能有安全风险', other: '其他',
 };
 export const reportShare = (roomId: string, shareId: string, reason: ReportReason) =>
-  call<{ ok: boolean; created: boolean }>(
+  callResult<{ ok: boolean; created: boolean }>(
     `/api/rooms/${encodeURIComponent(roomId)}/prayer/shares/${encodeURIComponent(shareId)}/report`,
     { method: 'POST', body: JSON.stringify({ reason }) },
   );
 
 /** 隐藏 / 取消隐藏（仅 manager）。与「删除」区分：删除是作者的权利，隐藏是治理手段。 */
 export const setShareHidden = (roomId: string, shareId: string, hidden: boolean, reason?: string) =>
-  call<{ ok: boolean; hidden: boolean }>(
+  callResult<{ ok: boolean; hidden: boolean }>(
     `/api/rooms/${encodeURIComponent(roomId)}/prayer/shares/${encodeURIComponent(shareId)}/${hidden ? 'hide' : 'unhide'}`,
     { method: 'POST', body: JSON.stringify({ reason }) },
   );
 
 export const deletePrayerShare = (roomId: string, shareId: string) =>
-  call<{ ok: boolean }>(
+  callResult<{ ok: boolean }>(
     `/api/rooms/${encodeURIComponent(roomId)}/prayer/shares/${encodeURIComponent(shareId)}`,
     { method: 'DELETE' },
   );
 
 /** 登记 / 取消「我为你祷告」。 */
 export const setIntercession = (roomId: string, shareId: string, on: boolean) =>
-  call<{ ok: boolean; intercessions: number; didIntercede: boolean }>(
+  callResult<{ ok: boolean; intercessions: number; didIntercede: boolean }>(
     `/api/rooms/${encodeURIComponent(roomId)}/prayer/shares/${encodeURIComponent(shareId)}/intercede`,
     { method: on ? 'POST' : 'DELETE' },
   );
