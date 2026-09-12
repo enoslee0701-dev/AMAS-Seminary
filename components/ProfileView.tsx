@@ -208,6 +208,22 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
   /**
+   * 头像这一格是**单槽**的，而选图之后要等网络。两件事因此会打架：
+   *
+   * ```
+   * 选了图 → 上传还挂着 → 用户点「关闭」离开 → 上传这才回来
+   *        → 结果照样写进表单，再打开时看到一张自己已经放弃的图
+   * 连着选两张 → 先发的那张回来晚 → 盖掉后选的那张
+   * ```
+   *
+   * 每次选图领一个号，写回之前核一次：号还是最新的、弹窗还开着、身份没变。
+   * （界面上那颗按钮在上传期间是 disabled 的，所以第二种路径用户目前点不出来 ——
+   *  但按钮的 disabled 是界面约定，不该成为数据正确性的唯一依靠。）
+   */
+  const avatarPickRef = useRef(0);
+  /** 编辑弹窗开着没有。关掉之后迟到的结果一律不许再写。 */
+  const editOpenRef = useRef(false);
+  /**
    * 头像没能传上去时的一句说明。
    *
    * 原来失败就直接 fall through 到 data URI，**一个字都不说** —— 用户看到头像
@@ -224,16 +240,48 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
    * The chosen URL is stashed in `editForm.avatar`; `handleSaveProfile`
    * commits it to local state + localStorage when the user taps "保存".
    */
+  /** 表单按当前 user 归位。打开与取消都用它。 */
+  const resetEditForm = () => {
+    setEditForm({
+      name: user.name,
+      degree: user.degree || MOCK_USER.degree,
+      bio: user.bio || '',
+      avatar: user.avatar || MOCK_USER.avatar,
+    });
+    setAvatarNote(null);
+  };
+
+  /**
+   * 关掉编辑资料。
+   *
+   * 原来只是 `setIsEditOpen(false)`，表单一个字不动 —— 于是「关闭」并不等于
+   * 取消：没保存的改动（包括刚换的头像）还留在那儿，下次打开又是它。
+   * 现在关掉就还原，并且把还挂着的那次选图作废。
+   */
+  const closeEdit = () => {
+    avatarPickRef.current += 1;     // 让还在路上的那次结果失效
+    editOpenRef.current = false;
+    setAvatarBusy(false);
+    resetEditForm();
+    setIsEditOpen(false);
+  };
+
+  useEffect(() => { editOpenRef.current = isEditOpen; }, [isEditOpen]);
+
   const handleAvatarPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     // Reset so the same file can be re-picked after cancel.
     if (e.target) e.target.value = '';
     if (!file) return;
+    const pickId = ++avatarPickRef.current;
+    /** 这次选图的结果还算不算数：没有更新的选择、弹窗还开着。 */
+    const stillCurrent = () => avatarPickRef.current === pickId && editOpenRef.current;
     setAvatarNote(null);
     setAvatarBusy(true);
     try {
       if (isImageBackendConfigured()) {
         const uploaded = await uploadImage(file, 'avatar');
+        if (!stillCurrent()) return;          // 用户已经离开或又选了别的
         if (!failed(uploaded)) {
           setAvatarNote(null);
           setEditForm(prev => ({ ...prev, avatar: uploaded.data.url }));
@@ -245,9 +293,11 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
         // 无论哪种，都留下本机这张，不把用户选的图丢掉
       }
       const dataUri = await readAsDataURI(file);
+      if (!stillCurrent()) return;            // 读图也是异步的，同样要核一次
       if (dataUri) setEditForm(prev => ({ ...prev, avatar: dataUri }));
     } finally {
-      setAvatarBusy(false);
+      /* 只有还算数的那一次才收掉转圈；旧的那次收了会把新的转圈也关掉 */
+      if (avatarPickRef.current === pickId) setAvatarBusy(false);
     }
   };
 
@@ -368,7 +418,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
            {/* 34×34 图标键：`before:` 透明伪元素把热区补到 46×46，视觉与布局都不变。
                原本还没有可访问名称 —— 读屏念到的是一个没名字的按钮。 */}
            <button
-             onClick={() => setIsEditOpen(false)}
+             onClick={closeEdit}
              aria-label="关闭"
              className="relative p-2 bg-slate-50 rounded-full text-slate-400 before:absolute before:-inset-[6px] before:content-['']"
            ><X size={18}/></button>
@@ -638,7 +688,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
             {/* 28×28 的头像角标。伪元素的 inset 是按 padding box 量的，
                 border-2 那 4px 不算在内，所以要 11px 才够 24+22=46（9px 只到 42）。 */}
             <button
-              onClick={() => setIsEditOpen(true)}
+              onClick={() => { resetEditForm(); setIsEditOpen(true); }}
               className="absolute bottom-0 right-0 bg-blue-600 text-white p-1.5 rounded-full border-2 border-[#0F172A] shadow-md hover:bg-blue-500 transition-transform active:scale-90 before:absolute before:-inset-[11px] before:content-['']"
               aria-label="编辑资料"
             >
