@@ -956,6 +956,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           <GlobalSearch
             courses={courses}
             newsItems={newsItems}
+            newsStatus={newsStatus}
             onClose={() => setShowSearch(false)}
             onCourseClick={(id) => onCourseClick?.(id)}
             onViewChange={onViewChange}

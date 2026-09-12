@@ -6,10 +6,19 @@ import {
 } from 'lucide-react';
 import { Course, NewsItem, ViewState } from '../types';
 import { pushBackHandler } from '../services/navigation/backButton';
+import { describeFeed, type FeedStatus } from '../services/newsFeed';
 
 interface GlobalSearchProps {
   courses: Course[];
   newsItems: NewsItem[];
+  /**
+   * 上面那份 newsItems 是哪来的。不传就什么都不声张（老调用方不变）。
+   *
+   * 搜索结果比首页预览更容易被当真：是用户主动搜出来的，看着就像
+   * 「系统里确实有这条」。而拿不到真公告时这份列表还是源码里写死的示例。
+   * 措辞与首页、公告页共用 services/newsFeed.ts，不在这里另写一套。
+   */
+  newsStatus?: FeedStatus;
   onClose: () => void;
   onCourseClick: (courseId: string) => void;
   onViewChange: (view: ViewState) => void;
@@ -52,7 +61,7 @@ const SEARCH_PANEL_ID = 'global-search-panel';
 const HOT_QUERIES = ['入学', '希腊语', '医治', '认证', '试听', '公告'];
 
 const GlobalSearch: React.FC<GlobalSearchProps> = ({
-  courses, newsItems, onClose, onCourseClick, onViewChange, onOpenCollegeItem,
+  courses, newsItems, newsStatus, onClose, onCourseClick, onViewChange, onOpenCollegeItem,
 }) => {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -158,6 +167,9 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
     : 0;
 
   const go = (fn: () => void) => { fn(); onClose(); };
+
+  /* 公告来源提示：与首页、公告页同一份实现 */
+  const newsNotice = describeFeed(newsStatus);
 
   const GroupTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <p style={{ margin: '14px 2px 6px', fontSize: 11, fontWeight: 700, color: '#98A2B3', letterSpacing: '1px' }}>
@@ -302,6 +314,23 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
         {results && results.news.length > 0 && (
           <>
             <GroupTitle>公告</GroupTitle>
+            {/* 只在真的列出了公告时才说 —— 一条都没匹配到还挂一句
+                「以下公告不是刚取到的」，说的是不存在的东西。 */}
+            {newsNotice && (
+              <p
+                data-testid="search-news-source"
+                role="status"
+                style={{
+                  margin: '0 2px 7px', padding: '7px 10px', borderRadius: 12,
+                  backgroundColor: newsNotice.tone === 'warn' ? '#FFFBEB' : '#F8FAFC',
+                  border: `1px solid ${newsNotice.tone === 'warn' ? '#FDE68A' : '#E2E8F0'}`,
+                  color: newsNotice.tone === 'warn' ? '#92400E' : '#475569',
+                  fontSize: 11, lineHeight: '17px',
+                }}
+              >
+                {newsNotice.text}
+              </p>
+            )}
             {results.news.map(n => (
               <Row
                 key={n.id}
