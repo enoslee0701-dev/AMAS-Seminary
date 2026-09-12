@@ -206,12 +206,23 @@ export const INITIAL_POSTS: CommunityPost[] = [
   },
 ];
 
+/**
+ * 示例校友。**状态一律 'none'。**
+ *
+ * 原来 Sarah Chen 写着 `status: 'received'`，界面上就是一句「待通过」——
+ * 意思是这个人向你发过好友申请。可没有后端时根本没有好友申请这回事
+ * （CommunityView 里那句注释自己写着 decorative contact statuses），
+ * 于是装好 App 的每个人都看到同一个人向他发过申请。
+ *
+ * 她的电话与邮箱也是编的（界面从没显示过，但不该留在源码里）—— 一并删掉。
+ * 后端接上之后会把匹配到的 id 标成好友，列表本身仍是这五条，
+ * 所以这一栏在界面上另有一句说明：是示例，不是学院的真实名录。
+ */
 export const INITIAL_CONTACTS: Contact[] = [
   {
     id: 'c1', name: 'Sarah Chen', role: 'D.Min 2023', location: '香港',
     avatar: initialAvatar('c1', 'Sarah Chen'),
-    status: 'received',
-    contactInfo: { phone: '+852 9876 5432', email: 'sarah.chen@amas.hk' }
+    status: 'none'
   },
   {
     id: 'c2', name: '金大卫', role: 'M.Div 2024', location: '首尔',

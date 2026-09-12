@@ -1783,6 +1783,14 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                 <ChevronRight size={16} className="text-blue-500" />
                             </button>
                         )}
+                        {/* 这五位是源码里的示例校友。后端接上之后也只是把匹配到的 id
+                            标成好友，列表本身还是这五条 —— 说清楚它是什么，
+                            免得被当成学院给的名录。 */}
+                        {directoryTab === 'contacts' && (
+                            <p className="text-[10px] text-slate-500 leading-relaxed bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2 mb-2">
+                                以下是 App 内置的示例校友，<b>不是学院的真实名录</b>；加好友要等学院后端接通后才有人收得到。
+                            </p>
+                        )}
                         {directoryTab === 'contacts' && (
                             filteredContacts.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-16 text-slate-400">
