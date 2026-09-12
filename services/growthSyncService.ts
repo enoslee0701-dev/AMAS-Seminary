@@ -7,7 +7,8 @@
 
 import { fetchAuthed, getAccessToken } from './authService';
 import { getAssessmentIdentity } from './assessmentStorage';
-import { classifyFailure, type FailureReason } from './apiResult';
+import { classifyFailure } from './apiResult';
+import { createSyncTracker, type SyncStatus } from './syncTracker';
 
 function apiBase(): string {
   const v = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL ?? '').toString();
@@ -40,50 +41,46 @@ export async function fetchServerGrowth<T>(): Promise<T | null> {
  * 既不知道为什么，也不知道怎么补。产品文档把成长档案列为**跨设备**的
  * 真实链路，所以「悄悄没传上去」是缺口。
  *
- * 这里只负责**记下发生了什么**并通知订阅者。说什么话、怎么给重试入口，
- * 是界面的事（components/GrowthSyncNotice.tsx）。
- *
  * ⚠ 本机那份**一直都在**（localStorage 是即时启动的真相源）。
  * 所以任何措辞都不许说成「本机丢了」—— 没同步上去和本机丢失是两回事。
+ *
+ * ## 版本与归属两条边界走公共实现
+ *
+ * 这两条原来在这里写过一份（其中版本那条还是补出来的，见 6d8684b → c9536d3），
+ * 课程进度那边又要用。现在统一走 `services/syncTracker.ts`，
+ * 两处只剩一份实现，不会再各自漂移（ARCHITECTURE_RULES §10）。
+ * 迁移时特意确认了 tracker 在**发送之前**也核身份 —— 那是本文件原来
+ * flush 里就有的一道，不能丢。
  */
-export type GrowthSyncState = 'idle' | 'syncing' | 'synced' | 'failed';
-export interface GrowthSyncStatus {
-  state: GrowthSyncState;
-  /** 只有 failed 时有意义。 */
-  reason?: FailureReason;
-  /** 还有一份没推上去的档案可以重试吗。 */
-  retryable?: boolean;
-}
+export type GrowthSyncState = SyncStatus['state'];
+export type GrowthSyncStatus = SyncStatus;
 
-let status: GrowthSyncStatus = { state: 'idle' };
-const listeners = new Set<(s: GrowthSyncStatus) => void>();
+const tracker = createSyncTracker<unknown>({
+  available: isGrowthSyncAvailable,
+  currentOwner: getAssessmentIdentity,
+  async push(state) {
+    try {
+      const res = await fetchAuthed(`${apiBase()}/api/growth/state`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ state }),
+      });
+      return res.ok ? null : classifyFailure(res.status);
+    } catch {
+      // localStorage 里那份一直都在；这里失败的只是「同步到账号」这一步
+      return 'network';
+    }
+  },
+});
 
-function setStatus(next: GrowthSyncStatus): void {
-  status = next;
-  listeners.forEach(fn => { try { fn(status); } catch { /* 订阅方自己的问题，不影响同步 */ } });
-}
-
-export function getGrowthSyncStatus(): GrowthSyncStatus {
-  return status;
-}
+export const getGrowthSyncStatus = (): GrowthSyncStatus => tracker.getStatus();
 
 /** 订阅同步状态变化。返回退订函数。 */
-export function subscribeGrowthSync(fn: (s: GrowthSyncStatus) => void): () => void {
-  listeners.add(fn);
-  return () => { listeners.delete(fn); };
-}
+export const subscribeGrowthSync = (fn: (s: GrowthSyncStatus) => void): (() => void) =>
+  tracker.subscribe(fn);
 
-/** 上一次没推成功的那份档案，留着给重试用（连同它属于谁）。 */
-let lastFailed: { state: unknown; owner: string | null } | null = null;
-/**
- * 每次真正发出去的上报领一个号。
- *
- * 没有它的时候谁后返回谁写状态：v1 还挂着、v2 推上去成功了、v1 这才失败 ——
- * 于是 `lastFailed` 被填回**旧的 v1**，用户点「重试同步」会把旧档案 PUT 上去，
- * 盖掉服务器上更新的那份。owner 相同也照样发生：身份隔离拦不住版本倒退。
- * （监督在 6d8684b 上指出，本机可控响应复现过。）
- */
-let pushSeq = 0;
+/** 把上一次没推成功的那份原样再推一次。换人之后是空操作。 */
+export const retryGrowthPush = (): Promise<void> => tracker.retry();
 
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
 let pending: unknown = null;
@@ -100,61 +97,9 @@ async function flush(): Promise<void> {
   const owner = pendingOwner;
   pending = null;
   pendingOwner = null;
-  if (!state || !isGrowthSyncAvailable()) return;
-  if (getAssessmentIdentity() !== owner) return;   // 换人了，这份不是他的
-  await push(state, owner);
-}
-
-/**
- * 真正发出去的那一步。**身份判据与原来完全一致**，这一包只是把结果记下来。
- * 失败不抛给调用方（上报本来就是尽力而为），但不再无声无息。
- */
-async function push(state: unknown, owner: string | null): Promise<void> {
-  const seq = ++pushSeq;
-  /**
-   * 这次的结果还算不算数：
-   *
-   * ```
-   * seq === pushSeq              没有更新的一次上报 —— 旧的回来晚了一律丢掉，
-   *                              否则会把状态拉回去、还把旧档案留作重试内容
-   * 身份没变                     换人之后这条提示属于上一个账号，不许写给新的人
-   * ```
-   */
-  const stillCurrent = () => seq === pushSeq && getAssessmentIdentity() === owner;
-  setStatus({ state: 'syncing' });
-  try {
-    const res = await fetchAuthed(`${apiBase()}/api/growth/state`, {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ state }),
-    });
-    if (!stillCurrent()) return;
-    if (!res.ok) {
-      lastFailed = { state, owner };
-      setStatus({ state: 'failed', reason: classifyFailure(res.status), retryable: true });
-      return;
-    }
-    lastFailed = null;
-    setStatus({ state: 'synced' });
-  } catch {
-    // localStorage 里那份一直都在；这里失败的只是「同步到账号」这一步
-    if (!stillCurrent()) return;
-    lastFailed = { state, owner };
-    setStatus({ state: 'failed', reason: 'network', retryable: true });
-  }
-}
-
-/**
- * 把上一次没推成功的那份原样再推一次。
- *
- * **仍然核身份**：换人之后不许把上一个人的档案写进这个账号 ——
- * 这条与防抖那条是同一个规矩，不能因为「是用户手点的重试」就放宽。
- */
-export async function retryGrowthPush(): Promise<void> {
-  const last = lastFailed;
-  if (!last || !isGrowthSyncAvailable()) return;
-  if (getAssessmentIdentity() !== last.owner) return;
-  await push(last.state, last.owner);
+  if (!state) return;
+  // 身份与版本两条边界都在 tracker 里（含**发送前**那一次核对）
+  await tracker.run(state, owner);
 }
 
 /** 防抖上报（评估完成 / 档案更新 / 撤销时调用）。 */

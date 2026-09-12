@@ -59,6 +59,15 @@ export function createSyncTracker<P, M = unknown>(opts: SyncTrackerOptions<P>): 
 
   const attempt = async (payload: P, owner: string | null, meta?: M): Promise<void> => {
     if (!opts.available()) return;
+    /*
+     * **发送之前**先核一次身份。
+     *
+     * growthSyncService 原来的 flush 就是这么写的：换人了就**根本不发**。
+     * 只在 await 之后核是不够的 —— 那时请求已经带着新登录者的 token 发出去了，
+     * 服务端可能已经把上一个人的内容写了进去，拦不回来；前端不记状态
+     * 并不能撤销那次写入。（监督在 2d208fc 的收口派单里点名。）
+     */
+    if (opts.currentOwner() !== owner) return;
     const mine = ++seq;
     const stillCurrent = () => mine === seq && opts.currentOwner() === owner;
     setStatus({ state: 'syncing', meta });
@@ -80,7 +89,8 @@ export function createSyncTracker<P, M = unknown>(opts: SyncTrackerOptions<P>): 
     async retry() {
       const last = lastFailed;
       if (!last || !opts.available()) return;
-      if (opts.currentOwner() !== last.owner) return;   // 不许把上一个人的东西写进这个账号
+      // 这里先挡一道（少走一趟），attempt 里还会在发送前再核一次
+      if (opts.currentOwner() !== last.owner) return;
       await attempt(last.payload, last.owner, last.meta);
     },
   };
