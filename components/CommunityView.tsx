@@ -22,6 +22,7 @@ import { initialAvatar } from '../services/imageFallback';
 import { addCustomGroup } from '../services/customGroups';
 import { appendToChats } from '../services/chatMessages';
 import { readScoped, writeScoped } from '../services/scopedLocalStore';
+import { failed, failureMessage } from '../services/apiResult';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
 import {
   listPosts as apiListPosts,
@@ -826,22 +827,24 @@ const CommunityView: React.FC<CommunityViewProps> = ({
     (async () => {
       try {
         const server = await apiCreatePost({ content, images, category: 'general', linkedCourseId });
-        if (!server) {
-          showToast('未连接服务器，仅保存在本地');
+        if (failed(server)) {
+          /* 原来一律「未连接服务器，仅保存在本地」—— 503 是服务器答了，
+             401/403 更不是没连上。那条乐观动态仍然留在本机，说清楚就是了。 */
+          showToast(`${failureMessage(server.reason, '发布动态')}这条只留在这台设备上，别人看不到。`);
           return;
         }
         const merged: CommunityPost = {
           ...newPost,
-          ...server,
+          ...server.data,
           // Preserve fields the server didn't populate that the UI cares about.
-          userAvatar: server.userAvatar || newPost.userAvatar,
+          userAvatar: server.data.userAvatar || newPost.userAvatar,
           likedByUsers: newPost.likedByUsers,
           connectionStatus: 'none',
         } as CommunityPost;
         setPosts(postsRef.current.map(p => p.id === optimisticId ? merged : p));
       } catch (err) {
         console.warn('[CommunityView.handleCreatePost] backend error:', err);
-        showToast('未连接服务器，仅保存在本地');
+        showToast('发布动态没有完成：连不上服务器。这条只留在这台设备上，别人看不到。');
       }
     })();
   };
@@ -857,12 +860,14 @@ const CommunityView: React.FC<CommunityViewProps> = ({
     (async () => {
       try {
         const result = await apiLikePost(postId);
-        if (!result) {
-          // Backend unavailable / unauth — revert to pre-click snapshot.
+        if (failed(result)) {
+          /* 退回乐观数字 —— 但**必须说一声**。原来一个字都不说，
+             用户只看到那颗心自己跳回去，还以为是自己点错了。 */
           setPosts(beforeSnapshot);
+          showToast(failureMessage(result.reason, '点赞'));
           return;
         }
-        setPosts(postsRef.current.map(p => p.id === postId ? { ...p, likes: result.likes, likedByMe: result.likedByMe } : p));
+        setPosts(postsRef.current.map(p => p.id === postId ? { ...p, likes: result.data.likes, likedByMe: result.data.likedByMe } : p));
       } catch (err) {
         console.warn('[CommunityView.handleLikePost] backend error:', err);
         setPosts(beforeSnapshot);
@@ -956,9 +961,9 @@ const CommunityView: React.FC<CommunityViewProps> = ({
     (async () => {
       try {
         const server = await apiAddComment(postId, safeContent);
-        if (!server) {
-          // Leave optimistic comment, just inform the user.
-          showToast('未连接服务器，评论暂存本地');
+        if (failed(server)) {
+          // 那条评论仍留在本机，说清楚原因与后果就是了
+          showToast(`${failureMessage(server.reason, '发表评论')}这条评论只留在这台设备上。`);
           return;
         }
         setPosts(postsRef.current.map(p => {
@@ -966,11 +971,11 @@ const CommunityView: React.FC<CommunityViewProps> = ({
           return {
             ...p,
             commentList: (p.commentList || []).map(c => c.id === optimisticCommentId ? {
-              id: server.id,
-              userId: server.userId,
-              userName: server.userName,
-              userAvatar: server.userAvatar,
-              content: server.content,
+              id: server.data.id,
+              userId: server.data.userId,
+              userName: server.data.userName,
+              userAvatar: server.data.userAvatar,
+              content: server.data.content,
             } : c),
           };
         }));
@@ -993,14 +998,15 @@ const CommunityView: React.FC<CommunityViewProps> = ({
     (async () => {
       try {
         const ok = await apiDeletePost(postId);
-        if (!ok) {
+        if (failed(ok)) {
+          /* 403 / 501 之下「稍后重试」是错的建议。 */
           setPosts(beforeSnapshot);
-          showToast('删除失败，请稍后重试');
+          showToast(`${failureMessage(ok.reason, '删除动态')}这条动态没有改动。`);
         }
       } catch (err) {
         console.warn('[CommunityView.handleDeletePost] backend error:', err);
         setPosts(beforeSnapshot);
-        showToast('删除失败，请稍后重试');
+        showToast('删除动态没有完成：连不上服务器。这条动态没有改动。');
       }
     })();
   };

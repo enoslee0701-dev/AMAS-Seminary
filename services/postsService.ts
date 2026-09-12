@@ -21,6 +21,7 @@
  */
 
 import { fetchAuthed } from './authService';
+import { apiOk, apiFail, failureFromResponse, type ApiResult } from './apiResult';
 
 function apiBase(): string {
   const v = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL ?? '').toString();
@@ -181,9 +182,19 @@ export async function listPosts(opts: { since?: number; limit?: number } = {}): 
 }
 
 /** POST /api/posts — returns the created post, or null on failure. */
-export async function createPost(input: CreatePostInput): Promise<MappedPost | null> {
+/**
+ * 四个写入口都**带原因**回去。
+ *
+ * 原来一律 `return null`，于是界面只能猜：发帖失败说「未连接服务器」——
+ * 而 503 是服务器答了、401/403 更不是没连上；点赞失败干脆一个字不说，
+ * 心自己跳回去，用户只会以为自己点错了。
+ *
+ * 规矩沿用 services/apiResult.ts（只有 network 说连不上、只有 401/403 提权限、
+ * 不可重试的不说「稍后重试」），不在这里另立一套。
+ */
+export async function createPost(input: CreatePostInput): Promise<ApiResult<MappedPost>> {
   const base = apiBase();
-  if (!base) return null;
+  if (!base) return apiFail('not-configured');
   try {
     const res = await fetchAuthed(`${base}/api/posts`, {
       method: 'POST',
@@ -192,61 +203,62 @@ export async function createPost(input: CreatePostInput): Promise<MappedPost | n
     });
     if (!res.ok) {
       console.warn('[postsService.createPost] backend rejected:', res.status);
-      return null;
+      return failureFromResponse(res);
     }
     const raw = (await res.json()) as ServerPost;
-    return toMappedPost(raw);
+    return apiOk(toMappedPost(raw));
   } catch (err) {
     console.warn('[postsService.createPost] network error:', err);
-    return null;
+    return apiFail('network');
   }
 }
 
-/** DELETE /api/posts/:id — returns true on success, false otherwise. */
-export async function deletePost(id: string): Promise<boolean> {
+/** DELETE /api/posts/:id */
+export async function deletePost(id: string): Promise<ApiResult<true>> {
   const base = apiBase();
-  if (!base) return false;
+  if (!base) return apiFail('not-configured');
   try {
     const res = await fetchAuthed(`${base}/api/posts/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
-    return res.ok;
+    if (!res.ok) return failureFromResponse(res);
+    return apiOk(true as const);
   } catch (err) {
     console.warn('[postsService.deletePost] network error:', err);
-    return false;
+    return apiFail('network');
   }
 }
 
-/** POST /api/posts/:id/like — returns the new like state or null on failure. */
-export async function likePost(id: string): Promise<{ likes: number; likedByMe: boolean } | null> {
+/** POST /api/posts/:id/like */
+export async function likePost(id: string): Promise<ApiResult<{ likes: number; likedByMe: boolean }>> {
   const base = apiBase();
-  if (!base) return null;
+  if (!base) return apiFail('not-configured');
   try {
     const res = await fetchAuthed(`${base}/api/posts/${encodeURIComponent(id)}/like`, {
       method: 'POST',
     });
-    if (!res.ok) return null;
-    return (await res.json()) as { likes: number; likedByMe: boolean };
+    if (!res.ok) return failureFromResponse(res);
+    return apiOk((await res.json()) as { likes: number; likedByMe: boolean });
   } catch (err) {
     console.warn('[postsService.likePost] network error:', err);
-    return null;
+    return apiFail('network');
   }
 }
 
-/** POST /api/posts/:id/comments — returns the new comment or null on failure. */
-export async function addComment(id: string, content: string): Promise<PostComment | null> {
+/** POST /api/posts/:id/comments */
+export async function addComment(id: string, content: string): Promise<ApiResult<PostComment>> {
   const base = apiBase();
-  if (!base) return null;
+  if (!base) return apiFail('not-configured');
   try {
     const res = await fetchAuthed(`${base}/api/posts/${encodeURIComponent(id)}/comments`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ content }),
     });
-    if (!res.ok) return null;
-    return (await res.json()) as PostComment;
+    if (!res.ok) return failureFromResponse(res);
+    return apiOk((await res.json()) as PostComment);
   } catch (err) {
     console.warn('[postsService.addComment] network error:', err);
-    return null;
+    return apiFail('network');
   }
 }
