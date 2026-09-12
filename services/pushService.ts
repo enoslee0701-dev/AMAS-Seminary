@@ -161,25 +161,86 @@ export async function registerWithBackend(): Promise<boolean> {
 }
 
 /**
- * Unregister the device. We do NOT have access to the device token
- * once it's been issued (the Capacitor plugin doesn't expose a
- * "get current token" call), so the best-effort behavior is:
- *   - Tell the backend to drop any token it has for us. The current
- *     scaffold can't do that without the token string, so this
- *     simply clears the local "push enabled" preference. Once the
- *     backend tracks "last seen token per user", we can extend this
- *     to call POST /api/push/unregister directly.
- *   - Call PushNotifications.removeAllListeners() on native so we
- *     stop receiving incoming notifications.
+ * 关掉推送的结果。
+ *
+ * 原来这个函数返回 `void`，而且**只移除了本机监听**：服务端那份令牌记录一直
+ * 留着（`POST /api/push/unregister` 后端一直都在，只是要带 token）。于是界面
+ * 一关开关就当成「以后不会再收到通知」—— 那是一句没有凭据的话，学院端照样
+ * 可以往这台设备发。
+ *
+ * 现在会真去撤销，并把结果如实回报：
+ *
+ * ```
+ * ok: true                  服务端确认删掉了这台设备的令牌（或本机从来没注册过）
+ * reason: 'no-token'        拿不到设备令牌，撤销**没做**
+ * reason: 'not-configured'  没有服务端地址，撤销没做
+ * reason: 'unauthorized'    登录态过期，撤销被拒
+ * reason: 'network'         请求没回来 —— **撤销成没成不确定**
+ * reason: 'server-error'    服务端拒绝或报错
+ * ```
  */
-export async function unregister(): Promise<void> {
+export type PushUnregisterResult =
+  | { ok: true }
+  | { ok: false; reason: 'no-token' | 'not-configured' | 'unauthorized' | 'network' | 'server-error' };
+
+/**
+ * 失败的那一支。本仓 tsconfig 没开 strictNullChecks，`if (res.ok)` 收窄不了
+ * 联合类型（services/apiResult 的 `failed()`、geminiService 的 `aiFailed()`
+ * 都是为这个存在的），用同一套写法。
+ */
+export function unregisterFailed(
+  r: PushUnregisterResult,
+): r is Extract<PushUnregisterResult, { ok: false }> {
+  return r.ok !== true;
+}
+
+export async function unregister(): Promise<PushUnregisterResult> {
+  let native = false;
   try {
-    if (await isSupported()) {
+    native = await isSupported();
+  } catch {
+    native = false;
+  }
+
+  /* 本机监听先停掉（尽力而为，失败不影响下面的撤销判断）。 */
+  if (native) {
+    try {
       const { PushNotifications } = await import('@capacitor/push-notifications');
       await PushNotifications.removeAllListeners();
+    } catch {
+      // best-effort cleanup
     }
+  } else {
+    /* 非原生环境根本没注册过任何令牌，没有什么可撤销的。 */
+    return { ok: true };
+  }
+
+  /* 插件不提供「取当前令牌」，但重新注册一次拿回来的就是同一个 ——
+     用它去撤销，就不必把令牌落到本机存储里。 */
+  let token: string | null = null;
+  try {
+    const reg = await register();
+    token = reg?.token ?? null;
   } catch {
-    // swallow — best-effort cleanup
+    token = null;
+  }
+  if (!token) return { ok: false, reason: 'no-token' };
+
+  const base = apiBase();
+  if (!base) return { ok: false, reason: 'not-configured' };
+
+  try {
+    const res = await fetchAuthed(`${base}/api/push/unregister`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    if (res.ok) return { ok: true };
+    if (res.status === 401 || res.status === 403) return { ok: false, reason: 'unauthorized' };
+    return { ok: false, reason: 'server-error' };
+  } catch {
+    /* 请求没回来：可能已经删了，也可能没发出去 —— 结果不确定。 */
+    return { ok: false, reason: 'network' };
   }
 }
 

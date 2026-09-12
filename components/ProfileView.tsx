@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { readScoped, writeScoped } from '../services/scopedLocalStore';
+import { readScoped, writeScoped, getScopedIdentity } from '../services/scopedLocalStore';
 import { MOCK_USER, MOCK_COURSES } from '../constants';
 import { ViewState } from '../types';
 import type { Course } from '../types';
@@ -21,6 +21,7 @@ import {
   requestPermission as pushRequestPermission,
   registerWithBackend as pushRegisterWithBackend,
   unregister as pushUnregister,
+  unregisterFailed as pushUnregisterFailed,
 } from '../services/pushService';
 import { failed, failureMessage, classifyFailure } from '../services/apiResult';
 import { didNotHappen } from '../services/writeOutcome';
@@ -69,6 +70,21 @@ const AnimatedCounter = ({ end, duration = 1000 }: { end: number, duration?: num
     return () => cancelAnimationFrame(animationFrame);
   }, [end, duration]);
   return <>{count}</>;
+};
+
+/**
+ * 关掉推送之后，服务端那份注册**没撤销成**时说什么。
+ *
+ * 两件事要分清：本机已经停止接收（监听移除了），但学院端的令牌记录还在就
+ * 仍可能往这台设备推。所以这里一句都不写成「不会再收到通知」。
+ */
+const PUSH_REVOKE_NOTE: Record<string, string> = {
+  'no-token': '这台设备已停止接收；但拿不到设备令牌，学院那边的注册记录没有撤销，之后可能仍会收到推送。',
+  'not-configured': '这台设备已停止接收；但没有配置学院服务器地址，学院那边的注册记录没有撤销。',
+  unauthorized: '这台设备已停止接收；但撤销请求被拒绝（登录状态可能已过期），学院那边的注册记录没有撤销。',
+  network: '这台设备已停止接收；撤销请求没有回应，学院那边的注册记录撤没撤掉不确定。',
+  server_error: '这台设备已停止接收；但学院那边的注册记录没有撤销（服务端拒绝了这次请求）。',
+  'server-error': '这台设备已停止接收；但学院那边的注册记录没有撤销（服务端拒绝了这次请求）。',
 };
 
 const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLogout, user: initialUser, courses, onNavigate, onOpenCourse }) => {
@@ -122,35 +138,65 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     const t = setTimeout(() => setPushToast(null), 2500);
     return () => clearTimeout(t);
   }, [pushToast]);
+  /** 开关没能存到本机时说一句 —— 设了却没存上，用户还以为记住了。 */
+  const [pushSaveFailed, setPushSaveFailed] = useState(false);
+  /** 关掉推送时，服务端那份注册**没撤销成**的原因（null = 没有这回事）。 */
+  const [pushRevokeNote, setPushRevokeNote] = useState<string | null>(null);
+
+  /**
+   * 开 / 关推送。
+   *
+   * 中间要等两个 await（系统权限、后端注册），这期间账号可能已经换了。
+   * 沿用仓里既有的做法：**发起时把身份记下来**，回调里带着它写
+   * （`writeScoped(..., owner)` 身份变了就放弃这次写入），并且身份变了就
+   * 不再改这一屏的状态 —— 否则等于把 A 的结果记到 B 头上。
+   */
   const handleTogglePush = async (next: boolean) => {
     if (pushBusy) return;
+    const owner = getScopedIdentity();          // 这次操作属于谁
+    const stillMine = () => getScopedIdentity() === owner;
+    setPushSaveFailed(false);
+    setPushRevokeNote(null);
+
     if (next) {
       setPushBusy(true);
       try {
         const perm = await pushRequestPermission();
+        if (!stillMine()) return;               // 等待期间换了人：这次结果不算数
         if (perm === 'denied') {
           setPushToast('权限被拒绝，请到系统设置中开启');
           return; // stays off
         }
         const ok = await pushRegisterWithBackend();
+        if (!stillMine()) return;
         if (!ok) {
           setPushToast('注册推送失败');
           return; // stays off
         }
         setPushEnabled(true);
-        try { writeScoped('amas_push_enabled', '1'); } catch {}
-        setPushToast('已启用推送通知');
+        let saved = false;
+        try { saved = writeScoped('amas_push_enabled', '1', owner); } catch { saved = false; }
+        /* 注册是真成了 —— 没存下的只是「开关记住没有」，措辞要分清这两件事。 */
+        setPushSaveFailed(!saved);
+        if (saved) setPushToast('已启用推送通知');
       } finally {
-        setPushBusy(false);
+        if (stillMine()) setPushBusy(false);
       }
     } else {
       setPushBusy(true);
       try {
-        await pushUnregister();
+        const res = await pushUnregister();
+        if (!stillMine()) return;
         setPushEnabled(false);
-        try { writeScoped('amas_push_enabled', '0'); } catch {}
+        let saved = false;
+        try { saved = writeScoped('amas_push_enabled', '0', owner); } catch { saved = false; }
+        setPushSaveFailed(!saved);
+        /* 本机已经停止接收；服务端那份注册撤没撤掉是另一回事，如实说。 */
+        if (pushUnregisterFailed(res)) {
+          setPushRevokeNote(PUSH_REVOKE_NOTE[res.reason] ?? PUSH_REVOKE_NOTE.server_error);
+        }
       } finally {
-        setPushBusy(false);
+        if (stillMine()) setPushBusy(false);
       }
     }
   };
@@ -594,6 +640,19 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                   <span className="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all" style={{ left: pushEnabled ? '18px' : '2px' }} />
                 </button>
               </div>
+              {/* 两件不一样的事，分开说：
+                  ① 开关这个选择没能存到本机（注册本身是成了的）
+                  ② 关掉之后，学院那边的注册记录撤没撤掉 */}
+              {pushSaveFailed && (
+                <p role="status" className="px-1 text-[11px] font-semibold text-rose-600 leading-relaxed">
+                  这个开关没能存到这台设备上（浏览器存储可能已满或处于隐私模式），重开 App 会回到上一次保存的状态。
+                </p>
+              )}
+              {pushRevokeNote && (
+                <p role="status" className="px-1 text-[11px] font-semibold text-amber-700 leading-relaxed">
+                  {pushRevokeNote}
+                </p>
+              )}
               <button onClick={() => setSettingsPanel('password')} className="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 text-sm font-medium border border-slate-100 transition-colors flex items-center justify-between">
                 <span>修改密码</span><ChevronRight size={14} className="text-slate-300" />
               </button>
