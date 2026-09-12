@@ -148,6 +148,60 @@ function defaultStore(): MinimalStorage | null {
   }
 }
 
+/**
+ * 一条缓存条目能不能真的拿去渲染。不能就返回 null，由调用方丢掉。
+ *
+ * ## 为什么需要这一步
+ *
+ * 原来这里只看了 `Array.isArray`，就把内容当成 `NewsItem[]` 交了出去。
+ * 而下游是照着真 NewsItem 写的：
+ *
+ * ```
+ * AnnouncementsView   item.title.toLowerCase()   每次渲染都跑，不只搜索时
+ * Dashboard           news.id / news.title
+ * GlobalSearch        hit(n.title, n.content) → f.toLowerCase()
+ * ```
+ *
+ * 合法 JSON、错误结构就够了。实测（tests/components/newsCacheCorrupt.test.tsx）：
+ *
+ * ```
+ * [null]                    → TypeError: Cannot read properties of null (reading 'title')
+ * [{ id, title: 12 }]       → TypeError: item.title.toLowerCase is not a function
+ * [{ title: { zh: '…' } }]  → Objects are not valid as a React child
+ * ```
+ *
+ * 三条都会让整棵树渲染失败。缓存是冷启动第一件事，白的是首屏。
+ *
+ * ## 判据
+ *
+ * ```
+ * id     必须是非空字符串   —— 身份，编不得
+ * title  必须是非空字符串   —— 用户读的就是它；不是字符串就不是一条公告
+ * date   不是字符串就留空   —— 不显示，而不是编一个日期出来（未知不是零）
+ * type   认不出就按 Notice  —— 与 announcementsService 既有映射一致（非 important 一律 Notice）
+ * content 不是字符串就不给  —— 公告页自己会说「管理员暂未录入通告详情」
+ * ```
+ *
+ * id / title 坏掉就整条丢掉，不补默认值 —— 补出来的是一条**看起来像真公告
+ * 的东西**，那正是这个域一直在修的毛病。丢掉也不会永久失去什么：
+ * 本机那份原始字节一个都没动（见 readNewsCache 的「只读不写」）。
+ */
+function usableItem(raw: unknown): NewsItem | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const o = raw as Record<string, unknown>;
+  if (typeof o.id !== 'string' || o.id === '') return null;
+  if (typeof o.title !== 'string' || o.title === '') return null;
+
+  const item: NewsItem = {
+    id: o.id,
+    title: o.title,
+    date: typeof o.date === 'string' ? o.date : '',
+    type: o.type === 'Urgent' || o.type === 'Event' ? o.type : 'Notice',
+  };
+  if (typeof o.content === 'string') item.content = o.content;
+  return item;
+}
+
 /** 两份列表是不是同一批条目（只比 id 与标题，日期是 daysAgo() 算出来的，会变）。 */
 function sameItems(a: NewsItem[], b: NewsItem[]): boolean {
   if (a.length !== b.length) return false;
@@ -187,13 +241,12 @@ export function readNewsCache(sample: NewsItem[], store: MinimalStorage | null =
     if (Array.isArray(parsed)) {
       // v1：那时候示例和真公告写的是同一个 key，只认得出「它就是示例」这一种
       if (sameItems(parsed as NewsItem[], sample)) return { items: sample, origin: 'sample' };
-      return { items: parsed as NewsItem[], origin: 'unknown' };
+      return keepUsable(parsed, 'unknown', sample);
     }
 
     if (parsed && typeof parsed === 'object' && Array.isArray(parsed.items)) {
-      const items = parsed.items as NewsItem[];
       const trusted = parsed.v === CACHE_VERSION && parsed.origin === 'server';
-      return { items, origin: trusted ? 'cache' : 'unknown' };
+      return keepUsable(parsed.items, trusted ? 'cache' : 'unknown', sample);
     }
   } catch {
     /* 存坏了就当没有 */
@@ -207,6 +260,24 @@ export function readNewsCache(sample: NewsItem[], store: MinimalStorage | null =
  * 示例公告不写 —— 写进去它下次就冒充「上次取到的」，
  * 而那正是这一轮要修掉的谎。
  */
+/**
+ * 清洗一串缓存条目，**空数组与「全是坏条目」要分开**。
+ *
+ * ```
+ * 存的就是空数组      → 空数组      服务端说过「一条都没有」，这是真答复，照收
+ * 有条目但全坏        → 退回示例    这份缓存没有任何可用信息，等于本机没有
+ * 好坏混在一起        → 留下好的    坏的丢掉，不给它编内容
+ * ```
+ *
+ * 第二条不能返回空数组：那会让界面说出「学院当前没有发布公告」——
+ * 替服务端编了一个从来没有过的答复。
+ */
+function keepUsable(raw: unknown[], origin: FeedOrigin, sample: NewsItem[]): LoadedNews {
+  const items = raw.map(usableItem).filter((x): x is NewsItem => x !== null);
+  if (items.length === 0 && raw.length > 0) return { items: sample, origin: 'sample' };
+  return { items, origin };
+}
+
 export function writeNewsCache(items: NewsItem[], store: MinimalStorage | null = defaultStore()): void {
   if (!store) return;
   try {

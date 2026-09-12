@@ -225,6 +225,31 @@ try {
   check('旧版裸数组 + 503：说「来源无法确认」，不说成上次从服务器取到的',
     /来源无法确认/.test(t) && !/从服务器取到的那份/.test(t), t.replace(/\n/g, ' | ').slice(0, 150));
 
+  // ── 3c. 畸形缓存：合法 JSON、错误结构，不许打白首页 ──────────────────
+  /* 实测过的三种崩法（tests/components/newsCacheCorrupt.test.tsx）：
+     [null] → 读 .title 抛；[{title:12}] → .toLowerCase 抛；
+     [{title:{}}] → Objects are not valid as a React child。
+     整棵树渲染失败 = 白屏，而缓存是冷启动第一件事。 */
+  await page.evaluate(() => localStorage.setItem('amas_news', JSON.stringify(
+    [null, { id: 'x', title: 12 }, { title: { zh: '对象标题' } }, 42, 'string'])));
+  await freshLoad();
+  t = await newsBlock();
+  check('全坏缓存 + 503：首页照常渲染，没有白屏',
+    t !== '__NO_SECTION__' && t.includes('最新公告'), t.slice(0, 80).replace(/\n/g, ' | '));
+  check('全坏缓存：退回内置示例并说清是示例（不等于「学院没有公告」）',
+    /内置的示例内容/.test(t) && !/没有发布公告/.test(t), t.replace(/\n/g, ' | ').slice(0, 140));
+
+  await page.evaluate(() => localStorage.setItem('amas_news', JSON.stringify([
+    null,
+    { id: 'good-1', title: '本机旧数据：一条读得出来的', date: '2026-02-02', type: 'Notice' },
+    { id: 'bad', title: { zh: '坏的' } },
+  ])));
+  await freshLoad();
+  t = await newsBlock();
+  check('好坏混排 + 503：好的照常显示，坏的丢掉，页面不崩',
+    t.includes('本机旧数据：一条读得出来的') && /来源无法确认/.test(t),
+    t.replace(/\n/g, ' | ').slice(0, 140));
+
   // ── 4. 服务端说「一条都没有」：这是真答复，不许冒出示例 ──────────────
   await setMode('empty');
   await freshLoad();
