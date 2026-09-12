@@ -183,7 +183,11 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
    */
   const handleTogglePush = async (next: boolean) => {
     if (pushBusy) return;
-    const owner = getScopedIdentity();          // 这次操作属于谁
+    const owner = getScopedIdentity();          // 这次操作属于谁（本机存储那一侧）
+    /* 登录态那一侧的身份要单独记：推送注册 / 撤销走 fetchAuthed，绑的是它。
+       两者平时一致，但**必须在等系统权限之前就记下来** —— 那个弹窗是最长的一段
+       等待，用户完全可能在那时切账号。记下来再传给 service 层，那一层才拦得住。 */
+    const authOwner = getCurrentUser()?.id ?? null;
     const stillMine = () => getScopedIdentity() === owner;
     setPushSaveFailed(false);
     setPushRevokeNote(null);
@@ -197,7 +201,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
           setPushToast('权限被拒绝，请到系统设置中开启');
           return; // stays off
         }
-        const ok = await pushRegisterWithBackend();
+        const ok = await pushRegisterWithBackend(authOwner);
         if (!stillMine()) return;
         if (!ok) {
           setPushToast('注册推送失败');
@@ -215,7 +219,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     } else {
       setPushBusy(true);
       try {
-        const res = await pushUnregister();
+        const res = await pushUnregister(authOwner);
         if (!stillMine()) return;
         setPushEnabled(false);
         let saved = false;

@@ -174,8 +174,16 @@ export async function register(): Promise<PushRegistration | null> {
  * truth for the on/off toggle in the UI — the caller writes
  * localStorage('amas_push_enabled') alongside this call.
  */
-export async function registerWithBackend(): Promise<boolean> {
-  const owner = authIdentity();
+export async function registerWithBackend(expectedOwner?: string | null): Promise<boolean> {
+  /**
+   * `expectedOwner`：这次操作**属于谁**。
+   *
+   * 不给的话只能在进函数那一刻取当前身份 —— 可真正最长的那段等待发生在**调用之前**
+   * （系统权限弹窗，用户完全可能在那时切账号 / 登出）。调用方在弹窗之前把身份记下来
+   * 并传进来，这一层才拦得住「A 点的开关、B 的令牌记到 B 名下」。
+   */
+  const owner = expectedOwner !== undefined ? expectedOwner : authIdentity();
+  if (authIdentity() !== owner) return false;      // 进来时就已经不是那个人了
   try {
     const reg = await register();
     if (!reg) return false;
@@ -249,10 +257,13 @@ export function unregisterFailed(
   return r.ok !== true;
 }
 
-export async function unregister(): Promise<PushUnregisterResult> {
-  const owner = authIdentity();
+export async function unregister(expectedOwner?: string | null): Promise<PushUnregisterResult> {
+  /* `expectedOwner` 含义同 registerWithBackend：调用方在开始等待之前记下的身份。 */
+  const owner = expectedOwner !== undefined ? expectedOwner : authIdentity();
   const platform = await probePlatform();
   const local: PushLocalCleanup = { attempted: false, ok: false };
+
+  if (authIdentity() !== owner) return { ok: false, reason: 'identity-changed', local };
 
   if (platform === 'unknown') {
     /* 连这台设备算什么都没探明：没去动监听，也无从判断服务端那份。 */

@@ -315,15 +315,26 @@ export async function uploadCourseFile(
 /**
  * 一次下载**到底做到了哪一步**。
  *
- * 这个函数能确认的只有：文件的字节从学院那边取回来了，并把它交给了浏览器 /
- * WebView 去保存。**保没保到这台设备上，App 无从知道** —— 那由系统的下载设置
- * 决定；原生外壳（WKWebView 之类）里 `<a download>` 还可能被直接忽略。
- * 所以结果里只回报事实：取回来了、交出去了、以及这个环境认不认 `download` 属性。
+ * 这个函数能确认的只有：文件的字节从学院那边取回来了，并且**尝试**交给浏览器 /
+ * WebView 去保存（`a.click()` 触发了一次）。
+ *
+ * ```
+ * a.click() 只是发起          它不回执，系统接没接手、有没有写到磁盘都不知道
+ * downloadAttrSupported=true  只说明这个环境的 <a> 有 download 这个属性，
+ *                             **不等于**系统会照做，更不等于已经落盘
+ * downloadAttrSupported=false 也不能反过来断言「一定没存下」—— 同样是不确定
+ * ```
+ *
+ * 所以结果里只回报「已尝试交出去」这一步，措辞到此为止。
  */
 export interface CourseFileHandoff {
-  /** 字节已取回并交给系统保存。 */
+  /** 字节已取回，并**已尝试**交给系统保存（`a.click()` 触发过）。 */
   handedOff: true;
-  /** 这个环境的 <a> 认不认 download 属性（认也不代表系统真的会存）。 */
+  /**
+   * 这个环境的 `<a>` 有没有 `download` 属性。
+   * true 不代表系统会照做、更不代表已落盘；false 也不代表一定没存下 ——
+   * 两个方向都只是线索，不是结论。
+   */
   downloadAttrSupported: boolean;
 }
 
@@ -351,8 +362,9 @@ export async function downloadCourseFile(
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    /* 到此为止：字节取回来了、也交给系统了。**没有任何回执说明文件真的落在了
-       这台设备上**，所以这里不叫「下载成功」，叫「交出去了」。 */
+    /* 到此为止：字节取回来了，也**尝试**交给系统了（click 触发过）。
+       没有任何回执说明系统接手了、更没有说明文件落在了这台设备上 ——
+       所以这里不叫「下载成功」，只叫「已尝试交出去」。 */
     return apiOk({ handedOff: true as const, downloadAttrSupported });
   } catch (err) {
     console.warn('[coursesService.downloadCourseFile] network error:', err);

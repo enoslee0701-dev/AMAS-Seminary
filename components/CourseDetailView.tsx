@@ -88,9 +88,9 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   /* 「我取回过哪些课件」是**私人记录**（透露学习轨迹），不是设备状态。
      原来存在全局键上，换个人登录就看见上一个人下过什么。按身份分桶。
 
-     ⚠ 措辞：这个标记只能说明「App 从学院把文件取回来并交给系统保存了」。
-     文件有没有真的落在这台设备上，App 收不到任何回执 —— 原生外壳里
-     `<a download>` 还可能被直接忽略。所以界面上写「已取回」，
+     ⚠ 措辞：这个标记只能说明「App 把文件取回来了，并**尝试**交给系统保存」。
+     `a.click()` 只是发起，不回执 —— 系统接没接手、有没有写到磁盘都不知道；
+     原生外壳里 `<a download>` 还可能被直接忽略。所以界面上写「已取回」，
      不写「已下载」「已离线缓存」（那是两句没有凭据的话）。 */
   const [downloaded, setDownloaded] = useState<Set<string>>(() => {
     try { return new Set(JSON.parse(readScoped('amas_downloaded_files') || '[]')); }
@@ -1026,8 +1026,8 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                      <div className="bg-blue-50 p-3 rounded-lg flex items-start mb-1 border border-blue-100">
                         <AlertCircle size={16} className="text-blue-600 shrink-0 mt-0.5 mr-2" />
                         <p className="text-xs text-blue-800 leading-relaxed">
-                           点击右侧按钮取回课程资料。「已取回」表示 App 已经从学院把文件取下来交给系统保存；
-                           能不能在这台设备上找到它，取决于系统的下载设置 —— App 收不到回执，无法确认。
+                           点击右侧按钮取回课程资料。「已取回」表示 App 已经把文件取下来，并<b>尝试</b>交给系统保存；
+                           系统接没接手、能不能在这台设备上找到它，App 收不到回执，无法确认。
                         </p>
                      </div>
                      {serverFiles.map((f) => {
