@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import CourseProgressNotice from './CourseProgressNotice';
-import { ChevronLeft, ChevronDown, ChevronUp, Play, Lock, CheckCircle, FileText, Download, Clock, Share2, MoreHorizontal, BookOpen, AlertCircle, PlayCircle, PauseCircle, Heart, Flag, Link as LinkIcon, ZoomIn, ZoomOut, X, Edit2, Save, Image as ImageIcon, Upload, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronDown, ChevronUp, Video, Lock, CheckCircle, FileText, Download, Clock, Share2, MoreHorizontal, BookOpen, AlertCircle, Heart, Flag, Link as LinkIcon, ZoomIn, ZoomOut, X, Edit2, Save, Image as ImageIcon, Upload, RefreshCw } from 'lucide-react';
 import { Course, TheologyCategory } from '../types';
 import { MOCK_COURSE_DETAILS } from '../constants';
 import { canEditCourses, canManageCourseFiles } from '../services/permissions';
@@ -75,9 +75,9 @@ interface CourseDetailViewProps {
 // persisted count (sequential), since the backend stores a count, not per-id.
 const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCourse, onBack, isFavorite, onToggleFavorite, userRole, onProgressChange }) => {
   const [activeTab, setActiveTab] = useState<'intro' | 'syllabus' | 'materials'>('syllabus');
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [showControls, setShowControls] = useState(true);
+  /* isPlaying / isPaused / showControls 三个 state 原来撑着一个什么都不播的
+     播放器（spinner、停在 1/3 的进度条、写死的 04:20）。视频没接进来之前
+     不演这一出，这三个也就没有对应的实体了。 */
   const [isDescExpanded, setIsDescExpanded] = useState(false);
   
   // UI States for Header Actions
@@ -158,7 +158,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   const getLessonIcon = (status: string) => {
     if (status === 'locked') return <Lock size={16} className="text-slate-300" />;
     if (status === 'completed') return <CheckCircle size={16} className="text-emerald-500" />;
-    return <PlayCircle size={16} className="text-blue-600" />;
+    return <BookOpen size={16} className="text-blue-600" />;   // 不是「可播放」，是「可以学」
   };
 
   // --- Per-user lesson completion -----------------------------------------
@@ -205,22 +205,10 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
       alert("请先完成上一节课程的学习。");
       return;
     }
-    setCurrentLesson(lesson);
-    setIsPlaying(true);
-    setIsPaused(false); // Auto-play when switching lessons
-    setShowControls(true);
+    setCurrentLesson(lesson);   // 只是选中这一节；没有播放这回事
   };
 
-  // Auto-hide controls when playing
-  useEffect(() => {
-    let timeout: ReturnType<typeof setTimeout>;
-    if (isPlaying && !isPaused && showControls) {
-      timeout = setTimeout(() => {
-        setShowControls(false);
-      }, 3000);
-    }
-    return () => clearTimeout(timeout);
-  }, [isPlaying, isPaused, showControls]);
+
 
   const handleDownload = (filename: string) => {
     // Real browser download. The course-files backend endpoint isn't built
@@ -756,100 +744,32 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
         </div>
       )}
 
-      {/* 2. Video Player Area */}
-      <div className="w-full aspect-video bg-slate-900 relative group overflow-hidden shadow-lg">
-         {!isPlaying ? (
-            <>
-               <img src={course.thumbnail} alt="Course Cover" className="w-full h-full object-cover opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
-               <div className="absolute inset-0 flex flex-col items-center justify-center text-white p-4 text-center">
-                  <button 
-                    onClick={() => { setIsPlaying(true); setIsPaused(false); setShowControls(true); }}
-                    aria-label="播放课程"
-                    className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center border-2 border-white/50 mb-4 group-hover:scale-110 transition-transform shadow-lg"
-                  >
-                    <Play size={32} fill="white" className="ml-1" />
-                  </button>
-                  <p className="text-xs font-bold tracking-wider uppercase opacity-90 drop-shadow-md">点击播放: {currentLesson?.title || '该课程暂无可播放内容'}</p>
-               </div>
-               
-               {/* Progress overlay */}
-               {progressPct > 0 && (
-                 <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20">
-                    <div className="h-full bg-blue-500" style={{width: `${progressPct}%`}}></div>
-                 </div>
-               )}
-            </>
-         ) : (
-            <div 
-                className="w-full h-full flex flex-col items-center justify-center bg-black text-white relative group/player"
-                onClick={() => setShowControls(!showControls)}
-            >
-               {/* Top Bar - Title & Close */}
-               <div 
-                  className={`absolute top-0 left-0 right-0 p-4 flex justify-between items-start z-20 transition-opacity duration-300 ${showControls ? 'opacity-100' : 'opacity-0'}`}
-                  onClick={(e) => e.stopPropagation()}
-               >
-                   <span className="text-xs font-medium bg-black/40 px-2 py-1 rounded backdrop-blur-md border border-white/10">
-                     {currentLesson?.title || ''}
-                   </span>
-                   <button 
-                      onClick={() => setIsPlaying(false)}
-                      className="p-2 bg-black/40 backdrop-blur-md rounded-full text-white/80 hover:bg-white/20 transition"
-                   >
-                      <X size={20} />
-                   </button>
-               </div>
+      {/* 2. 课程视频区。
+           **这一版没有任何视频**：Course 与课节数据里都没有播放源，全组件也没有
+           一个 <video>。原来这里演的是「正在放课」—— 一个转圈的 spinner、一条
+           停在 1/3 的进度条、写死的「04:20 / 45:00」、能点的暂停/继续。
+           一帧都没有，却做得像在播。未实现的能力不得伪装存在，所以改成说实话。
+           课节列表与「标记完成」不动：那是用户自己点的，跟播放没关系。 */}
+      <div className="w-full aspect-video bg-slate-900 relative overflow-hidden shadow-lg">
+         <img src={course.thumbnail} alt="" className="w-full h-full object-cover opacity-40" />
+         <div className="absolute inset-0 flex flex-col items-center justify-center text-white p-5 text-center">
+            <Video size={28} className="opacity-70 mb-3" />
+            <p className="text-xs font-bold tracking-wide opacity-95 drop-shadow-md">
+               这门课还没有可以播放的内容
+            </p>
+            <p className="text-[11px] leading-relaxed opacity-80 mt-1.5 max-w-[18rem]">
+               学院把课程视频接进来之前，这里放不了课。讲义可以在下面的「学习资料」里看，
+               课节可以自己标记学过了。
+            </p>
+            {currentLesson?.title && (
+               <p className="text-[10px] opacity-70 mt-2">当前课节：{currentLesson.title}</p>
+            )}
+         </div>
 
-               {/* Center Click Area for Play/Pause Interaction */}
-               <div className="absolute inset-0 z-0 flex items-center justify-center pointer-events-none">
-                  {/* Play Icon (When Paused) */}
-                  {isPaused && (
-                     <button 
-                        className="w-16 h-16 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center border-2 border-white/50 animate-scale-in pointer-events-auto cursor-pointer hover:scale-105 transition-transform" 
-                        onClick={(e) => { e.stopPropagation(); setIsPaused(false); setShowControls(true); }}
-                     >
-                        <Play size={32} fill="white" className="ml-1" />
-                     </button>
-                  )}
-                  
-                  {/* Pause Icon (When Playing + Controls Visible) */}
-                  {!isPaused && showControls && (
-                     <button 
-                        className="w-16 h-16 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center border-2 border-white/50 animate-scale-in pointer-events-auto cursor-pointer hover:scale-105 transition-transform" 
-                        onClick={(e) => { e.stopPropagation(); setIsPaused(true); }}
-                     >
-                        <PauseCircle size={32} fill="white" />
-                     </button>
-                  )}
-
-                  {/* Loading Spinner (When Playing) */}
-                  {!isPaused && (
-                     <div className="absolute inset-0 flex items-center justify-center -z-10">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500/50 opacity-30"></div>
-                     </div>
-                  )}
-               </div>
-
-               {/* Bottom Controls overlay */}
-               <div 
-                  className={`absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent transition-opacity duration-300 ${showControls || isPaused ? 'opacity-100' : 'opacity-0'}`}
-                  onClick={(e) => e.stopPropagation()}
-               >
-                  <div className="w-full h-1 bg-white/30 rounded-full mb-4 overflow-hidden cursor-pointer group/progress">
-                     <div className={`h-full bg-blue-500 relative ${isPaused ? '' : 'w-1/3'}`} style={{ width: isPaused ? '33%' : undefined }}>
-                        {!isPaused && <div className="absolute top-0 left-0 bottom-0 right-0 bg-blue-400/30 animate-pulse"></div>}
-                        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full shadow-sm scale-0 group-hover/progress:scale-100 transition-transform"></div>
-                     </div>
-                  </div>
-                  <div className="flex justify-between items-center text-white/90">
-                     <div className="flex items-center space-x-4">
-                        <button onClick={() => setIsPaused(!isPaused)} className="hover:text-blue-400 transition">
-                           {isPaused ? <PlayCircle size={24} /> : <PauseCircle size={24} />}
-                        </button>
-                        <span className="text-xs font-mono">04:20 / {currentLesson?.duration || '--:--'}</span>
-                     </div>
-                  </div>
-               </div>
+         {/* 自己标记出来的完成度，是真的，留着。 */}
+         {progressPct > 0 && (
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20">
+               <div className="h-full bg-blue-500" style={{ width: `${progressPct}%` }}></div>
             </div>
          )}
       </div>
@@ -964,7 +884,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                                  ? 'bg-emerald-100 text-emerald-600 border-emerald-200'
                                  : 'bg-white text-slate-400 border-slate-200'
                           }`}>
-                             {isDone ? <CheckCircle size={12} /> : (isActive ? <Play size={10} fill="white"/> : idx + 1)}
+                             {isDone ? <CheckCircle size={12} /> : idx + 1}
                           </div>
                           {/* Connector Line */}
                           {idx !== syllabus.length - 1 && (
@@ -981,7 +901,8 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                                <Clock size={10} className="mr-1"/> {lesson.duration}
                              </span>
                              {lesson.isFree && <span className="text-emerald-600 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100">免费试听</span>}
-                             {isActive && <span className="text-blue-600 font-bold animate-pulse">播放中...</span>}
+                             {/* 原来这里写「播放中...」—— 没有任何东西在播。 */}
+                             {isActive && <span className="text-blue-600 font-bold">当前课节</span>}
                           </div>
                        </div>
 
@@ -1168,19 +1089,15 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                <div className="h-full bg-gradient-to-r from-blue-400 to-blue-600 rounded-full" style={{width: `${progressPct}%`}}></div>
             </div>
          </div>
-         <button 
-            onClick={() => {
-               if (isPlaying) {
-                  setIsPaused(!isPaused);
-               } else {
-                  setIsPlaying(true);
-                  setIsPaused(false);
-               }
-            }}
+         {/* 原来这里是「开始学习 / 暂停学习」，点了只是切一个没有实体的播放状态。
+             没有可播的东西，就不摆播放键；给一个真的去处：讲义。
+             学过没学过仍由每节课右边那个勾自己标。 */}
+         <button
+            onClick={() => setActiveTab('materials')}
             className="bg-blue-900 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-900/20 hover:bg-blue-800 transition active:scale-95 flex items-center"
          >
-            {isPlaying && !isPaused ? <PauseCircle size={18} className="mr-2"/> : <PlayCircle size={18} className="mr-2" />}
-            {isPlaying ? (isPaused ? '继续播放' : '暂停学习') : (progressPct > 0 ? '继续学习' : '开始学习')}
+            <FileText size={18} className="mr-2" />
+            看学习资料
          </button>
       </div>
     </div>
