@@ -80,6 +80,24 @@ try {
   const pageErrors = [];
   page.on('pageerror', e => pageErrors.push(String(e).slice(0, 160)));
 
+  /*
+   * **隔离到底**：只放行本机与 data/blob/about，其余一律 abort。
+   * 监督复跑时加的就是这一条 —— 验收环境不许偷偷连外网把结果凑绿。
+   * 被挡掉的外部资源记下来，报告里要如实列（index.html 现在挂着
+   * cdn.tailwindcss.com 与 fonts.googleapis.com）。
+   */
+  const blockedExternal = new Set();
+  await page.setRequestInterception(true);
+  page.on('request', req => {
+    const u = req.url();
+    if (/^(data|blob|about):/.test(u) || /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/)/.test(u)) {
+      req.continue().catch(() => {});
+      return;
+    }
+    try { blockedExternal.add(new URL(u).origin); } catch { blockedExternal.add(u.slice(0, 40)); }
+    req.abort().catch(() => {});
+  });
+
   /* 应用脚本跑之前就装好：本机 mock 登录 + 网络替身 + 打开动作的探针。 */
   await page.evaluateOnNewDocument(() => {
     try {
@@ -121,26 +139,50 @@ try {
     };
   });
 
+  /*
+   * 底部导航**按 class 找，不按算出来的位置找**。
+   *
+   * 监督加上「只放行本机」的拦截之后第一个失败就是这么来的：
+   * `cdn.tailwindcss.com` 被挡 → 一条工具类 CSS 都没有 → 那个容器算出来是
+   * `position: static`，原来靠「fixed + 贴底 + 够宽」的找法自然找不到；
+   * 更糟的是它会退回整篇文档，点到第一个「文字以『课程』结尾」的按钮 ——
+   * 实测点进了**课程试听**页（DIAG 里那屏「免费试听，从这里开始」）。
+   *
+   * 这是**探针的毛病，不是产品入口的毛病**：DOM 里导航一直都在，class 也在。
+   * 所以改成按 class 定位、按钮文字**精确相等**再点。
+   */
+  const NAV_SEL = 'div[class*="fixed"][class*="bottom-0"]';
   const waitForApp = async (max = 60) => {
     for (let i = 0; i < max; i++) {
-      if (await page.evaluate(() => [...document.querySelectorAll('button')]
-        .some(b => (b.innerText || '').trim().endsWith('校友圈')))) return true;
+      if (await page.evaluate((sel) => {
+        const bar = document.querySelector(sel);
+        return Boolean(bar) && [...bar.querySelectorAll('button')]
+          .some(b => (b.innerText || '').trim() === '课程');
+      }, NAV_SEL)) return true;
       await sleep(500);
     }
     return false;
   };
   const tab = async (label) => {
-    await page.evaluate((l) => {
-      const bar = [...document.querySelectorAll('body *')].find(e => {
-        if (getComputedStyle(e).position !== 'fixed') return false;
-        const r = e.getBoundingClientRect();
-        return r.height > 20 && r.height < 200
-          && Math.abs(r.bottom - window.innerHeight) < 2 && r.width > window.innerWidth * 0.8;
-      });
-      [...(bar || document).querySelectorAll('button')]
-        .find(x => (x.innerText || '').trim().endsWith(l))?.click();
-    }, label);
+    const clicked = await page.evaluate((l, sel) => {
+      const bar = document.querySelector(sel);
+      const pool = bar ? [...bar.querySelectorAll('button')] : [...document.querySelectorAll('button')];
+      const b = pool.find(x => (x.innerText || '').trim() === l);   // 精确相等，不是 endsWith
+      if (b) { b.click(); return true; }
+      return false;
+    }, label, NAV_SEL);
     await sleep(900);
+    return clicked;
+  };
+  /** 等课程列表真的画出来（列表是异步渲染的，点完就断言会抓空）。 */
+  const waitCourseRows = async (tries = 30) => {
+    for (let i = 0; i < tries; i++) {
+      const n = await page.evaluate(() => [...document.querySelectorAll('[role="button"]')]
+        .filter(x => (x.getAttribute('aria-label') || '').startsWith('打开课程')).length);
+      if (n > 0) return n;
+      await sleep(300);
+    }
+    return 0;
   };
   const openCourse = async (title) => {
     return page.evaluate((t) => {
@@ -175,15 +217,46 @@ try {
   };
   const setNet = (state) => page.evaluate((s) => localStorage.setItem('__net', s), state);
 
+  /** 出问题时把**真实 DOM 状态**留下来，用来分清「探针没点到」还是「产品进不去」。 */
+  const diagnose = async (tag) => {
+    const info = await page.evaluate(() => {
+      const navBox = document.querySelector('div[class*="fixed"][class*="bottom-0"]');
+      const navLabels = navBox ? [...navBox.querySelectorAll('button')].map(b => (b.innerText || '').trim()) : null;
+      const rows = [...document.querySelectorAll('[role="button"]')]
+        .map(x => x.getAttribute('aria-label') || '').filter(l => l.startsWith('打开课程'));
+      const styled = getComputedStyle(document.querySelector('div[class*="fixed"][class*="bottom-0"]') || document.body).position;
+      return {
+        hasNavBox: Boolean(navBox),
+        navLabels,
+        navPosition: styled,
+        courseRows: rows.length,
+        firstRows: rows.slice(0, 3),
+        headings: [...document.querySelectorAll('h1,h2,h3')].map(h => (h.innerText || '').trim()).slice(0, 6),
+        bodyHead: (document.body.innerText || '').replace(/\s+/g, ' ').slice(0, 200),
+      };
+    });
+    console.log(`  DIAG[${tag}] ${JSON.stringify(info)}`);
+    try {
+      const shot = path.join(process.env.AMAS_SHOT_DIR || os.tmpdir(), `offline-path-${tag}.png`);
+      await page.screenshot({ path: shot });
+      console.log(`  DIAG[${tag}] 截图：${shot}`);
+    } catch (e) { console.log(`  DIAG[${tag}] 截图失败：${String(e).slice(0, 60)}`); }
+    return info;
+  };
+
   const COURSE = '马太福音';     // 内置目录里的第一门新约课（合成课件挂在它名下）
 
   /* ---------- 1. 有网：从首页走到课程，把讲义存到本机 ---------- */
   console.log('\n-- 1. 有网：首页 → 课程 → 马太福音 → 离线保存 --');
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   check('App 起得来', await waitForApp());
-  await tab('首页');
-  await tab('课程');
-  check('课程列表里找得到并打开《马太福音》', await openCourse(COURSE));
+  check('点得到底部导航「首页」', await tab('首页'));
+  check('点得到底部导航「课程」', await tab('课程'));
+  const rows1 = await waitCourseRows();
+  check('课程列表画出来了', rows1 > 0, `rows=${rows1}`);
+  let opened1 = await openCourse(COURSE);
+  if (!opened1) await diagnose('step1-course-list');
+  check('课程列表里找得到并打开《马太福音》', opened1);
   await sleep(900);
   check('进得了「学习资料」', await openMaterials());
   check('有「离线保存到这台设备」', await clickText(/离线保存到这台设备/));
@@ -196,7 +269,11 @@ try {
   check('断网后 App 仍然起得来（应用资源已在手上）', await waitForApp());
   await tab('首页');
   await tab('课程');
-  check('断网后课程列表仍列得出（内置目录 + 本机缓存）', await openCourse(COURSE));
+  const rows2 = await waitCourseRows();
+  check('断网后课程列表仍画得出来', rows2 > 0, `rows=${rows2}`);
+  const opened2 = await openCourse(COURSE);
+  if (!opened2) await diagnose('step2-course-list');
+  check('断网后仍打得开《马太福音》', opened2);
   await sleep(900);
   check('断网后进得了「学习资料」', await openMaterials());
   const offlineBadges = await waitBadges(1);
@@ -228,6 +305,11 @@ try {
     note('应用资源取不到 → 浏览器里**打不开 App**。本仓没有 service worker，');
     note('所以「彻底断网的冷启动」目前只在原生外壳（资源来自本地包）里成立，而那条 NOT_RUN。');
     note('可支持边界：应用已加载 / 原生外壳已装 → 数据面断网时，课程与已存讲义照常可用。');
+    note('但样式来自外部 CDN（index.html 挂着 cdn.tailwindcss.com 与 Google Fonts）：');
+    note('隔离 / 断网环境下界面**没有样式**——功能路径在（本脚本全绿），观感是坏的。');
+  }
+  if (blockedExternal.size) {
+    note(`被隔离挡掉的外部来源：${[...blockedExternal].join(' , ')}`);
   }
   check('页面没有报错', pageErrors.length === 0, pageErrors.slice(0, 2).join(' / '));
 } catch (err) {
