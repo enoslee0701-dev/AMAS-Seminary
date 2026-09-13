@@ -49,7 +49,23 @@ interface MaterialRecord extends MaterialMeta {
   bytes: ArrayBuffer;
   /** 这一版是哪一次保存写的。暂存键上也带着它 —— 清理只认自己这一版。 */
   attemptId: string;
-  /** 这次保存是什么时候**开始**的。用来判「后来的那一版不许被更早的盖回去」。 */
+  /**
+   * 这一份（同一个正式键）的**版本号**。谁的号大谁新。
+   *
+   * 号是在一个 readwrite 事务里现算现占的：读出这个键当前的正式记录与所有暂存
+   * 版本，取最大号 +1 再写进自己的暂存。IndexedDB 的 readwrite 事务对同一个
+   * store 是串行的，**而且同源的多个标签页共用同一个库** —— 所以这个号在整个
+   * 源上是唯一且递增的，不是某个组件实例自己数的。
+   *
+   * 之所以不能用时间戳排序：`Date.now()` 同一毫秒会打平（慢的旧请求于是「看起来
+   * 不旧」，一提交就把新文件盖掉），系统时钟还可能被回拨。监督用固定 SHA 的隔离
+   * 复现把这条钉死了（event562-tie-probe.log / event562-tie-bytes.log）。
+   */
+  seq: number;
+  /**
+   * 这次保存是什么时候开始的。**只用来清理过期暂存**（崩溃残留），
+   * 不参与任何「谁新谁旧」的判断 —— 那是 `seq` 的事。
+   */
   startedAt: number;
   /** 暂存中：还没验过的字节。列表、读取、删除一律跳过它。 */
   pending?: boolean;
@@ -87,10 +103,16 @@ export interface SaveResult {
    */
   keptExisting: boolean;
   /**
-   * 提交时发现**已经有一版更晚开始的保存**落在那里了（并发保存同一份）。
-   * 这时不拿自己这一版盖回去 —— 文件确实在本机，只是那一版比我们新。
+   * 提交时发现正式键上**已经是版本号更大的那一版**（并发保存同一份，
+   * 或者同源另一个标签页刚写完）。这时不拿自己这一版盖回去 ——
+   * 文件确实在本机，只是那一版比我们新。
    */
   keptNewer?: boolean;
+  /**
+   * 这次保存占到的版本号（一进门就从库里占的，不是时钟）。
+   * 号大的那一版最终留在本机；号小的那次提交时会让路（`keptNewer`）。
+   */
+  seq?: number;
 }
 
 let dbPromise: Promise<IDBDatabase | null> | null = null;
@@ -241,11 +263,8 @@ export async function saveMaterial(
   input: ArrayBuffer | Uint8Array | Blob,
 ): Promise<SaveResult> {
   /*
-   * 这次保存是**什么时候被发起的**（用户点下去的那一刻），在函数第一行就记下。
-   *
-   * 提交时拿它跟正式键上那一版比：比我们晚发起的那一版已经在了，就不盖回去。
-   * 不能等到「取完字节、准备写」再记 —— 那样一次慢的保存（大文件、慢解码）
-   * 反而会显得比后发起的那次还新，正好把别人的更新抹掉。
+   * 这次保存是什么时候被发起的。**只用来清理过期的暂存残留**，
+   * 不参与「谁新谁旧」—— 那是版本号 `seq` 的事（见下面占号那一段）。
    */
   const startedAt = Date.now();
   /* 下面这几种都是「连写都没写」，已经存下的东西一份不少。 */
@@ -254,40 +273,120 @@ export async function saveMaterial(
   if (!db) return { ok: false, reason: 'unavailable', keptExisting: true };
 
   const key = keyOf(owner, meta.courseId, meta.fileId);
+  const attemptId = newAttemptId();
+  const stagingKey = `${key}${PENDING_MARK}${attemptId}`;
+
+  /*
+   * ## 一进门就占号
+   *
+   * 版本号不是拿时钟算的，是**从库里现读现占**：读出这个键当前的正式记录与它名下
+   * 所有暂存版本，取最大号 +1，连同一条占位记录一起写进去 —— 全在一个 readwrite
+   * 事务里。IndexedDB 对同一个 store 的 readwrite 事务是串行的，同源的多个标签页
+   * 又共用同一个库，所以两次并发保存**必定拿到不同且递增**的号。
+   *
+   * 占号放在**函数第一步**（取字节之前），号的大小于是反映「谁先被发起」：
+   * 一次慢保存（大文件、慢解码）即使最后才提交，也不会显得比后发起的那次新，
+   * 因此不会把后发起、已经写成功的那一版盖回去。
+   *
+   * 为什么不能用时间戳：`Date.now()` 同一毫秒会打平（慢的旧请求于是「看起来不旧」，
+   * 一提交就把新文件盖掉），系统时钟还可能被回拨。监督用固定 SHA 的隔离复现把这条
+   * 钉死了（event562-tie-probe.log / event562-tie-bytes.log）。
+   */
+  let seq = 0;
+  let reserveErr: unknown = null;
+  const reserved = await new Promise<boolean>((resolve) => {
+    try {
+      const tx = db.transaction(STORE, 'readwrite');
+      const store = tx.objectStore(STORE);
+      const live = store.get(key);
+      /* 只圈自己这个键名下的暂存：`<正式键>::pending::*`。 */
+      const mine = store.getAll(IDBKeyRange.bound(
+        `${key}${PENDING_MARK}`, `${key}${PENDING_MARK}￿`,
+      ));
+      let done = 0;
+      let placed = false;
+      const step = () => {
+        if (++done < 2) return;
+        const rows = [
+          ...(live.result ? [live.result as MaterialRecord] : []),
+          ...(((mine.result as MaterialRecord[]) ?? [])),
+        ];
+        seq = rows.reduce((n, r) => Math.max(n, r?.seq ?? 0), 0) + 1;
+        /* 占位记录：先只占号，字节等会儿取回来再补上。 */
+        try {
+        store.put({
+          key: stagingKey, owner,
+          courseId: meta.courseId, fileId: meta.fileId,
+          filename: meta.filename, mime: meta.mime || 'application/octet-stream',
+          sizeBytes: 0, savedAt: startedAt, attemptId, startedAt, seq,
+          pending: true, bytes: new ArrayBuffer(0),
+        } as MaterialRecord);
+        placed = true;
+        } catch (err) {
+          /* 占号这一步就被存储层拒了（配额型最常见）：记下原因，让上面分得出档。 */
+          reserveErr = err;
+          try { tx.abort(); } catch { /* 已经在收场了 */ }
+        }
+      };
+      live.onsuccess = step;
+      live.onerror = step;
+      mine.onsuccess = step;
+      mine.onerror = step;
+      tx.oncomplete = () => resolve(placed);
+      tx.onabort = () => resolve(false);
+      tx.onerror = () => resolve(false);
+    } catch (err) {
+      console.warn('[courseMaterialStore] reserve failed:', err);
+      resolve(false);
+    }
+  });
+  if (!reserved) {
+    const e = reserveErr as Error | null;
+    const quotaish = String(e?.name || '').includes('Quota') || /quota/i.test(String(e?.message || ''));
+    console.warn('[courseMaterialStore] reservation failed:', e);
+    await deleteKeys(db, [stagingKey]);
+    /* 正式键没碰过：旧副本原样还在。 */
+    return { ok: false, reason: quotaish ? 'quota' : 'error', keptExisting: true };
+  }
+
+  /** 任何中途退出都走这里：**只删自己这一版**，正式键一个字节不碰。 */
+  const bail = async (reason: SaveFailReason): Promise<SaveResult> => {
+    await deleteKeys(db, [stagingKey]);
+    return { ok: false, reason, keptExisting: true, seq };
+  };
+
   const existing = await getRecord(db, key);
 
   /* 容量：把这一份要顶掉的旧副本先减掉再算，重存同一份不该被自己挡住。
-     暂存版本也占地方，所以一起算进 used。 */
+     暂存版本也占地方，所以一起算进 used（自己这条占位记录是 0 字节）。 */
   const all = await allRecords(db, { includePending: true });
   const used = all.reduce((n, r) => n + (r.sizeBytes || 0), 0) - (existing?.sizeBytes ?? 0);
   const claimed = declaredSize(input);
   if (claimed !== null && used + claimed > SOFT_QUOTA_BYTES) {
     console.warn(`[courseMaterialStore] soft quota would be exceeded; refusing before copy. used=${used} add=${claimed}`);
-    return { ok: false, reason: 'quota', keptExisting: true };
+    return bail('quota');
   }
 
   const bytes = await toArrayBuffer(input);
-  if (!bytes) return { ok: false, reason: 'error', keptExisting: true };
+  if (!bytes) return bail('error');
 
   if (used + bytes.byteLength > SOFT_QUOTA_BYTES) {
     console.warn(`[courseMaterialStore] soft quota would be exceeded; refusing. used=${used} add=${bytes.byteLength}`);
-    /* 拒绝的是**新文件**：一个字节都没写，已经存下的讲义一份不少。
+    /* 拒绝的是**新文件**：一个字节都没写进正式键，已经存下的讲义一份不少。
        绝不替用户腾地方 —— 那是他自己攒的。 */
-    return { ok: false, reason: 'quota', keptExisting: true };
+    return bail('quota');
   }
 
-  /* 顺手清掉自己账号下过期的暂存版本（崩溃 / 关页面留下的）。
-     只清**明显过期**的，免得把另一次正在进行的保存扫掉。 */
+  /* 顺手清掉自己账号下**过期**的暂存（崩溃 / 关页面留下的占位）。
+     只清明显过期的，且绝不碰自己这一版，免得把正在进行的保存扫掉。 */
   const staleMine = all
-    .filter(r => r.pending && r.owner === owner && Date.now() - (r.startedAt ?? 0) > PENDING_TTL_MS)
+    .filter(r => r.pending && r.owner === owner && r.key !== stagingKey
+      && Date.now() - (r.startedAt ?? 0) > PENDING_TTL_MS)
     .map(r => r.key);
   if (staleMine.length) await deleteKeys(db, staleMine);
 
-  const attemptId = newAttemptId();
-  const stagingKey = `${key}${PENDING_MARK}${attemptId}`;
-
   /*
-   * ## 提交协议：先暂存 → 验过 → 再提交
+   * ## 提交协议：暂存 → 验过 → 再提交
    *
    * 上一版是「直接 put 正式键 → 再读回来验 → 验不过就 delete 正式键」。
    * 两个真问题（监督静态复审指出，属实）：
@@ -298,9 +397,9 @@ export async function saveMaterial(
    *          然后 A 的清理还会把 B 已经写成功的记录删掉
    * ```
    *
-   * 现在：新字节先落在**自己这一版的暂存键**上（`<正式键>::pending::<attemptId>`），
-   * 验的也是自己这一版；验不过只删自己这一版，正式键一个字节没动 ——
-   * **旧版本全程可读**。验过了才在**一个事务里**把它搬到正式键并删掉暂存。
+   * 现在：字节先补进**自己这一版的暂存键**，验的也是自己那一版；验不过只删自己
+   * 那一版，正式键一个字节没动 —— **旧版本全程可读**。验过了才在一个事务里把它
+   * 搬到正式键并删掉暂存。
    */
   const stagingRec: MaterialRecord = {
     key: stagingKey,
@@ -313,21 +412,32 @@ export async function saveMaterial(
     savedAt: startedAt,
     attemptId,
     startedAt,
+    seq,
     pending: true,
     bytes,
   };
 
+  let putErr: unknown = null;
   try {
-    const tx = db.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put(stagingRec);
-    await txDone(tx);
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite');
+      try {
+        tx.objectStore(STORE).put(stagingRec);
+      } catch (err) {
+        /* put 本身就抛（配额型拒绝常见于此）：记下原因再让事务收场。 */
+        putErr = err;
+        try { tx.abort(); } catch { /* 已经在收场了 */ }
+      }
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(putErr ?? tx.error ?? new Error('staging tx aborted'));
+      tx.onerror = () => reject(putErr ?? tx.error ?? new Error('staging tx errored'));
+    });
   } catch (err) {
-    const quotaish = String((err as Error)?.name || '').includes('Quota')
-      || /quota/i.test(String((err as Error)?.message || ''));
-    console.warn('[courseMaterialStore] staging write failed:', err);
-    await deleteKeys(db, [stagingKey]);           // 只清自己这一版
+    const e = (putErr ?? err) as Error;
+    const quotaish = String(e?.name || '').includes('Quota') || /quota/i.test(String(e?.message || ''));
+    console.warn('[courseMaterialStore] staging write failed:', e);
     /* 正式键从头到尾没碰过，旧副本原样还在。 */
-    return { ok: false, reason: quotaish ? 'quota' : 'error', keptExisting: true };
+    return bail(quotaish ? 'quota' : 'error');
   }
 
   /* 验的是**自己这一版**的暂存记录，不会读到别人刚写的字节。 */
@@ -335,17 +445,17 @@ export async function saveMaterial(
   if (!staged || staged.owner !== owner || staged.attemptId !== attemptId
       || !staged.bytes || !sameBytes(staged.bytes, bytes)) {
     console.warn('[courseMaterialStore] read-back verification failed; dropping this attempt only.');
-    await deleteKeys(db, [stagingKey]);
     /* 正式键没动：之前存的那一份照旧读得出来。 */
-    return { ok: false, reason: 'verify-failed', keptExisting: true };
+    return bail('verify-failed');
   }
 
   /*
    * 提交：读当前正式记录 → 决定要不要覆盖 → put/跳过 → 删自己这一版暂存，
    * **全在同一个事务里**。事务中止就是整体回滚，正式键仍是旧的那一版。
    *
-   * 「更晚开始的那一版已经在了」就不盖回去 —— 并发保存同一份时，
-   * 拿旧的盲目覆盖新的等于把别人的更新抹掉。
+   * 「版本号更大的那一版已经在了」就不盖回去 —— 并发保存同一份（或同源另一个
+   * 标签页刚写完）时，拿先发起的那一版盲目覆盖后发起的，等于把更新抹掉。
+   * 判据是库里现占的 seq，不是墙上时钟（同毫秒会打平、时钟还会回拨）。
    */
   let committedSize = bytes.byteLength;
   const outcome = await new Promise<'written' | 'kept-newer' | 'failed'>((resolve) => {
@@ -356,7 +466,7 @@ export async function saveMaterial(
       const cur = store.get(key);
       cur.onsuccess = () => {
         const live = cur.result as MaterialRecord | undefined;
-        if (live && !live.pending && (live.startedAt ?? 0) > startedAt) {
+        if (live && !live.pending && (live.seq ?? 0) > seq) {
           result = 'kept-newer';
           committedSize = live.sizeBytes || committedSize;
         } else {
@@ -376,13 +486,13 @@ export async function saveMaterial(
 
   if (outcome === 'failed') {
     console.warn('[courseMaterialStore] commit failed; existing copy untouched.');
-    await deleteKeys(db, [stagingKey]);
-    return { ok: false, reason: 'error', keptExisting: true };
+    return bail('error');
   }
   return {
     ok: true,
     sizeBytes: committedSize,
     keptExisting: true,
+    seq,
     ...(outcome === 'kept-newer' ? { keptNewer: true } : {}),
   };
 }

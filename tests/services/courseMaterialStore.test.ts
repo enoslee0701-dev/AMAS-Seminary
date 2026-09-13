@@ -286,9 +286,18 @@ describe('提交协议：验完才提交，失败只清自己那一版（监督 
     expect((await listMaterials('userA', 'c_sys_theo'))[0].filename).toBe('乙版.pdf');
   });
 
-  it('★ 同键交错：先发起、后提交的那一次，不许把后发起的更新盖回去', async () => {
-    /* A 先被发起，但取字节卡住（大文件 / 慢解码）；B 后发起却先写完。
-       A 解开之后提交 —— 这时正式键上是 B 那一版，比 A 发起得晚，不许被 A 盖掉。 */
+  it('★ 同一毫秒：先发起、后提交的那一次，不许把后发起的更新盖回去', async () => {
+    /*
+     * 监督用固定 SHA 的隔离复现钉死的那条（event562-tie-probe.log /
+     * event562-tie-bytes.log）：把 `Date.now` 固定住 —— 两次保存的时间戳完全相同，
+     * 靠墙钟排序就打平，慢的旧请求于是「看起来不旧」，一提交把新文件盖掉。
+     *
+     * 所以这里**不再用 sleep 制造时间差**，反过来把时间冻住：顺序必须由库里现占的
+     * 版本号决定，跟时钟一点关系都没有。
+     */
+    vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+
+    /* A 先发起，但取字节卡住（大文件 / 慢解码）；B 后发起却先写完。 */
     let release: () => void = () => {};
     const gate = new Promise<void>(res => { release = res; });
     const slow = new Blob([FAKE_PDF], { type: 'application/pdf' });
@@ -296,18 +305,78 @@ describe('提交协议：验完才提交，失败只清自己那一版（监督 
       () => gate.then(() => FAKE_PDF.buffer.slice(0) as ArrayBuffer);
 
     const a = saveMaterial('userA', meta('f1', '先发起的.pdf'), slow);
-    await new Promise(r => setTimeout(r, 5));                      // 让 A 确实先发起
     const rb = await saveMaterial('userA', meta('f1', '后发起的.pdf'), OTHER_PDF);
     expect(rb.ok).toBe(true);
 
     release();
     const ra = await a;
 
-    expect(ra.ok, '这一次本身没出错，只是不该覆盖').toBe(true);
-    expect(ra.keptNewer, '应当认出「已经有更晚的一版了」').toBe(true);
+    /* 先看数据本身 —— 这才是阻断项。 */
     const back = await readBack('userA');
-    expect(Array.from(back!), '后发起的那一版被先发起的盖回去了').toEqual(Array.from(OTHER_PDF));
+    expect(Array.from(back!), '后发起、已经写成功的那一版被先发起的盖回去了')
+      .toEqual(Array.from(OTHER_PDF));
     expect((await listMaterials('userA', 'c_sys_theo'))[0].filename).toBe('后发起的.pdf');
+
+    expect(ra.ok, '这一次本身没出错，只是不该覆盖').toBe(true);
+    expect(ra.keptNewer, '应当认出「已经有版本号更大的一版了」').toBe(true);
+    /* 号是一进门就从库里占的：先发起的号更小。时间戳在这条用例里完全相同。 */
+    expect(ra.seq!, '先发起的那次反而拿到了更大的号').toBeLessThan(rb.seq!);
+  });
+
+  it('★ 时钟被回拨：后保存的那一版照样写得进去，不会被当成「旧的」拒掉', async () => {
+    /* 先在「现在」存一版。 */
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+    expect((await saveMaterial('userA', meta('f1', '先存的.pdf'), FAKE_PDF)).ok).toBe(true);
+
+    /* 系统时钟往回跳一小时（校时 / 用户改表 / 设备睡醒）。 */
+    now.mockReturnValue(1_800_000_000_000 - 60 * 60 * 1000);
+    const r = await saveMaterial('userA', meta('f1', '回拨后存的.pdf'), OTHER_PDF);
+
+    expect(r.ok).toBe(true);
+    expect(r.keptNewer, '时钟回拨把新保存误判成了旧的').toBeUndefined();
+    expect(Array.from((await readBack('userA'))!), '回拨之后这次保存没落地')
+      .toEqual(Array.from(OTHER_PDF));
+    expect((await listMaterials('userA', 'c_sys_theo'))[0].filename).toBe('回拨后存的.pdf');
+  });
+
+  it('★ 同源另一个标签页在我校验期间写完了更新的一版：我不盖它', async () => {
+    /*
+     * 顺序判据必须是**全源共享**的，不能是某个组件实例自己数的计数器 ——
+     * 同一个源的多个标签页共用同一个 IndexedDB。
+     *
+     * 这里用「另一条连接直接写库」模拟另一个标签页：在我这次保存的校验窗口里，
+     * 它提交了一版号更大的记录。我提交时必须让路。
+     */
+    vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000);
+    const OTHER_TAB = new TextEncoder().encode('%PDF-1.4\n另一个标签页存的\n%%EOF\n');
+
+    const realGet = IDBObjectStore.prototype.get;
+    let fired = false;
+    const spy = vi.spyOn(IDBObjectStore.prototype, 'get').mockImplementation(
+      function (this: IDBObjectStore, k: IDBValidKey | IDBKeyRange) {
+        if (!fired && typeof k === 'string' && k.includes('::pending::')) {
+          fired = true;                       // 只插一次：就在校验读的那一刻
+          const db = this.transaction.db;     // 同一个库 = 同一个源
+          const tx = db.transaction('materials', 'readwrite');
+          tx.objectStore('materials').put({
+            key: 'userA::c_sys_theo::f1', owner: 'userA',
+            courseId: 'c_sys_theo', fileId: 'f1', filename: '另一个标签页.pdf',
+            mime: 'application/pdf', sizeBytes: OTHER_TAB.byteLength,
+            savedAt: 1_800_000_000_000, attemptId: 'other-tab', startedAt: 1_800_000_000_000,
+            seq: 99, pending: false, bytes: OTHER_TAB.buffer.slice(0),
+          });
+        }
+        return realGet.call(this, k);
+      });
+
+    const r = await saveMaterial('userA', meta('f1', '我这次.pdf'), FAKE_PDF);
+    spy.mockRestore();
+
+    const back = await readBack('userA');
+    expect(Array.from(back!), '把另一个标签页更新的那一版盖回去了')
+      .toEqual(Array.from(OTHER_TAB));
+    expect(r.ok).toBe(true);
+    expect(r.keptNewer, '没认出另一个标签页那一版更新').toBe(true);
   });
 
   it('☐ 没验过的字节谁都读不到、列表里也没有（护栏：新旧两版都成立）', async () => {

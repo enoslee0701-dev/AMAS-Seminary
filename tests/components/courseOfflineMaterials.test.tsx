@@ -92,6 +92,16 @@ const badgeCount = async (want: number, tries = 50): Promise<number> => {
   return savedBadges().length;
 };
 
+/** 等到提示（role=status）出现并匹配。同样按条件等 —— 保存这条链有多次 IDB 往返。 */
+const waitForNote = async (re: RegExp, tries = 80): Promise<string> => {
+  for (let i = 0; i < tries; i++) {
+    const txt = [...host.querySelectorAll('[role="status"]')].map(n => n.textContent || '').join('|');
+    if (re.test(txt)) return txt;
+    await act(async () => { await Promise.resolve(); });
+  }
+  return [...host.querySelectorAll('[role="status"]')].map(n => n.textContent || '').join('|');
+};
+
 /** 等到某颗按钮出现（同上：等条件，不等次数）。 */
 const waitForBtn = async (re: RegExp, tries = 50) => {
   for (let i = 0; i < tries; i++) {
@@ -165,8 +175,8 @@ describe('用户显式保存：落盘成功才敢说「已离线保存」', () =
 
     await click(btn(/离线保存到这台设备/));
 
+    expect(await waitForNote(/文件没有保存/)).toMatch(/文件没有保存/);
     expect(savedBadges().length, '取不到字节却挂上了徽标').toBe(0);
-    expect(text()).toContain('文件没有保存');
     expect(await listMaterials('userA', COURSE_ID), '失败了却留下了东西').toEqual([]);
     await unmount();
   });
@@ -188,7 +198,7 @@ describe('用户显式保存：落盘成功才敢说「已离线保存」', () =
 
     await click(await waitForBtn(/离线保存到这台设备/));   // 只有 f2 那一行有这颗按钮（f1 已保存）
 
-    expect(text()).toContain('空间满了');
+    expect(await waitForNote(/空间满了/), '没有如实说空间不够').toMatch(/空间满了/);
     expect(savedBadges().length, '容量失败却多挂了一个徽标（只该有 f1 那一个）').toBe(1);
     const list = await listMaterials('userA', COURSE_ID);
     expect(list.map(m => m.fileId), '已经存下的那份被动了').toEqual(['f1']);
