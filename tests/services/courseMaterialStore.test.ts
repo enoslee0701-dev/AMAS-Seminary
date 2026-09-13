@@ -212,3 +212,129 @@ describe('删除只走显式入口', () => {
     expect(await deleteMaterial('userA', 'c_sys_theo', 'never')).toBe(false);
   });
 });
+
+describe('提交协议：验完才提交，失败只清自己那一版（监督 b7d 阻断项）', () => {
+  /**
+   * 监督静态复审指出的两条，属实：
+   *
+   * ```
+   * 丢数据   上一版是「直接 put 正式键 → 再读回来验 → 验不过就 delete 正式键」，
+   *          等于新字节先把旧副本顶掉，验不过再把它一起删掉
+   * 并发     同一个键两次保存交错时，A 可能读到 B 刚写的字节来「验自己」，
+   *          而 A 的清理还会把 B 已经写成功的记录删掉
+   * ```
+   *
+   * 现在的协议：新字节先落在**自己这一版的暂存键**（`<正式键>::pending::<attemptId>`），
+   * 验的也是自己那一版；验不过只删自己那一版，正式键一个字节没动。
+   * 验过了才在**一个事务里**搬到正式键并删暂存；提交时发现有更晚发起的那一版
+   * 已经落地，就不拿自己这一版盖回去。
+   */
+
+  /**
+   * 让「写进去的字节」在存储层被悄悄改掉 —— 模拟落盘不可信，逼出校验失败。
+   *
+   * 按**文件名**认，不按内部字段认：这样同一条用例在新旧两版实现上都真的
+   * 触发到校验失败那条路（第一版按 `pending` 认，旧实现根本没有这个字段，
+   * 于是「修前红」红的是别的原因 —— 那种红不算复现）。
+   */
+  const corruptNamed = (filename: string) => {
+    const realPut = IDBObjectStore.prototype.put;
+    return vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(
+      function (this: IDBObjectStore, value: unknown, k?: IDBValidKey) {
+        const v = value as { filename?: string; bytes?: ArrayBuffer };
+        if (v && v.filename === filename && v.bytes) {
+          return realPut.call(this, { ...v, bytes: new Uint8Array([0, 0, 0]).buffer }, k);
+        }
+        return realPut.call(this, value as never, k);
+      });
+  };
+
+  it('★ 已有 A，同一个键再存 B 但校验失败：A 还在，且逐字节相等', async () => {
+    expect((await saveMaterial('userA', meta(), FAKE_PDF)).ok).toBe(true);
+
+    const spy = corruptNamed('替换版.pdf');
+    const r = await saveMaterial('userA', meta('f1', '替换版.pdf'), OTHER_PDF);
+    spy.mockRestore();
+
+    expect(r.ok).toBe(false);
+    expect(r.reason).toBe('verify-failed');
+
+    /* 先验数据本身 —— 这才是阻断项：用户原来好好的那一份不能因为这次失败没了。 */
+    const back = await readBack('userA');
+    expect(back, '校验失败把用户原来那份弄没了').toBeTruthy();
+    expect(Array.from(back!), '旧那份的字节被动过').toEqual(Array.from(FAKE_PDF));
+    expect(r.keptExisting, '数据还在，回报却说没保住').toBe(true);
+    /* 文件名也该还是旧那份的 —— 不是「半个新记录」。 */
+    const list = await listMaterials('userA', 'c_sys_theo');
+    expect(list[0].filename).toBe('讲义一.pdf');
+  });
+
+  it('★ 同键交错：A 校验失败的清理，不许删掉 B 已经写成功的那一版', async () => {
+    const spy = corruptNamed('甲版.pdf');
+    const a = saveMaterial('userA', meta('f1', '甲版.pdf'), FAKE_PDF);          // 注定验不过
+    const b = saveMaterial('userA', meta('f1', '乙版.pdf'), OTHER_PDF);          // 正常写成功
+    const [ra, rb] = await Promise.all([a, b]);
+    spy.mockRestore();
+
+    expect(ra.ok).toBe(false);
+    expect(ra.reason).toBe('verify-failed');
+    expect(rb.ok, '正常的那一次也被带崩了').toBe(true);
+
+    const back = await readBack('userA');
+    expect(back, 'A 的清理把 B 写成功的记录删了').toBeTruthy();
+    expect(Array.from(back!), '留下的不是 B 那一版的字节').toEqual(Array.from(OTHER_PDF));
+    expect((await listMaterials('userA', 'c_sys_theo'))[0].filename).toBe('乙版.pdf');
+  });
+
+  it('★ 同键交错：先发起、后提交的那一次，不许把后发起的更新盖回去', async () => {
+    /* A 先被发起，但取字节卡住（大文件 / 慢解码）；B 后发起却先写完。
+       A 解开之后提交 —— 这时正式键上是 B 那一版，比 A 发起得晚，不许被 A 盖掉。 */
+    let release: () => void = () => {};
+    const gate = new Promise<void>(res => { release = res; });
+    const slow = new Blob([FAKE_PDF], { type: 'application/pdf' });
+    (slow as unknown as { arrayBuffer: () => Promise<ArrayBuffer> }).arrayBuffer =
+      () => gate.then(() => FAKE_PDF.buffer.slice(0) as ArrayBuffer);
+
+    const a = saveMaterial('userA', meta('f1', '先发起的.pdf'), slow);
+    await new Promise(r => setTimeout(r, 5));                      // 让 A 确实先发起
+    const rb = await saveMaterial('userA', meta('f1', '后发起的.pdf'), OTHER_PDF);
+    expect(rb.ok).toBe(true);
+
+    release();
+    const ra = await a;
+
+    expect(ra.ok, '这一次本身没出错，只是不该覆盖').toBe(true);
+    expect(ra.keptNewer, '应当认出「已经有更晚的一版了」').toBe(true);
+    const back = await readBack('userA');
+    expect(Array.from(back!), '后发起的那一版被先发起的盖回去了').toEqual(Array.from(OTHER_PDF));
+    expect((await listMaterials('userA', 'c_sys_theo'))[0].filename).toBe('后发起的.pdf');
+  });
+
+  it('☐ 没验过的字节谁都读不到、列表里也没有（护栏：新旧两版都成立）', async () => {
+    const spy = corruptNamed('半路坏掉.pdf');
+    const r = await saveMaterial('userA', meta('f7', '半路坏掉.pdf'), OTHER_PDF);
+    spy.mockRestore();
+
+    expect(r.ok).toBe(false);
+    expect(await readMaterialBytes('userA', 'c_sys_theo', 'f7'), '没验过的字节被读出来了').toBeNull();
+    expect(await listMaterials('userA', 'c_sys_theo'), '暂存版本混进了列表').toEqual([]);
+  });
+
+  it('☐ 正常保存之后不留暂存垃圾（护栏）', async () => {
+    expect((await saveMaterial('userA', meta(), FAKE_PDF)).ok).toBe(true);
+    const list = await listMaterials('userA');
+    expect(list).toHaveLength(1);
+    /* 直接看底层键：不该有 ::pending:: 残留。 */
+    const keys = await new Promise<string[]>((resolve) => {
+      const req = indexedDB.open('amas_course_materials');
+      req.onsuccess = () => {
+        const tx = req.result.transaction('materials', 'readonly');
+        const all = tx.objectStore('materials').getAllKeys();
+        all.onsuccess = () => resolve((all.result as IDBValidKey[]).map(String));
+        all.onerror = () => resolve([]);
+      };
+      req.onerror = () => resolve([]);
+    });
+    expect(keys.filter(k => k.includes('::pending::')), '留下了暂存垃圾').toEqual([]);
+  });
+});
