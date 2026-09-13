@@ -857,6 +857,7 @@ const App: React.FC = () => {
               onToggleFavorite={() => handleToggleFavorite(selectedCourseId)}
               userRole={currentUser?.role}
               onProgressChange={handleCourseProgress}
+              currentUserId={currentUserId}
             />
           </Suspense>
         ) : (

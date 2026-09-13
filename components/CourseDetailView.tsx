@@ -71,6 +71,15 @@ interface CourseDetailViewProps {
   userRole?: string;
   /** Persist per-user lesson progress (count + %) up to App + backend. */
   onProgressChange?: (courseId: string, progress: number, completedLessons: number) => void;
+  /**
+   * 当前登录身份。**离线讲义列表要跟着它重读**。
+   *
+   * 原来这里只读一次 `getScopedIdentity()`（挂载时）。真实 Chrome 里复现出来的
+   * 缺陷（scripts/verify-offline-materials-browser.mjs 第 5 项）：会话恢复慢半拍时，
+   * 组件已经挂好、身份还是 null，列表读到空之后**再也不会重读** ——
+   * 本机明明存着讲义，界面上一份都不显示。
+   */
+  currentUserId?: string | null;
 }
 
 // Per-user lesson progress: the user marks lessons complete; we recompute the
@@ -78,7 +87,7 @@ interface CourseDetailViewProps {
 // persists via setCourseProgress (per-user endpoint) and merges back on boot
 // (App.tsx > listMyProgress). Per-lesson completion is reconstructed from the
 // persisted count (sequential), since the backend stores a count, not per-id.
-const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCourse, onBack, isFavorite, onToggleFavorite, userRole, onProgressChange }) => {
+const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCourse, onBack, isFavorite, onToggleFavorite, userRole, onProgressChange, currentUserId }) => {
   const [activeTab, setActiveTab] = useState<'intro' | 'syllabus' | 'materials'>('syllabus');
   /* isPlaying / isPaused / showControls 三个 state 原来撑着一个什么都不播的
      播放器（spinner、停在 1/3 的进度条、写死的 04:20）。视频没接进来之前
@@ -357,9 +366,12 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   /** 这一份的结果说明：成功不说话，失败才说，且说得出具体是哪一种。 */
   const [offlineNote, setOfflineNote] = useState<{ fileId: string; msg: string } | null>(null);
 
+  /* 依赖里带上 currentUserId：身份晚到（会话恢复）或换人之后要重读一次，
+     否则界面停在「读到空的那一刻」，本机存着的讲义一份都不显示。
+     真正读的仍然是 `getScopedIdentity()` —— 分桶的那一层只认它。 */
   const refreshOffline = React.useCallback(async () => {
     setOfflineSaved(await listMaterials(getScopedIdentity(), course.id));
-  }, [course.id]);
+  }, [course.id, currentUserId]);
 
   useEffect(() => { void refreshOffline(); }, [refreshOffline]);
 
