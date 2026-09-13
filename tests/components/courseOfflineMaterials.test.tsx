@@ -118,6 +118,29 @@ const openMaterials = async () => {
   await click(tab);
 };
 
+/** **不卸载**地换身份：同一个组件实例收到新的 currentUserId（分桶那层也跟着换）。 */
+const rerenderAs = async (userId: string | null) => {
+  setScopedIdentity(userId);
+  await act(async () => {
+    root.render(
+      <CourseDetailView course={course} onUpdateCourse={() => {}} onBack={() => {}}
+        userRole="student" currentUserId={userId ?? undefined} />,
+    );
+  });
+  await settle();
+};
+
+/** 同步渲染一次（不等微任务）——用来在异步读回来之前插进去换人。 */
+const renderSyncAs = (userId: string | null) => {
+  setScopedIdentity(userId);
+  act(() => {
+    root.render(
+      <CourseDetailView course={course} onUpdateCourse={() => {}} onBack={() => {}}
+        userRole="student" currentUserId={userId ?? undefined} />,
+    );
+  });
+};
+
 const mount = async (userId: string | null) => {
   setScopedIdentity(userId);
   host = document.createElement('div');
@@ -125,7 +148,8 @@ const mount = async (userId: string | null) => {
   root = createRoot(host);
   await act(async () => {
     root.render(
-      <CourseDetailView course={course} onUpdateCourse={() => {}} onBack={() => {}} userRole="student" />,
+      <CourseDetailView course={course} onUpdateCourse={() => {}} onBack={() => {}}
+        userRole="student" currentUserId={userId ?? undefined} />,
     );
   });
   await settle();
@@ -274,5 +298,103 @@ describe('删除只有显式入口', () => {
     await unmount();
 
     expect(await listMaterials('userA', COURSE_ID), '什么都没点，文件却少了').toHaveLength(1);
+  });
+});
+
+describe('取字节要等网络：这期间换了人，结果不许落到新身份头上（监督 eventb10）', () => {
+  /**
+   * 监督指出的边界，属实：`handleSaveOffline` 原来在 `await fetchCourseFileBytes`
+   * **回来之后**才 `getScopedIdentity()`。甲点下载、字节还在路上时切成乙，
+   * 那份字节就按「现在是谁」写 —— 写进了乙的桶。
+   *
+   * 现在身份与课程在**点下去那一刻**就定死；回来之后但凡对不上（换人 / 换课 /
+   * 屏幕已卸载），这一次整个作废：**不写任何桶**，连甲自己的也不写 ——
+   * 甲已经离开这台设备的这个会话了。
+   */
+
+  /**
+   * 等到某个桶里真的出现字节；等不到就返回 null。
+   *
+   * 落盘那条链有好几次 IDB 往返，`settle()` 那三个微任务远远不够 ——
+   * 第一版就是这么假绿的：修前修后都「没写进去」，其实只是还没写完。
+   * 按条件等，不按次数猜。
+   */
+  const waitForBytes = async (owner: string, tries = 200): Promise<ArrayBuffer | null> => {
+    for (let i = 0; i < tries; i++) {
+      const b = await readMaterialBytes(owner, COURSE_ID, 'f1');
+      if (b) return b;
+      await act(async () => { await Promise.resolve(); });
+    }
+    return null;
+  };
+
+  /** 把取字节挂起，由用例决定什么时候回来。 */
+  const deferredBytes = () => {
+    let release: (v: unknown) => void = () => {};
+    fetchBytesMock.mockImplementation(() => new Promise(res => { release = res; }));
+    return { release: (v: unknown) => release(v) };
+  };
+
+  it('★ 甲点保存、字节还在路上时切成乙：乙的桶里没有，甲的桶里也没有', async () => {
+    const gate = deferredBytes();
+    await mount('userA');
+    await click(btn(/离线保存到这台设备/));          // 甲点下去，卡在取字节
+
+    await rerenderAs('userB');                       // 换成乙（不卸载）
+
+    await act(async () => { gate.release(okBytes()); });
+    await settle();
+
+    expect(await waitForBytes('userB'), '甲取回的字节写进了乙的桶').toBeNull();
+    expect(await readMaterialBytes('userA', COURSE_ID, 'f1'), '人都换了还往甲的桶里写').toBeNull();
+    expect(savedBadges().length, '乙的屏幕上冒出了「已离线保存」').toBe(0);
+  });
+
+  it('☐ 取字节期间退出登录（身份变 null）：同样一个字节都不写（修前也绿 —— 那时靠 saveMaterial(null) 兜住）', async () => {
+    const gate = deferredBytes();
+    await mount('userA');
+    await click(btn(/离线保存到这台设备/));
+
+    await rerenderAs(null);                          // 退出登录
+
+    await act(async () => { gate.release(okBytes()); });
+    await settle();
+
+    expect(await waitForBytes('userA'), '退出登录之后还把字节写了进去').toBeNull();
+    expect(savedBadges().length).toBe(0);
+  });
+
+  it('☐ 甲的离线清单晚回来：不许画到乙的屏幕上（护栏；这个夹具里甲的清单总会被乙自己的刷新盖掉，守卫是为读得更慢的真实环境留的）', async () => {
+    /* 先让甲真的存下一份。 */
+    await mount('userA');
+    await click(btn(/离线保存到这台设备/));
+    expect(await badgeCount(1)).toBe(1);
+    await unmount();
+
+    /* 重新挂载成甲（清单开始读），在它回来之前换成乙。 */
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    renderSyncAs('userA');
+    await rerenderAs('userB');
+    await settle();
+    await openMaterials();
+
+    expect(savedBadges().length, '甲的清单落到了乙眼前').toBe(0);
+    await unmount();
+  });
+
+  it('☐ 对照：正常路径（中途没换人）照样保存得了', async () => {
+    const gate = deferredBytes();
+    await mount('userA');
+    await click(btn(/离线保存到这台设备/));
+
+    await act(async () => { gate.release(okBytes()); });
+    await settle();
+
+    expect(await badgeCount(1), '守卫写成了永不保存').toBe(1);
+    const stored = await readMaterialBytes('userA', COURSE_ID, 'f1');
+    expect(Array.from(new Uint8Array(stored!))).toEqual(Array.from(PDF_BYTES));
+    await unmount();
   });
 });

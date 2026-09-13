@@ -366,11 +366,31 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   /** 这一份的结果说明：成功不说话，失败才说，且说得出具体是哪一种。 */
   const [offlineNote, setOfflineNote] = useState<{ fileId: string; msg: string } | null>(null);
 
+  /**
+   * 这个实例还活着吗；现在这块屏幕是谁、哪门课。
+   *
+   * 下面几条链都要 `await`（取字节、读库）。回来的时候可能已经换了人、换了课、
+   * 或者这块屏幕根本不在了 —— 那份结果就与现在这块屏幕无关：
+   * **不写进别人的桶，也不画到别人的屏幕上。**
+   */
+  const aliveRef = useRef(true);
+  useEffect(() => { aliveRef.current = true; return () => { aliveRef.current = false; }; }, []);
+  const courseIdRef = useRef(course.id);
+  useEffect(() => { courseIdRef.current = course.id; }, [course.id]);
+
   /* 依赖里带上 currentUserId：身份晚到（会话恢复）或换人之后要重读一次，
      否则界面停在「读到空的那一刻」，本机存着的讲义一份都不显示。
      真正读的仍然是 `getScopedIdentity()` —— 分桶的那一层只认它。 */
   const refreshOffline = React.useCallback(async () => {
-    setOfflineSaved(await listMaterials(getScopedIdentity(), course.id));
+    const owner = getScopedIdentity();
+    const courseId = course.id;
+    const list = await listMaterials(owner, courseId);
+    /* 晚回来的那一份列表不许改写现在这块屏幕：甲的清单画到乙眼前，
+       跟把甲的文件给乙看是一回事。 */
+    if (!aliveRef.current) return;
+    if (getScopedIdentity() !== owner) return;
+    if (courseIdRef.current !== courseId) return;
+    setOfflineSaved(list);
   }, [course.id, currentUserId]);
 
   useEffect(() => { void refreshOffline(); }, [refreshOffline]);
@@ -393,22 +413,39 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
     return '写入本机时出错，这一份没有保存。';
   };
 
-  /** 用户显式点「离线保存」。成功 = 事务完成且读回来逐字节对得上。 */
+  /**
+   * 用户显式点「离线保存」。成功 = 事务完成且读回来逐字节对得上。
+   *
+   * **身份与课程在点下去那一刻就定死。** 取字节要等网络，这段时间足够换一个人
+   * 登录、或者干脆退出；原来是 await 回来之后才 `getScopedIdentity()`，
+   * 于是甲点的下载、字节可能写进乙的桶里（监督指出，属实）。
+   *
+   * 回来之后但凡对不上（换人 / 换课 / 这块屏幕已经卸载），这一次整个作废：
+   * 不写任何桶 —— 连甲自己的桶也不写。甲已经离开这台设备的这个会话了，
+   * 背着他往本机塞文件，跟把文件给乙看一样没有道理。
+   */
   const handleSaveOffline = async (f: CourseFile) => {
+    const owner = getScopedIdentity();
+    const courseId = course.id;
     setOfflineBusy(f.id);
     setOfflineNote(null);
+    /** 这次点击的上下文还算数吗。 */
+    const stillMine = () => aliveRef.current
+      && getScopedIdentity() === owner && courseIdRef.current === courseId;
     try {
-      const got = await fetchCourseFileBytes(course.id, f.id);
+      const got = await fetchCourseFileBytes(courseId, f.id);
+      if (!stillMine()) return;                 // 换人 / 换课 / 已卸载：一个字节都不写
       if (failed(got)) {
         /* 连字节都没取到：跟原来的下载失败同一套措辞，不谈保存。 */
         setOfflineNote({ fileId: f.id, msg: `${failureMessage(got.reason, `取回 ${f.filename}`)}文件没有保存。` });
         return;
       }
       const r = await saveMaterial(
-        getScopedIdentity(),
-        { courseId: course.id, fileId: f.id, filename: f.filename, mime: got.data.mime || f.mime },
+        owner,                                   // 点下去那一刻的身份，不是回来之后再问一次
+        { courseId, fileId: f.id, filename: f.filename, mime: got.data.mime || f.mime },
         got.data.bytes,
       );
+      if (!stillMine()) return;                 // 落盘期间换了人：不画到新身份的屏幕上
       if (!r.ok) {
         setOfflineNote({ fileId: f.id, msg: offlineFailMsg(r.reason ?? 'error', r.keptExisting) });
         await refreshOffline();
@@ -416,13 +453,16 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
       }
       await refreshOffline();
     } finally {
-      setOfflineBusy(null);
+      if (aliveRef.current) setOfflineBusy(null);
     }
   };
 
   /** 离线打开：读回本机那份字节。读不出来就直说，不假装打开了。 */
   const handleOpenOffline = async (m: MaterialMeta) => {
-    const blob = await readMaterialBlob(getScopedIdentity(), m.courseId, m.fileId);
+    const owner = getScopedIdentity();
+    const blob = await readMaterialBlob(owner, m.courseId, m.fileId);
+    /* 读也要等一下库；回来时若已经换人 / 卸载，这份内容不许再出现在屏幕上。 */
+    if (!aliveRef.current || getScopedIdentity() !== owner) return;
     if (!blob) {
       setOfflineNote({ fileId: m.fileId, msg: '这份离线讲义读不出来了，可以重新保存一次。' });
       return;
@@ -441,7 +481,9 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
 
   /** 删除本机这一份。**只有用户点这颗按钮才会发生。** */
   const handleDeleteOffline = async (m: MaterialMeta) => {
-    const okDel = await deleteMaterial(getScopedIdentity(), m.courseId, m.fileId);
+    const owner = getScopedIdentity();
+    const okDel = await deleteMaterial(owner, m.courseId, m.fileId);
+    if (!aliveRef.current || getScopedIdentity() !== owner) return;
     if (!okDel) setOfflineNote({ fileId: m.fileId, msg: '没能删掉这份离线讲义。' });
     await refreshOffline();
   };
