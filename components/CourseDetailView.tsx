@@ -363,6 +363,8 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   const [offlineSaved, setOfflineSaved] = useState<MaterialMeta[]>([]);
   /** 正在保存哪一份（按 fileId）。 */
   const [offlineBusy, setOfflineBusy] = useState<string | null>(null);
+  /** 每次点保存领一个号：只有最新那一次有权把「保存中…」收掉。 */
+  const busySeqRef = useRef(0);
   /** 这一份的结果说明：成功不说话，失败才说，且说得出具体是哪一种。 */
   const [offlineNote, setOfflineNote] = useState<{ fileId: string; msg: string } | null>(null);
 
@@ -427,6 +429,11 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   const handleSaveOffline = async (f: CourseFile) => {
     const owner = getScopedIdentity();
     const courseId = course.id;
+    /* 「正在保存哪一份」也得认这一次是谁：先点的那份回来之后，不能把**后**点
+       那份的「保存中…」抹掉 —— 界面看着像可以点，其实正在下载，再点一次就是
+       第二趟下载（监督记的静态观察，本包实测复现，见
+       tests/components/courseOfflineMaterials.test.tsx）。 */
+    const attempt = ++busySeqRef.current;
     setOfflineBusy(f.id);
     setOfflineNote(null);
     /** 这次点击的上下文还算数吗。 */
@@ -453,7 +460,8 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
       }
       await refreshOffline();
     } finally {
-      if (aliveRef.current) setOfflineBusy(null);
+      /* 只有仍然是**最新那一次**才收「保存中…」。 */
+      if (aliveRef.current && busySeqRef.current === attempt) setOfflineBusy(null);
     }
   };
 

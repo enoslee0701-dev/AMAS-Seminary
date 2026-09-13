@@ -398,3 +398,60 @@ describe('取字节要等网络：这期间换了人，结果不许落到新身�
     await unmount();
   });
 });
+
+describe('两份同时在保存：旧的那次回来不许把新的「保存中」抹掉（监督静态观察）', () => {
+  /**
+   * 监督记的非阻断观察：`handleSaveOffline` 的 `finally` 只看 `aliveRef`
+   * 就 `setOfflineBusy(null)`。两份讲义先后点保存时，先回来的那一次会把
+   * **后一次**的「保存中…」清掉 —— 界面看着像「可以点」，其实正在下载，
+   * 用户再点一次就是第二趟下载。
+   *
+   * 本包实际碰到了（下面这条修前红），所以按监督的要求附针对性证据一起修。
+   */
+  const BIG = { id: 'f2', courseId: COURSE_ID, filename: '第二讲.pdf', mime: 'application/pdf', sizeBytes: 32, uploadedAt: 1, url: '' };
+  /** 每个 fileId 各自挂起，由用例逐个放行。 */
+  const gates: Record<string, (v: unknown) => void> = {};
+  const gateBytes = () => {
+    fetchBytesMock.mockImplementation((_c: string, fileId: string) =>
+      new Promise(res => { gates[fileId] = res; }));
+  };
+  /** 某一行的保存按钮现在写着什么。 */
+  const saveBtnTexts = () => [...host.querySelectorAll('button')]
+    .map(b => (b.textContent || '').trim())
+    .filter(t => t === '保存中…' || t === '离线保存到这台设备');
+
+  it('★ 先点的那份回来之后，后点的那份仍然显示「保存中…」', async () => {
+    listFilesMock.mockResolvedValue([FILE, BIG]);
+    gateBytes();
+    await mount('userA');
+
+    /* 先点第一份，再点第二份 —— 两份都还挂在网络上。 */
+    await click(btn(/离线保存到这台设备/));
+    await click(btn(/离线保存到这台设备/));
+    expect(saveBtnTexts().filter(t => t === '保存中…').length, '第二份没进入保存中').toBe(1);
+
+    /* 第一份先回来（它已经不是当前那一次了）。等它**真的落完盘**——
+       落盘有多次 IDB 往返，只等三个微任务会在 finally 之前就断言，那是假绿。 */
+    await act(async () => { gates['f1'](okBytes()); });
+    await badgeCount(1);
+    await settle(); await settle();
+
+    expect(saveBtnTexts().filter(t => t === '保存中…').length,
+      '先回来的那次把后一次的「保存中…」抹掉了，界面看着像没在保存').toBe(1);
+    await unmount();
+  });
+
+  it('☐ 对照：自己这一次回来之后，「保存中…」该收就收', async () => {
+    listFilesMock.mockResolvedValue([FILE]);
+    gateBytes();
+    await mount('userA');
+    await click(btn(/离线保存到这台设备/));
+    expect(saveBtnTexts().filter(t => t === '保存中…').length).toBe(1);
+
+    await act(async () => { gates['f1'](okBytes()); });
+    await badgeCount(1);
+
+    expect(saveBtnTexts().filter(t => t === '保存中…').length, '保存完了还一直显示保存中').toBe(0);
+    await unmount();
+  });
+});
