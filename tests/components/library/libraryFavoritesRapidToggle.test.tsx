@@ -180,3 +180,84 @@ describe('失败之后回到哪里', () => {
     expect((host.textContent || '')).toContain('连不上服务器');
   });
 });
+
+describe('两次都在途：先回的那次成功了，后回的那次没成（监督 9479 的序列）', () => {
+  /**
+   * ```
+   * 点收藏    请求 #1 出发
+   * 立刻取消  请求 #2 出发（#1 还在途）
+   * #1 先回   成功，favorited: true —— 服务端**已经确认**这本书是收藏状态
+   * #2 后回   unavailable 失败
+   * ```
+   *
+   * 上一版：#1 因为 seq 旧直接 return，那份「服务端确认过」的事实被丢掉，
+   * base 还停在最初的 false，于是 #2 一失败就回滚到 false ——
+   * 把服务端已确认的收藏抹掉了。
+   */
+  it('★ 先回的成功要留下「服务端确认过」的落脚点，不许被后回的失败抹掉', async () => {
+    const d1 = deferred<any>(); const d2 = deferred<any>();
+    toggleFavoriteMock.mockReturnValueOnce(d1.promise).mockReturnValueOnce(d2.promise);
+
+    await tap('认识神');                       // #1 收藏
+    await tap('认识神');                       // #2 取消（#1 还在途）
+
+    await act(async () => { d1.resolve({ ok: true, data: { favorited: true } }); await Promise.resolve(); });
+    await act(async () => { d2.resolve({ ok: false, reason: 'unavailable', status: 503 }); await Promise.resolve(); });
+
+    expect(litFor('认识神'), '服务端已确认的收藏被后一次的失败抹掉了').toBe(true);
+    expect(getFavorites().has('b1')).toBe(true);
+  });
+
+  it('★ 结果不明（unavailable）不许说成「没有完成」', async () => {
+    const d1 = deferred<any>(); const d2 = deferred<any>();
+    toggleFavoriteMock.mockReturnValueOnce(d1.promise).mockReturnValueOnce(d2.promise);
+
+    await tap('认识神');
+    await tap('认识神');
+    await act(async () => { d1.resolve({ ok: true, data: { favorited: true } }); await Promise.resolve(); });
+    await act(async () => { d2.resolve({ ok: false, reason: 'unavailable', status: 503 }); await Promise.resolve(); });
+
+    const t = host.textContent || '';
+    expect(t, '结果不明却替服务器断言没做').not.toContain('没有完成');
+    expect(t).toContain('是否已生效还不确定');
+    expect(t).toContain('暂时不可用');
+    expect(t, '要说清现在显示的是什么').toContain('服务器上一次确认过的状态');
+  });
+
+  it('★ 服务端明确拒了（403）才说「没有完成」，状态同样回到已确认的那个', async () => {
+    const d1 = deferred<any>(); const d2 = deferred<any>();
+    toggleFavoriteMock.mockReturnValueOnce(d1.promise).mockReturnValueOnce(d2.promise);
+
+    await tap('认识神');
+    await tap('认识神');
+    await act(async () => { d1.resolve({ ok: true, data: { favorited: true } }); await Promise.resolve(); });
+    await act(async () => { d2.resolve({ ok: false, reason: 'forbidden', status: 403 }); await Promise.resolve(); });
+
+    const t = host.textContent || '';
+    expect(t, '服务端明确拒了就该说没有完成').toContain('没有完成');
+    expect(t, '确定没做就别说成不确定').not.toContain('是否已生效还不确定');
+    expect(litFor('认识神'), '被拒之后该回到服务端确认过的已收藏').toBe(true);
+  });
+
+  /* 这一条修前也绿：甲那一趟回来时 seq 已经不是最新，写入又会被 owner 挡下。
+     新加的显式身份判断是**防御性**的 —— 让「不改别人的落脚点」不依赖
+     seq 恰好对不上这件事。标 ☐ 不算战果。 */
+  it('☐ 在途期间换了账号：甲那一趟回来不许改乙的落脚点，也不许动乙的星星（护栏）', async () => {
+    const d1 = deferred<any>(); const d2 = deferred<any>();
+    toggleFavoriteMock.mockReturnValueOnce(d1.promise).mockReturnValueOnce(d2.promise);
+
+    await tap('认识神');                       // 甲点了收藏，#1 在途
+    await act(async () => { setScopedIdentity('userB'); });
+    expect(litFor('认识神'), '换成乙之后不该亮着甲那次乐观翻转').toBe(false);
+
+    await tap('认识神');                       // 乙自己点了一次，#2 在途
+    await act(async () => { d1.resolve({ ok: true, data: { favorited: true } }); await Promise.resolve(); });
+    await act(async () => { d2.resolve({ ok: false, reason: 'unavailable', status: 503 }); await Promise.resolve(); });
+
+    expect(litFor('认识神'), '甲那次「服务端已确认」被当成了乙的落脚点').toBe(false);
+    expect(getFavorites().has('b1')).toBe(false);
+    setScopedIdentity('userA');
+    expect(getFavorites().has('b1'), '甲自己那份不该被乙这一路改动').toBe(true);
+    setScopedIdentity('userB');
+  });
+});

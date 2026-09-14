@@ -25,6 +25,7 @@ import {
 } from '../services/apiResult';
 import { readLibraryCache, writeLibraryCache, cacheDateText } from '../services/libraryCatalogCache';
 import { getScopedIdentity } from '../services/scopedLocalStore';
+import { didNotHappen } from '../services/writeOutcome';
 
 type BookType = '电子书' | '有声书' | 'PDF';
 
@@ -81,6 +82,20 @@ type CatalogStatus =
   | { source: 'fallback'; reason: FailureReason }
   | { source: 'stale'; reason: FailureReason };
 
+/**
+ * 结果不明时的那半句：**不说「没有完成」**，只说服务器那边发生了什么。
+ * （`failureMessage` 一律以「没有完成」开头 —— 那在 network / 5xx / unavailable
+ *  之下是替服务器下的断言，判据见 services/writeOutcome.ts。）
+ */
+function uncertainTail(reason: FailureReason): string {
+  switch (reason) {
+    case 'unavailable': return '服务器答复数据服务暂时不可用，这次点的可能已经生效、也可能没有';
+    case 'server-error': return '服务器出错了，这次点的可能已经生效、也可能没有';
+    case 'network': return '连不上服务器，这次点的可能已经生效、也可能没有';
+    default: return '没有收到服务器的答复，这次点的可能已经生效、也可能没有';
+  }
+}
+
 const LibraryView: React.FC = () => {
   const [isAiOpen, setIsAiOpen] = useState(false);
   const [aiQuery, setAiQuery] = useState("");
@@ -130,17 +145,29 @@ const LibraryView: React.FC = () => {
    * 同一本书可能有好几次点击同时在飞。
    *
    * ```
+   * owner    这一份属于谁。换了账号就重开一份 —— 上一个人在飞的请求、
+   *          他确认过的落脚点，都不算这个人的
    * seq      这本书的第几次操作。回包里没有版本、服务端也不给一个 ——
-   *          客户端自己编号，回来时不是最新那一次就整条丢掉
+   *          客户端自己编号，回来时不是最新那一次就**不动界面**
    * pending  还在飞的次数。归零时当前状态才算「落定」
-   * base     这一串连点**开始之前**的样子。失败要回的是它，
-   *          不是「再翻一次」—— 连点之后再翻一次会翻错方向；
+   * base     目前所知**服务端上确认过**的样子。失败要回的是它，
+   *          不是「再翻一次」（连点之后会翻错方向），
    *          也不是上一次乐观翻出来的样子（那一次可能根本没成）
+   * baseSeq  base 是哪一次的回包给的。只让发起更晚的那次覆盖它
    * ```
    *
-   * 成功的回包带着服务端此刻的状态，它就是新的 base。
+   * 成功的回包带回服务端此刻的状态，**哪怕这一趟已经被更新的操作顶掉了**，
+   * 那份「确认过的落脚点」也要留下 —— 否则会出现监督 9479 给的这一串：
+   *
+   * ```
+   * 两次点击都在途 → #1 成功(已收藏)先回 → #2 unavailable 失败后回
+   * 旧写法：#1 因为 seq 旧直接 return，base 还停在最初的 false，
+   *         #2 回滚到 false —— 把服务端**已经确认**的收藏抹掉了
+   * ```
    */
-  const favOpsRef = useRef(new Map<string, { seq: number; pending: number; base: boolean }>());
+  const favOpsRef = useRef(new Map<string, {
+    owner: string | null; seq: number; pending: number; base: boolean; baseSeq: number;
+  }>());
 
   // Boot-time hydrate: fetch the live catalog + this user's favorites.
   /**
@@ -294,15 +321,19 @@ const LibraryView: React.FC = () => {
     /* 点之前的样子：读**当下**的 store，不读这一帧闭包里的那份
        （连点时后一次拿到的闭包可能还是上一帧的）。 */
     const wasFav = getFavoritesSnapshot().has(key);
+    /* 收藏是账号数据：发起这一刻是谁，这一次就只算在谁头上。 */
+    const owner = getScopedIdentity();
     const ops = favOpsRef.current;
-    const st = ops.get(key) ?? { seq: 0, pending: 0, base: wasFav };
+    let st = ops.get(key);
+    /* 换了账号就重开一份：上一个人的编号与落脚点不该管到这个人头上。 */
+    if (!st || st.owner !== owner) {
+      st = { owner, seq: 0, pending: 0, base: wasFav, baseSeq: 0 };
+      ops.set(key, st);
+    }
     /* 没有在飞的请求时，屏幕上这个状态就是目前所知最可靠的那个 —— 记成 base。 */
     if (st.pending === 0) st.base = wasFav;
     st.seq += 1; st.pending += 1;
-    ops.set(key, st);
     const myOp = st.seq;
-    /* 收藏是账号数据：发起这一刻是谁，这一次就只算在谁头上。 */
-    const owner = getScopedIdentity();
     // Optimistic flip.
     const flip = toggleFavoriteStore(key, owner);
     /* 没有身份就没有「我的收藏」可言。星星不会亮 —— 那就把原因说出来，
@@ -319,17 +350,32 @@ const LibraryView: React.FC = () => {
     if (typeof bookId !== 'string') { st.pending -= 1; return; }
     const result = await apiToggleFavorite(bookId);
     st.pending -= 1;
+    /* 等这一趟的时候换了人：这条结果既不该动界面，也不该改任何人的落脚点。 */
+    if (getScopedIdentity() !== owner) return;
+    /* 成功的回包带回服务端此刻的状态 —— **哪怕这一趟已经被更新的操作顶掉**，
+       这份确认过的落脚点也要留下（发起更晚的那次才更权威，按 seq 取大）。 */
+    if (!failed(result) && myOp > st.baseSeq) {
+      st.base = result.data.favorited;
+      st.baseSeq = myOp;
+    }
     /* 这本书在等这一趟的时候又被点过：屏幕上现在那个状态属于**更新的**那一次。
-       这一趟的结果成也好败也好都不许往上盖 —— 原来失败会「再翻一次」，
-       成功会按自己的结果对账，两条都会把后一次操作顶掉（实测复现，用例见
+       这一趟的结果不许往上盖 —— 原来失败会「再翻一次」、成功会按自己的结果对账，
+       两条都会把后一次操作顶掉（用例见
        tests/components/library/libraryFavoritesRapidToggle.test.tsx）。 */
     if (st.seq !== myOp) return;
     if (failed(result)) {
-      /* 回到这一串连点开始之前的样子。（换人了那一层会拒 —— 甲的回滚不该动乙的星星） */
+      /* 回到目前所知**服务端确认过**的那个样子。（换人了那一层会拒 ——
+         甲的回滚不该动乙的星星） */
       const back = new Set(getFavoritesSnapshot());
       if (st.base) back.add(key); else back.delete(key);
       setFavoritesStore(back, owner);
-      setToast(failureMessage(result.reason, wasFav ? '取消收藏' : '收藏'));
+      /* 「没做成」和「不知道做没做成」是两件事（判据见 services/writeOutcome）：
+         401/403 这类是服务端明确拒了；network / 5xx / unavailable 之下，
+         这一次可能已经生效了，只是没回来 —— 不许替服务器断言「没有完成」。 */
+      const label = wasFav ? '取消收藏' : '收藏';
+      setToast(didNotHappen(result.reason)
+        ? failureMessage(result.reason, label)
+        : `${label}是否已生效还不确定：${uncertainTail(result.reason)}。现在显示的是服务器上一次确认过的状态。`);
       window.setTimeout(() => setToast(null), 3500);
       return;
     }
@@ -337,7 +383,6 @@ const LibraryView: React.FC = () => {
     const next = new Set(getFavoritesSnapshot());
     if (result.data.favorited) next.add(key); else next.delete(key);
     setFavoritesStore(next, owner);
-    st.base = result.data.favorited;      // 服务端刚说的，就是新的落脚点
   };
 
   const counts = {
