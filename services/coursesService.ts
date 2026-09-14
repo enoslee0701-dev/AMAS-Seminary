@@ -54,6 +54,17 @@ export interface ServerCourse {
 export interface ProgressEntry {
   progress: number;
   completedLessons: number;
+  /**
+   * 服务端记下**这次进度更新**的时刻（ISO）。老服务端不带这个字段。
+   *
+   * 表里一直有（`app_course_progress.updated_at`，putProgress 在写），
+   * 只是读路径原来没带出来。客户端据此判断两台设备之间哪一次更晚
+   * （「继续上次学习」按时间挑课，见 services/courseProgressStore.mergeProgress）。
+   *
+   * ⚠ 它不是泛指的「学习时间」：上报失败后隔很久重试成功的话，这里是重试的时刻。
+   * 但它始终绑在一次真实的进度写入上 —— **不拿同步/启动那一刻冒充**。
+   */
+  updatedAt?: string;
 }
 
 /** Map server -> frontend Course. Progress/completedLessons default to 0. */

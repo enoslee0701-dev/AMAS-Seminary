@@ -100,21 +100,27 @@ export function mergeProgress(local: ProgressMap, server: ProgressMap): Progress
       || s.completedLessons > l.completedLessons
       || (s.completedLessons === l.completedLessons && s.progress > l.progress);
     /*
-     * 服务端那份**不带时间戳** —— `GET /api/courses/progress` 回的是
-     * `{ [courseId]: { progress, completedLessons } }`。所以它赢的时候不能
-     * 整条换掉：原来 `{ ...s }` 会把本机记的「上次学习时间」一起丢掉，
-     * 而启动合并的结果是**要写回盘上**的（App 里 writeCourseProgressMap 那一步）。
+     * **进度取多的那一边，时间取晚的那一边 —— 两件事分开判。**
      *
-     * 丢了的后果很具体：「继续上次学习」按 updatedAt 挑最近的那门，没有时间的
-     * 那条一律排在最后 —— 于是「在另一台设备上刚学过、这台设备上刚同步进来」
-     * 的那门课，反而被当成从没学过。
+     * 时间不能跟着进度走：乙设备上后学的那一次，完全可能没多完成一节
+     * （同一节重看、或只是把同一节又标了一次），进度打平、时间却更晚。
+     * 按进度裁决的话那个更晚的时间就被丢掉，「继续上次学习」就指错人。
      *
-     * 这里不编时间：服务端给了就用服务端的，没给就**留着本机原来那个**
-     * （那是我们唯一知道的、这台设备上真的学过的时刻）。
+     * 另一头也要防：服务端老版本**不带时间**（这个读路径原来就没带出来），
+     * 那就留着本机原来那个 —— 那是我们唯一知道的、这台设备上真的学过的时刻。
+     *
+     * 一个字都不编：两边都没有就还是没有，绝不拿同步 / 启动那一刻充数。
      */
-    out[id] = serverWins
-      ? { ...s, ...(s.updatedAt === undefined && l?.updatedAt !== undefined ? { updatedAt: l.updatedAt } : {}) }
-      : l;
+    const newerAt = (() => {
+      const a = l?.updatedAt;
+      const b = s.updatedAt;
+      if (!a) return b;
+      if (!b) return a;
+      return b > a ? b : a;                 // ISO 串比大小即可
+    })();
+    out[id] = serverWins ? { ...s } : { ...l };
+    if (newerAt !== undefined) out[id].updatedAt = newerAt;
+    else delete out[id].updatedAt;
   }
   return out;
 }

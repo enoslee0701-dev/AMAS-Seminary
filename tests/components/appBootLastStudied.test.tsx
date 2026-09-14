@@ -64,9 +64,11 @@ import { writeCourseProgressMap, readCourseProgress } from '../../services/cours
 const catalog = [
   { id: 'c1', title: '几个月前那门', instructor: '讲师一', category: '圣经研究', level: '学士', thumbnail: '', totalLessons: 10, progress: 0, completedLessons: 0 },
   { id: 'c3', title: '昨天在学那门', instructor: '讲师三', category: '圣经研究', level: '学士', thumbnail: '', totalLessons: 10, progress: 0, completedLessons: 0 },
+  { id: 'c5', title: '另一台设备刚学那门', instructor: '讲师五', category: '圣经研究', level: '学士', thumbnail: '', totalLessons: 10, progress: 0, completedLessons: 0 },
 ];
 const OLD = '2026-06-01T00:00:00.000Z';
 const YESTERDAY = '2026-09-13T00:00:00.000Z';
+const TODAY = '2026-09-14T08:00:00.000Z';
 
 let host: HTMLDivElement;
 let root: Root;
@@ -139,6 +141,25 @@ describe('重启之后「继续上次学习」', () => {
 
     expect(heroText(), '「继续上次学习」指去了几个月前那门').toContain('昨天在学那门');
     expect(heroText()).not.toContain('几个月前那门');
+  });
+
+  it('★ 两台设备：另一台上后学的那次进度没涨、时间更晚 —— 卡要指那一门', async () => {
+    /* 这台设备：昨天学的 c3。另一台设备：今天又看了 c5 的同一节，进度没涨，
+       服务端那条因此是「进度相同、时间更晚」（服务端现在会把 updatedAt 带回来）。 */
+    writeCourseProgressMap({
+      c3: { progress: 60, completedLessons: 6, updatedAt: YESTERDAY },
+      c5: { progress: 40, completedLessons: 4, updatedAt: OLD },
+    }, 'userA');
+    listMyProgressMock.mockResolvedValue({
+      c3: { progress: 60, completedLessons: 6 },
+      c5: { progress: 40, completedLessons: 4, updatedAt: TODAY },   // 进度打平、时间更晚
+    });
+
+    await bootToCourses();
+    await waitFor(() => /40% 完成|60% 完成/.test(host.textContent || ''), '进度还没合进来');
+
+    expect(readCourseProgress().c5.updatedAt, '进度打平就把更晚的那次学习时间丢了').toBe(TODAY);
+    expect(heroText(), '「继续上次学习」没跟上另一台设备那次').toContain('另一台设备刚学那门');
   });
 
   it('☐ 服务端没有新东西：一切照旧（护栏）', async () => {

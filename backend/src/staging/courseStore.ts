@@ -132,6 +132,18 @@ export interface ProgressRecord {
   courseCode: string;
   progress: number;
   completedLessons: number;
+  /**
+   * 这条进度**是什么时候被记下来的**（ISO，来自 `app_course_progress.updated_at`）。
+   *
+   * 表里本来就有这一列、`putProgress` 也一直在写；只是两个读函数没 select、
+   * 路由也没带出去，于是客户端合并两台设备的进度时无从判断先后
+   * （前端「继续上次学习」按时间挑课 —— 见 services/courseProgressStore）。
+   *
+   * ⚠ 它的语义是「服务端记下这次**进度更新**的时刻」，不是泛指的「学习时间」：
+   * 客户端上报失败后隔很久重试成功的话，这里就是那次重试的时刻。
+   * 但它始终绑在一次真实的进度写入上 —— **不是**同步/启动那一刻的时间。
+   */
+  updatedAt?: string;
 }
 
 interface ProgressRow {
@@ -145,12 +157,14 @@ interface ProgressRow {
 /** 某用户的全部进度。identity 是 Supabase UUID（外键到 profiles.id，已实测）。 */
 export async function progressForUser(userUuid: string): Promise<ProgressRecord[]> {
   const rows = await selectRows<ProgressRow>(
-    PROGRESS, `select=course_code,progress,completed_lessons&user_id=${eq(userUuid)}`,
+    PROGRESS,
+    `select=course_code,progress,completed_lessons,updated_at&user_id=${eq(userUuid)}`,
   );
   return rows.map(r => ({
     courseCode: r.course_code,
     progress: r.progress,
     completedLessons: r.completed_lessons,
+    updatedAt: r.updated_at || undefined,
   }));
 }
 
@@ -159,10 +173,15 @@ export async function progressFor(
 ): Promise<ProgressRecord | undefined> {
   const row = await selectOne<ProgressRow>(
     PROGRESS,
-    `select=course_code,progress,completed_lessons&user_id=${eq(userUuid)}&course_code=${eq(code)}`,
+    `select=course_code,progress,completed_lessons,updated_at&user_id=${eq(userUuid)}&course_code=${eq(code)}`,
   );
   return row
-    ? { courseCode: row.course_code, progress: row.progress, completedLessons: row.completed_lessons }
+    ? {
+      courseCode: row.course_code,
+      progress: row.progress,
+      completedLessons: row.completed_lessons,
+      updatedAt: row.updated_at || undefined,
+    }
     : undefined;
 }
 

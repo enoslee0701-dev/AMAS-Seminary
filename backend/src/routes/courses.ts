@@ -118,10 +118,15 @@ export function registerCourseRoutes(app: Express): void {
     if (!uid) return res.status(401).json({ error: 'User token required.' });
     if (!guardConfigured(res)) return;
     try {
-      const out: Record<string, { progress: number; completedLessons: number }> = {};
+      /* 多带一个 updatedAt（这条进度是什么时候被记下的）——**加字段，不改既有字段**。
+         客户端据此在两台设备之间判断先后（「继续上次学习」按时间挑课）。
+         语义见 staging/courseStore.ts 的 ProgressRecord.updatedAt：
+         它是服务端记下这次进度更新的时刻，不是同步/启动的时刻。 */
+      const out: Record<string, { progress: number; completedLessons: number; updatedAt?: string }> = {};
       for (const row of await progressForUser(uid)) {
         out[row.courseCode] = {
           progress: row.progress, completedLessons: row.completedLessons,
+          ...(row.updatedAt ? { updatedAt: row.updatedAt } : {}),
         };
       }
       res.status(200).json(out);
@@ -168,7 +173,11 @@ export function registerCourseRoutes(app: Express): void {
       const saved = await progressFor(uid, rec.id);
       res.status(200).json(
         saved
-          ? { progress: saved.progress, completedLessons: saved.completedLessons }
+          ? {
+            progress: saved.progress,
+            completedLessons: saved.completedLessons,
+            ...(saved.updatedAt ? { updatedAt: saved.updatedAt } : {}),
+          }
           : { progress: 0, completedLessons: 0 },
       );
     } catch (e) {
