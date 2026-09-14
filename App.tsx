@@ -1000,6 +1000,9 @@ const App: React.FC = () => {
                         courses={allCourses}
                         catalog={courseCatalog}
                         onReloadCatalog={() => setCatalogReload(k => k + 1)}
+                        /* 学位课程的「申请学习」只能把人送到真正的报名入口 ——
+                           课程这边没有任何报名通道（见 CoursesView 里那段说明）。 */
+                        onOpenAdmission={() => handleOpenCollegeItem('入学申请表')}
                         onAddCourse={handleAddCourse}
                         onUpdateCourse={handleUpdateCourse}
                         favoriteCourseIds={favoriteCourseIds}

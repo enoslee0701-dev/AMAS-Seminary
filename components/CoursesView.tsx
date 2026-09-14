@@ -109,6 +109,11 @@ interface CoursesViewProps {
   catalog?: CourseCatalogState;
   /** 重新去取一次学院目录。 */
   onReloadCatalog?: () => void;
+  /**
+   * 去 App 里真正的报名入口（「了解学校 → 入学和毕业 → 入学申请表」）。
+   * 学位课程的「申请学习」只能把人送到那里 —— 课程这边没有任何报名通道。
+   */
+  onOpenAdmission?: () => void;
   onCourseClick?: (id: string) => void;
   onOpenPocketTheology?: () => void;
   /** Logged-in user's role; gates the upload/management UI. */
@@ -117,7 +122,7 @@ interface CoursesViewProps {
   onOpenCustomTheology?: () => void;
 }
 
-const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdateCourse, favoriteCourseIds = [], onToggleFavorite, onCourseClick, onOpenPocketTheology, userRole, onOpenCustomTheology, catalog = { source: 'loading' }, onReloadCatalog }) => {
+const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdateCourse, favoriteCourseIds = [], onToggleFavorite, onCourseClick, onOpenPocketTheology, userRole, onOpenCustomTheology, catalog = { source: 'loading' }, onReloadCatalog, onOpenAdmission }) => {
   // View Mode: 'selection' (landing) or 'list' (course list)
   const [viewMode, setViewMode] = useState<'selection' | 'list'>('selection');
 
@@ -423,10 +428,35 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
   };
 
 
-  const handleEnrollConfirm = () => {
-    if (!enrollPrompt) return;
-    onUpdateCourse({ ...enrollPrompt, progress: Math.max(enrollPrompt.progress, 1) });
+  /**
+   * 「申请学习」点开之后能做的，只有**把人送到真正的报名入口**。
+   *
+   * 上一版这里是：
+   *
+   * ```ts
+   * onUpdateCourse({ ...enrollPrompt, progress: Math.max(enrollPrompt.progress, 1) });
+   * ```
+   *
+   * 三处都不对：
+   *
+   * ```
+   * 没有申请      全仓没有任何「课程报名」的服务或路由，这一步不向任何人提交任何东西
+   * 改的是公共目录 onUpdateCourse 走 PATCH /api/courses/:id —— 那是管理员改目录。
+   *               进度是个人数据（amas_course_progress:user:<id>），目录是公共的
+   *               （写缓存前还专门 stripProgressForCache）。就算 PATCH 成功，
+   *               也等于把我的进度写进所有人的目录
+   * 失败答非所问   这个部署里那条 PATCH 是故意 501 停用的，于是回滚并弹出管理员
+   *               口吻的「课程目录改不了：目录由 canonical 目录接管」——
+   *               学员刚点的是「确认申请」
+   * ```
+   *
+   * 真正的报名路径 App 自己的客服答案里就写着（services/aiSupportService）：
+   * 「了解学校 → 入学和毕业 → 入学申请表」。那一页对「这份表会怎样」也已经
+   * 说了实话（它只存在这台设备上，并给出真的送达办法）。
+   */
+  const handleGoAdmission = () => {
     setEnrollPrompt(null);
+    onOpenAdmission?.();
   };
 
   /*
@@ -493,12 +523,19 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
             <div className="w-16 h-16 bg-blue-50 text-[#04285F] rounded-full flex items-center justify-center mx-auto mb-4">
               <GraduationCap size={28} />
             </div>
-            <h3 className="text-[17px] font-bold text-slate-900 mb-1">申请加入课程</h3>
+            <h3 className="text-[17px] font-bold text-slate-900 mb-1">这门课需要报名入学</h3>
             <p className="text-[13px] text-slate-500 font-semibold mb-1">{enrollPrompt.title}</p>
-            <p className="text-[11px] text-slate-400 mb-5">{enrollPrompt.instructor} · {enrollPrompt.category}</p>
+            <p className="text-[11px] text-slate-400 mb-3">{enrollPrompt.instructor} · {enrollPrompt.category}</p>
+            {/* 照实说：课程这边没有任何报名通道，这里不能替他提交。 */}
+            <p className="text-[11.5px] text-slate-500 leading-relaxed mb-5 text-left">
+              学位课程报名入学之后才开放学习。这里<b className="text-slate-700">不能</b>替你提交报名 ——
+              App 里的报名入口在「了解学校 → 入学和毕业 → <b className="text-slate-700">入学申请表</b>」。
+            </p>
             <div className="flex" style={{ gap: 8 }}>
-              <button onClick={() => setEnrollPrompt(null)} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-[13px]">取消</button>
-              <button onClick={handleEnrollConfirm} className="flex-1 py-3 bg-[#04285F] text-white rounded-xl font-bold text-[13px]">确认申请</button>
+              <button onClick={() => setEnrollPrompt(null)} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-[13px]">知道了</button>
+              {onOpenAdmission && (
+                <button onClick={handleGoAdmission} className="flex-1 py-3 bg-[#04285F] text-white rounded-xl font-bold text-[13px]">去填入学申请表</button>
+              )}
             </div>
           </div>
         </div>
