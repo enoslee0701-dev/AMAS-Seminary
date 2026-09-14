@@ -7,6 +7,8 @@ import {
 import { Course, NewsItem, ViewState } from '../types';
 import { pushBackHandler } from '../services/navigation/backButton';
 import { describeFeed, type FeedStatus } from '../services/newsFeed';
+import { cacheDateText } from '../services/libraryCatalogCache';
+import type { CourseCatalogState } from '../services/courseCatalogSource';
 
 interface GlobalSearchProps {
   courses: Course[];
@@ -19,6 +21,15 @@ interface GlobalSearchProps {
    * 措辞与首页、公告页共用 services/newsFeed.ts，不在这里另写一套。
    */
   newsStatus?: FeedStatus;
+  /**
+   * 上面那份 courses 是哪来的（services/courseCatalogSource）。
+   *
+   * 跟公告同一个道理，而且更要紧：搜不到时这一屏说的是
+   * 「没有找到与「x」相关的内容」—— 可拿不到学院目录时，搜的其实是
+   * App 内置的示例课程 / 上次存下的那份。**读不到不等于没有。**
+   * 不传就什么都不声张（老调用方不变）。
+   */
+  catalog?: CourseCatalogState;
   onClose: () => void;
   onCourseClick: (courseId: string) => void;
   onViewChange: (view: ViewState) => void;
@@ -61,7 +72,7 @@ const SEARCH_PANEL_ID = 'global-search-panel';
 const HOT_QUERIES = ['入学', '希腊语', '医治', '认证', '试听', '公告'];
 
 const GlobalSearch: React.FC<GlobalSearchProps> = ({
-  courses, newsItems, newsStatus, onClose, onCourseClick, onViewChange, onOpenCollegeItem,
+  courses, newsItems, newsStatus, catalog, onClose, onCourseClick, onViewChange, onOpenCollegeItem,
 }) => {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -170,6 +181,20 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
 
   /* 公告来源提示：与首页、公告页同一份实现 */
   const newsNotice = describeFeed(newsStatus);
+  /* 课程来源提示：口径与课程页那条一致（services/courseCatalogSource），
+     这里说得短一点 —— 搜索面板只需要交代「现在搜的是什么」。 */
+  const catalogNotice = ((): string | null => {
+    if (!catalog) return null;
+    if (catalog.source === 'fallback') return '现在搜的是 App 内置的示例课程，不是学院课程目录。';
+    if (catalog.source === 'cache') {
+      const day = cacheDateText(catalog.fetchedAt ?? '');
+      return `现在搜的是这台设备上次在线时存下的学院课程目录${day ? `（${day}）` : ''}，可能不是最新的。`;
+    }
+    if (catalog.source === 'server-empty') {
+      return '学院服务器这次给出的课程目录是空的，现在搜的是这台设备上原来那份。';
+    }
+    return null;
+  })();
 
   const GroupTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
     <p style={{ margin: '14px 2px 6px', fontSize: 11, fontWeight: 700, color: '#98A2B3', letterSpacing: '1px' }}>
@@ -278,6 +303,18 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
           <div className="flex flex-col items-center py-16 text-slate-400">
             <Search size={30} className="opacity-40" />
             <p className="text-[13px] mt-3">没有找到与「{query}」相关的内容</p>
+            {/* **读不到不等于没有**：拿不到学院目录时，搜的是内置示例 / 上次存下的那份，
+                这时候一句「没有找到」会把「我们没问到」说成「学院没有这门课」。 */}
+            {catalogNotice && (
+              <p
+                data-testid="search-catalog-source"
+                role="status"
+                className="text-[11px] mt-2 mx-6 text-center"
+                style={{ color: '#92400E' }}
+              >
+                {catalogNotice}搜不到课程可能与此有关。
+              </p>
+            )}
             <p className="text-[11px] mt-1">试试其他关键词，如课程名、讲师或「入学」「证明」</p>
           </div>
         )}
@@ -285,6 +322,20 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
         {results && results.courses.length > 0 && (
           <>
             <GroupTitle>课程（{results.courses.length}）</GroupTitle>
+            {/* 与公告那条同样的克制：只在真的列出了课程时才说。 */}
+            {catalogNotice && (
+              <p
+                data-testid="search-catalog-source"
+                role="status"
+                style={{
+                  margin: '0 2px 7px', padding: '7px 10px', borderRadius: 12,
+                  backgroundColor: '#FFFBEB', border: '1px solid #FDE68A',
+                  color: '#92400E', fontSize: 11, lineHeight: '17px',
+                }}
+              >
+                {catalogNotice}
+              </p>
+            )}
             {results.courses.map(c => (
               <Row
                 key={c.id}

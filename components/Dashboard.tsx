@@ -10,6 +10,7 @@ import { courseThumbnail } from '../services/imageFallback';
 import { readGrowthRole, archImg, ARCHETYPES_BASE } from '../services/growthArchetypes';
 import { CATALOG_TOTAL } from '../services/catalog';
 import { describeFeed, emptyFeedText, type FeedStatus } from '../services/newsFeed';
+import type { CourseCatalogState } from '../services/courseCatalogSource';
 import type { ProgramTier } from './College/programData';
 
 const AIServiceChat = React.lazy(() => import('./AIServiceChat'));
@@ -75,6 +76,8 @@ interface DashboardProps {
    * 见 services/newsFeed.ts。
    */
   newsStatus?: FeedStatus;
+  /** 课程目录是哪来的（传给全局搜索用，services/courseCatalogSource）。 */
+  catalog?: CourseCatalogState;
   /** 重新拉取公告；没有就不显示重试入口。 */
   onReloadNews?: () => void;
   /** Full course catalog + click handler for the global search overlay. */
@@ -128,7 +131,7 @@ const heroSlides: HeroSlide[] = [
   },
 ];
 
-const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, onOpenCoursePath, newsItems, newsStatus, onReloadNews, tierCounts, courses = [], onCourseClick }) => {
+const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, onOpenCoursePath, newsItems, newsStatus, onReloadNews, tierCounts, courses = [], onCourseClick, catalog }) => {
   // AI customer-service overlay (opened from the floating 咨询 button).
   const [showAIChat, setShowAIChat] = useState(false);
   /* 首页那三条公告的来源提示 —— 与公告页同一份实现 */
@@ -967,6 +970,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
             courses={courses}
             newsItems={newsItems}
             newsStatus={newsStatus}
+            catalog={catalog}
             onClose={() => setShowSearch(false)}
             onCourseClick={(id) => onCourseClick?.(id)}
             onViewChange={onViewChange}

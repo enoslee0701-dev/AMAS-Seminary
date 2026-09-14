@@ -986,6 +986,8 @@ const App: React.FC = () => {
                         newsStatus={newsStatus}
                         onReloadNews={() => { void loadAnnouncements(); }}
                         courses={allCourses}
+                        /* 课程目录是哪来的 —— 全局搜索要据此交代「现在搜的是什么」。 */
+                        catalog={courseCatalog}
                         onCourseClick={handleCourseClick}
                         tierCounts={{
                           '证书': allCourses.filter(c => !c.level).length,
