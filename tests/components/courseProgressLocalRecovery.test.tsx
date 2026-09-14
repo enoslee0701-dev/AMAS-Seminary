@@ -80,6 +80,19 @@ const learnOneLesson = (courseId: string, progress: number, lessons: number) => 
 let currentId: string | null = 'userA';
 const setScopedIdentityAndGet = () => currentId;
 
+/** 同上，但在 act 里跑：记下结果会**当场**派发给已挂载的界面。 */
+const learn = async (courseId: string, progress: number, lessons: number) => {
+  let ok = false;
+  await act(async () => { ok = learnOneLesson(courseId, progress, lessons); });
+  return ok;
+};
+
+/** 换账号（App 换人时走的就是 setScopedIdentity 这一步）。 */
+const switchTo = async (id: string | null) => {
+  currentId = id;
+  await act(async () => { setScopedIdentity(id); });
+};
+
 beforeEach(() => {
   cloudStatus = { state: 'idle' };
   retryCloudMock.mockReset();
@@ -138,14 +151,13 @@ describe('本机存不下：要说得出口（云端根本没跑的那一路）'
     learnOneLesson('c1', 40, 4);               // 甲学的
     await mount('c1');
 
-    currentId = 'userB';
-    setScopedIdentity('userB');                 // 换成乙
+    await switchTo('userB');                    // 换成乙
     fake.refuse = false;
     const button = btn(/再试一次保存到这台设备/);
     if (button) await click(button);            // 乙点了（或界面已经不给了）
 
     expect(readCourseProgress()['c1'], '甲的进度补写进了乙的桶').toBeUndefined();
-    setScopedIdentity('userA');
+    await switchTo('userA');
     expect(readCourseProgress()['c1'], '也不该背着甲往他桶里写').toBeUndefined();
   });
 
@@ -171,5 +183,77 @@ describe('云端也失败的那一路：两条补救各走各的', () => {
     await click(btn(/再试一次保存到这台设备/));
     expect(readCourseProgress()['c1']).toMatchObject({ progress: 40, completedLessons: 4 });
     expect(retryCloudMock, '补写本机不该顺手替服务端发请求').not.toHaveBeenCalled();
+  });
+});
+
+describe('补写成功之后又学了一节：新结果要顶掉旧提示', () => {
+  it('★ 同一门课再次没存下：不许拿上一次的成功盖住这一次的失败', async () => {
+    fake.refuse = true;
+    await learn('c1', 40, 4);
+    await mount('c1');
+
+    fake.refuse = false;
+    await click(btn(/再试一次保存到这台设备/));          // 40% 补写成功
+    expect(text()).toContain('已经记在这台设备上');
+
+    fake.refuse = true;
+    await learn('c1', 50, 5);                            // 又学一节，这次又没存下
+
+    expect(text(), '上一次的成功盖住了这一次的失败').toContain('没能记到这台设备上');
+    expect(text(), '这一次没存下，界面却还说已经记上了').not.toContain('已经记在这台设备上了');
+    expect(btn(/再试一次保存到这台设备/), '第二次失败之后补救入口不见了').not.toBeNull();
+
+    fake.refuse = false;
+    await click(btn(/再试一次保存到这台设备/));          // 第二次补写
+    expect(readCourseProgress()['c1'], '补写的不是这一次的 50%').toMatchObject({ progress: 50, completedLessons: 5 });
+    expect(text()).toContain('已经记在这台设备上');
+  });
+
+  it('★ 云端也失败时补写成功：同一个框里不能一边说没存下、一边说已存下', async () => {
+    fake.refuse = true;
+    await learn('c1', 40, 4);
+    cloudStatus = { state: 'failed', reason: 'network', retryable: true, meta: { courseId: 'c1', localSaved: false } };
+    await mount('c1');
+
+    fake.refuse = false;
+    await click(btn(/再试一次保存到这台设备/));
+
+    expect(text(), '补写成功了，上面那句还说没能记到这台设备上').not.toContain('没能记到这台设备上');
+    expect(text()).toContain('已经记在这台设备上');
+    expect(btn(/重试保存进度/), '云端那条重试被连累没了').not.toBeNull();
+
+    fake.refuse = true;
+    await learn('c1', 50, 5);                            // 云端这一路也一样：新失败要顶掉旧成功
+    expect(text(), '第二次没存下，界面还留着上一次的成功').toContain('没能记到这台设备上');
+    expect(btn(/再试一次保存到这台设备/), '第二次失败之后补救入口不见了').not.toBeNull();
+  });
+});
+
+describe('同一门课换了账号、组件还挂着', () => {
+  it('★ 甲的失败不许留在乙眼前', async () => {
+    fake.refuse = true;
+    await learn('c1', 40, 4);                            // 甲的 40% 没存下
+    await mount('c1');
+    expect(text()).toContain('没能记到这台设备上');
+
+    await switchTo('userB');                             // 乙登录，这一页没卸载
+
+    expect(host.querySelector('[data-testid="course-progress-notice"]'), '乙看见了甲的失败').toBeNull();
+  });
+
+  it('☐ 乙自己也有一条待补写：按钮补的是乙那一条，甲的桶一个字节都不动（护栏）', async () => {
+    fake.refuse = true;
+    await learn('c1', 40, 4);                            // 甲：40% 没存下
+    await mount('c1');
+
+    await switchTo('userB');
+    await learn('c1', 10, 1);                            // 乙：自己学了一节，也没存下
+
+    fake.refuse = false;
+    await click(btn(/再试一次保存到这台设备/));
+
+    expect(readCourseProgress()['c1'], '补进乙桶的不是乙自己那一条').toMatchObject({ progress: 10, completedLessons: 1 });
+    await switchTo('userA');
+    expect(readCourseProgress()['c1'], '顺手把甲的桶也写了').toBeUndefined();
   });
 });

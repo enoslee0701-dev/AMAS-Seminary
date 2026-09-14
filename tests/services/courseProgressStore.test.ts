@@ -131,8 +131,14 @@ describe('接线：App 真的用上了这一层', () => {
   it('★ 落盘结果带进同步层，合并结果写回本机，启动/换账号都贴一次', async () => {
     const fs = await import('node:fs');
     const app = fs.readFileSync('App.tsx', 'utf8');
-    expect(app, '落盘结果要带给提示层').toContain('const localSaved = saveCourseProgress(courseId, progress, completedLessons)');
+    /* 写本机也要带上**发起那一刻**的身份：这一句原来没有 owner，
+       是 4b90de5 补上的（那一层换了人会自己拒写）。 */
+    expect(app, '落盘结果要带给提示层').toContain('const localSaved = saveCourseProgress(courseId, progress, completedLessons, owner)');
     expect(app).toContain('pushCourseProgress(courseId, progress, completedLessons, undefined, localSaved)');
+    /* 本机这一条自己也要有状态与补救（services/courseProgressLocalSave）：
+       没配后端 / 没登录时云端那条根本不跑，写失败原来一个字都不说。 */
+    expect(app, '本机这次的结果要记下来，界面才说得准、也才补得回来')
+      .toContain('recordLocalSave(courseId, progress, completedLessons, owner, localSaved)');
     /* 写回要带上发起时的身份（换人了那一层自己会拒）——
        行为见 tests/components/appCourseBootIdentity.test.tsx。 */
     expect(app, '合并结果要写回本机，且带发起时的身份').toContain('writeCourseProgressMap(base, owner)');

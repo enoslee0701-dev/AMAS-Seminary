@@ -35,6 +35,38 @@ import { getScopedIdentity } from './scopedLocalStore';
 
 export type LocalSaveState = 'unknown' | 'saved' | 'failed';
 
+/**
+ * 一个桶里**最近一次**本机写入的结果。
+ *
+ * `seq` 是这条结果的版本号（全局单调递增，0 表示还没有任何结果）。
+ * 界面拿它认「我说的那句话说的是哪一次」—— 上一版只用一个 boolean
+ * `localJustSaved`，只在 courseId 变了才清：
+ *
+ * ```
+ * 40% 没存下 → 点补写、成功 → 界面说「已经记在这台设备上了」
+ *            → 又学一节到 50%、又没存下
+ *            → 订阅只更新了状态，那句成功还挂在上面，补写按钮也跟着不见了
+ * ```
+ *
+ * （监督在 4b90de5 上给的反例。）带上版本号之后，新结果一落地，
+ * 旧的那句话自然就不再属于「这一次」。
+ */
+export interface LocalSaveRecord {
+  state: LocalSaveState;
+  seq: number;
+  /** 这一次写的是哪一份进度。没有结果时是 null。 */
+  progress: number | null;
+  completedLessons: number | null;
+  /** 这一次结果属于谁。桶键已经带了身份，这里留一份好让界面在渲染那一刻自查。 */
+  owner: string | null;
+}
+
+/** 补写的结果：成功时带上它产生的那条记录的版本号。 */
+export interface LocalRetryResult {
+  ok: boolean;
+  seq: number;
+}
+
 export interface PendingLocalSave {
   courseId: string;
   progress: number;
@@ -44,15 +76,27 @@ export interface PendingLocalSave {
 
 const bucketKey = (owner: string | null, courseId: string) => `${owner ?? ''}::${courseId}`;
 
+/** 还没有任何结果时的那一份（共享同一个对象，省得每次读都造新的）。 */
+const NO_RECORD: LocalSaveRecord = {
+  state: 'unknown', seq: 0, progress: null, completedLessons: null, owner: null,
+};
+
+/** 版本号全局单调 —— 跨桶也不重复，换了账号旧版本号不可能对上新记录。 */
+let seqCounter = 0;
+
 /** 每个桶最近一次本机写入的结果。 */
-const states = new Map<string, LocalSaveState>();
+const records = new Map<string, LocalSaveRecord>();
 /** 每个桶还等着补写的那一条（只留最新的一条：同一门课后一次覆盖前一次）。 */
 const pending = new Map<string, PendingLocalSave>();
-const listeners = new Map<string, Set<(s: LocalSaveState) => void>>();
+/**
+ * 订阅按 **courseId** 挂，身份在派发那一刻才解析。
+ * （上一版按桶键挂，于是换了账号之后同一个订阅还盯着上一个人的桶。）
+ */
+const listeners = new Map<string, Set<(r: LocalSaveRecord) => void>>();
 
-function emit(key: string): void {
-  const s = states.get(key) ?? 'unknown';
-  listeners.get(key)?.forEach(fn => { try { fn(s); } catch { /* 订阅方自己的问题 */ } });
+function emit(courseId: string): void {
+  const rec = getLocalSaveRecord(courseId);
+  listeners.get(courseId)?.forEach(fn => { try { fn(rec); } catch { /* 订阅方自己的问题 */ } });
 }
 
 /**
@@ -70,15 +114,19 @@ export function recordLocalSave(
 ): void {
   if (!courseId) return;
   const key = bucketKey(owner, courseId);
-  states.set(key, ok ? 'saved' : 'failed');
+  records.set(key, {
+    state: ok ? 'saved' : 'failed',
+    seq: ++seqCounter,
+    progress, completedLessons, owner,
+  });
   if (ok) pending.delete(key);
   else pending.set(key, { courseId, progress, completedLessons, owner });
-  emit(key);
+  emit(courseId);
 }
 
 /** 这门课在**当前身份**下，最近一次本机写入的结果。 */
-export function getLocalSaveState(courseId: string): LocalSaveState {
-  return states.get(bucketKey(getScopedIdentity(), courseId)) ?? 'unknown';
+export function getLocalSaveRecord(courseId: string): LocalSaveRecord {
+  return records.get(bucketKey(getScopedIdentity(), courseId)) ?? NO_RECORD;
 }
 
 /** 还等着补写的那一条（当前身份）。没有就是 null。 */
@@ -86,10 +134,10 @@ export function getPendingLocalSave(courseId: string): PendingLocalSave | null {
   return pending.get(bucketKey(getScopedIdentity(), courseId)) ?? null;
 }
 
-export function subscribeLocalSave(courseId: string, fn: (s: LocalSaveState) => void): () => void {
-  const key = bucketKey(getScopedIdentity(), courseId);
-  let set = listeners.get(key);
-  if (!set) { set = new Set(); listeners.set(key, set); }
+/** 订阅这门课的结果变化。收到的永远是**当前身份**那一份。 */
+export function subscribeLocalSave(courseId: string, fn: (r: LocalSaveRecord) => void): () => void {
+  let set = listeners.get(courseId);
+  if (!set) { set = new Set(); listeners.set(courseId, set); }
   set.add(fn);
   return () => { set!.delete(fn); };
 }
@@ -97,17 +145,19 @@ export function subscribeLocalSave(courseId: string, fn: (s: LocalSaveState) => 
 /**
  * 再试一次把这一条写进这台设备。
  *
- * 返回**这一次**的真实结果：写成了才 true，界面才可以改口。
+ * 返回**这一次**的真实结果：写成了才 ok，界面才可以改口；连同它产生的那条记录的
+ * 版本号一起给出去，界面据此认「我那句成功说的是哪一次」。
  * 身份已经变了就一个字节都不写（`saveCourseProgress` 自己也会再核一次 owner）。
  */
-export function retryLocalSave(courseId: string): boolean {
+export function retryLocalSave(courseId: string): LocalRetryResult {
   const now = getScopedIdentity();
-  const item = pending.get(bucketKey(now, courseId));
-  if (!item) return false;
-  if (item.owner !== now) return false;              // 换人了：不补写
+  const key = bucketKey(now, courseId);
+  const item = pending.get(key);
+  if (!item) return { ok: false, seq: 0 };
+  if (item.owner !== now) return { ok: false, seq: 0 };   // 换人了：不补写
   const ok = saveCourseProgress(item.courseId, item.progress, item.completedLessons, item.owner);
   recordLocalSave(item.courseId, item.progress, item.completedLessons, item.owner, ok);
-  return ok;
+  return { ok, seq: records.get(key)?.seq ?? 0 };
 }
 
 /**
@@ -119,7 +169,7 @@ export function keptOnDevice(courseId: string): { progress: number; completedLes
   return entry ? { progress: entry.progress, completedLessons: entry.completedLessons } : null;
 }
 
-/** 测试用：清掉所有桶。 */
+/** 测试用：清掉所有桶。版本号故意不回零 —— 复用的号码会让旧断言蒙混过关。 */
 export function __resetLocalSaveForTests(): void {
-  states.clear(); pending.clear(); listeners.clear();
+  records.clear(); pending.clear(); listeners.clear();
 }

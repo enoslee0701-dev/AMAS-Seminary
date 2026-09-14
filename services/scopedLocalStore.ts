@@ -48,9 +48,29 @@ const normalize = (userId?: string | null): string | null => {
   return id ? id : null;
 };
 
+/**
+ * 换人了要**当场**告诉还挂着的界面。
+ *
+ * 不然会出现这一类事：同一门课的页面不卸载，只是账号换了 —— 组件在挂载时
+ * 按当时的身份订了桶，之后既收不到新身份的消息，也没人叫它重画，
+ * 于是甲那条「这次没能记到这台设备上」原样留在乙眼前
+ * （监督在 4b90de5 上点名的那一处）。
+ *
+ * 这里只广播「变了」，不带任何内容 —— 订阅方自己按新身份去读自己那一份。
+ */
+const identityListeners = new Set<() => void>();
+
+export function subscribeScopedIdentity(fn: () => void): () => void {
+  identityListeners.add(fn);
+  return () => { identityListeners.delete(fn); };
+}
+
 /** 由 App 在登录 / 切换 / 登出时调用。传 null 表示当前没有身份。 */
 export function setScopedIdentity(userId?: string | null): void {
-  currentIdentity = normalize(userId);
+  const next = normalize(userId);
+  if (next === currentIdentity) return;          // 没变就不惊动任何人
+  currentIdentity = next;
+  identityListeners.forEach(fn => { try { fn(); } catch { /* 订阅方自己的问题 */ } });
 }
 
 /** 当前身份。异步入口在**发起时**调它把归属记下来。 */
