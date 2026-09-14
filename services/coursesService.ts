@@ -280,17 +280,24 @@ export interface CourseFile {
 }
 
 /** GET /api/courses/:id/files — authed. [] when no backend / on failure. */
-export async function listCourseFiles(courseId: string): Promise<CourseFile[]> {
+/**
+ * 这门课的学习资料清单。
+ *
+ * 原来失败一律返回 `[]`：没配后端、503、连不上、形状不对，全都变成「空清单」。
+ * 界面据此说的是**「该课程暂无可下载资料」** —— 那是一句断言，而我们其实
+ * 根本没问到。同 listCourses 那处一样，失败要带原因回去。
+ */
+export async function listCourseFiles(courseId: string): Promise<ApiResult<CourseFile[]>> {
   const base = apiBase();
-  if (!base) return [];
+  if (!base) return apiFail('not-configured');
   try {
     const res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(courseId)}/files`);
-    if (!res.ok) return [];
+    if (!res.ok) return await failureFromResponse(res);
     const raw = await res.json();
-    return Array.isArray(raw) ? (raw as CourseFile[]) : [];
-  } catch (err) {
-    console.warn('[coursesService.listCourseFiles] network error:', err);
-    return [];
+    if (!Array.isArray(raw)) return apiFail('server-error');      // 2xx 但形状不对
+    return apiOk(raw as CourseFile[]);
+  } catch {
+    return apiFail('network');
   }
 }
 

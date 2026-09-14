@@ -19,7 +19,7 @@ import {
   type MaterialMeta,
 } from '../services/courseMaterialStore';
 import { readScoped, writeScoped, appendScopedItem, getScopedIdentity } from '../services/scopedLocalStore';
-import { failed, failureMessage, isRetryable } from '../services/apiResult';
+import { failed, failureMessage, isRetryable, type FailureReason } from '../services/apiResult';
 
 // Helper to compress images
 const compressImage = (file: File): Promise<string> => {
@@ -260,11 +260,27 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   const [serverFiles, setServerFiles] = useState<CourseFile[]>([]);
   const [filesBusy, setFilesBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  /**
+   * 清单到底是「问到了、确实没有」，还是「根本没问到」。
+   *
+   * 原来 `listCourseFiles` 失败一律回 `[]`，这一页于是说
+   * 「该课程暂无可下载资料」—— 没配后端、503、连不上、形状不对全被说成
+   * 「这门课没有资料」。那是一句我们没有依据的断言。
+   */
+  const [filesState, setFilesState] = useState<{ kind: 'loading' | 'ok' } | { kind: 'failed'; reason: FailureReason }>({ kind: 'loading' });
 
   const refreshFiles = React.useCallback(async () => {
-    if (!isCoursesBackendConfigured()) { setServerFiles([]); return; }
-    const list = await listCourseFiles(course.id);
-    setServerFiles(list);
+    setFilesState({ kind: 'loading' });
+    const res = await listCourseFiles(course.id);
+    if (failed(res)) {
+      /* 拿不到就照实说，并且**不清掉**已经列出来的那份（离线保存的那一块
+         另有自己的来源，见下面「离线可读」那一段）。 */
+      setFilesState({ kind: 'failed', reason: res.reason });
+      setServerFiles([]);
+      return;
+    }
+    setServerFiles(res.data);
+    setFilesState({ kind: 'ok' });
   }, [course.id]);
 
   useEffect(() => { refreshFiles(); }, [refreshFiles]);
@@ -1288,12 +1304,33 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                   // No real files yet. Show the syllabus sample list (muted, not
                   // downloadable) so the tab isn't empty, and say so plainly.
                   <>
-                     <div className="bg-slate-50 p-3 rounded-lg flex items-start mb-1 border border-slate-100">
+                     {/* 「问到了、确实没有」和「根本没问到」要分开说 ——
+                         后者原来也被说成「该课程暂无可下载资料」。 */}
+                     <div
+                        data-testid="course-files-status"
+                        role="status"
+                        className="bg-slate-50 p-3 rounded-lg flex items-start mb-1 border border-slate-100"
+                     >
                         <AlertCircle size={16} className="text-slate-400 shrink-0 mt-0.5 mr-2" />
                         <p className="text-xs text-slate-500 leading-relaxed">
-                           {isAdmin ? '该课程暂无可下载资料，点击上方按钮上传。' : '该课程暂无可下载资料。以下为资料示例。'}
+                           {filesState.kind === 'loading'
+                              ? '正在获取这门课的学习资料…'
+                              : filesState.kind === 'failed'
+                                ? `${failureMessage(filesState.reason, '加载学习资料')}现在看不到这门课有没有资料；下面是资料示例，不是这门课的真实资料。`
+                                : isAdmin
+                                  ? '该课程暂无可下载资料，点击上方按钮上传。'
+                                  : '该课程暂无可下载资料。以下为资料示例。'}
                         </p>
                      </div>
+                     {filesState.kind === 'failed' && isRetryable(filesState.reason) && (
+                        <button
+                           type="button"
+                           onClick={() => { void refreshFiles(); }}
+                           className="mb-2 px-3 py-1.5 rounded-full bg-slate-700 text-white text-[11px] font-bold"
+                        >
+                           重试加载学习资料
+                        </button>
+                     )}
                      {(details.materials || []).map((file: any, i: number) => (
                         <div key={i} className="flex items-center p-4 bg-white rounded-xl border border-slate-100 opacity-60">
                            <div className="w-10 h-10 bg-slate-50 rounded-lg flex items-center justify-center text-slate-300 shrink-0 mr-3">

@@ -120,7 +120,7 @@ const pick = async (name = '讲义.pdf') => {
 beforeEach(() => {
   uploadMock.mockReset(); listFilesMock.mockReset();
   downloadMock.mockReset(); configuredMock.mockReset(); rolesMock.mockReset();
-  listFilesMock.mockResolvedValue([]);
+  listFilesMock.mockResolvedValue({ ok: true, data: [] });
   configuredMock.mockReturnValue(true);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   host = document.createElement('div');
@@ -248,7 +248,7 @@ describe('★ 重试：文件还在手上，不用重新选一遍', () => {
   it('★ 重试成功就把错误收掉，并提示已上传', async () => {
     uploadMock.mockResolvedValueOnce(FAIL_503)
       .mockResolvedValueOnce({ ok: true, data: { id: 'f1', filename: '讲义.pdf', size: 10 } });
-    listFilesMock.mockResolvedValue([{ id: 'f1', filename: '讲义.pdf', size: 10, uploadedAt: 0 }]);
+    listFilesMock.mockResolvedValue({ ok: true, data: [{ id: 'f1', filename: '讲义.pdf', size: 10, uploadedAt: 0 }] });
     await mount(['registrar']);
     openMaterials();
     await pick('讲义.pdf');
@@ -316,7 +316,7 @@ describe('★ 课件下载失败：跟上传同一套口径', () => {
   const FILE = { id: 'f1', filename: '讲义.pdf', size: 10, uploadedAt: 0 };
 
   const mountWithFile = async () => {
-    listFilesMock.mockResolvedValue([FILE]);
+    listFilesMock.mockResolvedValue({ ok: true, data: [FILE] });
     await mount(['registrar']);
     openMaterials();
   };
@@ -415,7 +415,7 @@ describe('★ 课件下载失败：跟上传同一套口径', () => {
 describe('成功路径没有被改坏', () => {
   it('上传成功刷新列表并提示', async () => {
     uploadMock.mockResolvedValue({ ok: true, data: { id: 'f1', filename: '讲义.pdf', size: 10 } });
-    listFilesMock.mockResolvedValue([{ id: 'f1', filename: '讲义.pdf', size: 10, uploadedAt: 0 }]);
+    listFilesMock.mockResolvedValue({ ok: true, data: [{ id: 'f1', filename: '讲义.pdf', size: 10, uploadedAt: 0 }] });
     await mount(['registrar']);
     openMaterials();
     await pick('讲义.pdf');

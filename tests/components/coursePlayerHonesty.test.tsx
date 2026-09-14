@@ -75,7 +75,7 @@ const startFirstLesson = async () => {
   await settle();
 };
 
-beforeEach(() => { listFilesMock.mockResolvedValue([]); });
+beforeEach(() => { listFilesMock.mockResolvedValue({ ok: true, data: [] }); });
 afterEach(() => { if (root) act(() => root.unmount()); host?.remove(); document.body.innerHTML = ''; });
 
 describe('课程播放器 · 没有可播的就别演在播', () => {

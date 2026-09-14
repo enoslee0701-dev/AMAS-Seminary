@@ -161,7 +161,7 @@ beforeEach(() => {
   (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
   listFilesMock.mockReset(); fetchBytesMock.mockReset(); rolesMock.mockReset();
   rolesMock.mockResolvedValue([]);
-  listFilesMock.mockResolvedValue([FILE]);
+  listFilesMock.mockResolvedValue({ ok: true, data: [FILE] });
   fetchBytesMock.mockImplementation(async () => okBytes());
   openedBlobs = [];
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -214,7 +214,7 @@ describe('用户显式保存：落盘成功才敢说「已离线保存」', () =
 
     /* 再来一份超过软上限的：必须被拒，且不许动前面那份。 */
     const big = { id: 'f2', courseId: COURSE_ID, filename: '大讲义.pdf', mime: 'application/pdf', sizeBytes: 1, uploadedAt: 1, url: '' };
-    listFilesMock.mockResolvedValue([FILE, big]);
+    listFilesMock.mockResolvedValue({ ok: true, data: [FILE, big] });
     fetchBytesMock.mockImplementation(async (_c: string, fileId: string) => (fileId === 'f2'
       ? { ok: true, data: { bytes: new ArrayBuffer(SOFT_QUOTA_BYTES + 1), mime: 'application/pdf', sizeBytes: SOFT_QUOTA_BYTES + 1 } }
       : okBytes()));
@@ -239,8 +239,10 @@ describe('断网重开：列得出、打得开、读到的是原字节', () => {
     expect(await badgeCount(1)).toBe(1);
     await unmount();
 
-    /* 断网重开：listCourseFiles 回空（服务连不上），取字节也一律失败。 */
-    listFilesMock.mockResolvedValue([]);
+    /* 断网重开：listCourseFiles 现在会**如实回失败**（原来它对所有失败都回空数组，
+       夹具也就只能拿空数组冒充断网 —— 那既不真，也掩盖了界面把「没问到」说成
+       「这门课没有资料」的问题）。取字节也一律失败。 */
+    listFilesMock.mockResolvedValue({ ok: false, reason: 'network' });
     fetchBytesMock.mockResolvedValue({ ok: false, reason: 'network' });
     await mount('userA');
 
@@ -265,7 +267,7 @@ describe('缓存不绕过授权：换个账号看不到也打不开', () => {
     expect(await badgeCount(1)).toBe(1);
     await unmount();
 
-    listFilesMock.mockResolvedValue([]);          // 乙这边也断网
+    listFilesMock.mockResolvedValue({ ok: false, reason: 'network' });   // 乙这边也断网
     await mount('userB');
     await badgeCount(1);                          // 给它足够的机会去读（读得出来才算漏）
 
@@ -421,7 +423,7 @@ describe('两份同时在保存：旧的那次回来不许把新的「保存中�
     .filter(t => t === '保存中…' || t === '离线保存到这台设备');
 
   it('★ 先点的那份回来之后，后点的那份仍然显示「保存中…」', async () => {
-    listFilesMock.mockResolvedValue([FILE, BIG]);
+    listFilesMock.mockResolvedValue({ ok: true, data: [FILE, BIG] });
     gateBytes();
     await mount('userA');
 
@@ -442,7 +444,7 @@ describe('两份同时在保存：旧的那次回来不许把新的「保存中�
   });
 
   it('☐ 对照：自己这一次回来之后，「保存中…」该收就收', async () => {
-    listFilesMock.mockResolvedValue([FILE]);
+    listFilesMock.mockResolvedValue({ ok: true, data: [FILE] });
     gateBytes();
     await mount('userA');
     await click(btn(/离线保存到这台设备/));
