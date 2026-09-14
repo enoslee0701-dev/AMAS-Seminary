@@ -262,11 +262,21 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     if (!pwForm.current || !pwForm.next || !pwForm.confirm) { setPwError('请填写完整'); return; }
     if (pwForm.next.length < 8) { setPwError('新密码至少 8 位'); return; }
     if (pwForm.next !== pwForm.confirm) { setPwError('两次新密码不一致'); return; }
-    // If we have a real session, call the backend. Otherwise the change is
-    // local-only (legacy mock-user path) — keep the existing visible behavior.
+    /*
+     * 没有登录态时**什么都做不了**，所以不能报成功。
+     *
+     * 原来这一支是 `setPwSaved(true)` + 清空表单，注释说是「local-only
+     * （legacy mock-user path）」—— 可全仓**没有任何本机密码存储**：
+     * `changePassword` 是唯一改密码的路径，而它需要登录态。也就是说那一步
+     * 既不校验当前密码、也不改任何地方，纯空转之后显示「密码已更新」。
+     * 连「本地生效」都不成立。
+     *
+     * 措辞只说已知的：没有可用的登录状态、请求没发出去。不替它断定是
+     * 「没配后端」还是「登录过期」—— 这里分不出来。表单也不清空：
+     * 那是用户刚填的，清掉等于让他重填一遍。
+     */
     if (!getAccessToken()) {
-      setPwSaved(true);
-      setPwForm({ current: '', next: '', confirm: '' });
+      setPwError('修改密码没有完成：当前没有可用的登录状态，请求没有发出去，请重新登录后再试。');
       return;
     }
     setPwBusy(true);
