@@ -2,6 +2,7 @@
 import React from 'react';
 import { ChevronLeft, HelpCircle } from 'lucide-react';
 import { FAQAccordion } from './FAQAccordion';
+import { copyText, COPY_FAILED_HINT } from '../../services/clipboard';
 
 // Extracted Component for Q&A to avoid Hook Error #310
 const QuestionAnswerView = ({ onBack }: { onBack: () => void }) => {
@@ -58,7 +59,12 @@ const QuestionAnswerView = ({ onBack }: { onBack: () => void }) => {
            <div className="mt-6 p-4 bg-slate-100 rounded-xl text-center">
               <p className="text-xs text-slate-500 mb-2">还有其他问题？</p>
               <button
-                 onClick={() => {navigator.clipboard.writeText('admin@amas.hk'); alert('邮箱已复制');}}
+                 /* 不等结果就报成功、没有这个 API 还会当场抛错 —— 见
+                    services/clipboard.ts。这里按真实结果说话。 */
+                 onClick={async () => {
+                    const ok = await copyText('admin@amas.hk');
+                    alert(ok ? '邮箱已复制: admin@amas.hk' : `${COPY_FAILED_HINT}\n邮箱是：admin@amas.hk`);
+                 }}
                  className="bg-white text-blue-700 border border-slate-200 px-4 py-2 rounded-full text-xs font-bold shadow-sm hover:bg-blue-50 transition"
               >
                  联系教务处

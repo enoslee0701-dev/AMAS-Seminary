@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { STOCK_PHOTOS } from '../../services/stockPhotos';
 import { fetchServerPtState, mergePtState, schedulePtStatePush, isPtSyncAvailable, ptSyncIdentity } from '../../services/ptSyncService';
+import { copyText, COPY_FAILED_HINT } from '../../services/clipboard';
 
 // Locally bundled photo (public/images/stock) — decorative banner strip.
 const STOCK_STUDY_BG = STOCK_PHOTOS.libraryBooks;
@@ -2476,13 +2477,12 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
           // user cancelled or share failed - fall through to clipboard
         }
       }
-      try {
-        await navigator.clipboard?.writeText(text);
-        setShareToast('已复制到剪贴板，可粘贴到任何对话');
-      } catch {
-        setShareToast('分享失败，请截图保存');
-      }
-      setTimeout(() => setShareToast(null), 2500);
+      /* 原来是 `await navigator.clipboard?.writeText(text)` —— 这台设备没有
+         剪贴板 API 时 `await undefined` 照样落进成功分支，于是在没复制的情况下
+         说「已复制到剪贴板」。收到 services/clipboard 里按真实结果判。 */
+      const ok = await copyText(text);
+      setShareToast(ok ? '已复制到剪贴板，可粘贴到任何对话' : '没能复制到剪贴板，可以截图保存这一屏');
+      setTimeout(() => setShareToast(null), ok ? 2500 : 4000);
     };
 
     return (
@@ -2697,7 +2697,8 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
   // ====================== JOURNAL ======================
   const JournalView = () => {
     const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-    const [copyToast, setCopyToast] = useState(false);
+    /** 复制之后那句话 —— **按真实结果**，不是恒定的「已复制」。 */
+    const [copyToast, setCopyToast] = useState<string | null>(null);
 
     const handleDelete = (entryId: string) => {
       setState(s => ({ ...s, journal: s.journal.filter(e => e.id !== entryId) }));
@@ -2709,9 +2710,11 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
         `【${e.lessonTitle}】 ${e.context}\n问题：${e.prompt}\n我的反思：${e.text}\n时间：${new Date(e.savedAt).toLocaleString('zh-CN')}\n`
       ).join('\n----------\n\n');
       const header = `我的灵修日志 · 共 ${state.journal.length} 条\n导出时间：${new Date().toLocaleString('zh-CN')}\n\n==========\n\n`;
-      navigator.clipboard?.writeText(header + txt);
-      setCopyToast(true);
-      setTimeout(() => setCopyToast(false), 2000);
+      /* 不等结果就报成功 —— 改成按真实结果说话。 */
+      void copyText(header + txt).then(ok => {
+        setCopyToast(ok ? '日志已复制到剪贴板' : COPY_FAILED_HINT);
+        setTimeout(() => setCopyToast(null), ok ? 2000 : 4000);
+      });
     };
 
     const formatDate = (iso: string) => {
@@ -2783,7 +2786,8 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
 
           {copyToast && (
             <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg z-[100] animate-fade-in flex items-center">
-              <Check size={14} className="mr-2 text-emerald-400" />日志已复制到剪贴板
+              <Check size={14} className="mr-2 text-emerald-400 shrink-0" />
+              <span className="leading-relaxed">{copyToast}</span>
             </div>
           )}
         </div>
@@ -2994,7 +2998,8 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
 
   // ====================== WEEKLY RECAP ======================
   const WeeklyView = () => {
-    const [copyToast, setCopyToast] = useState(false);
+    /** 复制之后那句话 —— **按真实结果**，不是恒定的「已复制」。 */
+    const [copyToast, setCopyToast] = useState<string | null>(null);
     const weekKey = getWeekKey();
     const { start: weekStart, end: weekEnd } = getWeekRange();
 
@@ -3051,9 +3056,10 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
         '',
         '每天 3 分钟，神学一点一点扎根。',
       ].filter(Boolean).join('\n');
-      navigator.clipboard?.writeText(summary);
-      setCopyToast(true);
-      setTimeout(() => setCopyToast(false), 2000);
+      void copyText(summary).then(ok => {
+        setCopyToast(ok ? '回顾已复制到剪贴板' : COPY_FAILED_HINT);
+        setTimeout(() => setCopyToast(null), ok ? 2000 : 4000);
+      });
     };
 
     return (
@@ -3151,7 +3157,8 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
 
           {copyToast && (
             <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg z-[100] animate-fade-in flex items-center">
-              <Check size={14} className="mr-2 text-emerald-400" />回顾已复制到剪贴板
+              <Check size={14} className="mr-2 text-emerald-400 shrink-0" />
+              <span className="leading-relaxed">{copyToast}</span>
             </div>
           )}
         </div>

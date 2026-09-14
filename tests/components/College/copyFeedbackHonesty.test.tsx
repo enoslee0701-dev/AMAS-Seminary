@@ -35,6 +35,7 @@ import { createRoot, type Root } from 'react-dom/client';
  */
 
 import { SupportSchoolView } from '../../../components/College/HistorySection';
+import QuestionAnswerView from '../../../components/College/QuestionAnswerView';
 
 let host: HTMLDivElement;
 let root: Root;
@@ -78,6 +79,42 @@ afterEach(() => {
   setClipboard(realClipboard);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe('常见问答 · 「联系教务处」复制邮箱', () => {
+  const mountQA = async () => {
+    host = document.createElement('div');
+    document.body.appendChild(host);
+    root = createRoot(host);
+    await act(async () => { root.render(<QuestionAnswerView onBack={() => {}} />); });
+    await settle();
+  };
+  const contactBtn = () => [...host.querySelectorAll('button')]
+    .find(b => (b.textContent || '').trim() === '联系教务处') || null;
+
+  it('★ 复制不成时不许说「邮箱已复制」', async () => {
+    setClipboard({ writeText: () => Promise.reject(new Error('NotAllowedError')) });
+    await mountQA();
+    const b = contactBtn();
+    expect(b, '找不到「联系教务处」').not.toBeNull();
+    await act(async () => { b!.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+    await settle();
+
+    expect(alerts.length, '点了却一句话都没有').toBeGreaterThan(0);
+    expect(alerts.join(' ')).not.toMatch(/邮箱已复制/);
+    expect(alerts.join(' '), '至少要把邮箱摆出来让人手抄').toContain('admin@amas.hk');
+  });
+
+  it('☐ 复制成功才说已复制（护栏）', async () => {
+    const written: string[] = [];
+    setClipboard({ writeText: async (v: string) => { written.push(v); } });
+    await mountQA();
+    await act(async () => { contactBtn()!.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+    await settle();
+
+    expect(written).toEqual(['admin@amas.hk']);
+    expect(alerts.join(' ')).toMatch(/邮箱已复制/);
+  });
 });
 
 describe('支持学校 · 复制按钮', () => {

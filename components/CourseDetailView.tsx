@@ -20,6 +20,7 @@ import {
 } from '../services/courseMaterialStore';
 import { readScoped, writeScoped, appendScopedItem, getScopedIdentity } from '../services/scopedLocalStore';
 import { failed, failureMessage, isRetryable, type FailureReason } from '../services/apiResult';
+import { copyText, COPY_FAILED_HINT } from '../services/clipboard';
 
 // Helper to compress images
 const compressImage = (file: File): Promise<string> => {
@@ -96,7 +97,8 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   
   // UI States for Header Actions
   const [showMenu, setShowMenu] = useState(false);
-  const [showShareToast, setShowShareToast] = useState(false);
+  /** 复制/分享之后那条提示。**内容按真实结果来**，不是一个恒定的「已复制」。 */
+  const [shareToast, setShareToast] = useState<string | null>(null);
   const [showDownloadToast, setShowDownloadToast] = useState(false);
   const [downloadFileName, setDownloadFileName] = useState("");
   /* 「我取回过哪些课件」是**私人记录**（透露学习轨迹），不是设备状态。
@@ -533,10 +535,11 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
         console.debug('Share canceled', err);
       }
     } else {
-      // Fallback: Copy to clipboard
-      navigator.clipboard.writeText(`${shareData.text} ${shareData.url}`);
-      setShowShareToast(true);
-      setTimeout(() => setShowShareToast(false), 2000);
+      /* 系统分享没有，就退回复制 —— 但要等结果再说话
+         （原来不等：写入被拒时照样弹「链接已复制」）。 */
+      const ok = await copyText(`${shareData.text} ${shareData.url}`);
+      setShareToast(ok ? '链接已复制' : COPY_FAILED_HINT);
+      setTimeout(() => setShareToast(null), ok ? 2000 : 4000);
     }
     setShowMenu(false);
   };
@@ -578,10 +581,10 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
     setReportSubmitted(true);
   };
 
-  const handleCopyLink = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setShowShareToast(true);
-    setTimeout(() => setShowShareToast(false), 2000);
+  const handleCopyLink = async () => {
+    const ok = await copyText(window.location.href);
+    setShareToast(ok ? '链接已复制' : COPY_FAILED_HINT);
+    setTimeout(() => setShareToast(null), ok ? 2000 : 4000);
     setShowMenu(false);
   };
 
@@ -851,11 +854,15 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
          </div>
       </div>
 
-      {/* Toast Notification for Copy Link */}
-      {showShareToast && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-800/90 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg z-50 animate-fade-in backdrop-blur-sm flex items-center">
-           <CheckCircle size={14} className="mr-2 text-emerald-400"/>
-           链接已复制
+      {/* Toast Notification for Copy Link —— 文案按真实结果 */}
+      {shareToast && (
+        <div
+          data-testid="share-toast"
+          role="status"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-800/90 text-white px-4 py-2 rounded-2xl text-xs font-bold shadow-lg z-50 animate-fade-in backdrop-blur-sm flex items-center max-w-[88%]"
+        >
+           {shareToast === '链接已复制' && <CheckCircle size={14} className="mr-2 text-emerald-400 shrink-0"/>}
+           <span className="leading-relaxed">{shareToast}</span>
         </div>
       )}
 

@@ -1,4 +1,5 @@
 
+import { copyText, COPY_FAILED_HINT } from '../../services/clipboard';
 import React from 'react';
 import {
   Info, BookOpen, GraduationCap,
@@ -658,38 +659,16 @@ export const FacultyView = ({ onBack }: SubViewProps) => {
 
 // 7. 支持学校 (Support School)
 /**
- * 复制到剪贴板 —— **成了才说成了**。
+ * 复制并按真实结果给一句话。`what` 用于「邮箱已复制」这类措辞。
  *
- * 原来三处都是 `navigator.clipboard.writeText(v); alert('已复制')`：
- *
- * ```
- * 不等结果      writeText 返回的是 Promise。写入被拒（没有权限 / 非安全上下文 /
- *               WebView 不给）时那句「已复制」照样弹 —— 用户以为奉献账号已经在
- *               剪贴板里，粘到转账单上的却是上一次复制的东西
- * 没有这个 API  某些 WebView 里 navigator.clipboard 是 undefined，
- *               这一行当场抛错：按钮点了毫无反应，连提示都没有
- * ```
- *
- * 这里只做两件事：真去写、按真实结果说话；写不成就把内容摆出来，
- * 让人自己长按选中（页面上那几处本来就是 select-all）。
+ * 真正的写入收在 services/clipboard.ts —— 全仓原来有六处各写各的，
+ * 其中五处不等结果就报成功（详见那个文件的说明）。
  */
-async function copyToClipboard(value: string): Promise<boolean> {
-  try {
-    const api = (navigator as { clipboard?: { writeText?: (v: string) => Promise<void> } }).clipboard;
-    if (!api?.writeText) return false;
-    await api.writeText(value);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** 复制并按真实结果给一句话。`what` 用于「邮箱已复制」这类措辞。 */
 async function copyAndTell(value: string, what = ''): Promise<void> {
-  const ok = await copyToClipboard(value);
+  const ok = await copyText(value);
   alert(ok
-    ? `已复制${what ? `${what}` : ''}: ${value}`
-    : `没能复制到剪贴板（这台设备不让 App 访问剪贴板）。内容是：${value}\n可以长按上面那行文字手动选中复制。`);
+    ? `已复制${what}: ${value}`
+    : `${COPY_FAILED_HINT}\n内容是：${value}`);
 }
 
 export const SupportSchoolView = ({ onBack }: SubViewProps) => {
