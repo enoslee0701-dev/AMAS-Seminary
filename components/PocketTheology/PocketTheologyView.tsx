@@ -61,8 +61,18 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
     return () => { cancelled = true; };
   }, []);
 
+  /**
+   * 这台设备存不下的时候要说出来。
+   *
+   * `saveState` 一直是会回报成败的（`writeScoped` 在配额满 / 浏览器不让存 /
+   * 没有可用身份时返回 false），可这里原来把返回值丢掉了 —— 于是学员的 XP、
+   * 连续天数、徽章与灵修札记一概留不下来，界面却照常显示，重开之后回到
+   * 上一次存下的那份，中间一个字都没说。课程进度那处（第七十二包）已经
+   * 定过调子：写不成不许当没事发生。
+   */
+  const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
-    saveState(state);
+    setSaveFailed(!saveState(state));
     schedulePtStatePush(state);
   }, [state]);
 
@@ -3149,14 +3159,47 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
     );
   };
 
+  /*
+   * 存不下就摆在最上面，每个子页面都看得见 —— **引导页也要**：
+   * 没有可用身份时读不出旧状态，学员看到的就是一张全新的引导页，
+   * 而他接下来做的一切同样留不下来。那时候更该先说一声。
+   */
+  const saveBanner = saveFailed ? (
+    <div
+      data-testid="pt-save-status"
+      role="status"
+      className="mx-4 mt-3 p-3 rounded-xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+    >
+      <p>
+        这台设备没能存下口袋神学的进度（可能是存储空间满了、浏览器不让存，
+        或当前没有可用的登录身份）：这次的 XP、连续天数与札记，
+        重开之后会回到上一次存下的那份。
+      </p>
+      {/* 写成了才改口 —— 这颗按钮真的再写一次，并按真实结果决定还挂不挂着。 */}
+      <button
+        type="button"
+        onClick={() => setSaveFailed(!saveState(state))}
+        className="mt-2 px-3 py-1.5 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+      >
+        再试一次保存到这台设备
+      </button>
+    </div>
+  ) : null;
+
   const needsOnboarding = !state.onboarded && state.xp === 0 && Object.keys(state.progress).length === 0;
   if (needsOnboarding) {
-    return <OnboardingView />;
+    return (
+      <>
+        {saveBanner}
+        <OnboardingView />
+      </>
+    );
   }
 
   // ====================== ROOT ======================
   return (
     <div className="min-h-screen bg-slate-50 pb-20 animate-fade-in">
+      {saveBanner}
       {route.name === 'home' && <HomeView />}
       {route.name === 'map' && <MapView />}
       {route.name === 'levelDetail' && <LevelDetailView levelId={route.levelId} />}
