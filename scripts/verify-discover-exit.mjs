@@ -24,16 +24,15 @@ import path from 'node:path';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { requireChrome } from './helpers/chrome.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const PAGE = path.join(ROOT, 'public', 'discover.html');
 
-const CHROME = process.env.CHROME_PATH
-  || ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-      `${process.env.LOCALAPPDATA || ''}\\Google\\Chrome\\Application\\chrome.exe`]
-    .find(p => existsSync(p));
-if (!CHROME) { console.error('找不到 Chrome'); process.exit(1); }
+/* Chrome 路径探测收到 scripts/helpers/chrome.mjs —— 原来这里只列 Windows 两条，
+   搬到 Mac 之后在装着 Chrome 的机器上照样退出 1。 */
+const CHROME = requireChrome();
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let pass = 0, fail = 0;

@@ -17,12 +17,11 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { startFakeSupabase, provisionUser, supabaseEnv, seedSystemRooms} from './helpers/regression-auth.mjs';
 import puppeteer from 'puppeteer-core';
 import { claimShotDir } from './helpers/shot-dir.mjs';
+import { requireChrome } from './helpers/chrome.mjs';
 
-const CHROME = process.env.CHROME_PATH
-  || ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-      `${process.env.LOCALAPPDATA || ''}\\Google\\Chrome\\Application\\chrome.exe`]
-    .find(p => existsSync(p));
-if (!CHROME) { console.error('找不到 Chrome'); process.exit(1); }
+/* Chrome 路径探测收到 scripts/helpers/chrome.mjs —— 原来这里只列 Windows 两条，
+   搬到 Mac 之后在装着 Chrome 的机器上照样退出 1。 */
+const CHROME = requireChrome();
 
 const TMP = '.tmp-phase5';
 /* 原来是 `const OUT = 'screenshots/phase5'` —— 直接盖用户那两张图。

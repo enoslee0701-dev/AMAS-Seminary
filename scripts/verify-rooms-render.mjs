@@ -15,12 +15,11 @@ import net from 'node:net';
 import path from 'node:path';
 import { claimShotDir } from './helpers/shot-dir.mjs';
 import puppeteer from 'puppeteer-core';
+import { requireChrome } from './helpers/chrome.mjs';
 
-const CHROME = process.env.CHROME_PATH
-  || ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-      `${process.env.LOCALAPPDATA || ''}\\Google\\Chrome\\Application\\chrome.exe`]
-    .find(p => existsSync(p));
-if (!CHROME) { console.error('找不到 Chrome'); process.exit(1); }
+/* Chrome 路径探测收到 scripts/helpers/chrome.mjs —— 原来这里只列 Windows 两条，
+   搬到 Mac 之后在装着 Chrome 的机器上照样退出 1。 */
+const CHROME = requireChrome();
 
 /** MockTransport 的虚拟成员。这些人不存在，绝不能出现在正式成员列表里。 */
 const MOCK_NAMES = ['王牧师', '李姊妹', 'Daniel', 'Mary', '张弟兄', 'Grace'];

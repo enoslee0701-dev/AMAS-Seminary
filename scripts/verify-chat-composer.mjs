@@ -39,13 +39,12 @@ import path from 'node:path';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
+import { requireChrome } from './helpers/chrome.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CHROME = process.env.CHROME_PATH
-  || ['C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
-    `${process.env.LOCALAPPDATA || ''}\\Google\\Chrome\\Application\\chrome.exe`,
-    '/usr/bin/google-chrome', '/usr/bin/chromium-browser'].find(p => existsSync(p));
-if (!CHROME) { console.error('找不到 Chrome'); process.exit(1); }
+/* Chrome 路径探测收到 scripts/helpers/chrome.mjs —— 原来这里的候选里没有 macOS，
+   搬到 Mac 之后在装着 Chrome 的机器上照样退出 1。 */
+const CHROME = requireChrome();
 
 let pass = 0; let fail = 0;
 const check = (name, ok, detail = '') => {

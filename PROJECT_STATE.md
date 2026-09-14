@@ -11,3 +11,4 @@ ASTRA_UNAVAILABLE_MODE: on
 - 2026-09-14 13:06 | T-002 | done | 672649a | 工作分支 csc/2026-09-14（自 b5f3371 建）；用户 13 项未提交改动与全部未合并提交原样保留，提交只列本次新增文件
 - 2026-09-14 13:07 | T-003 | done | (本次) | 首轮 verify.sh 退出码 0：Java 步无模块跳过、HTML 3 个文件通过、vitest 121 文件 1356 用例全绿；结果存 docs/csc/verify-first-run.txt
 - 2026-09-14 13:09 | T-004 | done | (本次) | 覆盖盘点发现缺类型检查（vitest 只转译不查类型）；新增 scripts/regress.sh：前端 `npx tsc --noEmit` + 后端 `cd backend && npx tsc --noEmit`。独立运行命令：`bash scripts/regress.sh`（退出码 0），verify.sh 第 3 步会自动调用
+- 2026-09-14 13:15 | T-005 | done | (本次) | 首个可本地复现的非 RED 失败：`npm run verify:ui-flows` 十三条全挂在「找不到 Chrome」—— 脚本的 Chrome 探测只列 Windows（或 Windows+Linux）路径，而机器上装着 Chrome。新增 scripts/helpers/chrome.mjs（按平台给候选、CHROME_PATH 优先、失败时打印试过哪些路径），15 个脚本改用它。复现命令 `node scripts/verify-discover-exit.mjs`：修前退出 1「找不到 Chrome」→ 修后 47/47 PASS。未删改任何测试
