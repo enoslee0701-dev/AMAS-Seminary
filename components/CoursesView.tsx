@@ -7,6 +7,7 @@ import { courseThumbnail } from '../services/imageFallback';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
 import { canUploadCourses } from '../services/permissions';
 import { useStickyState } from '../services/stickyState';
+import { readCourseProgress } from '../services/courseProgressStore';
 import { failureMessage, isRetryable } from '../services/apiResult';
 import { cacheDateText } from '../services/libraryCatalogCache';
 import type { CourseCatalogState } from '../services/courseCatalogSource';
@@ -142,6 +143,13 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
    * 点开「查看全部」之后记住，免得进一门课再回来又缩回去。
    */
   const [showAllFeatured, setShowAllFeatured] = useStickyState<boolean>('courses.showAllFeatured', false);
+  /**
+   * 这台设备上、**当前账号**每门课最近一次学习的时间（services/courseProgressStore
+   * 的 updatedAt，键是 amas_course_progress:user:<id>）。
+   * 「继续上次学习」要靠它挑人 —— 见下面 lastStudied 那段。
+   * 随 courses 重算：换账号 / 学完一节时 App 都会给新的 courses。
+   */
+  const progressStamps = React.useMemo(() => readCourseProgress(), [courses]);
 
 
   // Enrollment Modal State
@@ -842,7 +850,28 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
         const truncated = canTruncate && !showAllFeatured && visibleCourses.length > FEATURED_LIMIT;
         const listedCourses = truncated ? visibleCourses.slice(0, FEATURED_LIMIT) : visibleCourses;
 
-        const inProgress = courses.find(c => c.progress > 0) || null;
+        /*
+         * 「继续上次学习」必须是**上次真的在学的那门**。
+         *
+         * 原来是 `courses.find(c => c.progress > 0)` —— 目录里第一门有进度的，
+         * 跟「上次」没有任何关系：同时在学三门时，这张卡可能一直指着几个月前
+         * 点过一次、停在 5% 的那门，而昨天学到 80% 的那门反倒不在上面。
+         *
+         * 「上次是什么时候」这台设备上是有的：进度表每条都带 updatedAt，
+         * 而且按账号分桶。一条时间戳都没有（进度只从服务端来）时退回原来的
+         * 顺序 —— 不瞎猜。
+         */
+        const inProgress = (() => {
+          const started = courses.filter(c => c.progress > 0);
+          if (!started.length) return null;
+          let best = started[0];
+          let bestAt = progressStamps[best.id]?.updatedAt ?? '';
+          for (const c of started) {
+            const at = progressStamps[c.id]?.updatedAt ?? '';
+            if (at > bestAt) { best = c; bestAt = at; }      // ISO 串比大小即可
+          }
+          return best;
+        })();
 
         const academicTracks = [
           {
