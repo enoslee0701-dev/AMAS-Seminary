@@ -59,9 +59,12 @@ let host: HTMLDivElement;
 let root: Root;
 const settle = async () => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
 const waitFor = async (ok: () => boolean, msg: string | (() => string)) => {
-  for (let i = 0; i < 60; i += 1) {
+  /* 等待预算给足：CollegeView / CoursesView 都是 React.lazy，
+     整批跑（多文件并行）时解析比单跑慢，60 个 tick 会停在「加载中…」——
+     那是**探针**的预算问题，不是产品问题。 */
+  for (let i = 0; i < 300; i += 1) {
     if (ok()) return;
-    await act(async () => { await new Promise(r => setTimeout(r, 0)); });
+    await act(async () => { await new Promise(r => setTimeout(r, 1)); });
   }
   throw new Error(typeof msg === 'function' ? msg() : msg);
 };

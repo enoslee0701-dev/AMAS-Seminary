@@ -137,6 +137,11 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
   const [searchExpanded, setSearchExpanded] = useStickyState<boolean>('courses.searchExpanded', false);
   const [myCoursesOnly, setMyCoursesOnly] = useStickyState<boolean>('courses.myCoursesOnly', false);
   const [sortBy, setSortBy] = useStickyState<string>('courses.sortBy', 'default');
+  /**
+   * 首屏那一列默认只给前 8 门（标题「精选课程」）。
+   * 点开「查看全部」之后记住，免得进一门课再回来又缩回去。
+   */
+  const [showAllFeatured, setShowAllFeatured] = useStickyState<boolean>('courses.showAllFeatured', false);
 
 
   // Enrollment Modal State
@@ -821,6 +826,21 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
               || c.title.toLowerCase().includes(searchQuery.toLowerCase())
               || c.instructor.toLowerCase().includes(searchQuery.toLowerCase()))
         );
+        /*
+         * 首屏默认只列前 8 门（标题是「精选课程」，截到这里说得过去）。
+         * 但原来这一刀是无条件的 `visibleCourses.slice(0, 8)` —— 于是：
+         *
+         *   「我的课程」也照截   学过 10 门的人只看得到 8 门，另外 2 门在这一页
+         *                       根本不存在，也没有任何入口能找回来
+         *   没有总数、没有入口   界面既不说一共多少门，也不给「查看全部」
+         *
+         * 所以：我自己的课一门都不截；「精选课程」保持 8 门的观感，但给一个
+         * 真的展开入口，并把总数说出来。
+         */
+        const FEATURED_LIMIT = 8;
+        const canTruncate = activeLevel === '全部' && !searchQuery.trim() && !myCoursesOnly;
+        const truncated = canTruncate && !showAllFeatured && visibleCourses.length > FEATURED_LIMIT;
+        const listedCourses = truncated ? visibleCourses.slice(0, FEATURED_LIMIT) : visibleCourses;
 
         const inProgress = courses.find(c => c.progress > 0) || null;
 
@@ -1314,6 +1334,16 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                 <h3 className="text-[15px] font-bold text-slate-900">
                   {myCoursesOnly ? '我的课程' : (activeLevel === '全部' ? '精选课程' : '全部课程')}
                 </h3>
+                {/* 截断了就得说清还有多少、并且真的能看到。 */}
+                {canTruncate && visibleCourses.length > FEATURED_LIMIT && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllFeatured(v => !v)}
+                    className="relative text-[11.5px] font-bold text-blue-900 active:scale-95 transition before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-['']"
+                  >
+                    {truncated ? `查看全部 ${visibleCourses.length} 门` : '收起'}
+                  </button>
+                )}
               </div>
               <div className="space-y-3">
                 {visibleCourses.length === 0 ? (
@@ -1328,7 +1358,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                     </button>
                   </div>
                 ) : (
-                  (activeLevel === '全部' && !searchQuery.trim() ? visibleCourses.slice(0, 8) : visibleCourses).map((course) => {
+                  listedCourses.map((course) => {
                     const status = statusOf(course);
                     const tone = statusTone[status.kind];
                     return (
