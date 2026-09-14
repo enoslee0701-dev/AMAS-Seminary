@@ -87,6 +87,8 @@ beforeEach(() => {
   /* App 从这个键读当前登录用户（没有就整屏是 AuthView，启动 effect 照样跑）。 */
   localStorage.setItem('amas_current_user', JSON.stringify({ id: 'userA', name: '甲', role: 'student' }));
   setScopedIdentity('userA');
+  /* listCourses 现在带失败原因回来（ApiResult）——界面要据此说清「这是不是学院目录」。
+     夹具跟着改成 { ok: true, data: [...] }：**契约变了，不是把断言放松**。 */
   listCoursesMock.mockReset();
   listMyProgressMock.mockReset();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -103,7 +105,7 @@ afterEach(() => {
 describe('启动请求还在飞的时候换了账号', () => {
   it('★ 甲的服务端进度不许写进乙的本机桶', async () => {
     let releaseProgress: (v: Record<string, { progress: number; completedLessons: number }>) => void = () => {};
-    listCoursesMock.mockResolvedValue([COURSE]);
+    listCoursesMock.mockResolvedValue({ ok: true, data: [COURSE] });
     listMyProgressMock.mockImplementation(() => new Promise(res => { releaseProgress = res; }));
 
     await mountApp();                       // 甲登录，启动请求在飞
@@ -123,7 +125,7 @@ describe('启动请求还在飞的时候换了账号', () => {
     saveCourseProgress('c_1cor', 30, 3);    // 甲本机原有的
 
     let releaseProgress: (v: Record<string, { progress: number; completedLessons: number }>) => void = () => {};
-    listCoursesMock.mockResolvedValue([COURSE]);
+    listCoursesMock.mockResolvedValue({ ok: true, data: [COURSE] });
     listMyProgressMock.mockImplementation(() => new Promise(res => { releaseProgress = res; }));
     await mountApp();
 
@@ -136,7 +138,7 @@ describe('启动请求还在飞的时候换了账号', () => {
   });
 
   it('★ 全程没换人：服务端那份照常合进来并落盘', async () => {
-    listCoursesMock.mockResolvedValue([COURSE]);
+    listCoursesMock.mockResolvedValue({ ok: true, data: [COURSE] });
     listMyProgressMock.mockResolvedValue({ c_1cor: { progress: 70, completedLessons: 7 } });
     await mountApp();
     expect(readCourseProgress().c_1cor).toMatchObject({ progress: 70, completedLessons: 7 });
@@ -144,7 +146,7 @@ describe('启动请求还在飞的时候换了账号', () => {
 
   it('★ 登出（身份变 null）时回来：不写任何桶', async () => {
     let releaseProgress: (v: Record<string, { progress: number; completedLessons: number }>) => void = () => {};
-    listCoursesMock.mockResolvedValue([COURSE]);
+    listCoursesMock.mockResolvedValue({ ok: true, data: [COURSE] });
     listMyProgressMock.mockImplementation(() => new Promise(res => { releaseProgress = res; }));
     await mountApp();
 

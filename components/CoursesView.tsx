@@ -7,6 +7,9 @@ import { courseThumbnail } from '../services/imageFallback';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
 import { canUploadCourses } from '../services/permissions';
 import { useStickyState } from '../services/stickyState';
+import { failureMessage, isRetryable } from '../services/apiResult';
+import { cacheDateText } from '../services/libraryCatalogCache';
+import type { CourseCatalogState } from '../services/courseCatalogSource';
 
 // Locally bundled photos (public/images/stock) — full fidelity, offline-safe.
 const CATEGORY_FALLBACK: Record<string, string> = {
@@ -99,6 +102,13 @@ interface CoursesViewProps {
   onUpdateCourse: (course: Course) => void;
   favoriteCourseIds?: string[];
   onToggleFavorite?: (id: string) => void;
+  /**
+   * 现在这份目录是学院的还是内置示例的（services/courseCatalogSource）。
+   * 拿不到目录时这个列表**并不空着**，所以必须说清楚看的是什么。
+   */
+  catalog?: CourseCatalogState;
+  /** 重新去取一次学院目录。 */
+  onReloadCatalog?: () => void;
   onCourseClick?: (id: string) => void;
   onOpenPocketTheology?: () => void;
   /** Logged-in user's role; gates the upload/management UI. */
@@ -107,7 +117,7 @@ interface CoursesViewProps {
   onOpenCustomTheology?: () => void;
 }
 
-const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdateCourse, favoriteCourseIds = [], onToggleFavorite, onCourseClick, onOpenPocketTheology, userRole, onOpenCustomTheology }) => {
+const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdateCourse, favoriteCourseIds = [], onToggleFavorite, onCourseClick, onOpenPocketTheology, userRole, onOpenCustomTheology, catalog = { source: 'loading' }, onReloadCatalog }) => {
   // View Mode: 'selection' (landing) or 'list' (course list)
   const [viewMode, setViewMode] = useState<'selection' | 'list'>('selection');
 
@@ -419,8 +429,44 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
     setEnrollPrompt(null);
   };
 
+  /*
+   * 拿不到学院目录时，这个列表**并不空着** —— App 的 initialCoursesFromCache
+   * 会回落到缓存或内置的 MOCK_COURSES，于是一屏课照样在，学员没有任何办法
+   * 知道这不是学院的课。图书馆那边早就修过同一件事（「以下是示例条目，
+   * 不是学院书目」），这里补齐，措辞与判据都对齐那一处：
+   *
+   *   原因要准   没配后端说没配，503 说数据服务不可用，连不上才说连不上
+   *   来源要分   从来没拿到过 → 内置示例；拿到过 → 上次存下的学院目录（可能过期）
+   *   可以重试   重试有意义的那几种才给按钮（isRetryable）
+   *   真拿到了   什么都不显示，别没事吓唬人
+   */
+  const catalogBanner = (catalog.source === 'fallback' || catalog.source === 'cache') && (
+    <div
+      data-testid="course-catalog-status"
+      role="status"
+      className="mx-4 mt-3 mb-1 p-3 rounded-xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+    >
+      <p>
+        {catalog.source === 'fallback'
+          ? `以下是 App 内置的示例课程，不是学院课程目录。${failureMessage(catalog.reason, '加载课程目录')}`
+          : `${failureMessage(catalog.reason, '加载课程目录')}下面是这台设备上次在线时存下的学院课程目录${
+              cacheDateText(catalog.fetchedAt ?? '') ? `（${cacheDateText(catalog.fetchedAt ?? '')}）` : ''
+            }，可能不是最新的。`}
+      </p>
+      {isRetryable(catalog.reason) && onReloadCatalog && (
+        <button
+          type="button"
+          onClick={onReloadCatalog}
+          className="mt-2 px-3 py-1.5 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+        >
+          重试加载课程目录
+        </button>
+      )}
+    </div>
+  );
+
   return (
-    <div className="pb-24 min-h-screen bg-slate-50 relative">
+    <div data-testid="courses-view" className="pb-24 min-h-screen bg-slate-50 relative">
 
       {/* Enroll Confirmation Modal */}
       {enrollPrompt && (
@@ -779,6 +825,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                   : 'var(--safe-top)',
             }}
           >
+            {catalogBanner}
             {/* 1. HEADER (FIXED — only shown on the main hub) */}
             {activeLevel === '全部' && (
             <header

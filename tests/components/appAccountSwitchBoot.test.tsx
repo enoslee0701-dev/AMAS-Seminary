@@ -141,7 +141,9 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('amas_current_user', JSON.stringify({ id: 'userA', name: '甲', role: 'student' }));
   setScopedIdentity('userA');
-  listCoursesMock.mockReset().mockResolvedValue([COURSE]);
+  /* listCourses 现在带失败原因回来（ApiResult）——界面要据此说清「这是不是学院目录」。
+     夹具跟着改成 { ok: true, data: [...] }：**契约变了，不是把断言放松**。 */
+  listCoursesMock.mockReset().mockResolvedValue({ ok: true, data: [COURSE] });
   listMyProgressMock.mockReset().mockResolvedValue({});
   apiLoginMock.mockReset();
   vi.spyOn(console, 'warn').mockImplementation(() => {});

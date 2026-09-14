@@ -54,6 +54,9 @@ import { loadCustomGroups } from './services/customGroups';
 import { loadCourseFavorites, saveCourseFavorites, FAVORITE_SAVE_FAILED_MESSAGE } from './services/courseFavorites';
 import { setAssessmentIdentity } from './services/assessmentStorage';
 import { setScopedIdentity, getScopedIdentity } from './services/scopedLocalStore';
+import {
+  markCatalogFromServer, catalogAfterFailure, type CourseCatalogState,
+} from './services/courseCatalogSource';
 import { hasPendingDiscoverHandoff } from './services/christianProfile/discoverHandoff';
 import { listAnnouncements } from './services/announcementsService';
 import {
@@ -415,6 +418,16 @@ const App: React.FC = () => {
     progress: readCourseProgress(),
   }));
 
+  /**
+   * 屏幕上这份目录是学院的还是内置示例的（services/courseCatalogSource）。
+   *
+   * 拿不到目录时列表并不空着，所以这件事必须让学员看得见；
+   * `catalogReload` 是「重试加载课程目录」那个按钮 —— 只是让下面那个启动
+   * effect 再跑一遍，身份守卫与取消逻辑原样复用，不另开一条路。
+   */
+  const [courseCatalog, setCourseCatalog] = useState<CourseCatalogState>({ source: 'loading' });
+  const [catalogReload, setCatalogReload] = useState(0);
+
   /* 目录缓存是**不带账号**的（课名、讲师、封面、课时数是公共信息）。
      所以写进去之前把个人进度清掉 —— 否则甲学到 60% 之后，乙在同一台设备登录，
      首屏拿到的初始值就是甲的 60%（按身份重算要等挂载后的 effect 才跑）。
@@ -476,9 +489,18 @@ const App: React.FC = () => {
          回来先核一次；不是同一个人就整条响应作废。 */
       const owner = getScopedIdentity();
       try {
-        const remote = await listCourses();
+        const res = await listCourses();
         if (cancelled || getScopedIdentity() !== owner) return;
-        if (!Array.isArray(remote) || remote.length === 0) return;
+        /* 没拿到目录时列表并不空着 —— 首屏回落到缓存或内置示例课。
+           那就必须说清现在看的是什么（界面见 CoursesView 顶部那条），
+           而不是让学员对着一屏示例课以为那是学院课程。 */
+        if (failed(res)) { setCourseCatalog(catalogAfterFailure(res.reason)); return; }
+        const remote = res.data;
+        /* 空目录是**服务端给的实情**，不是失败：照实标成 server，不报错、
+           也不拿缓存冒充。列表那边空了自己会说「暂无」。 */
+        markCatalogFromServer();
+        setCourseCatalog({ source: 'server' });
+        if (remote.length === 0) return;
         // Fetch progress concurrently so the merge is one render hop.
         const myProgress = await listMyProgress();
         if (cancelled || getScopedIdentity() !== owner) return;
@@ -511,11 +533,14 @@ const App: React.FC = () => {
         ));
       } catch (err) {
         console.warn('[App] listCourses failed:', err);
+        if (!cancelled && getScopedIdentity() === owner) {
+          setCourseCatalog(catalogAfterFailure('network'));
+        }
       }
     })();
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUserId]);
+  }, [currentUserId, catalogReload]);
 
   const unreadCount = conversations.reduce((acc, curr) => acc + (curr.unread || 0), 0);
 
@@ -956,6 +981,8 @@ const App: React.FC = () => {
                     {currentView === ViewState.COURSES && (
                       <CoursesView
                         courses={allCourses}
+                        catalog={courseCatalog}
+                        onReloadCatalog={() => setCatalogReload(k => k + 1)}
                         onAddCourse={handleAddCourse}
                         onUpdateCourse={handleUpdateCourse}
                         favoriteCourseIds={favoriteCourseIds}

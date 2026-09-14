@@ -4,9 +4,10 @@
  *
  * Reads of the catalog are public; writes/deletes require an admin user
  * JWT (or APP_SECRET service caller). Per-user progress endpoints require
- * any authenticated user. Methods degrade to `null` / `{}` when the
- * backend is not configured or the request fails, so callers can fall
- * back to the local cache flow without throwing.
+ * any authenticated user. Methods degrade to `{}` / ApiResult failures when
+ * the backend is not configured or the request fails, so callers can fall
+ * back to the local cache flow without throwing —— `listCourses()` 带回失败
+ * 原因（界面要据此说清现在看的是不是学院目录）。
  *
  * Shape mapping
  * -------------
@@ -95,20 +96,26 @@ export interface UpdateCoursePatch {
 }
 
 /** GET /api/courses — public. Returns null on failure so callers can fall back to local cache. */
-export async function listCourses(): Promise<Course[] | null> {
+/**
+ * 取学院课程目录。
+ *
+ * 原来失败一律返回 `null`：没配后端、503、连不上、形状不对，四件事在调用方
+ * 眼里一模一样。于是界面只能要么不说，要么替服务端编一个理由 ——
+ * 而课程列表在拿不到目录时**照样显示内置的示例课**（App 的 initialCoursesFromCache
+ * 回落到 MOCK_COURSES），学员没有任何办法知道这不是学院的课。
+ * 图书馆那边（listBooks）早就是带原因回去的，这里补齐。
+ */
+export async function listCourses(): Promise<ApiResult<Course[]>> {
   const base = apiBase();
-  if (!base) return null;
+  if (!base) return apiFail('not-configured');
   try {
     const res = await fetch(`${base}/api/courses`);
-    if (!res.ok) {
-      console.warn('[coursesService.listCourses] backend rejected:', res.status);
-      return null;
-    }
+    if (!res.ok) return await failureFromResponse(res);
     const raw = (await res.json()) as ServerCourse[];
-    return Array.isArray(raw) ? raw.map(toCourse) : null;
-  } catch (err) {
-    console.warn('[coursesService.listCourses] network error:', err);
-    return null;
+    if (!Array.isArray(raw)) return apiFail('server-error');   // 2xx 但形状不对
+    return apiOk(raw.map(toCourse));
+  } catch {
+    return apiFail('network');
   }
 }
 
