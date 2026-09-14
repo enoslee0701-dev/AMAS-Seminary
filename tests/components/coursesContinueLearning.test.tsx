@@ -111,6 +111,22 @@ describe('「继续上次学习」要指着上次真的在学的那门', () => {
     expect(heroText()).toContain('目录里第一门');
   });
 
+  it('☐ 卡上不显示任何时间：那个时间只用来排序（护栏）', async () => {
+    /* 进度表里的 updatedAt 是「进度更新被记下的时刻」，服务端那一条还可能是
+       补报的时刻 —— 显示成「上次学习：X」就是把它说成了学习发生时间。
+       所以这张卡上一个日期都不该出现（反例与契约缺口见
+       tests/services/progressTimeMeaning.test.ts）。 */
+    writeCourseProgressMap({
+      c1: { progress: 80, completedLessons: 9, updatedAt: '2026-09-13T02:00:00.000Z' },
+    }, 'userA');
+    await mount([course('c1', '在学的那门', 80)]);
+
+    expect(heroText()).toContain('在学的那门');
+    expect(heroText(), '把进度更新时间显示成了日期').not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    expect(heroText(), '出现了年份，多半是在显示时间').not.toContain('2026');
+    expect(heroText(), '不该出现「上次学习于…」这类说法').not.toMatch(/学习于|上次学习时间/);
+  });
+
   it('☐ 一门都没学过：这张卡不出现（护栏）', async () => {
     await mount([course('c1', '没学过的课', 0)]);
     expect(heroSection()).toBeNull();

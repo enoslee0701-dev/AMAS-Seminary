@@ -146,7 +146,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
   /**
    * 这台设备上、**当前账号**每门课最近一次学习的时间（services/courseProgressStore
    * 的 updatedAt，键是 amas_course_progress:user:<id>）。
-   * 「继续上次学习」要靠它挑人 —— 见下面 lastStudied 那段。
+   * 「继续上次学习」靠它挑课 —— 见下面那段（以及它上面关于语义的提醒）。
    * 随 courses 重算：换账号 / 学完一节时 App 都会给新的 courses。
    */
   const progressStamps = React.useMemo(() => readCourseProgress(), [courses]);
@@ -851,15 +851,20 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
         const listedCourses = truncated ? visibleCourses.slice(0, FEATURED_LIMIT) : visibleCourses;
 
         /*
-         * 「继续上次学习」必须是**上次真的在学的那门**。
+         * 「继续上次学习」挑的是**我们所知的、最近一次进度更新**的那门课。
          *
          * 原来是 `courses.find(c => c.progress > 0)` —— 目录里第一门有进度的，
          * 跟「上次」没有任何关系：同时在学三门时，这张卡可能一直指着几个月前
          * 点过一次、停在 5% 的那门，而昨天学到 80% 的那门反倒不在上面。
          *
-         * 「上次是什么时候」这台设备上是有的：进度表每条都带 updatedAt，
-         * 而且按账号分桶。一条时间戳都没有（进度只从服务端来）时退回原来的
-         * 顺序 —— 不瞎猜。
+         * 用的是进度表每条上的 updatedAt（按账号分桶）。一条时间戳都没有
+         * （进度只从服务端来、而服务端又没带）时退回原来的顺序 —— 不瞎猜。
+         *
+         * ⚠ 措辞上要克制：那个时间是「进度更新被记下的时刻」，**不等于
+         * 学习发生的时刻** —— 本机那一条是学完当场写的，服务端那一条则可能是
+         * 上报失败后补报的时刻（客户端分辨不了，反例见
+         * tests/services/progressTimeMeaning.test.ts）。所以这张卡上
+         * **不显示任何时间**，只用它排序；也不要在别处拿它当「学习时间」用。
          */
         const inProgress = (() => {
           const started = courses.filter(c => c.progress > 0);
