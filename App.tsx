@@ -55,7 +55,8 @@ import { loadCourseFavorites, saveCourseFavorites, FAVORITE_SAVE_FAILED_MESSAGE 
 import { setAssessmentIdentity } from './services/assessmentStorage';
 import { setScopedIdentity, getScopedIdentity } from './services/scopedLocalStore';
 import {
-  markCatalogFromServer, catalogAfterFailure, type CourseCatalogState,
+  markCatalogFromServer, catalogAfterFailure, catalogServerEmpty,
+  type CourseCatalogState,
 } from './services/courseCatalogSource';
 import { hasPendingDiscoverHandoff } from './services/christianProfile/discoverHandoff';
 import { listAnnouncements } from './services/announcementsService';
@@ -427,6 +428,8 @@ const App: React.FC = () => {
    */
   const [courseCatalog, setCourseCatalog] = useState<CourseCatalogState>({ source: 'loading' });
   const [catalogReload, setCatalogReload] = useState(0);
+  /** 刚贴上屏幕的这一份来自学院服务器 —— 等它写进缓存那一刻再记那一笔。 */
+  const catalogLandedRef = useRef(false);
 
   /* 目录缓存是**不带账号**的（课名、讲师、封面、课时数是公共信息）。
      所以写进去之前把个人进度清掉 —— 否则甲学到 60% 之后，乙在同一台设备登录，
@@ -435,7 +438,16 @@ const App: React.FC = () => {
   useEffect(() => {
     try {
       localStorage.setItem('amas_courses', JSON.stringify(stripProgressForCache(allCourses)));
-    } catch { /* 存不下就算了：目录下次照样能从服务端拿 */ }
+      /* 「这份缓存来自学院服务器」这一笔，绑在**它真的写进去**这一刻 ——
+         不在拿到响应的当场写。中间还隔着 listMyProgress() 与 setAllCourses()，
+         那两步没走到（换人 / 抛错 / 卸载）或者这里写不下（配额满），
+         缓存里还是原来那份内置示例，而那一笔却会让下次开机把它说成
+         「上次在线存下的学院目录」（监督 d901 代码审查指出）。 */
+      if (catalogLandedRef.current) {
+        markCatalogFromServer();
+        catalogLandedRef.current = false;
+      }
+    } catch { /* 存不下就算了：目录下次照样能从服务端拿 —— 那一笔也就不记 */ }
   }, [allCourses]);
 
   // One-time migration: move legacy inline base64 course thumbnails out of
@@ -496,13 +508,13 @@ const App: React.FC = () => {
            而不是让学员对着一屏示例课以为那是学院课程。 */
         if (failed(res)) { setCourseCatalog(catalogAfterFailure(res.reason)); return; }
         const remote = res.data;
-        /* 空目录是**服务端给的实情**，不是失败：照实标成 server，不报错、
-           也不拿缓存冒充。列表那边空了自己会说「暂无」。 */
-        markCatalogFromServer();
-        setCourseCatalog({ source: 'server' });
-        if (remote.length === 0) return;
-        // Fetch progress concurrently so the merge is one render hop.
-        const myProgress = await listMyProgress();
+        /* 空目录是**服务端给的实情**，不是失败 —— 但也别把屏幕上那份说成 server：
+           这里**不清空列表**（那会把这台设备上原有的课程一并抹掉），
+           所以看到的仍是本机那份，如实标成 server-empty 由界面说明。 */
+        if (remote.length === 0) { setCourseCatalog(catalogServerEmpty()); return; }
+        /* 进度取不到不等于目录没拿到：单独接住，别让它把目录说成加载失败。 */
+        let myProgress: unknown = {};
+        try { myProgress = await listMyProgress(); } catch { myProgress = {}; }
         if (cancelled || getScopedIdentity() !== owner) return;
         /* 本机那份 + 服务端那份先合（各取进度多的一个）——这一步有 I/O 和写盘，
            必须留在 updater 外面（updater 要纯，而且并发下可能跑两次）。 */
@@ -527,10 +539,15 @@ const App: React.FC = () => {
            的宏任务上，而响应的 .then 是微任务，先跑；那一刻读 ref 就会把屏幕上
            刚学的 3 节顶回 1 节 —— 本机落盘又恰好失败时，那份进度就只剩屏幕这一份。
            updater 拿的是提交序里最新的那份，没有这个窗口。 */
+        /* 这一份真的要贴上屏幕了，缓存 effect 写成功之后才记「来自学院服务器」。 */
+        catalogLandedRef.current = true;
         setAllCourses(prev => applyProgressToCourses(
           remote,
           mergeProgress(progressFromCourses(prev), base),
         ));
+        /* 标成 server 也放在这里：上一版在两个 await 之前就标了，
+           中间任何一步没走到，屏幕上还是旧列表却已经没有任何提示。 */
+        setCourseCatalog({ source: 'server' });
       } catch (err) {
         console.warn('[App] listCourses failed:', err);
         if (!cancelled && getScopedIdentity() === owner) {

@@ -104,6 +104,23 @@ describe('拿不到学院课程目录时，界面不许装作一切正常', () =
     expect(onReloadCatalog).toHaveBeenCalledTimes(1);
   });
 
+  it('★ 服务器给的是空目录：说清这不是失败，也说清下面这些不是学院当前的课程', async () => {
+    await mount({ source: 'server-empty', fetchedAt: null });
+    expect(banner(), '空目录时列表没清空，却一个字都不说').not.toBeNull();
+    expect(bannerText()).toContain('空的');
+    expect(bannerText(), '把服务端的实情说成了加载失败').not.toContain('没有完成');
+    expect(bannerText()).toContain('不是学院当前的课程目录');
+    expect(bannerText()).toContain('内置的示例课程');
+    expect(retryBtn(), '再取一次是有意义的').not.toBeNull();
+  });
+
+  it('★ 空目录 + 以前在线拿到过：说下面是上次存下的那份，不说成内置示例', async () => {
+    await mount({ source: 'server-empty', fetchedAt: '2026-09-13T02:00:00.000Z' });
+    expect(bannerText()).toContain('上次在线存下的学院目录');
+    expect(bannerText()).toContain('2026-09-13');
+    expect(bannerText()).not.toContain('内置的示例课程');
+  });
+
   it('☐ 真拿到了学院目录就什么都不显示（护栏：别没事吓唬人）', async () => {
     await mount({ source: 'server' });
     expect(banner()).toBeNull();

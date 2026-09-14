@@ -159,14 +159,91 @@ describe('真实 App：课程目录的来源要说得出口', () => {
     expect(banner(), '真拿到学院目录了还吓唬人').toBeNull();
   });
 
-  it('★ 服务端给的就是空目录：那是实情，不记成失败、也不拿缓存冒充', async () => {
+  /*
+   * 这一条上一版**断言错了**：当时写的是「空目录也记成拿到过、不出横幅」。
+   * 监督 d901 代码审查指出：那条路径根本没更新列表 —— 屏幕上还是内置示例课，
+   * 却被标成 server、连提示都没有。断言跟着改成正确的行为，不是放松。
+   */
+  it('★ 服务端给的是空目录：不记「拿到过」，列表不清空，并说清这些不是学院当前课程', async () => {
     listCoursesMock.mockResolvedValue({ ok: true, data: [] });
     await mountApp();
     await goCourses();
 
-    await waitFor(() => localStorage.getItem(CATALOG_FETCHED_KEY) !== null,
-      '空目录是服务端给的实情，也该记成「拿到过」');
-    await waitFor(coursesViewUp, '课程页没挂上来');
-    expect(banner(), '空目录不是失败，不该出现来源横幅').toBeNull();
+    await waitFor(() => banner() !== null, '空目录时列表没清空，界面却一个字都不说');
+    expect(banner()!.textContent).toContain('空的');
+    expect(banner()!.textContent).toContain('不是学院当前的课程目录');
+    expect(localStorage.getItem(CATALOG_FETCHED_KEY),
+      '空目录什么都没落地，却记成「拿到过学院目录」').toBeNull();
+    /* 本机原有的课程一门都不许少（不清空是刻意的）。 */
+    expect(host.textContent || '', '把这台设备上原有的课程清掉了').toMatch(/新约|神学|课程/);
+  });
+
+  it('★ 空目录之后再离线打开：来源仍是内置示例，不许变成「上次在线存下的学院目录」', async () => {
+    listCoursesMock.mockResolvedValue({ ok: true, data: [] });
+    await mountApp();
+    await goCourses();
+    await waitFor(() => banner() !== null, '空目录时没有提示');
+    act(() => root.unmount());
+    host.remove();
+
+    listCoursesMock.mockResolvedValue({ ok: false, reason: 'network' });
+    await mountApp();
+    await goCourses();
+
+    await waitFor(() => banner() !== null, '重开之后拿不到目录，界面却一个字都不说');
+    expect(banner()!.textContent).toContain('内置的示例课程');
+    expect(banner()!.textContent, '从没拿到过学院目录，却说成上次在线存下的那份')
+      .not.toContain('上次在线时存下的学院课程目录');
+  });
+
+  it('★ 目录到手但写不进缓存：不记「拿到过」（下次开机不许把旧那份说成学院目录）', async () => {
+    /* happy-dom 里 spyOn(Storage.prototype) 拦不到（见
+       tests/components/courseProgressLocalRecovery.test.tsx 同一处坑），
+       所以整块换掉 window.localStorage：只让目录缓存那个键写不进去
+       （配额满的合成版），其它键照常。 */
+    const real = window.localStorage;
+    const fake = {
+      _m: new Map<string, string>(),
+      get length() { return (this._m as Map<string, string>).size; },
+      key(i: number) { return [...(this._m as Map<string, string>).keys()][i] ?? null; },
+      getItem(k: string) { return (this._m as Map<string, string>).has(k) ? (this._m as Map<string, string>).get(k)! : null; },
+      setItem(k: string, v: string) {
+        if (k === 'amas_courses') throw new DOMException('QuotaExceededError');
+        (this._m as Map<string, string>).set(k, String(v));
+      },
+      removeItem(k: string) { (this._m as Map<string, string>).delete(k); },
+      clear() { (this._m as Map<string, string>).clear(); },
+    };
+    fake.setItem('amas_current_user', JSON.stringify({ id: 'userA', name: '甲', role: 'student' }));
+    Object.defineProperty(window, 'localStorage', { value: fake, configurable: true, writable: true });
+    try {
+      listCoursesMock.mockResolvedValue({ ok: true, data: [COURSE] });
+      await mountApp();
+      await goCourses();
+      await waitFor(() => (host.textContent || '').includes('哥林多前书'), '服务端目录没贴上屏幕');
+
+      expect(fake.getItem(CATALOG_FETCHED_KEY),
+        '缓存里根本没存下，却记成「这台设备存着学院目录」').toBeNull();
+    } finally {
+      Object.defineProperty(window, 'localStorage', { value: real, configurable: true, writable: true });
+    }
+  });
+
+  /* 这一条修前也绿：那道身份守卫本来就在 markCatalogFromServer 之前。
+     标 ☐ —— 它盯的是「返修没把这道守卫挪到后面去」。 */
+  it('☐ 目录回来之后、贴上屏幕之前换了人：不记「拿到过」（护栏）', async () => {
+    let resolveList!: (v: unknown) => void;
+    listCoursesMock.mockReturnValue(new Promise(r => { resolveList = r; }));
+    await mountApp();
+
+    setScopedIdentity('userB');                       // 还没回来就换了人
+    await act(async () => {
+      resolveList({ ok: true, data: [COURSE] });
+      await Promise.resolve();
+    });
+    await act(async () => { await new Promise(r => setTimeout(r, 0)); });
+
+    expect(localStorage.getItem(CATALOG_FETCHED_KEY),
+      '甲那一趟的目录没贴上屏幕，却记下了「拿到过」').toBeNull();
   });
 });

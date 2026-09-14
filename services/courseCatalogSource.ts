@@ -27,16 +27,39 @@ export const CATALOG_FETCHED_KEY = 'amas_courses_fetched_at';
 export type CourseCatalogState =
   /** 还没问过（首屏）。什么都不说。 */
   | { source: 'loading' }
-  /** 这一份就是学院服务器刚给的。什么都不说。 */
+  /** 这一份就是学院服务器刚给的，而且**已经贴到屏幕上**了。什么都不说。 */
   | { source: 'server' }
+  /**
+   * 服务器答复了，但目录是空的 —— 这不是失败。
+   *
+   * 屏幕上那份**不会**因此被清掉（那会把这台设备上原有的课程一并抹了），
+   * 所以现在看到的既不是学院当前的目录，也不该被说成 server。
+   * 上一版就是在这里 `markCatalogFromServer()` + `source: 'server'` 之后直接
+   * return，列表一行没动 —— 内置示例课被当成学院目录、连横幅都没有
+   * （监督 d901 代码审查指出）。
+   */
+  | { source: 'server-empty'; fetchedAt: string | null }
   /** 没拿到，但这台设备上次在线时存下过学院目录 —— 说清它可能过期。 */
   | { source: 'cache'; reason: FailureReason; fetchedAt: string | null }
   /** 没拿到，而且从来没拿到过 —— 现在看的是 App 内置的示例课。 */
   | { source: 'fallback'; reason: FailureReason };
 
-/** 服务端目录到手了才记这一笔。 */
+/**
+ * 记下「这台设备上那份缓存来自学院服务器」。
+ *
+ * **只有那份目录真的落地之后才调**：贴上了屏幕、而且写进了 `amas_courses`。
+ * 上一版是在拿到响应的当场就写，中间还隔着 `listMyProgress()` 与
+ * `setAllCourses()` —— 那两步要是没走到（换人、抛错、卸载），这一笔就跟缓存里
+ * 实际那份对不上：缓存里还是内置示例课，下次开机却会被说成
+ * 「上次在线存下的学院目录」（监督 d901 代码审查指出）。
+ */
 export function markCatalogFromServer(at: Date = new Date()): void {
   try { localStorage.setItem(CATALOG_FETCHED_KEY, at.toISOString()); } catch { /* 存不下就当没拿到过 */ }
+}
+
+/** 服务器给了空目录：屏幕上那份仍是这台设备原有的，如实说明。 */
+export function catalogServerEmpty(): CourseCatalogState {
+  return { source: 'server-empty', fetchedAt: catalogFetchedAt() };
 }
 
 /** 上一次真的从学院服务器拿到目录是什么时候。没拿到过就是 null。 */

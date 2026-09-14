@@ -440,20 +440,38 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
    *   可以重试   重试有意义的那几种才给按钮（isRetryable）
    *   真拿到了   什么都不显示，别没事吓唬人
    */
-  const catalogBanner = (catalog.source === 'fallback' || catalog.source === 'cache') && (
+  const catalogText = (): string | null => {
+    if (catalog.source === 'fallback') {
+      return `以下是 App 内置的示例课程，不是学院课程目录。${failureMessage(catalog.reason, '加载课程目录')}`;
+    }
+    if (catalog.source === 'cache') {
+      const day = cacheDateText(catalog.fetchedAt ?? '');
+      return `${failureMessage(catalog.reason, '加载课程目录')}下面是这台设备上次在线时存下的学院课程目录${
+        day ? `（${day}）` : ''}，可能不是最新的。`;
+    }
+    if (catalog.source === 'server-empty') {
+      /* 服务器答复了，但目录是空的。列表**没有被清空**（那会把这台设备上原有的
+         课程一并抹掉），所以要说清现在看的这些不是学院当前的目录。
+         上一版这种情况把来源标成了 server —— 于是内置示例课被当成学院目录、
+         连一句提示都没有（监督 d901 代码审查指出）。 */
+      const day = cacheDateText(catalog.fetchedAt ?? '');
+      return `学院服务器这次给出的课程目录是空的（不是加载失败）。下面这些是这台设备上原来那份${
+        catalog.fetchedAt ? `（上次在线存下的学院目录${day ? ` ${day}` : ''}）` : '（App 内置的示例课程）'
+      }，不是学院当前的课程目录。`;
+    }
+    return null;
+  };
+  const catalogMessage = catalogText();
+  const catalogRetryable = catalog.source === 'server-empty'
+    || ((catalog.source === 'fallback' || catalog.source === 'cache') && isRetryable(catalog.reason));
+  const catalogBanner = catalogMessage && (
     <div
       data-testid="course-catalog-status"
       role="status"
       className="mx-4 mt-3 mb-1 p-3 rounded-xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
     >
-      <p>
-        {catalog.source === 'fallback'
-          ? `以下是 App 内置的示例课程，不是学院课程目录。${failureMessage(catalog.reason, '加载课程目录')}`
-          : `${failureMessage(catalog.reason, '加载课程目录')}下面是这台设备上次在线时存下的学院课程目录${
-              cacheDateText(catalog.fetchedAt ?? '') ? `（${cacheDateText(catalog.fetchedAt ?? '')}）` : ''
-            }，可能不是最新的。`}
-      </p>
-      {isRetryable(catalog.reason) && onReloadCatalog && (
+      <p>{catalogMessage}</p>
+      {catalogRetryable && onReloadCatalog && (
         <button
           type="button"
           onClick={onReloadCatalog}
