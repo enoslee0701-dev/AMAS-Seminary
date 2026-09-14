@@ -580,7 +580,7 @@ npm run verify:local-release          # ← 一条命令跑完下面全部（&& 
 
 ```bash
 npm test                              # 前端：122 文件 / 1360 用例（2026-09-14 实测）
-cd backend && npm run test:local      # 后端 199 —— ⚠ 见下方「当前跑不起来的一项」
+cd backend && npm run test:local      # 后端：299 用例（2026-09-14 实测）—— 先见下方「better-sqlite3 原生模块」
 node scripts/verify-room-presence.mjs           # 54/54
 node scripts/verify-room-reading-position.mjs   # 44/44
 node scripts/verify-rooms-render.mjs            # 51/51（真浏览器）
@@ -600,14 +600,22 @@ node scripts/verify-system-room-moderator.mjs   # 26/26
 `CHROME_PATH` 指定；在这之前这些脚本只认 Windows 路径，在装着 Chrome 的 Mac 上
 照样会退出 1 并打印「找不到 Chrome」。
 
-### 当前跑不起来的一项（如实记，别照抄成「必跑」）
+### better-sqlite3 原生模块（后端测试与回归脚本的前提）
 
-`cd backend && npm run test:local` 以及 `npm run test:regression` 在这台机器上
-**起不来**：`better-sqlite3` 的原生模块是按旧 Node ABI 编过的，现在的 Node 是 v24 ——
+`better-sqlite3` 是按 Node ABI 编译的原生模块。换了 Node 大版本而没重编，
+`cd backend && npm run test:local` 与 `npm run test:regression` 会整片起不来：
 
 ```
 NODE_MODULE_VERSION 127 ... requires NODE_MODULE_VERSION 137  (ERR_DLOPEN_FAILED)
 ```
 
-要跑通得 `npm rebuild better-sqlite3`（装/重编依赖）。在不允许安装依赖的会话里
-这一条就是 NOT_RUN，**不要把它当成「已跑绿」写进验收**。
+2026-09-14 上午就是这样（模块按 Node 22 编，机器上是 Node 24），经 Enos 批准
+`npm rebuild better-sqlite3` 后恢复加载：`test:local` 299/299；`test:regression` 能起来，
+但 `verify-rooms-render.mjs` 有 1 条 FAIL（讲道室「讲章」，50/51），`&&` 串联因此停在第三步。
+跑后端之前先用一条命令确认模块可用：
+
+```bash
+node scripts/check-sqlite-native.mjs   # 只开 :memory:；OK 退出 0，ABI 不匹配时退出 1 并给出修法
+```
+
+它不通过时后端两条就是 NOT_RUN，**不要把它当成「已跑绿」写进验收**。
