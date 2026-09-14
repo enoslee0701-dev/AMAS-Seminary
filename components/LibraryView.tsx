@@ -24,6 +24,7 @@ import {
   type FailureReason,
 } from '../services/apiResult';
 import { readLibraryCache, writeLibraryCache, cacheDateText } from '../services/libraryCatalogCache';
+import { getScopedIdentity } from '../services/scopedLocalStore';
 
 type BookType = '电子书' | '有声书' | 'PDF';
 
@@ -188,9 +189,12 @@ const LibraryView: React.FC = () => {
       }
       // Favorites are per-user; listFavorites() returns [] when not
       // logged in / backend unreachable so it's safe to seed unconditionally.
+      /* 发起时把身份记下：这一趟回来时人可能已经换了，
+         甲的收藏列表不能灌进乙的桶（那一层会按 owner 拒掉）。 */
+      const owner = getScopedIdentity();
       const favIds = await apiListFavorites();
       if (cancelled) return;
-      seedFavorites(favIds);   // 空数组不覆盖本地已有的
+      seedFavorites(favIds, owner);   // 空数组不覆盖本地已有的
     })();
     return () => { cancelled = true; };
   }, []);
@@ -273,15 +277,25 @@ const LibraryView: React.FC = () => {
   const handleToggleFavorite = async (bookId: string | number) => {
     const key = String(bookId);
     const wasFav = favorites.has(key);
+    /* 收藏是账号数据：发起这一刻是谁，这一次就只算在谁头上。 */
+    const owner = getScopedIdentity();
     // Optimistic flip.
-    toggleFavoriteStore(key);
+    const flip = toggleFavoriteStore(key, owner);
+    /* 没有身份就没有「我的收藏」可言。星星不会亮 —— 那就把原因说出来，
+       别让人对着一个点了没反应的按钮猜。
+       （措辞不说死成「你没登录」：也可能是登录了但没识别出账号。） */
+    if (!flip.recorded) {
+      setToast('这次收藏没记下：没有识别到当前账号，重新登录后再试');
+      window.setTimeout(() => setToast(null), 3500);
+      return;
+    }
     // Only call the backend for server-issued (string) ids. Numeric mock
     // ids belong to FALLBACK_BOOKS and don't exist server-side.
     if (typeof bookId !== 'string') return;
     const result = await apiToggleFavorite(bookId);
     if (failed(result)) {
-      // Revert.
-      toggleFavoriteStore(key);
+      // Revert.（换人了那一层会拒 —— 甲的回滚不该动乙的星星）
+      toggleFavoriteStore(key, owner);
       setToast(failureMessage(result.reason, wasFav ? '取消收藏' : '收藏'));
       window.setTimeout(() => setToast(null), 3500);
       return;
@@ -289,7 +303,7 @@ const LibraryView: React.FC = () => {
     // Reconcile with server truth in case it differed (rare).
     const next = new Set(getFavoritesSnapshot());
     if (result.data.favorited) next.add(key); else next.delete(key);
-    setFavoritesStore(next);
+    setFavoritesStore(next, owner);
   };
 
   const counts = {

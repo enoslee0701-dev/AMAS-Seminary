@@ -448,13 +448,15 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     if (!getAccessToken()) return;
     let cancelled = false;
     (async () => {
+      /* 发起时记下是谁：这一趟回来时可能已经换了人。 */
+      const owner = getScopedIdentity();
       const [favs, friends, prog] = await Promise.all([
         libListFavorites().catch(() => [] as string[]),
         listFriends().catch(() => [] as unknown[]),
         listMyProgress().catch(() => ({} as Record<string, ProgressEntry>)),
       ]);
       if (cancelled) return;
-      seedLibraryFavorites(favs);   // 空数组不覆盖本地已有的
+      seedLibraryFavorites(favs, owner);   // 空数组不覆盖本地已有的
       setFriendCount(friends.length);
       setProgressMap(prog);
       setStatsLoading(false);

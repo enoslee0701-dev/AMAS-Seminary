@@ -18,6 +18,7 @@ vi.mock('../../../services/supabaseAuth', () => ({
 }));
 
 import LibraryView from '../../../components/LibraryView';
+import { setScopedIdentity } from '../../../services/scopedLocalStore';
 
 /**
  * 图书馆：书目服务不可用时，界面说的是不是实话。
@@ -83,6 +84,10 @@ beforeEach(() => {
   listBooksMock.mockReset(); listFavoritesMock.mockReset();
   toggleFavoriteMock.mockReset(); rolesMock.mockReset();
   listFavoritesMock.mockResolvedValue([]);
+  /* 收藏现在按账号分桶（services/libraryFavorites）——**夹具**得有个登录身份，
+     否则点收藏会被那一层挡在发请求之前，这里要验的后端失败措辞根本走不到。
+     产品上图书馆本来就在登录门之后（App.tsx `if (!isLoggedIn)`）。 */
+  setScopedIdentity('userA');
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   host = document.createElement('div');
   document.body.appendChild(host);
@@ -91,6 +96,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  setScopedIdentity(null);
   vi.restoreAllMocks();
 });
 
