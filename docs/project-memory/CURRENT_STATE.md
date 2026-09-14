@@ -579,8 +579,8 @@ npm run verify:local-release          # ← 一条命令跑完下面全部（&& 
 它等价于：
 
 ```bash
-npm test                              # 前端 187
-cd backend && npm run test:local      # 后端 199
+npm test                              # 前端：122 文件 / 1360 用例（2026-09-14 实测）
+cd backend && npm run test:local      # 后端 199 —— ⚠ 见下方「当前跑不起来的一项」
 node scripts/verify-room-presence.mjs           # 54/54
 node scripts/verify-room-reading-position.mjs   # 44/44
 node scripts/verify-rooms-render.mjs            # 51/51（真浏览器）
@@ -588,8 +588,26 @@ node scripts/verify-phase5.mjs                  # 24/24（真浏览器）
 node scripts/verify-system-room-moderator.mjs   # 26/26
 ```
 
+> 「前端 187」是旧数字（对不上很久了）。上面那行是 2026-09-14 在这台机器上实测的，
+> 复现命令就是 `npm test` 自己 —— 它最后一行会打印 `Test Files` / `Tests` 两个计数。
+
 五个回归脚本都跑在**假 Supabase**上（`scripts/helpers/regression-auth.mjs`），
 启动后会 `seedSystemRooms()` 把 5 个内置房间播种到 `app_rooms` —— DB-12 之后
 房间不在 SQLite，不播种这些脚本会全部 404。
 
-`verify-rooms-render.mjs` 与 `verify-phase5.mjs` 需要 Chrome。
+`verify-rooms-render.mjs` 与 `verify-phase5.mjs` 需要 Chrome。Chrome 路径由
+`scripts/helpers/chrome.mjs` 按平台探测（Windows / macOS / Linux），也可以用
+`CHROME_PATH` 指定；在这之前这些脚本只认 Windows 路径，在装着 Chrome 的 Mac 上
+照样会退出 1 并打印「找不到 Chrome」。
+
+### 当前跑不起来的一项（如实记，别照抄成「必跑」）
+
+`cd backend && npm run test:local` 以及 `npm run test:regression` 在这台机器上
+**起不来**：`better-sqlite3` 的原生模块是按旧 Node ABI 编过的，现在的 Node 是 v24 ——
+
+```
+NODE_MODULE_VERSION 127 ... requires NODE_MODULE_VERSION 137  (ERR_DLOPEN_FAILED)
+```
+
+要跑通得 `npm rebuild better-sqlite3`（装/重编依赖）。在不允许安装依赖的会话里
+这一条就是 NOT_RUN，**不要把它当成「已跑绿」写进验收**。
