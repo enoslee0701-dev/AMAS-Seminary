@@ -126,6 +126,21 @@ const LibraryView: React.FC = () => {
      补不回来 —— 实测「收藏数 1 → 切页 → 0」。同一份 store 也让「我的」页的
      「收藏图书」计数不再永远是 0。 */
   const favorites = useLibraryFavorites();
+  /**
+   * 同一本书可能有好几次点击同时在飞。
+   *
+   * ```
+   * seq      这本书的第几次操作。回包里没有版本、服务端也不给一个 ——
+   *          客户端自己编号，回来时不是最新那一次就整条丢掉
+   * pending  还在飞的次数。归零时当前状态才算「落定」
+   * base     这一串连点**开始之前**的样子。失败要回的是它，
+   *          不是「再翻一次」—— 连点之后再翻一次会翻错方向；
+   *          也不是上一次乐观翻出来的样子（那一次可能根本没成）
+   * ```
+   *
+   * 成功的回包带着服务端此刻的状态，它就是新的 base。
+   */
+  const favOpsRef = useRef(new Map<string, { seq: number; pending: number; base: boolean }>());
 
   // Boot-time hydrate: fetch the live catalog + this user's favorites.
   /**
@@ -276,7 +291,16 @@ const LibraryView: React.FC = () => {
    */
   const handleToggleFavorite = async (bookId: string | number) => {
     const key = String(bookId);
-    const wasFav = favorites.has(key);
+    /* 点之前的样子：读**当下**的 store，不读这一帧闭包里的那份
+       （连点时后一次拿到的闭包可能还是上一帧的）。 */
+    const wasFav = getFavoritesSnapshot().has(key);
+    const ops = favOpsRef.current;
+    const st = ops.get(key) ?? { seq: 0, pending: 0, base: wasFav };
+    /* 没有在飞的请求时，屏幕上这个状态就是目前所知最可靠的那个 —— 记成 base。 */
+    if (st.pending === 0) st.base = wasFav;
+    st.seq += 1; st.pending += 1;
+    ops.set(key, st);
+    const myOp = st.seq;
     /* 收藏是账号数据：发起这一刻是谁，这一次就只算在谁头上。 */
     const owner = getScopedIdentity();
     // Optimistic flip.
@@ -285,17 +309,26 @@ const LibraryView: React.FC = () => {
        别让人对着一个点了没反应的按钮猜。
        （措辞不说死成「你没登录」：也可能是登录了但没识别出账号。） */
     if (!flip.recorded) {
+      st.pending -= 1;
       setToast('这次收藏没记下：没有识别到当前账号，重新登录后再试');
       window.setTimeout(() => setToast(null), 3500);
       return;
     }
     // Only call the backend for server-issued (string) ids. Numeric mock
     // ids belong to FALLBACK_BOOKS and don't exist server-side.
-    if (typeof bookId !== 'string') return;
+    if (typeof bookId !== 'string') { st.pending -= 1; return; }
     const result = await apiToggleFavorite(bookId);
+    st.pending -= 1;
+    /* 这本书在等这一趟的时候又被点过：屏幕上现在那个状态属于**更新的**那一次。
+       这一趟的结果成也好败也好都不许往上盖 —— 原来失败会「再翻一次」，
+       成功会按自己的结果对账，两条都会把后一次操作顶掉（实测复现，用例见
+       tests/components/library/libraryFavoritesRapidToggle.test.tsx）。 */
+    if (st.seq !== myOp) return;
     if (failed(result)) {
-      // Revert.（换人了那一层会拒 —— 甲的回滚不该动乙的星星）
-      toggleFavoriteStore(key, owner);
+      /* 回到这一串连点开始之前的样子。（换人了那一层会拒 —— 甲的回滚不该动乙的星星） */
+      const back = new Set(getFavoritesSnapshot());
+      if (st.base) back.add(key); else back.delete(key);
+      setFavoritesStore(back, owner);
       setToast(failureMessage(result.reason, wasFav ? '取消收藏' : '收藏'));
       window.setTimeout(() => setToast(null), 3500);
       return;
@@ -304,6 +337,7 @@ const LibraryView: React.FC = () => {
     const next = new Set(getFavoritesSnapshot());
     if (result.data.favorited) next.add(key); else next.delete(key);
     setFavoritesStore(next, owner);
+    st.base = result.data.favorited;      // 服务端刚说的，就是新的落脚点
   };
 
   const counts = {
