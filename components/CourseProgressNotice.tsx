@@ -6,6 +6,10 @@ import {
 import { failureMessage } from '../services/apiResult';
 import { didNotHappen } from '../services/writeOutcome';
 import { readCourseProgress } from '../services/courseProgressStore';
+import {
+  getLocalSaveState, subscribeLocalSave, retryLocalSave, getPendingLocalSave,
+  type LocalSaveState,
+} from '../services/courseProgressLocalSave';
 
 /**
  * 学习进度没能存到账号时的一行说明 + 重试。
@@ -24,6 +28,21 @@ import { readCourseProgress } from '../services/courseProgressStore';
 const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
   const [status, setStatus] = useState<CourseProgressStatus>(() => getCourseProgressStatus(courseId));
   const [retrying, setRetrying] = useState(false);
+  /**
+   * 本机那一条的状态（services/courseProgressLocalSave）。
+   *
+   * 它和云端那条是两件事：**没配后端 / 没登录时云端那条根本不跑**，
+   * 状态停在 idle —— 本机写失败原来就这么无声无息地过去了。
+   */
+  const [localState, setLocalState] = useState<LocalSaveState>(() => getLocalSaveState(courseId));
+  /** 补写的结果：刚刚点过重试并且成功时给一句，说的是**这一次**。 */
+  const [localJustSaved, setLocalJustSaved] = useState(false);
+
+  useEffect(() => {
+    setLocalState(getLocalSaveState(courseId));
+    setLocalJustSaved(false);
+    return subscribeLocalSave(courseId, setLocalState);
+  }, [courseId]);
 
   /* 每门课一个桶（见 services/courseProgressSync.ts）——
      订阅这门课自己的那一个，别的课失败跟这一页无关。 */
@@ -32,7 +51,45 @@ const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
     return subscribeCourseProgress(courseId, setStatus);
   }, [courseId]);
 
-  if (status.state !== 'failed' || !status.reason) return null;
+  /*
+   * 只有云端失败才显示是不够的：本机写失败、而云端**根本没跑**（没配后端 / 没登录）
+   * 时，用户什么都看不到，学完的进度重开就回到上一次那份。
+   * 所以本机失败自己也要能把这一行叫出来，并带一个真的补得回来的按钮。
+   */
+  const localFailed = localState === 'failed';
+  const cloudFailed = status.state === 'failed' && Boolean(status.reason);
+  /* `localJustSaved` 也要留着一行：用户刚**显式**点了补写，
+     成功之后整块悄悄消失，他无从知道到底成没成。 */
+  if (!cloudFailed && !localFailed && !localJustSaved) return null;
+
+  if (!cloudFailed) {
+    const kept = readCourseProgress()[courseId];
+    const keptText = kept
+      ? `设备上还是上一次那份（已完成 ${kept.completedLessons} 节 · ${kept.progress}%），重开 App 后回到那一份`
+      : '设备上也没有这门课的进度，重开 App 后这次的进度就没了';
+    return (
+      <div
+        data-testid="course-progress-notice"
+        role="status"
+        className="mx-4 mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+      >
+        {/* 只说这台设备这一件事：云端那条没跑，就不替它说任何话。 */}
+        <p>{localJustSaved
+          ? '这次的进度已经记在这台设备上了。'
+          : `这次的进度没能记到这台设备上（可能是存储空间满了或浏览器不让存）：${keptText}。`}</p>
+        {!localJustSaved && Boolean(getPendingLocalSave(courseId)) && (
+          <button
+            type="button"
+            onClick={() => { setLocalJustSaved(retryLocalSave(courseId)); }}
+            className="mt-2 inline-flex items-center px-3.5 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+            style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
+          >
+            再试一次保存到这台设备
+          </button>
+        )}
+      </div>
+    );
+  }
 
   /**
    * 这台设备上，**这一次**的进度到底存下了没有。
@@ -80,6 +137,19 @@ const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
       className="mx-4 mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
     >
       <p>{head}</p>
+      {/* 本机那份也补得回来时，给一条**只管这台设备**的路：
+          原来「重试保存进度」只重推服务端，本机那份腾出空间之后也补不回来。 */}
+      {localFailed && !localJustSaved && Boolean(getPendingLocalSave(courseId)) && (
+        <button
+          type="button"
+          onClick={() => { setLocalJustSaved(retryLocalSave(courseId)); }}
+          className="mt-2 mr-2 inline-flex items-center px-3.5 rounded-full bg-white border border-amber-300 text-amber-800 text-[11px] font-bold"
+          style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
+        >
+          再试一次保存到这台设备
+        </button>
+      )}
+      {localJustSaved && <p className="mt-1">这次的进度已经记在这台设备上了。</p>}
       {status.retryable && (
         <button
           type="button"

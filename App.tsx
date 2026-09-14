@@ -69,6 +69,7 @@ import {
 } from './services/coursesService';
 import { failed, failureMessage, type FailureReason } from './services/apiResult';
 import { pushCourseProgress } from './services/courseProgressSync';
+import { recordLocalSave } from './services/courseProgressLocalSave';
 import {
   readCourseProgress, saveCourseProgress, mergeProgress,
   applyProgressToCourses, writeCourseProgressMap, stripProgressForCache,
@@ -696,7 +697,12 @@ const App: React.FC = () => {
        不能只在联网时才算数。
        **返回值要带下去**：只看「本机有没有这门课的记录」不能证明这一次存成了
        （旧的还在、这次写失败，那条记录不是这一次的）。 */
-    const localSaved = saveCourseProgress(courseId, progress, completedLessons);
+    const owner = getScopedIdentity();
+    const localSaved = saveCourseProgress(courseId, progress, completedLessons, owner);
+    /* 本机这条也要有状态与补救：没配后端 / 没登录时 syncTracker 根本不跑，
+       写失败原来一个字都不说；配了后端时「重试保存进度」也只重推服务端。
+       记下这一次（连同发起时的身份），界面才说得准、也才有得补写。 */
+    recordLocalSave(courseId, progress, completedLessons, owner, localSaved);
     /* 原来是 `apiSetCourseProgress(...).catch(...)` —— 那个函数失败时返回 null、
        **从来不抛**，所以那个 catch 一次都没执行过，进度没存上去是完全无声的。
        而这里没有本机持久化：进度只在 state 里，启动时从 listMyProgress() 重灌，
