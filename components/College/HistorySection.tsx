@@ -657,6 +657,41 @@ export const FacultyView = ({ onBack }: SubViewProps) => {
 };
 
 // 7. 支持学校 (Support School)
+/**
+ * 复制到剪贴板 —— **成了才说成了**。
+ *
+ * 原来三处都是 `navigator.clipboard.writeText(v); alert('已复制')`：
+ *
+ * ```
+ * 不等结果      writeText 返回的是 Promise。写入被拒（没有权限 / 非安全上下文 /
+ *               WebView 不给）时那句「已复制」照样弹 —— 用户以为奉献账号已经在
+ *               剪贴板里，粘到转账单上的却是上一次复制的东西
+ * 没有这个 API  某些 WebView 里 navigator.clipboard 是 undefined，
+ *               这一行当场抛错：按钮点了毫无反应，连提示都没有
+ * ```
+ *
+ * 这里只做两件事：真去写、按真实结果说话；写不成就把内容摆出来，
+ * 让人自己长按选中（页面上那几处本来就是 select-all）。
+ */
+async function copyToClipboard(value: string): Promise<boolean> {
+  try {
+    const api = (navigator as { clipboard?: { writeText?: (v: string) => Promise<void> } }).clipboard;
+    if (!api?.writeText) return false;
+    await api.writeText(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 复制并按真实结果给一句话。`what` 用于「邮箱已复制」这类措辞。 */
+async function copyAndTell(value: string, what = ''): Promise<void> {
+  const ok = await copyToClipboard(value);
+  alert(ok
+    ? `已复制${what ? `${what}` : ''}: ${value}`
+    : `没能复制到剪贴板（这台设备不让 App 访问剪贴板）。内容是：${value}\n可以长按上面那行文字手动选中复制。`);
+}
+
 export const SupportSchoolView = ({ onBack }: SubViewProps) => {
    const InfoRow = ({ label, value }: { label: string, value: string }) => (
       <div className="flex flex-col border-b border-slate-50 pb-2 last:border-0 last:pb-0">
@@ -664,7 +699,7 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
          <div className="flex justify-between items-start">
             <span className="text-xs text-slate-800 font-medium select-all break-words pr-2">{value}</span>
             <button
-              onClick={() => {navigator.clipboard.writeText(value); alert(`已复制: ${value}`)}}
+              onClick={() => { void copyAndTell(value); }}
               className="text-blue-300 hover:text-blue-600 transition p-0.5"
             >
               <Copy size={12} />
@@ -700,7 +735,7 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
                   <p className="text-[10px] text-slate-400 mb-0.5">负责人邮箱</p>
                   <span className="text-sm font-bold text-slate-700 select-all">admin@amas.hk</span>
                </div>
-               <button onClick={() => {navigator.clipboard.writeText('admin@amas.hk'); alert('邮箱已复制')}} className="text-blue-600 bg-white p-2 rounded-full border border-slate-200 shadow-sm hover:bg-blue-50">
+               <button onClick={() => { void copyAndTell('admin@amas.hk', '邮箱'); }} className="text-blue-600 bg-white p-2 rounded-full border border-slate-200 shadow-sm hover:bg-blue-50">
                   <Copy size={16} />
                </button>
             </div>
@@ -734,7 +769,7 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
                      <p className="text-[10px] text-blue-300 mb-1 uppercase">Account Number</p>
                      <div className="flex justify-between items-center">
                         <p className="font-mono font-bold text-2xl tracking-wider text-shadow-sm select-all">8485 3907 8838</p>
-                        <button onClick={() => {navigator.clipboard.writeText('848539078838'); alert('账号已复制')}} className="text-white/70 hover:text-white bg-white/10 p-1.5 rounded hover:bg-white/20 transition">
+                        <button onClick={() => { void copyAndTell('848539078838', '账号'); }} className="text-white/70 hover:text-white bg-white/10 p-1.5 rounded hover:bg-white/20 transition">
                            <Copy size={14} />
                         </button>
                      </div>
