@@ -1,6 +1,8 @@
 import React from 'react';
-import { ChevronLeft, Play, BookOpen, Sparkles } from 'lucide-react';
+import { ChevronLeft, BookOpen, Sparkles } from 'lucide-react';
 import { Course, AcademicLevel } from '../types';
+import { useImageUrl } from '../services/imageStore';
+import { courseThumbnail } from '../services/imageFallback';
 
 interface TrialCoursesViewProps {
   courses: Course[];
@@ -9,9 +11,44 @@ interface TrialCoursesViewProps {
 }
 
 /**
- * 课程试听 — 免费开放试听的课程清单（无学位要求的证书课 + 学士基础课）。
- * 从首页快捷入口进入；点课程卡直达课程详情开始试听。
+ * 课程试听 —— 免费开放的课程清单（无学位要求的证书课 + 学士基础课）。
+ * 从首页快捷入口进入；点课程卡直达课程详情。
+ *
+ * ## 这一页说的话必须和点进去那一页对得上
+ *
+ * `CourseDetailView` 早就把假播放器撤了，明写着「这门课还没有可以播放的内容 /
+ * 学院把课程视频接进来之前，这里放不了课」（第三十五包 c1f9950；
+ * OPEN_ISSUES ③ 课程视频没有播放源，属需要媒体后端与版权的第三类）。
+ *
+ * 而这一页原来是这么写的：
+ *
+ * ```
+ * 横幅   「点击任意课程即可查看介绍、试听内容并下载讲义」
+ * 卡片   缩略图上盖一个 ▶，右侧 CTA 写「试听」
+ * ```
+ *
+ * 三处都在承诺播放，点进去却是「还没有可以播放的内容」——
+ * 未实现的能力不得伪装存在，这一页也不例外。
+ *
+ * 页面名与首页入口名（「课程试听」）保持一致：那是产品命名，不在这里擅自改；
+ * 改掉的是页面内**具体而且可证伪**的那几处承诺。
  */
+
+/**
+ * 封面：优先 IndexedDB 里那张（`thumbnailImageId`），其次 `thumbnail`，
+ * 都没有就用本地生成的那张。
+ *
+ * 原来只写 `src={course.thumbnail}` —— 图片存进 IndexedDB 时 `thumbnail`
+ * 是空串（见 CoursesView 新增课程那段），于是渲染出 `<img src="">`：
+ * 一张空图，浏览器还会照着页面地址再请求一次。
+ * 同一个仓里 CoursesView 的 ThumbnailTile 早就是这么解的。
+ */
+const TrialThumb: React.FC<{ course: Course }> = ({ course }) => {
+  const idbUrl = useImageUrl(course.thumbnailImageId);
+  const src = idbUrl || course.thumbnail || courseThumbnail(course.title, course.category);
+  return <img src={src} alt={course.title} className="w-full h-full object-cover" />;
+};
+
 const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, onCourseClick }) => {
   const trialCourses = courses.filter(c => c.totalLessons > 0 && (!c.level || c.level === AcademicLevel.BTH));
 
@@ -43,9 +80,12 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
               免费试听，从这里开始
             </h3>
           </div>
+          {/* 只说点进去真拿得到的：课程介绍、课节安排、这门课**如果有**讲义。
+              视频那一句跟详情页同一个口径，不在入口处许一个里面兑现不了的诺。 */}
           <p style={{ margin: 0, fontSize: 12, lineHeight: '19px', color: '#5C6573' }}>
-            以下 {trialCourses.length} 门课程开放免费试听，无需报名。
-            点击任意课程即可查看介绍、试听内容并下载讲义。
+            以下 {trialCourses.length} 门课程免费开放，无需报名。
+            点开可以看课程介绍与课节安排，有讲义的课可以下载；
+            学院把课程视频接进来之前，这里还没有可以播放的内容。
           </p>
         </div>
 
@@ -64,30 +104,12 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
                 display: 'flex', alignItems: 'center', gap: 12,
               }}
             >
-              {/* Thumbnail */}
+              {/* Thumbnail。原来这上面盖着一个 ▶ —— 没有任何东西可播，撤掉。 */}
               <div
                 className="shrink-0 overflow-hidden relative"
                 style={{ width: 76, height: 76, borderRadius: 12 }}
               >
-                <img
-                  src={course.thumbnail}
-                  alt={course.title}
-                  className="w-full h-full object-cover"
-                />
-                <div
-                  className="absolute inset-0 flex items-center justify-center"
-                  style={{ background: 'rgba(4,20,45,0.28)' }}
-                >
-                  <div
-                    className="flex items-center justify-center"
-                    style={{
-                      width: 28, height: 28, borderRadius: '50%',
-                      background: 'rgba(255,255,255,0.92)',
-                    }}
-                  >
-                    <Play size={13} color="#04285F" fill="#04285F" style={{ marginLeft: 2 }} />
-                  </div>
-                </div>
+                <TrialThumb course={course} />
               </div>
 
               {/* Info */}
@@ -102,7 +124,7 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
                       backgroundColor: '#D5F5E3', color: '#137A4F',
                     }}
                   >
-                    可试听
+                    免费开放
                   </span>
                   <span
                     style={{
@@ -131,7 +153,7 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
                   padding: '6px 12px', whiteSpace: 'nowrap',
                 }}
               >
-                试听
+                查看课程
               </span>
             </button>
           ))}
@@ -140,7 +162,7 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
         {trialCourses.length === 0 && (
           <div className="bg-white rounded-2xl border border-slate-100 py-12 flex flex-col items-center text-slate-400">
             <BookOpen size={32} className="opacity-40" />
-            <p className="text-xs mt-3">暂无可试听课程</p>
+            <p className="text-xs mt-3">暂无免费开放的课程</p>
           </div>
         )}
 
