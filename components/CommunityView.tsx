@@ -704,8 +704,10 @@ const CommunityView: React.FC<CommunityViewProps> = ({
         if (cancelled) return;
         setIncomingRequests(incoming);
         setOutgoingRequests(outgoing);
-        if (friends.length > 0) {
-          const friendIds = new Set(friends.map(f => f.id));
+        /* listFriends 现在带原因回来：拿不到就什么都不改（原来的装饰状态留着），
+           不拿一个「空清单」当「没有好友」用。 */
+        if (!failed(friends) && friends.data.length > 0) {
+          const friendIds = new Set(friends.data.map(f => f.id));
           setContacts(prev => prev.map(c =>
             friendIds.has(c.id) ? { ...c, status: 'connected' } : c,
           ));
@@ -741,11 +743,13 @@ const CommunityView: React.FC<CommunityViewProps> = ({
        *
        * 所以不猜，重新读一次真实状态再说话。读不到就如实说读不到。
        */
-      const [incoming, outgoing, friends] = await Promise.all([
+      const [incoming, outgoing, friendsRes] = await Promise.all([
         apiListIncomingFriendRequests().catch(() => null),
         apiListOutgoingFriendRequests().catch(() => null),
         apiListFriends().catch(() => null),
       ]);
+      /* 读不出来就是 null —— 下面那几句「没查清是哪一种」正是为它准备的。 */
+      const friends = friendsRes && !failed(friendsRes) ? friendsRes.data : null;
       if (friends?.some(f => f.id === contactId)) {
         setContacts(cs => cs.map(c => c.id === contactId ? { ...c, status: 'connected' } : c));
         showToast(`你和 ${contactName} 已经是好友了`);

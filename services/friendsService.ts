@@ -217,17 +217,24 @@ export async function listOutgoing(): Promise<OutgoingRequest[]> {
 }
 
 /** GET /api/friends — caller's established friendships. */
-export async function listFriends(): Promise<FriendUser[]> {
+/**
+ * 我的好友清单。
+ *
+ * 原来失败一律返回 `[]` —— 没配后端、503、连不上、形状不对都变成「一个好友都没有」。
+ * 「我的」页那张统计卡据此显示 **0**，那是一句我们没问到就下的断言
+ * （同 listCourses / listCourseFiles 两处，改法一致）。
+ */
+export async function listFriends(): Promise<ApiResult<FriendUser[]>> {
   const base = apiBase();
-  if (!base) return [];
+  if (!base) return apiFail('not-configured');
   try {
     const res = await fetchAuthed(`${base}/api/friends`);
-    if (!res.ok) return [];
+    if (!res.ok) return await failureFromResponse(res);
     const raw = (await res.json()) as unknown;
-    return Array.isArray(raw) ? (raw as FriendUser[]) : [];
-  } catch (err) {
-    console.warn('[friendsService.listFriends] network error:', err);
-    return [];
+    if (!Array.isArray(raw)) return apiFail('server-error');
+    return apiOk(raw as FriendUser[]);
+  } catch {
+    return apiFail('network');
   }
 }
 

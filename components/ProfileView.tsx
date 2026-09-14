@@ -23,7 +23,7 @@ import {
   unregister as pushUnregister,
   unregisterFailed as pushUnregisterFailed,
 } from '../services/pushService';
-import { failed, failureMessage, classifyFailure } from '../services/apiResult';
+import { failed, failureMessage, classifyFailure, apiFail } from '../services/apiResult';
 import { didNotHappen } from '../services/writeOutcome';
 import {
   uploadImage,
@@ -441,7 +441,15 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
      改为读图书馆那份共享 store；后端有数据时由它灌进去，服务端说了算。 */
   const libraryFavorites = useLibraryFavorites();
   const libFavCount = libraryFavorites.size;
-  const [friendCount, setFriendCount] = useState(0);
+  /**
+   * 好友数：**问到了才有数**。
+   *
+   * 原来是 `useState(0)` + `listFriends().catch(() => [])` —— 没配后端 / 没登录时
+   * 那个 effect 直接 return，请求失败时 catch 回空数组，两种情况下卡片都显示
+   * 一个笃定的「0」。可我们根本没问到。
+   * （`listFriends` 现在带原因回来，服务层不再拿空清单冒充「没有好友」。）
+   */
+  const [friendCount, setFriendCount] = useState<number | null>(null);
   const [progressMap, setProgressMap] = useState<Record<string, ProgressEntry>>({});
   const [statsLoading, setStatsLoading] = useState(() => !!getAccessToken());
   useEffect(() => {
@@ -452,12 +460,13 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
       const owner = getScopedIdentity();
       const [favs, friends, prog] = await Promise.all([
         libListFavorites().catch(() => [] as string[]),
-        listFriends().catch(() => [] as unknown[]),
+        listFriends().catch(() => apiFail('network')),
         listMyProgress().catch(() => ({} as Record<string, ProgressEntry>)),
       ]);
       if (cancelled) return;
       seedLibraryFavorites(favs, owner);   // 空数组不覆盖本地已有的
-      setFriendCount(friends.length);
+      /* 问到了才写数；没问到就留 null，卡片显示「—」而不是 0。 */
+      setFriendCount(failed(friends) ? null : friends.data.length);
       setProgressMap(prog);
       setStatsLoading(false);
     })();
@@ -482,6 +491,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
   const stats = [
     { icon: BookMarked, tint: 'emerald', value: favoriteCourseIds.length, label: '收藏课程', to: ViewState.COURSES },
     { icon: Heart, tint: 'rose', value: libFavCount, label: '收藏图书', to: ViewState.LIBRARY },
+    /* 没问到就是 null —— 下面渲染成「—」，不写一个假的 0。 */
     { icon: Users, tint: 'blue', value: friendCount, label: '我的好友', to: ViewState.COMMUNITY },
   ] as const;
   const tintMap: Record<string, string> = {
@@ -833,6 +843,9 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
               <button
                 key={s.label}
                 onClick={() => go(s.to)}
+                aria-label={s.value === null
+                  ? `${s.label}：这次没能问到服务器，点开去看`
+                  : `${s.label} ${s.value}`}
                 className="bg-white p-4 rounded-2xl shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-slate-100 flex flex-col items-center active:scale-95 transition-transform"
               >
                 <div className={`w-8 h-8 rounded-lg flex items-center justify-center mb-2 ${tintMap[s.tint]}`}>
@@ -840,6 +853,13 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                 </div>
                 {statsLoading ? (
                   <span className="my-1 h-4 w-6 rounded bg-slate-100 animate-pulse" />
+                ) : s.value === null ? (
+                  /* 没问到就写「—」。原来这里会显示一个笃定的 0 ——
+                     没配后端 / 请求失败时那是一句我们没有依据的断言。 */
+                  <span
+                    className="text-lg font-black text-slate-300"
+                    title={`${s.label}：这次没能问到服务器`}
+                  >—</span>
                 ) : (
                   <span className="text-lg font-black text-slate-800"><AnimatedCounter end={s.value} /></span>
                 )}

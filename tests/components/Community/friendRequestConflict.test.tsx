@@ -113,7 +113,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   listIncomingMock.mockResolvedValue([]);
   listOutgoingMock.mockResolvedValue([]);
-  listFriendsMock.mockResolvedValue([]);
+  listFriendsMock.mockResolvedValue({ ok: true, data: [] });
   sendMock.mockResolvedValue({ ok: true, data: { requestId: 'req-new' } });
 });
 afterEach(() => {
@@ -151,8 +151,8 @@ describe('409 之后按真实方向说话', () => {
        —— 引导时就返回好友的话，卡片会直接变成已连接，根本没有这颗按钮可点。 */
     sendMock.mockResolvedValue({ ok: true, data: { conflict: true, conflictKind: 'already-friends' } });
     listFriendsMock
-      .mockResolvedValueOnce([])                                                   // 进房那一次
-      .mockResolvedValue([{ id: TARGET.id, name: TARGET.name, role: 'student' }]);  // 冲突后重读
+      .mockResolvedValueOnce({ ok: true, data: [] })                               // 进房那一次
+      .mockResolvedValue({ ok: true, data: [{ id: TARGET.id, name: TARGET.name, role: 'student' }] });  // 冲突后重读
     await mount();
     await addFriend();
     expect(text()).toContain('已经是好友');
