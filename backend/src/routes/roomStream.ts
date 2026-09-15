@@ -3,6 +3,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { requireRoomExists, requireRoomMember, isMember } from '../middleware/roomAuth.js';
 import { subscribeRoom, eventsSince, currentEventId, type RoomEvent } from '../realtime/roomEvents.js';
 import { safeErrorMessage } from '../realtime/logRedact.js';
+import { createStreamCatchUp } from '../realtime/streamCatchUp.js';
 
 /**
  * 房间事件流（Phase 3）。
@@ -55,22 +56,46 @@ export function registerRoomStreamRoutes(app: Express): void {
         res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
       };
 
+      // C-007：**先订阅、先挂清理，再做任何 await。**
+      // 原来在读起始游标与续传（两次 Postgres 往返）之后才订阅：那两个 await 期间发出的事件
+      // 这条连接收不到；close 回调也要等 await 结束才注册，期间断开的连接从此没人清理。
+      // 追赶期的实时事件先进缓冲，续传发完后按 eventId 去重冲刷（realtime/streamCatchUp.ts）。
+      const delivery = createStreamCatchUp<RoomEvent>(e => send('room', e));
+      const unsub = subscribeRoom(roomId, (e: RoomEvent) => delivery.onLive(e));
+
+      let hb: NodeJS.Timeout | undefined;
+      let recheck: NodeJS.Timeout | undefined;
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        clearInterval(hb);
+        clearInterval(recheck);
+        delivery.close();
+        unsub();
+      };
+      req.on('close', cleanup);
+      res.on('close', cleanup);
+
       // 先告知当前 cursor，客户端据此对齐 lastEventId。
       // DB-13C：事件日志在 Postgres，取游标与续传都成了网络往返，因此是 async。
-      send('ready', { cursor: await currentEventId(), serverNow: Date.now() });
+      const cursor = await currentEventId();
+      if (cleaned) return;
+      send('ready', { cursor, serverNow: Date.now() });
 
       // 断线续传：把 since 之后的事件补齐。
       // 客户端拿到后仍会做一次 full refresh，因此即使补不全也不会永久 stale（§8）。
       const since = Number(req.query.since ?? 0);
       if (Number.isFinite(since) && since > 0) {
-        for (const e of await eventsSince(roomId, since)) send('room', e);
+        const missed = await eventsSince(roomId, since);
+        if (cleaned) return;
+        delivery.replay(missed);
       }
+      delivery.goLive();
 
-      const unsub = subscribeRoom(roomId, (e: RoomEvent) => send('room', e));
-
-      const hb = setInterval(() => { res.write(': hb\n\n'); }, HEARTBEAT_MS);
+      hb = setInterval(() => { res.write(': hb\n\n'); }, HEARTBEAT_MS);
       // §23 membership 被撤销后必须断开，不能让旧长连接继续收事件
-      const recheck = setInterval(() => {
+      recheck = setInterval(() => {
         // 回调本身不能是 async（setInterval 不等待），因此用 void + 内部 catch。
         // isMember 在 DB-12 后是异步的；漏掉 await 会让 Promise 恒为真值，
         // 取反恒 false —— membership 撤销后连接不会被断开，§23 的保护失效。
@@ -88,16 +113,5 @@ export function registerRoomStreamRoutes(app: Express): void {
           }
         })();
       }, MEMBERSHIP_RECHECK_MS);
-
-      let cleaned = false;
-      const cleanup = () => {
-        if (cleaned) return;
-        cleaned = true;
-        clearInterval(hb);
-        clearInterval(recheck);
-        unsub();
-      };
-      req.on('close', cleanup);
-      res.on('close', cleanup);
     });
 }

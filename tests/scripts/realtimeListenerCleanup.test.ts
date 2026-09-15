@@ -97,3 +97,33 @@ describe('服务端：每条 SSE 连接一个订阅，清理只跑一次', () =>
     expect(fn, '不许再按 roomId 无条件删除').not.toMatch(/if \(set!?\.size === 0\) listeners\.delete\(roomId\)/);
   });
 });
+
+/**
+ * C-007 · 建连窗口。
+ *
+ * 原顺序：flushHeaders → await currentEventId() → send ready → await eventsSince() → subscribeRoom()。
+ * 客户端拿到响应头就发起 full refresh；在两个 await 期间发出的事件，这条连接既没订阅上、
+ * 其 id 又可能 ≤ ready 游标而不会被下次续传补回 —— 只能等面板 10s 轮询。
+ * 同时 req/res 的 close 回调在 await 之后才注册：连接在 await 期间断开时，
+ * 之后的订阅与两个定时器永远没人清理。
+ */
+describe('服务端：C-007 先订阅、先挂清理，再做任何 await', () => {
+  const stream = read('backend/src/routes/roomStream.ts');
+  /* 第一个代码里的 await（注释里也会出现「await」二字，不能按裸字符串找） */
+  const firstAwait = stream.indexOf('await currentEventId()');
+
+  it('★ subscribeRoom 在第一个 await 之前', () => {
+    expect(firstAwait).toBeGreaterThan(0);
+    expect(stream.indexOf('subscribeRoom(')).toBeLessThan(firstAwait);
+  });
+
+  it('★ close 清理在第一个 await 之前注册；await 之后若已关闭则不再写', () => {
+    expect(stream.indexOf("req.on('close', cleanup)")).toBeLessThan(firstAwait);
+    expect(stream.indexOf("res.on('close', cleanup)")).toBeLessThan(firstAwait);
+    expect(stream.slice(firstAwait)).toMatch(/if \(cleaned\) return;/);
+  });
+
+  it('★ 窗口期的事件经 catch-up 缓冲，与续传按 eventId 去重后投递', () => {
+    expect(stream).toMatch(/createStreamCatchUp(<[^>]*>)?\(/);
+  });
+});

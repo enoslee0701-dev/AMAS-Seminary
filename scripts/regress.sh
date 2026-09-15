@@ -26,10 +26,11 @@ fi
 #   T-022 startup-config-missing production 缺配置 / 配置不安全时的启动失败提示（占位配置、真实进程）
 #   T-026 realtime-subscription-cleanup  subscribeRoom 重复取消不误删别的连接的订阅
 #   T-029 config-missing-degradation     可选配置缺失时照常启动并如实降级（占位配置、真实进程）
+#   C-007 stream-catch-up                SSE 建连先订阅：窗口期事件不丢、与续传去重
 # 夹具只在 backend/.tmp-test/ 与本机回环端口上；要求 better-sqlite3 可加载
 # （不可加载时先看 `node scripts/check-sqlite-native.mjs`）。
 BACKEND_FAILURE_TESTS=()
-for t in src/test/db-open-failure.test.ts src/test/realtime-log-redaction.test.ts src/test/startup-config-missing.test.ts src/test/realtime-subscription-cleanup.test.ts src/test/config-missing-degradation.test.ts; do
+for t in src/test/db-open-failure.test.ts src/test/realtime-log-redaction.test.ts src/test/startup-config-missing.test.ts src/test/realtime-subscription-cleanup.test.ts src/test/config-missing-degradation.test.ts src/test/stream-catch-up.test.ts; do
   [ -f "backend/$t" ] && BACKEND_FAILURE_TESTS+=("$t")
 done
 if [ ${#BACKEND_FAILURE_TESTS[@]} -gt 0 ]; then
