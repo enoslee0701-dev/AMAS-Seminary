@@ -95,8 +95,10 @@ function toBackendType(t: NewsItem['type']): AnnouncementType {
 export async function listAnnouncements(): Promise<ApiResult<NewsItem[]>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  /* 拿到响应之后再出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-003） */
+  let res: Response | undefined;
   try {
-    const res = await fetch(`${base}/api/announcements`);
+    res = await fetch(`${base}/api/announcements`);
     if (!res.ok) {
       console.warn('[announcementsService.listAnnouncements] backend rejected:', res.status);
       return failureFromResponse(res);
@@ -108,8 +110,8 @@ export async function listAnnouncements(): Promise<ApiResult<NewsItem[]>> {
     }
     return apiOk(raw.map(toNewsItem));
   } catch (err) {
-    console.warn('[announcementsService.listAnnouncements] network error:', err);
-    return apiFail('network');
+    console.warn('[announcementsService.listAnnouncements] failed:', err);
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -126,8 +128,9 @@ export async function createAnnouncement(input: {
 }): Promise<ApiResult<NewsItem>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/announcements`, {
+    res = await fetchAuthed(`${base}/api/announcements`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -143,8 +146,9 @@ export async function createAnnouncement(input: {
     const raw = (await res.json()) as Announcement;
     return apiOk(toNewsItem(raw));
   } catch (err) {
-    console.warn('[announcementsService.createAnnouncement] network error:', err);
-    return apiFail('network');
+    console.warn('[announcementsService.createAnnouncement] failed:', err);
+    /* 2xx 之后才出错：多半已经发布成功，只能算结果不明 */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -152,8 +156,9 @@ export async function createAnnouncement(input: {
 export async function deleteAnnouncement(id: string): Promise<ApiResult<true>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/announcements/${encodeURIComponent(id)}`, {
+    res = await fetchAuthed(`${base}/api/announcements/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
     if (!res.ok) {
@@ -162,7 +167,7 @@ export async function deleteAnnouncement(id: string): Promise<ApiResult<true>> {
     }
     return apiOk(true as const);
   } catch (err) {
-    console.warn('[announcementsService.deleteAnnouncement] network error:', err);
-    return apiFail('network');
+    console.warn('[announcementsService.deleteAnnouncement] failed:', err);
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
