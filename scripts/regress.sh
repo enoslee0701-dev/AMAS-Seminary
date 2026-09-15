@@ -23,10 +23,11 @@ fi
 # 后端失败路径（backend node:test，不需要真实 Supabase）：
 #   T-010 db-open-failure        数据库打不开时报出「哪个文件 + 错误码 + 该查什么」
 #   T-011 realtime-log-redaction realtime 恢复分支的日志不带凭据
+#   T-022 startup-config-missing production 缺配置 / 配置不安全时的启动失败提示（占位配置、真实进程）
 # 夹具只在 backend/.tmp-test/ 与本机回环端口上；要求 better-sqlite3 可加载
 # （不可加载时先看 `node scripts/check-sqlite-native.mjs`）。
 BACKEND_FAILURE_TESTS=()
-for t in src/test/db-open-failure.test.ts src/test/realtime-log-redaction.test.ts; do
+for t in src/test/db-open-failure.test.ts src/test/realtime-log-redaction.test.ts src/test/startup-config-missing.test.ts; do
   [ -f "backend/$t" ] && BACKEND_FAILURE_TESTS+=("$t")
 done
 if [ ${#BACKEND_FAILURE_TESTS[@]} -gt 0 ]; then
