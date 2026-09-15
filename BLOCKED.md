@@ -5,3 +5,5 @@
 - [ ] <任务ID> | <级别 RED/YELLOW/UNCLEAR> | <一句话问题> | <需要谁做什么> | <时间>
 - [ ] T-005 | YELLOW | 后端测试套与 npm run test:regression 起不来：better-sqlite3 原生模块按旧 Node ABI 编译（NODE_MODULE_VERSION 127 vs 137，ERR_DLOPEN_FAILED） | 需 Enos 批准执行 `npm rebuild better-sqlite3`（涉及装/重编依赖），在那之前这两条只能记 NOT_RUN | 2026-09-14
 - [ ] QUEUE | UNCLEAR | CSC_AUTONOMOUS_QUEUE.md 的 T-001…T-008 已全部完成，队列清空 | 需 Luna 补新任务 | 2026-09-14
+- [ ] QUEUE | UNCLEAR | CSC_AUTONOMOUS_QUEUE.md 完成 T-015 后只剩 T-016 一条未完成（少于 2 条） | 需 Luna 补新任务；Claude 继续做 T-016 | 2026-09-15
+- [ ] T-012/T-015 | YELLOW | 工作区 android/gradle/wrapper/gradle-wrapper.properties 被改成 gradle-8.9-bin（未提交，09-15 09:35 改写），实跑报「Minimum supported Gradle version is 8.13」 | 需 Enos/Luna 决定保留还是丢弃该改动；CSC 未动它 | 2026-09-15
