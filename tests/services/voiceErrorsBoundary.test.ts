@@ -100,3 +100,37 @@ describe('classifyVoiceError · 返回值闭集', () => {
     }
   });
 });
+
+/**
+ * C-004 · T-013 探测出的两处问题（当时只记录未修）。
+ *
+ * 1. `String(err)` 遇到没有原型的对象（`Object.create(null)`）会抛 TypeError ——
+ *    这个函数跑在 transport 的 catch 里，自己再抛就把错误处理本身打断了。
+ * 2. 只看 `message` 不看 `name`：Firefox 拒绝麦克风时是
+ *    `DOMException(name='NotAllowedError', message='The request is not allowed by the user agent…')`，
+ *    message 里没有 permission / denied，于是被归成「语音连接失败，可以稍后重试」——
+ *    用户重试一百次也没用，该说的是「无法使用麦克风」。
+ */
+describe('C-004 · 不抛、并认 DOMException.name', () => {
+  it('★ 没有原型的对象 → VOICE_CONNECT_FAILED，不抛', () => {
+    const bare = Object.create(null);
+    expect(() => classifyVoiceError(bare)).not.toThrow();
+    expect(classifyVoiceError(bare)).toBe('VOICE_CONNECT_FAILED');
+  });
+
+  it('★ Firefox 拒绝麦克风（name=NotAllowedError，message 无关键词）→ VOICE_PERMISSION_DENIED', () => {
+    const e = new DOMException(
+      'The request is not allowed by the user agent or the platform in the current context.', 'NotAllowedError');
+    expect(classifyVoiceError(e)).toBe('VOICE_PERMISSION_DENIED');
+  });
+
+  it('★ 找不到 / 读不了麦克风设备（只在 name 里）→ VOICE_TRACK_FAILED', () => {
+    expect(classifyVoiceError(new DOMException('Requested device not found', 'NotFoundError'))).toBe('VOICE_TRACK_FAILED');
+    expect(classifyVoiceError(new DOMException('Could not start audio source', 'NotReadableError'))).toBe('VOICE_TRACK_FAILED');
+  });
+
+  it('☐ 普通 Error / TypeError 的 name 不会误命中任何分类', () => {
+    expect(classifyVoiceError(new Error('socket hang up'))).toBe('VOICE_CONNECT_FAILED');
+    expect(classifyVoiceError(new TypeError('Failed to fetch'))).toBe('VOICE_CONNECT_FAILED');
+  });
+});

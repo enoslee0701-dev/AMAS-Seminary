@@ -30,8 +30,30 @@ export const VOICE_ERROR_TEXT: Record<VoiceErrorCode, string> = {
 };
 
 /** 把 transport 抛出的原始错误归类。未知一律归到 CONNECT_FAILED，不新造码。 */
+/**
+ * 取出可供匹配的文本：`name` + `message`。
+ *
+ * 两处 C-004 修正：
+ *   · 带上 `name` —— Firefox 拒绝麦克风时关键信息只在 `DOMException.name`（NotAllowedError）里
+ *   · 任何输入都不抛 —— `String(Object.create(null))` 会抛 TypeError，而本函数跑在 catch 里
+ */
+function errorText(err: unknown): string {
+  try {
+    if (err instanceof Error) return `${err.name} ${err.message}`;
+    if (err && typeof err === 'object') {
+      const { name, message } = err as { name?: unknown; message?: unknown };
+      if (typeof name === 'string' || typeof message === 'string') {
+        return `${typeof name === 'string' ? name : ''} ${typeof message === 'string' ? message : ''}`;
+      }
+    }
+    return String(err ?? '');
+  } catch {
+    return '';
+  }
+}
+
 export function classifyVoiceError(err: unknown): VoiceErrorCode {
-  const msg = err instanceof Error ? err.message : String(err ?? '');
+  const msg = errorText(err);
   if (msg.includes('VOICE_SERVICE_UNAVAILABLE')) return 'VOICE_SERVICE_UNAVAILABLE';
   if (msg.includes('VOICE_FORBIDDEN') || /\b403\b/.test(msg)) return 'VOICE_TOKEN_DENIED';
   if (/permission|NotAllowed|denied/i.test(msg)) return 'VOICE_PERMISSION_DENIED';
