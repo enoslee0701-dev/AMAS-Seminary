@@ -1,0 +1,74 @@
+# scripts/verify.sh · checkpoint 前全量验证（T-024）
+sha: 6de2fb0fe5d925a1204da26cbe4813ff40b2049f
+branch: csc/2026-09-14
+started: 2026-09-15 19:09:59 +0700
+node: v24.19.0
+----- output -----
+== 1/3 Java 编译 + 测试 ==
+== 2/3 单文件 HTML 语法 ==
+== 3/3 回归脚本（如存在） ==
+== regress 1/3 前端类型检查（tsc --noEmit）==
+== regress 2/3 后端类型检查（backend/tsc --noEmit）==
+== regress 3/3 后端失败路径（backend node:test）==
+▶ T-010 · openSqlite 纯调用
+  ✔ 正常路径：:memory: 可开，foreign_keys 已打开 (1.885167ms)
+  ✔ 正常路径：不存在的上级目录会被建出来 (0.674042ms)
+  ✔ ★ 不是 SQLite 的文件 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.490208ms)
+  ✔ ★ 目录 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.121541ms)
+  ✔ ★ 上级路径是普通文件 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.102542ms)
+  ✔ 取不到错误码时退回 UNKNOWN 与通用提示，不抛二次异常 (0.05125ms)
+✔ T-010 · openSqlite 纯调用 (3.70875ms)
+▶ T-010 · 真进程：db.ts 打不开库时给出明确错误并非零退出
+  ✔ ★ DB_PATH 指向不是 SQLite 的文件 → 点名文件与错误码，退出码非零 (109.709917ms)
+  ✔ ★ DB_PATH 指向目录 → 点名文件与错误码，退出码非零 (107.059709ms)
+  ✔ ★ DB_PATH 指向上级路径是普通文件 → 点名文件与错误码，退出码非零 (106.194792ms)
+  ✔ 打开失败不改动那个文件（不覆盖、不截断） (105.831833ms)
+✔ T-010 · 真进程：db.ts 打不开库时给出明确错误并非零退出 (429.096667ms)
+▶ T-011 · SUPABASE_URL 带 user:pass@
+  ✔ ★ emitRoomEvent：照常降级，日志不含凭据但保留排障信息 (1.767042ms)
+  ✔ ★ eventsSince（断线续传）：照常降级，日志不含凭据但保留排障信息 (0.344125ms)
+  ✔ ★ currentEventId（起始游标）：照常降级，日志不含凭据但保留排障信息 (0.13675ms)
+  ✔ ★ sweepRealtimeEvents：照常降级，日志不含凭据但保留排障信息 (0.192375ms)
+  ✔ pollOnce（全局轮询）：失败时静默，不产生任何日志 (0.188708ms)
+✔ T-011 · SUPABASE_URL 带 user:pass@ (11.579709ms)
+▶ T-011 · 网关把 apikey / Authorization 回显进响应体
+  ✔ ★ emitRoomEvent：照常降级，日志不含凭据但保留排障信息 (9.896167ms)
+  ✔ ★ eventsSince（断线续传）：照常降级，日志不含凭据但保留排障信息 (1.231875ms)
+  ✔ ★ currentEventId（起始游标）：照常降级，日志不含凭据但保留排障信息 (1.684625ms)
+  ✔ ★ sweepRealtimeEvents：照常降级，日志不含凭据但保留排障信息 (2.112875ms)
+  ✔ pollOnce（全局轮询）：失败时静默，不产生任何日志 (2.073333ms)
+✔ T-011 · 网关把 apikey / Authorization 回显进响应体 (17.241917ms)
+▶ T-011 · redactSecrets / safeErrorMessage
+  ✔ 抹掉：配置里的密钥原值、URL userinfo、Bearer、JWT、key=value 形式 (0.090209ms)
+  ✔ 不误伤：普通排障信息原样保留 (0.040084ms)
+  ✔ 过短的配置值不做全文替换（避免把普通单词抹掉） (0.026625ms)
+  ✔ safeErrorMessage：非 Error 也能处理，压成一行并截断 (0.06175ms)
+✔ T-011 · redactSecrets / safeErrorMessage (0.534584ms)
+▶ T-022 · production 启动失败提示
+  ✔ ★ 三项都有值但都不安全 → 各报具体原因，一次列全，exit 1 (193.757666ms)
+  ✔ ★ 只缺 CORS_ORIGINS → 只报这一项 (192.190167ms)
+  ✔ ★ 提示里不回显任何配置值（被判不合格的也不回显） (189.022834ms)
+  ✔ ☐ 占位配置齐备 → 门禁放行，进程继续到打开数据库 (262.044708ms)
+✔ T-022 · production 启动失败提示 (837.48375ms)
+ℹ tests 28
+ℹ suites 6
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1498.542
+REGRESS OK
+
+ RUN  v4.1.7 /Users/macpro/Projects/amas-migration/restored-package-20260912-192006/amas-app/worktrees/db-13c-realtime
+
+
+ Test Files  131 passed (131)
+      Tests  1447 passed (1447)
+   Start at  19:10:06
+   Duration  5.87s (transform 4.79s, setup 0ms, import 13.55s, tests 17.04s, environment 21.71s)
+
+VERIFY OK
+----- end output -----
+duration_s: 13
+exit=0

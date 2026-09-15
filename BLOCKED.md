@@ -10,3 +10,4 @@
 - [ ] QUEUE | 更正 | 上面「完成 T-015 后只剩 T-016 一条」一条不成立：Luna 已补 T-017…T-024（随 8d1861b 入库），无需补货，可直接删除该条 | Luna | 2026-09-15
 - [ ] QUEUE | UNCLEAR | 完成 T-023 后队列只剩 T-024 一条未完成（少于 2 条） | 需 Luna 补新任务；Claude 继续做 T-024 | 2026-09-15
 - [ ] T-023 | YELLOW | 本机缺完整 Xcode 与 Android SDK（JDK 也只有 25），iOS / Android 原生构建与真机验证只能记 NOT_RUN | 需 Enos 决定是否在本机安装 Xcode、Android SDK、JDK 21 | 2026-09-15
+- [ ] QUEUE | UNCLEAR | T-009…T-024 已全部完成，队列清空（checkpoint 报告 docs/csc/checkpoint-2026-09-15.md） | 需 Luna 补新任务 | 2026-09-15
