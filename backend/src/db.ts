@@ -16,8 +16,7 @@
  * and use prepared statements — never construct ad-hoc SQL strings
  * with user input.
  */
-import Database from 'better-sqlite3';
-import fs from 'node:fs';
+import type Database from 'better-sqlite3';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -27,6 +26,7 @@ import {
   resolveDbPath, describeDbPath, assertCanonicalSchemaChangeAllowed,
   type DbPathResolution,
 } from './dbPath.js';
+import { openSqlite } from './dbOpen.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,7 +38,7 @@ const __dirname = path.dirname(__filename);
  *   · 测试上下文缺 DB_PATH → 抛错。绝不让测试静默写 canonical 数据文件。
  *   · 落到 canonical 缺省文件时，改 schema 需要显式 opt-in。
  *
- * `:memory:` 是 better-sqlite3 的原生哨兵值 —— **不要**为它 mkdir。
+ * 打开文件（含 `:memory:` 不 mkdir 的约定）在 dbOpen.ts。
  */
 // src/db.ts → src → backend
 const BACKEND_ROOT = path.resolve(__dirname, '..');
@@ -49,17 +49,8 @@ const DB_PATH = DB_RESOLUTION.path;
 // 部分原因就是启动日志里根本没有这一行。
 console.log(describeDbPath(DB_RESOLUTION));
 
-if (DB_PATH !== ':memory:') {
-  const dir = path.dirname(DB_PATH);
-  fs.mkdirSync(dir, { recursive: true });
-}
-
-export const db: Database.Database = new Database(DB_PATH);
-
-// WAL gives much better concurrency for our read-heavy workload, and is
-// no-op for `:memory:` (better-sqlite3 silently ignores it there).
-db.pragma('journal_mode = WAL');
-db.pragma('foreign_keys = ON');
+// 打开 + 连接级 pragma（WAL、foreign_keys）；打不开时抛 DbOpenError，点名文件与原因。
+export const db: Database.Database = openSqlite(DB_PATH);
 
 /**
  * Schema. Each block is independent — running them on a pre-existing

@@ -12,12 +12,20 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-echo "== regress 1/2 前端类型检查（tsc --noEmit）=="
+echo "== regress 1/3 前端类型检查（tsc --noEmit）=="
 npx tsc --noEmit
 
 if [ -f backend/tsconfig.json ]; then
-  echo "== regress 2/2 后端类型检查（backend/tsc --noEmit）=="
+  echo "== regress 2/3 后端类型检查（backend/tsc --noEmit）=="
   (cd backend && npx tsc --noEmit)
+fi
+
+# T-010：数据库打不开时必须报出「哪个文件 + 错误码 + 该查什么」。
+# 夹具只在 backend/.tmp-test/ 下，跑完即删；要求 better-sqlite3 可加载
+# （不可加载时先看 `node scripts/check-sqlite-native.mjs`）。
+if [ -f backend/src/test/db-open-failure.test.ts ]; then
+  echo "== regress 3/3 数据库打开失败路径（backend node:test）=="
+  (cd backend && node node_modules/tsx/dist/cli.mjs --test src/test/db-open-failure.test.ts)
 fi
 
 echo "REGRESS OK"
