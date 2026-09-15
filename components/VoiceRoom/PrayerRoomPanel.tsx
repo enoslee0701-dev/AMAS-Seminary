@@ -520,6 +520,11 @@ const PrayerRoomPanel: React.FC<Props> = ({
 }) => {
   const [server, setServer] = useState<PrayerRoomState>(EMPTY_STATE);
   const [loaded, setLoaded] = useState(false);
+  /**
+   * 最近一次读代祷墙失败了。`loaded` 只说明「问过了」，不说明「问到了」——
+   * 原来读失败也照样把空数组当成真答复，墙上写「还没有人分享代祷」。
+   */
+  const [loadFailed, setLoadFailed] = useState(false);
   const [reportFor, setReportFor] = useState<string | null>(null);
 
   const [ui, dispatch] = useReducer(uiReducer, initialUi);
@@ -556,7 +561,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
 
   const refresh = useCallback(async () => {
     const s = await fetchPrayerRoom(roomId);
-    if (s) setServer(s);
+    if (s) { setServer(s); setLoadFailed(false); } else { setLoadFailed(true); }
     setLoaded(true);
   }, [roomId]);
 
@@ -965,13 +970,38 @@ const PrayerRoomPanel: React.FC<Props> = ({
           } />
 
           <div style={{ ...prayerCard, marginTop: 12, padding: '4px 16px 14px' }}>
+            {/* 读失败但手上还有上一轮的内容：内容留着，说清楚那是旧的 */}
+            {loaded && loadFailed && server.shares.length > 0 && (
+              <div role="status" className="pt-3 pb-1 flex items-center justify-between gap-2">
+                <p className="text-[11px]" style={{ color: PT.muted }}>代祷墙刷新失败，下面是上次取到的内容。</p>
+                <button type="button" onClick={() => { void refresh(); }}
+                  className="shrink-0 px-3 rounded-full text-[11px] font-bold"
+                  style={{ minHeight: 44, color: PT.gold, background: PT.goldWash }}>
+                  重新加载代祷墙
+                </button>
+              </div>
+            )}
             {server.shares.length === 0 ? (
               <div className="py-8 flex flex-col items-center">
                 <div className="w-12 h-12 rounded-full flex items-center justify-center mb-3" style={{ background: PT.sageWash }}>
                   <Leaf size={20} style={{ color: PT.sage }} />
                 </div>
-                <p className="text-[12px]" style={{ color: PT.muted }}>{loaded ? '还没有人分享代祷。' : '正在加载…'}</p>
-                {loaded && <p className="text-[11px] mt-1" style={{ color: PT.faint }}>第一个说出来的，往往最需要勇气。</p>}
+                {/* 「还没有人分享代祷」是个具体断言，只有服务端真答复了空墙才说得出口 */}
+                {loaded && loadFailed ? (
+                  <>
+                    <p role="status" className="text-[12px]" style={{ color: PT.muted }}>代祷墙没有加载出来，现在看不到房间里的代祷。</p>
+                    <button type="button" onClick={() => { void refresh(); }}
+                      className="mt-2 px-4 rounded-full text-[12px] font-bold"
+                      style={{ minHeight: 44, color: PT.gold, background: PT.goldWash }}>
+                      重新加载代祷墙
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[12px]" style={{ color: PT.muted }}>{loaded ? '还没有人分享代祷。' : '正在加载…'}</p>
+                    {loaded && <p className="text-[11px] mt-1" style={{ color: PT.faint }}>第一个说出来的，往往最需要勇气。</p>}
+                  </>
+                )}
               </div>
             ) : server.shares.map((s, i) => (
               <div key={s.id} className="flex gap-3 py-3.5 animate-fade-in"
