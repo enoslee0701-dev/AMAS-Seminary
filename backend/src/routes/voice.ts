@@ -3,7 +3,7 @@ import { AccessToken, TrackSource } from 'livekit-server-sdk';
 // agora-token@2 ships as CJS only; named ESM imports fail at module load.
 import agoraTokenPkg from 'agora-token';
 const { RtcRole, RtcTokenBuilder } = agoraTokenPkg as unknown as typeof import('agora-token');
-import { assertConfigured, config } from '../config.js';
+import { config } from '../config.js';
 import { requireRoomExists, requireRoomMember } from '../middleware/roomAuth.js';
 import { db } from '../db.js';
 
@@ -127,8 +127,12 @@ export function registerVoiceRoutes(app: Express): void {
    * Response: { appId, token, uid, channelName, expiresAt }
    */
   app.post('/api/voice/agora-token', async (req: Request, res: Response) => {
+    // 与 LiveKit token 端点同一口径（§1）：没配是「服务不可用」503，不是 500，
+    // 也不把 env 变量名当错误信息回给客户端（T-029）。
+    if (!config.agora.appId || !config.agora.appCertificate) {
+      return res.status(503).json({ error: 'VOICE_SERVICE_UNAVAILABLE' });
+    }
     try {
-      assertConfigured('agora');
       const { channelName, uid, role } = (req.body ?? {}) as AgoraTokenRequestBody;
       if (!channelName || uid === undefined || uid === null || uid === '') {
         return res.status(400).json({ error: 'channelName and uid are required.' });
