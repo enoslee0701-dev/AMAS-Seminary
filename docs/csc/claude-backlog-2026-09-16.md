@@ -1,0 +1,23 @@
+# Claude 自拟任务单（Luna 不可用期间）
+
+- 起因：2026-09-16 Luna（GPT）额度用尽，Enos 授权 Claude 按自己的工作方向继续推进，期间不回应。
+- 边界：`CSC_AUTONOMOUS_QUEUE.md` 仍归 Luna，Claude 不往里加任务；本清单由 Claude 维护，Luna 恢复后可复核、并入或废弃。
+- 规则照 CLAUDE.md：GREEN 直接做；YELLOW 做并在 PROJECT_STATE.md 标 `[YELLOW]`；RED 与需要 Enos 决定的事不做；每个任务一个 commit（`csc: C-xxx …`），`scripts/verify.sh` 通过才算完成；修 bug 先写复现测试；不 push。
+- 素材：`checkpoint-2026-09-15.md` §6 与 `checkpoint-2026-09-16.md` §6 的「发现但未修」。
+
+## 任务
+
+- [ ] C-001 | GREEN | 查清 `verify-rooms-render.mjs`「讲道室：专属内容出现『讲章』」失败（50/51）：是界面回归还是检查过时，按结论修 | 验收：该脚本全过，test:regression 能跑到最后一个脚本
+- [ ] C-002 | GREEN | 429 / 408 被归为 rejected（「请检查内容」且不可重试）→ 如实归类并可重试 | 验收：复现测试先红后绿，现有分类测试不改断言
+- [ ] C-003 | GREEN | 公告服务 200 但 body 不是合法 JSON 时报「连不上服务器」→ 归为 server-error | 验收：复现测试先红后绿
+- [ ] C-004 | GREEN | `classifyVoiceError`：`Object.create(null)` 入参自身抛错；`DOMException.name` 为 NotAllowedError / NotFoundError 而 message 无关键词时分错 | 验收：复现测试先红后绿，T-013 边界测试不改断言
+- [ ] C-005 | GREEN | 历次祷告会：失败状态无重试入口、403 也说「请稍后再试」、「加载更早」失败无提示 | 验收：UI 回归先红后绿
+- [ ] C-006 | GREEN | 未配置后端时代祷墙仍断言「还没有人分享代祷」 | 验收：UI 回归先红后绿
+- [ ] C-007 | YELLOW | 服务端 `roomStream` 在 ready / 续传之后才订阅，窗口内事件该连接收不到 → 先订阅并缓冲 | 验收：用 harness `delayTable` 做确定性复现，先红后绿
+- [ ] C-008 | GREEN | 客户端收到 `closed { membership_revoked }` 或 403 后无限退避重连 → 停止重连并交给面板 | 验收：复现测试先红后绿，不改服务端鉴权
+- [ ] C-009 | YELLOW | `.tmp-shots/`（回归截图产物）未被 .gitignore 覆盖 | 验收：`git check-ignore` 命中，已有文件不删除
+
+## 不做（需 Enos 决定或属 RED）
+
+- 工作区 wrapper 8.9 去留；安装 Android SDK / JDK 21 / Xcode；真机验收所需的任何账号与凭据
+- `gradlew` 可执行位与 `.gitattributes`（改仓库属性，影响所有 checkout）；Capacitor 包版本对齐（装依赖）；wrapper `distributionSha256Sum`（需联网取校验和）
