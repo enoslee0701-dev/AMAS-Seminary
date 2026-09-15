@@ -986,8 +986,11 @@ const PrayerRoomPanel: React.FC<Props> = ({
                 <div className="w-12 h-12 rounded-full flex items-center justify-center mb-3" style={{ background: PT.sageWash }}>
                   <Leaf size={20} style={{ color: PT.sage }} />
                 </div>
-                {/* 「还没有人分享代祷」是个具体断言，只有服务端真答复了空墙才说得出口 */}
-                {loaded && loadFailed ? (
+                {/* 「还没有人分享代祷」是个具体断言，只有服务端真答复了空墙才说得出口。
+                    没配后端地址时根本没问过服务器，与成员区同一口径如实说（C-006） */}
+                {!backend ? (
+                  <p role="status" className="text-[12px] text-center" style={{ color: PT.muted }}>代祷墙需要连接服务器，当前未配置后端地址。</p>
+                ) : loaded && loadFailed ? (
                   <>
                     <p role="status" className="text-[12px]" style={{ color: PT.muted }}>代祷墙没有加载出来，现在看不到房间里的代祷。</p>
                     <button type="button" onClick={() => { void refresh(); }}
