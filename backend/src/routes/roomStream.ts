@@ -2,6 +2,7 @@ import type { Express, Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { requireRoomExists, requireRoomMember, isMember } from '../middleware/roomAuth.js';
 import { subscribeRoom, eventsSince, currentEventId, type RoomEvent } from '../realtime/roomEvents.js';
+import { safeErrorMessage } from '../realtime/logRedact.js';
 
 /**
  * 房间事件流（Phase 3）。
@@ -83,7 +84,7 @@ export function registerRoomStreamRoutes(app: Express): void {
             }
           } catch (e) {
             // 查不到就保守处理：不主动断开，等下一个周期重试。
-            console.error('[roomStream] membership recheck failed:', (e as Error).message);
+            console.error('[roomStream] membership recheck failed:', safeErrorMessage(e));
           }
         })();
       }, MEMBERSHIP_RECHECK_MS);

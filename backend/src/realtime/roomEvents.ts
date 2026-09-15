@@ -3,6 +3,7 @@ import {
   insertEvent, eventsSinceForRoom, eventsSinceGlobal, maxEventId, sweepBefore,
   type RoomEvent, type RoomEventType,
 } from '../staging/realtimeStore.js';
+import { safeErrorMessage } from './logRedact.js';
 
 /**
  * 房间 Realtime 事件总线（Phase 3）。
@@ -159,7 +160,7 @@ export async function emitRoomEvent(
     return e;
   } catch (err) {
     console.error(
-      `[realtime] emit failed room=${roomId} type=${type}:`, (err as Error).message,
+      `[realtime] emit failed room=${roomId} type=${type}:`, safeErrorMessage(err),
     );
     return null;
   }
@@ -177,7 +178,7 @@ export async function eventsSince(roomId: string, since: number): Promise<RoomEv
   try {
     return await eventsSinceForRoom(roomId, since);
   } catch (e) {
-    console.error('[realtime] eventsSince failed:', (e as Error).message);
+    console.error('[realtime] eventsSince failed:', safeErrorMessage(e));
     return [];
   }
 }
@@ -194,7 +195,7 @@ export async function currentEventId(): Promise<number> {
   try {
     return await maxEventId();
   } catch (e) {
-    console.error('[realtime] currentEventId failed:', (e as Error).message);
+    console.error('[realtime] currentEventId failed:', safeErrorMessage(e));
     return 0;
   }
 }
@@ -327,7 +328,7 @@ export async function sweepRealtimeEvents(): Promise<number> {
   try {
     return await sweepBefore(Date.now() - REALTIME_RETENTION_MS);
   } catch (e) {
-    console.error('[realtime] retention sweep failed:', (e as Error).message);
+    console.error('[realtime] retention sweep failed:', safeErrorMessage(e));
     return 0;
   }
 }
