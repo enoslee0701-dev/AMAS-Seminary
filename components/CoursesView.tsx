@@ -1363,8 +1363,11 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
             </section>
 
             {/* 6. FEATURED COURSES */}
-            <section className="px-4 mt-3">
-              <div className="flex items-end justify-between mb-2.5">
+            {/* 与分类筛选条之间留 24px：chip 的热区向下扩 8px，「查看全部」向上扩 14px，
+                原来只有 12px 时两者互相抢，chip 被挤到 41（C-011） */}
+            <section className="px-4 mt-6">
+              {/* 标题行与卡片之间留 16px：「查看全部」的热区伪元素要往下扩才够 44（C-011） */}
+              <div className="flex items-end justify-between mb-4">
                 <h3 className="text-[15px] font-bold text-slate-900">
                   {myCoursesOnly ? '我的课程' : (activeLevel === '全部' ? '精选课程' : '全部课程')}
                 </h3>
@@ -1373,7 +1376,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                   <button
                     type="button"
                     onClick={() => setShowAllFeatured(v => !v)}
-                    className="relative text-[11.5px] font-bold text-blue-900 active:scale-95 transition before:absolute before:-inset-y-[10px] before:inset-x-0 before:content-['']"
+                    /* 热区靠 ::before 撑到 44（视觉不变）：文字高 17px，上下各 14px 才够 —— 原来 10px 只有 38（C-011） */
+                    className="relative text-[11.5px] font-bold text-blue-900 active:scale-95 transition before:absolute before:-inset-y-[14px] before:inset-x-0 before:content-['']"
                   >
                     {truncated ? `查看全部 ${visibleCourses.length} 门` : '收起'}
                   </button>
