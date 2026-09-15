@@ -13,3 +13,4 @@
 - [ ] QUEUE | UNCLEAR | T-009…T-024 已全部完成，队列清空（checkpoint 报告 docs/csc/checkpoint-2026-09-15.md） | 需 Luna 补新任务 | 2026-09-15
 - [ ] QUEUE | UNCLEAR | 完成 T-031 后队列只剩 T-032 一条未完成（少于 2 条） | 需 Luna 补新任务；Claude 继续做 T-032 | 2026-09-16
 - [ ] T-031 | UNCLEAR | 真机验收 9 项全部 NOT_RUN：缺真机、Supabase staging 凭据与测试账号、LiveKit 凭据、SMTP、Apple 账号/APNs key、本机构建工具 | 需 Enos 按 docs/csc/device-acceptance-prereqs-2026-09-16.md §3 提供或决定 | 2026-09-16
+- [ ] QUEUE | UNCLEAR | T-025…T-032 已全部完成，队列清空（checkpoint 报告 docs/csc/checkpoint-2026-09-16.md；test:regression 仍有 rooms-render 50/51 未处理，建议立任务） | 需 Luna 补新任务 | 2026-09-16

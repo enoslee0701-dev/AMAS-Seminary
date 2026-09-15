@@ -1,0 +1,866 @@
+# 全量离线验证（T-032）
+sha: a7c1f6f6f10a96632535c311229841221e865648
+branch: csc/2026-09-14
+node: v24.19.0
+started: 2026-09-16 04:53:09 +0700
+uncommitted entries at start: 16
+
+===== [V1] $ ./scripts/verify.sh
+== 1/3 Java 编译 + 测试 ==
+== 2/3 单文件 HTML 语法 ==
+== 3/3 回归脚本（如存在） ==
+== regress 1/3 前端类型检查（tsc --noEmit）==
+== regress 2/3 后端类型检查（backend/tsc --noEmit）==
+== regress 3/3 后端失败路径（backend node:test）==
+▶ T-029 · 可选配置缺失时的安全降级
+  ✔ ☐ 进程照常起来；日志点名缺失项，不回显任何配置值 (1.128875ms)
+  ✔ ★ /api/health 的 features 与真实可用性一致：LiveKit 缺 secret 即不可用 (24.68925ms)
+  ✔ ☐ staging 没配：数据面 503，不静默回落 SQLite (3.162875ms)
+  ✔ ★ Agora 没配：token 端点 503 VOICE_SERVICE_UNAVAILABLE，不是 500、不回吐 env 变量名 (8.920708ms)
+  ✔ ☐ Supabase 没配：陌生 bearer 一律 401，不因缺配置放行 (5.312458ms)
+  ✔ ☐ 以上请求之后进程仍在运行 (0.105959ms)
+✔ T-029 · 可选配置缺失时的安全降级 (652.4895ms)
+▶ T-010 · openSqlite 纯调用
+  ✔ 正常路径：:memory: 可开，foreign_keys 已打开 (2.094792ms)
+  ✔ 正常路径：不存在的上级目录会被建出来 (0.605292ms)
+  ✔ ★ 不是 SQLite 的文件 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.425584ms)
+  ✔ ★ 目录 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.108ms)
+  ✔ ★ 上级路径是普通文件 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.080292ms)
+  ✔ 取不到错误码时退回 UNKNOWN 与通用提示，不抛二次异常 (0.049125ms)
+✔ T-010 · openSqlite 纯调用 (3.6985ms)
+▶ T-010 · 真进程：db.ts 打不开库时给出明确错误并非零退出
+  ✔ ★ DB_PATH 指向不是 SQLite 的文件 → 点名文件与错误码，退出码非零 (121.060958ms)
+  ✔ ★ DB_PATH 指向目录 → 点名文件与错误码，退出码非零 (110.736333ms)
+  ✔ ★ DB_PATH 指向上级路径是普通文件 → 点名文件与错误码，退出码非零 (105.422416ms)
+  ✔ 打开失败不改动那个文件（不覆盖、不截断） (109.919459ms)
+✔ T-010 · 真进程：db.ts 打不开库时给出明确错误并非零退出 (447.440875ms)
+▶ T-011 · SUPABASE_URL 带 user:pass@
+  ✔ ★ emitRoomEvent：照常降级，日志不含凭据但保留排障信息 (1.760916ms)
+  ✔ ★ eventsSince（断线续传）：照常降级，日志不含凭据但保留排障信息 (0.321083ms)
+  ✔ ★ currentEventId（起始游标）：照常降级，日志不含凭据但保留排障信息 (0.134166ms)
+  ✔ ★ sweepRealtimeEvents：照常降级，日志不含凭据但保留排障信息 (0.192958ms)
+  ✔ pollOnce（全局轮询）：失败时静默，不产生任何日志 (0.195583ms)
+✔ T-011 · SUPABASE_URL 带 user:pass@ (11.550584ms)
+▶ T-011 · 网关把 apikey / Authorization 回显进响应体
+  ✔ ★ emitRoomEvent：照常降级，日志不含凭据但保留排障信息 (10.227708ms)
+  ✔ ★ eventsSince（断线续传）：照常降级，日志不含凭据但保留排障信息 (1.281959ms)
+  ✔ ★ currentEventId（起始游标）：照常降级，日志不含凭据但保留排障信息 (1.716209ms)
+  ✔ ★ sweepRealtimeEvents：照常降级，日志不含凭据但保留排障信息 (0.659208ms)
+  ✔ pollOnce（全局轮询）：失败时静默，不产生任何日志 (1.780542ms)
+✔ T-011 · 网关把 apikey / Authorization 回显进响应体 (15.851916ms)
+▶ T-011 · redactSecrets / safeErrorMessage
+  ✔ 抹掉：配置里的密钥原值、URL userinfo、Bearer、JWT、key=value 形式 (0.081125ms)
+  ✔ 不误伤：普通排障信息原样保留 (0.034667ms)
+  ✔ 过短的配置值不做全文替换（避免把普通单词抹掉） (0.023833ms)
+  ✔ safeErrorMessage：非 Error 也能处理，压成一行并截断 (0.055292ms)
+✔ T-011 · redactSecrets / safeErrorMessage (0.474917ms)
+▶ T-026 · subscribeRoom 清理与重复监听
+  ✔ ★ 同一个 fn 重复订阅只算一个监听：事件只投一次；取消一次即全部取消 (12.150084ms)
+  ✔ ★ 取消函数重复调用不得误删别的连接的订阅（修复前：另一条连接从此收不到事件） (2.567166ms)
+  ✔ ☐ 取消一个订阅不影响同房间其他订阅，也不影响其他房间 (4.065167ms)
+✔ T-026 · subscribeRoom 清理与重复监听 (28.855083ms)
+▶ T-022 · production 启动失败提示
+  ✔ ★ 三项都有值但都不安全 → 各报具体原因，一次列全，exit 1 (197.401833ms)
+  ✔ ★ 只缺 CORS_ORIGINS → 只报这一项 (195.686084ms)
+  ✔ ★ 提示里不回显任何配置值（被判不合格的也不回显） (195.416834ms)
+  ✔ ☐ 占位配置齐备 → 门禁放行，进程继续到打开数据库 (263.577ms)
+✔ T-022 · production 启动失败提示 (852.534ms)
+ℹ tests 37
+ℹ suites 8
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4410.799167
+REGRESS OK
+
+ RUN  v4.1.7 /Users/macpro/Projects/amas-migration/restored-package-20260912-192006/amas-app/worktrees/db-13c-realtime
+
+
+ Test Files  135 passed (135)
+      Tests  1482 passed (1482)
+   Start at  04:53:19
+   Duration  6.34s (transform 4.54s, setup 0ms, import 14.74s, tests 18.57s, environment 22.65s)
+
+VERIFY OK
+exit=0 duration_s=16
+
+===== [V2] $ cd backend && npm run test:local
+
+> amas-backend@0.1.0 test:local
+> tsx --test --test-concurrency=1 src/test/smoke.test.ts src/test/startup-guard.test.ts src/test/auth-m7-identity.test.ts src/test/auth-adapter-presence.test.ts src/test/auth-post-legacy-audit.test.ts src/test/auth-migration-cutover.test.ts src/test/staging-identity-env.test.ts src/test/db12-staging-dal.test.ts src/test/db12-sqlite-compat.test.ts src/test/db13a-canonical-db-guard.test.ts src/test/db13b-dal-cutover.test.ts src/test/db13c-realtime-cutover.test.ts src/test/db13c-realtime-cursor.test.ts src/test/issue22-ipv6-ratelimit.test.ts src/test/issue26-dev-db-containment.test.ts src/test/db-open-failure.test.ts src/test/realtime-log-redaction.test.ts src/test/startup-config-missing.test.ts src/test/realtime-subscription-cleanup.test.ts src/test/config-missing-degradation.test.ts
+
+[amas-backend] SQLite: :memory:  ← 来自 DB_PATH
+[amas-backend] SEC-3 migration: +prayer_sessions.title, room_members.role, prayer_shares.hidden_at, prayer_shares.hidden_by, prayer_shares.hidden_reason, prayer_shares.client_request_id
+✔ 生产 Supabase auth adapter 存在且可被 import (22.209083ms)
+✔ adapter 对外契约齐备（缺任何一个都说明实现被削掉了） (0.122458ms)
+✔ 认证中间件确实引用了 Supabase adapter，而不是引用幽灵 (0.170792ms)
+✔ 中间件可被 import（证明其依赖链完整，无悬空引用） (13.214541ms)
+✔ @supabase/supabase-js 在 package.json 中被声明 (0.122583ms)
+✔ 前端 Supabase 客户端封装存在 (0.050042ms)
+✔ 每个 AUTH 验收测试都有对应的实现文件 (0.058959ms)
+✔ AUTH-M7 + D-42 · 已切域的业务数据按 Supabase UUID 取，不按 canonical SQLite id (333.755083ms)
+✔ AUTH-M7 · requireAdmin 用 authId 查角色（给 UUID-A 授角色 → 放行） (5.402792ms)
+✔ AUTH-M7 · D-1 回归：角色只挂在 canonical SQLite id 上时必须 403（证明查的不是 user.id） (3.436792ms)
+✔ AUTH-M7 · token 里的 name/avatar 不得进入业务身份 (7.630542ms)
+✔ AUTH-M7 · token 自称 admin 不产生管理员权限 (2.614958ms)
+✔ AUTH-M7 · mapping_status=provisioned 放行 (3.273ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_STATUS_NOT_ALLOWED detail=needs_provision authId=33333333-3333-4333-8333-333333333333
+✔ AUTH-M7 · mapping_status=needs_provision → 403 (1.540167ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_STATUS_NOT_ALLOWED detail=provision_failed authId=44444444-4444-4444-8444-444444444444
+✔ AUTH-M7 · mapping_status=provision_failed → 403 (1.3795ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_STATUS_NOT_ALLOWED detail=skipped_test_account authId=55555555-5555-4555-8555-555555555555
+✔ AUTH-M7 · mapping_status=skipped_test_account → 403（不得因为"表里有一行"就放行） (1.496541ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_STATUS_NOT_ALLOWED detail=some_future_status authId=66666666-6666-4666-8666-666666666666
+✔ AUTH-M7 · 未知 mapping_status → 403（白名单，不是黑名单） (1.16725ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+✔ AUTH-M7 · 完全没有映射 → 403 (0.788125ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=CANONICAL_USER_MISSING detail=legacy-deleted-user authId=77777777-7777-4777-8777-777777777777
+✔ AUTH-M7 · 映射行存在但 canonical SQLite 用户不存在 → 403（不得凭映射复活身份） (1.176375ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=88888888-8888-4888-8888-888888888888
+✔ AUTH-M7 · supabase_user_id 为 NULL 的映射行不可被匹配 → 403 (1.069541ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+✔ AUTH-M7 · ghost 身份无法写任何业务端点，且数据库不留痕 (4.41375ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+✔ AUTH-M7 · ghost 身份不再靠外键约束才被挡住（应在 auth 层就 403，而非 500） (0.695ms)
+✔ AUTH-M7 · 无 token → 401（不是 403） (0.367667ms)
+✔ AUTH-M7 · 伪造签名的 Supabase token → 401（不是 403） (0.747875ms)
+✔ AUTH-M7 · 过期的 Supabase token → 401 (0.691ms)
+✔ AUTH-M7 · 有效签名但 issuer 不对 → 401（绝不回退 legacy 验签） (0.41875ms)
+✔ 迁移前 · legacy_user_map 为空，三个 canonical 用户都进不去 (327.37425ms)
+✔ dry-run · 只读，不建号、不写映射 (108.870792ms)
+✔ apply · 三个账号各归其位（provisioned / mapped / skipped_test_account） (130.656958ms)
+✔ apply · canonical users 行未被改写（业务 id 保持不变） (0.671458ms)
+✔ 迁移后 · A（provisioned）能登录并拿到自己的 canonical 资料 (2.156917ms)
+✔ 迁移后 · B（mapped）同样能登录 (1.246416ms)
+✔ 迁移后 · A 能真正读写业务层（不只是 /me） (12.273209ms)
+✔ 迁移后 · 被排除的测试账号无法进入业务层 (1.203375ms)
+✔ 迁移后 · 失败态（provision_failed）仍然 403 (1.753833ms)
+✔ 幂等 · 再跑一次 apply 不重复建号、不新增映射、不动业务身份 (104.877625ms)
+✔ 幂等 · 第二次 apply 之后 A 仍然能正常登录 (1.628625ms)
+✔ #18 · 数据集专属断言默认不污染退出码，--dataset-gate 才计入 (312.473792ms)
+✔ PATCH /api/auth/me · 请求体里的 id / role / email 一律不可写 (332.112958ms)
+✔ PATCH /api/auth/me · 提权尝试后该用户仍然不是管理员 (4.731958ms)
+✔ PATCH /api/auth/me · ghost 身份 → 403 IDENTITY_NOT_PROVISIONED (1.027208ms)
+✔ GET /api/auth/me · token 里的 name/avatar 不得冒充 canonical 资料 (1.480834ms)
+✔ 角色 SoT · SQLite users.role=admin 但 Supabase 无管理角色 → 403 (3.564667ms)
+✔ 角色 SoT · Supabase user_roles=super_admin 且 SQLite role=student → 放行 (5.309625ms)
+✔ 角色 SoT · 角色撤销后立即失效（每次现查，不缓存） (7.676125ms)
+✔ service auth · 有效 APP_SECRET 仍是 machine-admin (1.93ms)
+✔ service auth · 错误的 APP_SECRET 被拒（401） (0.367708ms)
+✔ service auth · service principal 不会被当成普通用户身份 (0.378541ms)
+▶ T-029 · 可选配置缺失时的安全降级
+  ✔ ☐ 进程照常起来；日志点名缺失项，不回显任何配置值 (1.04475ms)
+  ✔ ★ /api/health 的 features 与真实可用性一致：LiveKit 缺 secret 即不可用 (21.394042ms)
+  ✔ ☐ staging 没配：数据面 503，不静默回落 SQLite (2.951209ms)
+  ✔ ★ Agora 没配：token 端点 503 VOICE_SERVICE_UNAVAILABLE，不是 500、不回吐 env 变量名 (8.077834ms)
+  ✔ ☐ Supabase 没配：陌生 bearer 一律 401，不因缺配置放行 (4.996959ms)
+  ✔ ☐ 以上请求之后进程仍在运行 (0.147541ms)
+✔ T-029 · 可选配置缺失时的安全降级 (646.665041ms)
+▶ T-010 · openSqlite 纯调用
+  ✔ 正常路径：:memory: 可开，foreign_keys 已打开 (2.07325ms)
+  ✔ 正常路径：不存在的上级目录会被建出来 (0.512167ms)
+  ✔ ★ 不是 SQLite 的文件 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.333375ms)
+  ✔ ★ 目录 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.128375ms)
+  ✔ ★ 上级路径是普通文件 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.084167ms)
+  ✔ 取不到错误码时退回 UNKNOWN 与通用提示，不抛二次异常 (0.04675ms)
+✔ T-010 · openSqlite 纯调用 (3.489792ms)
+▶ T-010 · 真进程：db.ts 打不开库时给出明确错误并非零退出
+  ✔ ★ DB_PATH 指向不是 SQLite 的文件 → 点名文件与错误码，退出码非零 (111.498334ms)
+  ✔ ★ DB_PATH 指向目录 → 点名文件与错误码，退出码非零 (111.457375ms)
+  ✔ ★ DB_PATH 指向上级路径是普通文件 → 点名文件与错误码，退出码非零 (108.779667ms)
+  ✔ 打开失败不改动那个文件（不覆盖、不截断） (109.431125ms)
+✔ T-010 · 真进程：db.ts 打不开库时给出明确错误并非零退出 (441.436958ms)
+▶ DB-12 兼容迁移 · 旧格式库
+  ✔ 两张目标表被重建 (0.571167ms)
+  ✔ 指向 rooms 的失效外键已移除 (0.076208ms)
+  ✔ 其余外键连删除动作一起原样保留 (0.079125ms)
+  ✔ 数据逐行完全一致，一条不丢也一处不改 (0.186ms)
+  ✔ 子表关系（prayer_session_items / events）不受影响 (0.075292ms)
+  ✔ 索引全部复原，含部分唯一索引的 WHERE 子句 (0.281959ms)
+  ✔ CHECK 约束仍生效 (0.086459ms)
+  ✔ users 外键仍生效（悬空 created_by 被拒） (0.090209ms)
+  ✔ room_members 未被触碰（DB-12 §12 保留作回滚参考） (0.077834ms)
+  ✔ foreign_key_check 零违规，foreign_keys 已恢复为 ON (0.0925ms)
+  ✔ 不留临时表 (0.066292ms)
+  ✔ 迁移后可以为「SQLite 没有 rooms 行」的房间写祷告会与阅读位置 (1.238541ms)
+  ✔ 重复执行是 NO-OP，schema 与数据都不再变化 (0.293834ms)
+✔ DB-12 兼容迁移 · 旧格式库 (12.252459ms)
+▶ DB-12 兼容迁移 · 新格式库
+  ✔ 由 db.ts 新建的库不含目标外键，迁移是 NO-OP 且 schema 零变化 (115.874708ms)
+✔ DB-12 兼容迁移 · 新格式库 (116.145167ms)
+▶ DB-12 兼容迁移 · Postgres 房间 + 遗留祷告/读经路径
+  ✔ 后端启动即在旧格式库上完成兼容迁移 (0.878125ms)
+  ✔ Postgres 建房 → 开祷告会：不再触发 SQLite 外键错误 (30.494ms)
+  ✔ Postgres 内置读经室 → 写共享阅读位置：不再触发 SQLite 外键错误 (11.258375ms)
+  ✔ 切换域的 SQLite 写入仍为 0，没有回写影子房间 (1.198083ms)
+✔ DB-12 兼容迁移 · Postgres 房间 + 遗留祷告/读经路径 (363.937333ms)
+✔ cooperation：Postgres 侧预置的历史行，能从 App 接口读出来 (333.075666ms)
+✔ cooperation：经 App 写入的新投稿落在 Postgres，且 SQLite 表保持为空 (8.336041ms)
+✔ cooperation：历史迁移行不因新写入而被改动 (0.096833ms)
+✔ course files：Postgres 侧的元数据能读出来，且字段映射正确 (2.972125ms)
+✔ course files：查另一门课看不到别课的文件（course_code 过滤真的生效） (2.844583ms)
+✔ course files：SQLite course_files 表全程保持为空 (0.368042ms)
+✔ ★ 迁移域 SQLite 写路径 = 0（cooperation + course_files） (0.423167ms)
+✔ rooms：已认证用户建房，host_user_id = Supabase UUID 且 host_orphaned_at 为 null (7.060708ms)
+✔ rooms：建房同时建立房主 membership，且 user_id 也是 Supabase UUID (0.149875ms)
+✔ ★ rooms：客户端传入他人 hostId 无法冒充房主 (0.982042ms)
+✔ ★ rooms：legacy SQLite id 当作 hostId 传入同样被拒（不是同一个值域） (0.815542ms)
+✔ ★ rooms：未认证不得建房（service principal 也不能成为人类房主） (0.533958ms)
+✔ rooms：system 房间不可被改写，host_user_id 保持 null (2.34875ms)
+✔ rooms：presence 心跳写入的 user_id 是 Supabase UUID (5.36925ms)
+✔ ★ 迁移域 SQLite 写路径 = 0（rooms / room_members / room_presence） (0.897959ms)
+[amas-backend] AMAS_ALLOW_CANONICAL_SCHEMA_CHANGE=1 —— 允许对 canonical 库/fake-backend/data/amas.sqlite 执行 schema 迁移：重建 prayer_sessions
+▶ DB-13A 守卫 · 路径解析判定
+  ✔ NODE_TEST_CONTEXT 是识别 tsx --test 的唯一可靠信号 (0.300417ms)
+  ✔ 测试上下文缺 DB_PATH → 抛错，且错误里点名 canonical 文件 (0.181ms)
+  ✔ DB_PATH 为空串 / 纯空格视同未设置 (0.051292ms)
+  ✔ 显式 DB_PATH → 采用之，且不算 canonical 缺省 (0.045667ms)
+  ✔ :memory: 是合法的显式路径 (0.038375ms)
+  ✔ production 缺 DB_PATH → 仍落 canonical，交给 RB-06 统一拒绝 (0.043708ms)
+  ✔ 开发上下文缺 DB_PATH → 拒绝（#26） (0.052917ms)
+  ✔ 显式指到 canonical 文件本身也算显式 —— 操作者自己指的 (0.038375ms)
+  ✔ 日志行同时给出路径与来源 (0.106959ms)
+✔ DB-13A 守卫 · 路径解析判定 (1.3425ms)
+▶ DB-13A 守卫 · canonical 改 schema 授权
+  ✔ canonical 缺省 + 无授权 → 抛错，并列出会改哪几张表 (0.125125ms)
+  ✔ canonical 缺省 + 显式授权 → 放行 (0.288334ms)
+  ✔ 授权开关只认精确的 "1"，不接受 true / yes (0.075209ms)
+  ✔ 显式 DB_PATH → 无条件放行（不需要授权开关） (0.026ms)
+✔ DB-13A 守卫 · canonical 改 schema 授权 (0.597708ms)
+▶ DB-13A 守卫 · 真进程加载 db.ts
+  ✔ 测试上下文缺 DB_PATH → 进程拒绝启动（fail closed） (111.679417ms)
+  ✔ 显式临时 DB_PATH 正常工作，并打印解析出的路径 (120.901042ms)
+  ✔ 显式路径下 DB-12 兼容迁移照常执行（守卫没有挡住已授权的路径） (121.729917ms)
+  ✔ canonical 数据文件在本套测试全程未被改动 (0.171792ms)
+✔ DB-13A 守卫 · 真进程加载 db.ts (354.987666ms)
+▶ DB-13B · COMMUNITY
+  ✔ 发帖落在 Postgres，主体是 Supabase UUID (12.7685ms)
+  ✔ 点赞 / 评论落 Postgres，且计数由明细表得出 (18.661834ms)
+  ✔ 列表把点赞数与评论一起批量带回，likedByMe 按查看者判定 (14.97725ms)
+  ✔ 不存在的关联课程不阻止发帖，但不会写进外键列 (7.810417ms)
+  ✔ 好友请求 → 接受 → 列表 → 解除，全程落 Postgres 且用 UUID (28.528916ms)
+  ✔ 公告落 Postgres；type 枚举两侧取值一致 (6.138375ms)
+  ✔ ★ 重启后动态/评论/好友请求仍然读得回来（Map 不再是真相源） (360.458791ms)
+  ✔ COMMUNITY 的 SQLite 表写入为 0 (1.864833ms)
+✔ DB-13B · COMMUNITY (775.39675ms)
+▶ DB-13B · LEARNING
+  ✔ 课程目录读自 canonical course_catalog，标签映射不变 (2.371333ms)
+  ✔ 目录 admin 写路径已停用（501 + 明确 code），且不放宽授权 (13.005708ms)
+  ✔ 学习进度按 Supabase UUID 落 Postgres，用户之间互不干扰 (9.487292ms)
+  ✔ growth（信仰成长档案）落 app_christian_profile，state 是 jsonb 对象 (5.485083ms)
+  ✔ pt（Pocket Theology）落 app_practice_training_state (4.651333ms)
+  ✔ 图书馆书目与收藏落 Postgres；收藏切换幂等 (29.226084ms)
+✔ DB-13B · LEARNING (64.480875ms)
+▶ DB-13B · PUSH
+  ✔ register 幂等；refresh 只刷新不重复；unregister 精确删除 (12.999666ms)
+  ✔ 非法 platform → 400；缺 token → 400 (1.012958ms)
+✔ DB-13B · PUSH (14.13725ms)
+▶ DB-13B · PRAYER 整域
+  ✔ 祷告主题整体替换，落 app_room_prayer_topics 且 seq 由服务端重排 (10.789083ms)
+  ✔ 祷告分享落 Postgres；clientRequestId 幂等；author_state 只读不写 (11.257584ms)
+  ✔ 代祷登记幂等，计数由明细表得出 (16.602791ms)
+  ✔ 举报落 Postgres，同一人重复举报不产生新行 (21.161666ms)
+  ✔ 非法举报原因 → 400（枚举两侧取值一致） (3.793375ms)
+  ✔ 祷告会 create → start → advance → end，全程落 Postgres 且 revision 递增 (44.505458ms)
+  ✔ revision 不匹配 → 409（乐观并发在条件更新里，不在应用层判断） (23.58425ms)
+  ✔ active 会话的结构被冻结（条件更新里带 status，不靠应用层拦） (40.719959ms)
+  ✔ 共享阅读位置落 Postgres；expectedRevision 冲突 → 409 (24.962417ms)
+  ✔ ★ 祷告历史不跨存储：六张表全部读 Postgres，纪要能拿到会中分享 (17.357291ms)
+  ✔ 那 15 行被裁定 SKIP 的 legacy fixture 数据不得被复制进 Postgres (0.150208ms)
+✔ DB-13B · PRAYER 整域 (215.3545ms)
+▶ DB-13B · 通用边界
+  ✔ 客户端不能声称任意 UUID —— 身份只来自 principal.authId (4.713ms)
+  ✔ legacy SQLite id 不能当作 Supabase 身份使用 (1.028541ms)
+  ✔ service principal 没有人类身份 → 用户域接口 401 (2.114417ms)
+  ✔ 响应里绝不出现 service-role key (7.5345ms)
+  ✔ 全部已切域的 SQLite 表写入合计为 0 (7.131958ms)
+  ✔ 刻意保留在 SQLite 的表仍然可用 (0.565875ms)
+✔ DB-13B · 通用边界 (23.251333ms)
+▶ DB-13C · 游标与去重竞态
+  ✔ ★ 1 远端较小 id 不会被本地 emit 挤掉（修复前：永久跳过） (12.557125ms)
+  ✔ ★ 2 插入响应慢于轮询时不重复投递（修复前：同一 id 投两次） (204.372667ms)
+  ✔ ★ 3 启动期游标未就绪时不重放历史（修复前：从 0 全量重发） (258.876291ms)
+  ✔ ★ 4 stop 之后在途轮询不再投递，也不污染重启后的游标 (289.794542ms)
+  ✔ 回看窗口能补上窗口内迟到提交的较小 id (4.193417ms)
+  ✔ ★ 超出回看窗口的迟到提交会丢 —— 这是已声明的限制，不是意外 (2.888083ms)
+  ✔ 房间隔离在轮询路径上同样成立 (2.175625ms)
+✔ DB-13C · 游标与去重竞态 (786.373292ms)
+▶ DB-13C · 保留期裁剪的计数正确性
+  ✔ ★ 过期事件多于 PostgREST 行数上限时不得少报（修复前：按上限截断） (5.279708ms)
+✔ DB-13C · 保留期裁剪的计数正确性 (5.537875ms)
+▶ DB-13C · 事件写入 Postgres
+  ✔ emit 落在 Postgres，payload 只含允许的字段 (11.006166ms)
+  ✔ eventId 来自 Postgres IDENTITY：递增、不由调用方指定 (3.489125ms)
+  ✔ createdAt 契约不漂移：Postgres 存 timestamptz，对外是 epoch 毫秒 (0.889709ms)
+[realtime] emit failed room=prayer_room type=prayer.changed: Supabase staging 请求失败 (HTTP 500): {"message":"injected failure"}
+[realtime] eventsSince failed: Supabase staging 请求失败 (HTTP 500): {"message":"injected failure"}
+[realtime] currentEventId failed: Supabase staging 请求失败 (HTTP 500): {"message":"injected failure"}
+[realtime] retention sweep failed: Supabase staging 请求失败 (HTTP 500): {"message":"injected failure"}
+  ✔ ★ 持久层瞬时失败时 emit 返回 null 且不抛 —— 业务请求不受牵连 (8.892042ms)
+✔ DB-13C · 事件写入 Postgres (34.777292ms)
+▶ DB-13C · 续传与房间隔离
+  ✔ eventsSince 按 id 游标取本房事件，且按 id 升序 (7.171375ms)
+  ✔ ★ 房间隔离：Room A 的事件不会出现在 Room B 的续传里 (8.120666ms)
+  ✔ 订阅者只收到本房事件（进程内直发同样隔离） (3.422625ms)
+  ✔ currentEventId 反映当前最大 id；空表时为 0 (3.066375ms)
+✔ DB-13C · 续传与房间隔离 (21.970541ms)
+▶ DB-13C · 持久事件日志的跨实例可见性
+  ✔ ★ 另一个「读者」能从 Postgres 看见已有事件（不依赖本进程内存） (5.159959ms)
+  ✔ 部署说明精确区分「事件日志跨实例」与「整个后端未验证多实例」 (0.150291ms)
+✔ DB-13C · 持久事件日志的跨实例可见性 (5.38575ms)
+▶ DB-13C · 保留期裁剪
+  ✔ 只删超过 48h 的事件，新事件一条不动 (4.762375ms)
+  ✔ 没有过期事件时 sweep 返回 0，且不发出删除请求 (1.546333ms)
+✔ DB-13C · 保留期裁剪 (6.378625ms)
+▶ DB-13C · SQLite 写入底线
+  ✔ ★ SQLite room_realtime_events 运行时读写 = 0 (0.07575ms)
+  ✔ realtime 模块不再依赖 db.ts（整套测试没有打开过 SQLite） (0.026125ms)
+  ✔ canonical amas.sqlite 在本套测试全程未被改动 (0.060209ms)
+✔ DB-13C · SQLite 写入底线 (0.208625ms)
+▶ #22 · 未认证回落必须按 IPv6 子网归一
+  ✔ ★ 同一 /56 内换地址不得换计数桶（修复前：可绕过） (3.330583ms)
+  ✔ 不同 /56 仍然是不同的桶 —— 不能归一过头 (0.121917ms)
+  ✔ IPv4 行为完全不变（归一化只影响 IPv6） (0.05025ms)
+  ✔ IPv4-mapped IPv6 归一回 IPv4，与直连同一个桶 (0.156083ms)
+✔ #22 · 未认证回落必须按 IPv6 子网归一 (4.10175ms)
+▶ #22 · 不得破坏 Layer B 原有语义
+  ✔ 认证用户按 userId 计数，换 IP 也是同一个桶 (0.076625ms)
+  ✔ 两个认证用户互不影响（同 NAT 下 A 刷屏不连累 B） (0.03775ms)
+  ✔ 拿不到 IP 时仍回落 anon (0.0735ms)
+  ✔ 不同动作各自计数（suffix 仍然参与 key） (0.138333ms)
+✔ #22 · 不得破坏 Layer B 原有语义 (0.997292ms)
+[amas-backend] AMAS_ALLOW_CANONICAL_SCHEMA_CHANGE=1 —— 允许对 canonical 库/fake-backend/data/amas.sqlite 执行 schema 迁移：重建 prayer_sessions
+▶ #26 · 开发上下文缺 DB_PATH 必须 fail closed
+  ✔ ★ 开发上下文缺 DB_PATH → 抛错（修复前：静默用 canonical） (0.4005ms)
+  ✔ 错误信息必须可操作：点名文件 + 三条出路 (0.111917ms)
+  ✔ 显式 DB_PATH 在开发上下文下照常工作（围堵不得妨碍开发） (0.053041ms)
+  ✔ DB-13A 的测试上下文守卫未被削弱 (0.070875ms)
+✔ #26 · 开发上下文缺 DB_PATH 必须 fail closed (1.03775ms)
+▶ #26 · production 语义刻意保持不变（RB-06 仍是唯一把关者）
+  ✔ production 缺 DB_PATH → 不抛，仍落 canonical (0.063709ms)
+  ✔ 在这里提前抛会顶掉 startupGuard 的完整缺配置清单 —— 所以不抛 (0.060792ms)
+✔ #26 · production 语义刻意保持不变（RB-06 仍是唯一把关者） (0.184333ms)
+▶ #26 · 兼容逃生口 AMAS_ALLOW_CANONICAL_DB
+  ✔ 显式 =1 → 恢复旧行为，落 canonical 并标记来源 (0.079875ms)
+  ✔ 启动日志把「正在用 canonical」写明白，不让它悄悄发生 (0.063708ms)
+  ✔ 只认精确的 "1"，不接受 true / yes / 0 (0.079708ms)
+  ✔ ★ 逃生口不放宽 schema 守卫 —— 两把锁各管各的 (0.352042ms)
+  ✔ 显式 DB_PATH 优先于逃生口（指名道姓的那个说了算） (0.048708ms)
+✔ #26 · 兼容逃生口 AMAS_ALLOW_CANONICAL_DB (0.74675ms)
+▶ #26 · 真进程加载 db.ts
+  ✔ ★ 开发上下文缺 DB_PATH → 进程拒绝启动，且没有创建 canonical 文件 (109.148ms)
+  ✔ 开发上下文 + 显式 DB_PATH → 正常启动，只写那个临时夹具 (115.082ms)
+  ✔ canonical 文件在本组用例全程未被改动 (0.123542ms)
+✔ #26 · 真进程加载 db.ts (224.760666ms)
+▶ #26 · npm run dev 的包装器
+  ✔ ★ 未设 DB_PATH 时 dev 库落在 .tmp-dev，而不是 canonical (24.241916ms)
+  ✔ 已显式设置 DB_PATH 时不覆盖（CI / 特殊调试仍然可控） (23.975959ms)
+  ✔ 包装器给出的路径确实能让 db.ts 正常启动（闭环） (112.794458ms)
+✔ #26 · npm run dev 的包装器 (161.160041ms)
+▶ #26 · production 被拒时不得先碰数据文件（启动顺序）
+  ✔ ★ production 缺配置 → exit(1)，且数据文件未被创建/打开 (195.163209ms)
+✔ #26 · production 被拒时不得先碰数据文件（启动顺序） (195.26025ms)
+▶ T-011 · SUPABASE_URL 带 user:pass@
+  ✔ ★ emitRoomEvent：照常降级，日志不含凭据但保留排障信息 (1.856833ms)
+  ✔ ★ eventsSince（断线续传）：照常降级，日志不含凭据但保留排障信息 (0.326542ms)
+  ✔ ★ currentEventId（起始游标）：照常降级，日志不含凭据但保留排障信息 (0.147417ms)
+  ✔ ★ sweepRealtimeEvents：照常降级，日志不含凭据但保留排障信息 (0.1955ms)
+  ✔ pollOnce（全局轮询）：失败时静默，不产生任何日志 (0.194292ms)
+✔ T-011 · SUPABASE_URL 带 user:pass@ (11.968625ms)
+▶ T-011 · 网关把 apikey / Authorization 回显进响应体
+  ✔ ★ emitRoomEvent：照常降级，日志不含凭据但保留排障信息 (10.821375ms)
+  ✔ ★ eventsSince（断线续传）：照常降级，日志不含凭据但保留排障信息 (1.345333ms)
+  ✔ ★ currentEventId（起始游标）：照常降级，日志不含凭据但保留排障信息 (1.864625ms)
+  ✔ ★ sweepRealtimeEvents：照常降级，日志不含凭据但保留排障信息 (1.961125ms)
+  ✔ pollOnce（全局轮询）：失败时静默，不产生任何日志 (1.787375ms)
+✔ T-011 · 网关把 apikey / Authorization 回显进响应体 (17.98025ms)
+▶ T-011 · redactSecrets / safeErrorMessage
+  ✔ 抹掉：配置里的密钥原值、URL userinfo、Bearer、JWT、key=value 形式 (0.080917ms)
+  ✔ 不误伤：普通排障信息原样保留 (0.034917ms)
+  ✔ 过短的配置值不做全文替换（避免把普通单词抹掉） (0.024375ms)
+  ✔ safeErrorMessage：非 Error 也能处理，压成一行并截断 (0.055458ms)
+✔ T-011 · redactSecrets / safeErrorMessage (0.492333ms)
+▶ T-026 · subscribeRoom 清理与重复监听
+  ✔ ★ 同一个 fn 重复订阅只算一个监听：事件只投一次；取消一次即全部取消 (12.4615ms)
+  ✔ ★ 取消函数重复调用不得误删别的连接的订阅（修复前：另一条连接从此收不到事件） (2.272125ms)
+  ✔ ☐ 取消一个订阅不影响同房间其他订阅，也不影响其他房间 (4.352208ms)
+✔ T-026 · subscribeRoom 清理与重复监听 (29.220791ms)
+[server] [amas-backend] SQLite: /Users/macpro/Projects/amas-migration/restored-package-20260912-192006/amas-app/worktrees/db-13c-realtime/backend/.tmp-test/smoke-88218-1789509215811.sqlite  ← 来自 DB_PATH
+[server] [amas-backend] SEC-3 migration: +prayer_sessions.title, room_members.role, prayer_shares.hidden_at, prayer_shares.hidden_by, prayer_shares.hidden_reason, prayer_shares.client_request_id
+[server] [amas-backend] listening on :62548
+[server] [amas-backend] cors origins: *
+[amas-backend] gemini configured: true
+[server] [amas-backend] IDENTITY: supabase host=127.0.0.1:62547 (local) · service-role key=SET
+[server] [amas-backend] VOICE SERVICE READY — livekit url=wss://dummy.livekit.cloud
+[server.err] [amas-backend] WARNING: JWT_SECRET is not set — derived from APP_SECRET. Set JWT_SECRET to a dedicated random value in production.
+[server] [amas-backend] scripture canon loaded — 66 books (shared reading validation ready)
+[server] [amas-backend] realtime: SSE over authenticated fetch; durable event log in shared Postgres (public.app_room_realtime_events) — REALTIME EVENT LOG: CROSS-INSTANCE VISIBLE. OVERALL BACKEND MULTI-INSTANCE: NOT YET FULLY VERIFIED — legacy user identity still lives in local SQLite (/Users/macpro/Projects/amas-migration/restored-package-20260912-192006/amas-app/worktrees/db-13c-realtime/backend/.tmp-test/smoke-88218-1789509215811.sqlite); running multiple instances would give each its own identity store. Event delivery is best-effort, not lossless: identity allocation order is not commit order, so a late-committing lower id beyond the 50-id look-back window can be skipped; clients reconcile via periodic REST refresh.
+[server] [amas-backend] system rooms OK — 0 room(s), each with >= 2 moderator(s).
+✔ GET /api/health returns ok and features flags (321.825875ms)
+✔ voice token without auth returns 401 (4.790792ms)
+✔ voice token for a non-existent room returns 404 (2.838792ms)
+✔ legacy /api/voice/token path is gone (1.24575ms)
+✔ GET /api/health does NOT require auth (0.466375ms)
+✔ POST /api/rooms registers a private room (45.234708ms)
+✔ POST /api/rooms registers a public room (no password) (7.993375ms)
+✔ POST /api/rooms/validate succeeds with correct password (21.902833ms)
+✔ POST /api/rooms/validate succeeds for public room without password (2.3295ms)
+✔ POST /api/rooms/validate 401 on wrong password (22.453417ms)
+✔ POST /api/rooms/validate 401 when password missing on private room (2.430666ms)
+✔ POST /api/rooms/validate 404 on unknown room (2.070333ms)
+✔ POST /api/rooms/validate 400 when roomId missing (0.373625ms)
+✔ AUTH-M7 · legacy 自签 HS256 token 被拒（401，且绝不回退验签） (1.008542ms)
+✔ AUTH-M7 · 已移除的端点一律 404 (2.087542ms)
+✔ AUTH-M7 · 畸形 bearer 被拒（401） (1.30025ms)
+✔ GET /api/auth/me with valid access token returns user (1.517333ms)
+✔ GET /api/auth/me with missing token returns 401 (0.462833ms)
+✔ PATCH /api/auth/me without auth returns 401 (0.420375ms)
+✔ PATCH /api/auth/me with valid token updates name (1.392583ms)
+✔ GET /api/auth/me after PATCH reflects the new value (1.68475ms)
+✔ PATCH /api/auth/me with empty name returns 400 (1.263584ms)
+✔ POST /api/cooperation rejects missing fields (0.464292ms)
+✔ POST /api/cooperation rejects invalid email (0.412625ms)
+✔ POST /api/cooperation happy path returns id + receivedAt (2.299042ms)
+✔ GET /api/cooperation without auth returns 401 (0.330333ms)
+✔ GET /api/cooperation as non-admin returns 403 (2.803541ms)
+✔ GET /api/cooperation as admin (service token) returns array (1.905667ms)
+✔ GET /api/posts returns array (initially empty or non-empty depending on order) (1.880084ms)
+✔ POST /api/posts without auth returns 401 (0.338833ms)
+✔ POST /api/posts creates a post for the authed user (2.799459ms)
+✔ DELETE /api/posts/:id by non-author returns 403 (5.834417ms)
+✔ DELETE /api/posts/:id by author returns 200 (9.245625ms)
+✔ POST /api/posts/:id/like toggles like for the caller (14.410167ms)
+✔ GET /api/announcements is public and returns an array (2.051542ms)
+✔ POST /api/announcements as student returns 403 (2.705208ms)
+✔ POST /api/announcements as admin (seeded) returns 200 (4.413959ms)
+✔ POST /api/auth/_promote 已移除：带 APP_SECRET 也返回 404 (1.196834ms)
+✔ 普通用户仍然无法访问 admin 端点（403） (2.441417ms)
+✔ service token 仍被当作 machine-admin（未因移除 _promote 受影响） (1.900542ms)
+✔ GET /api/courses returns array (initially) (1.965709ms)
+✔ POST /api/courses as student returns 403 (2.638416ms)
+✔ POST /api/courses as admin -> 501（目录写路径已停用，附明确 code） (0.366541ms)
+✔ PATCH /api/courses/:id as admin -> 501 (0.325041ms)
+✔ DELETE /api/courses/:id as admin -> 501（绝不删 canonical 目录行） (0.306958ms)
+✔ GET /api/courses 从 canonical course_catalog 读，中文分类/学位标签保持不变 (1.782333ms)
+✔ POST /api/courses/:id/progress as authed user saves progress (4.320042ms)
+✔ GET /api/courses/:id/progress returns the saved value for that user (7.773792ms)
+✔ GET /api/courses/:id/progress for a DIFFERENT user is independent (6.623167ms)
+✔ GET /api/courses/progress batch endpoint returns only this user progress map (9.60075ms)
+✔ POST /api/friends/requests A->B returns 200 (9.4965ms)
+✔ POST /api/friends/requests duplicate returns 409 (16.789625ms)
+✔ GET /api/friends/requests/incoming lists A as sender for B (14.252834ms)
+✔ POST /api/friends/requests/:id/accept by non-target returns 403 (13.127792ms)
+✔ POST /api/friends/requests/:id/accept by target creates friendship (18.962208ms)
+✔ GET /api/friends as A returns B after accept (18.607792ms)
+✔ DELETE /api/friends/:userId unfriends both sides (18.801625ms)
+✔ POST /api/push/register without auth returns 401 (0.578875ms)
+✔ POST /api/push/register with auth returns 200 + count: 1 (3.62325ms)
+✔ POST /api/push/register is idempotent for the same token (7.814959ms)
+✔ GET /api/push/tokens returns count and platform breakdown (6.387ms)
+✔ POST /api/push/test returns 200 with stub message when APNs unconfigured (6.643917ms)
+✔ POST /api/posts still succeeds when APNs is unconfigured (regression) (6.356167ms)
+✔ POST /api/announcements still succeeds when APNs is unconfigured (regression) (6.007334ms)
+✔ POST /api/images without auth returns 401 (0.5005ms)
+✔ POST /api/images with auth + 1x1 PNG returns id + url (2.984458ms)
+✔ GET /api/images/:id returns the image with correct content-type (4.309333ms)
+✔ GET /api/images/:id for unknown id returns 404 (0.373625ms)
+✔ POST /api/courses/:id/files without auth returns 401 (0.381041ms)
+✔ POST /api/courses/:id/files as admin returns meta with download url (2.800375ms)
+✔ GET /api/courses/:id/files lists the uploaded file (authed) (4.684792ms)
+✔ GET /api/courses/:id/files without auth returns 401 (0.383208ms)
+✔ GET /api/courses/:id/files/:fileId downloads exact bytes + filename (5.0035ms)
+✔ GET /api/courses/:id/files/:fileId unknown id returns 404 (1.841ms)
+✔ DELETE /api/courses/:id/files/:fileId as admin removes it (7.784375ms)
+✔ GET /api/library/books initially returns an array (1.955375ms)
+✔ POST /api/library/books as student returns 403 (3.1565ms)
+✔ POST /api/library/books as admin (service) returns 200 + new book (2.513541ms)
+✔ GET /api/library/books?q= returns only matching books (6.808459ms)
+✔ POST /api/library/favorites/:id toggles on then off for the same user (16.290625ms)
+✔ GET /api/library/favorites returns the favorited book ids (10.367042ms)
+✔ GET /api/pt/state without auth returns 401 (1.2655ms)
+✔ PT state round-trip: empty → PUT → GET returns the same state (8.012ms)
+✔ PUT /api/pt/state rejects non-object state with 400 (1.64225ms)
+✔ PT state is per-user: user B does not see user A state (6.666375ms)
+✔ GET /api/growth/state without auth returns 401 (0.515041ms)
+✔ Growth state round-trip and per-user isolation (7.638375ms)
+✔ WS /api/gemini/live accepts upgrade and emits error or closed (217.762667ms)
+✔ Phase 5 · 结束的祷告会不再凭空消失，可通过 summary 取回 (87.961416ms)
+✔ Phase 5 · 计划过 != 进行过：未被切换到的项目不进 journey (58.399333ms)
+✔ Phase 5 · 回头再祷告一次会记成两段，不被合并 (71.825583ms)
+✔ Phase 5 · 时长由服务端时间戳算出，不接受客户端时钟 (188.642208ms)
+✔ Phase 5 · 会中分享按时间窗归属；会前会后的分享不算进这一场 (124.285041ms)
+✔ Phase 5 · 历史不是治理后门：已删除与已隐藏的分享不得重现 (90.5075ms)
+✔ Phase 5 · 匿名在历史里同样成立，连房主也拿不到作者身份 (63.452ms)
+✔ Phase 5 · 继续代祷复用 prayer_intercessions，历史里能看到自己的登记 (80.928333ms)
+✔ Phase 5 · 不返回任何缺乏数据支撑的指标（字段必须不存在，不是 0） (68.780416ms)
+✔ Phase 5 · history 列表倒序、分页，且只含已结束的场次 (148.303042ms)
+✔ Phase 5 · 非成员拿不到历史与纪要；跨房间取 session 一律 404 (57.118666ms)
+✔ Phase 5 · 未结束的场次不给 summary（409），不存在的给 404 (37.186125ms)
+[server] [amas-backend] received SIGTERM, shutting down…
+✔ 未配置 Supabase → 明确报告"没有任何用户能登录" (0.372083ms)
+✔ 已配置 → 打印 host（含 project ref），供人眼核对环境 (0.082958ms)
+✔ ★ 绝不打印 service-role key (0.094583ms)
+✔ 缺 service-role key → 明确警告管理员会 403 (0.046917ms)
+✔ 本地 Supabase 被标为 local，不会被误认成远端环境 (0.059792ms)
+✔ URL 无法解析时不抛错，如实报告 unparsable (0.050209ms)
+▶ T-022 · production 启动失败提示
+  ✔ ★ 三项都有值但都不安全 → 各报具体原因，一次列全，exit 1 (200.040709ms)
+  ✔ ★ 只缺 CORS_ORIGINS → 只报这一项 (196.537458ms)
+  ✔ ★ 提示里不回显任何配置值（被判不合格的也不回显） (207.724791ms)
+  ✔ ☐ 占位配置齐备 → 门禁放行，进程继续到打开数据库 (270.189ms)
+✔ T-022 · production 启动失败提示 (874.967667ms)
+✔ production + 配置齐备 → 无问题、放行 (0.838708ms)
+✔ production 缺 JWT_SECRET → 拒绝启动 (0.143875ms)
+✔ JWT_SECRET 过短 → 拒绝启动 (0.046333ms)
+✔ production 缺 DB_PATH → 拒绝启动（缺省路径在代码目录内，重建即丢数据） (0.045ms)
+✔ production 用 :memory: 数据库 → 拒绝启动 (0.044584ms)
+✔ production 缺 CORS_ORIGINS → 拒绝启动（会回落到 localhost:5173） (0.046959ms)
+✔ production 的 CORS 含回环地址 → 拒绝启动 (0.065833ms)
+✔ 多项同时缺失 → 一次性报全，不是报一条就退 (0.066167ms)
+✔ development：即使什么都没配也照常放行 (0.051333ms)
+✔ NODE_ENV 未设置（本地默认）→ 照常放行 (0.075958ms)
+✔ test 环境 → 照常放行 (0.044333ms)
+✔ isProduction 只认精确的 production (0.040166ms)
+✔ 护栏不修改传入的 env —— 绝不自动补生产密钥 (0.0415ms)
+ℹ tests 336
+ℹ suites 34
+ℹ pass 336
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13476.022709
+exit=0 duration_s=14
+
+===== [V3] $ node scripts/check-sqlite-native.mjs
+SQLITE_NATIVE OK node v24.19.0（NODE_MODULE_VERSION 137） sqlite 3.53.1 rows=3
+exit=0 duration_s=0
+
+===== [V4] $ rm -rf '/private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032' && node scripts/check-voice-config.mjs && npx vite build --outDir '/private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032' --emptyOutDir && node scripts/check-dist-assets.mjs '/private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032'
+[voice-guard] ok - transport="(none)"
+vite v6.4.2 building for production...
+transforming...
+✓ 1916 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/index.html                                    5.71 kB │ gzip:   2.04 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/index-Cki3eqiu.js                      0.12 kB │ gzip:   0.12 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/writeOutcome-Ci9fSr2-.js               0.13 kB │ gzip:   0.12 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/check-QRB5sNRh.js                      0.29 kB │ gzip:   0.24 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/chevron-left-BfUqZnHp.js               0.30 kB │ gzip:   0.25 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/clipboard-C6-Kf24z.js                  0.30 kB │ gzip:   0.29 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/permissions-3sGaQYLw.js                0.31 kB │ gzip:   0.17 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/square-B3KVx3x8.js                     0.32 kB │ gzip:   0.26 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/plus-BbPS4pFo.js                       0.33 kB │ gzip:   0.25 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/index-Ky6R4Yka.js                      0.34 kB │ gzip:   0.25 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/clock-Cm1co96a.js                      0.34 kB │ gzip:   0.27 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/arrow-left-BHyQtzhz.js                 0.34 kB │ gzip:   0.27 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/arrow-down-BbEWIuVd.js                 0.34 kB │ gzip:   0.26 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/play-B5yv9AFc.js                       0.36 kB │ gzip:   0.28 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/flame-Df_mn5-W.js                      0.37 kB │ gzip:   0.29 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/info-CPL40iWN.js                       0.37 kB │ gzip:   0.28 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/ellipsis-DHnSY1NC.js                   0.39 kB │ gzip:   0.27 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/target-CidmJub0.js                     0.39 kB │ gzip:   0.27 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/upload-BZtQdE2L.js                     0.40 kB │ gzip:   0.30 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/copy-DMIcbHzw.js                       0.40 kB │ gzip:   0.31 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/download-DpXvFLHK.js                   0.41 kB │ gzip:   0.30 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/pen-B74QYw2l.js                        0.41 kB │ gzip:   0.31 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/headphones-pm-c4Xly.js                 0.41 kB │ gzip:   0.29 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/globe-eHndyuZ0.js                      0.41 kB │ gzip:   0.29 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/message-circle-DkxdshUj.js             0.41 kB │ gzip:   0.32 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/index-nRtzIo-2.js                      0.42 kB │ gzip:   0.29 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/flag-rZk1X7pQ.js                       0.43 kB │ gzip:   0.31 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/link-CXIIq7ul.js                       0.43 kB │ gzip:   0.30 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/heart-DyaefEOY.js                      0.43 kB │ gzip:   0.32 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/scroll-CnWVKu1O.js                     0.44 kB │ gzip:   0.31 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/image-DNg97ZU8.js                      0.44 kB │ gzip:   0.33 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/pencil-C3EhgK-6.js                     0.45 kB │ gzip:   0.33 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/pen-line-zHbdq_aT.js                   0.45 kB │ gzip:   0.33 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/bell-DKZdacGy.js                       0.46 kB │ gzip:   0.34 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/send-EUFjlOV5.js                       0.46 kB │ gzip:   0.34 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/save-CDg8qNUw.js                       0.50 kB │ gzip:   0.33 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/trash-2-Crg4jDpw.js                    0.50 kB │ gzip:   0.32 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/camera-CfCP7EdU.js                     0.51 kB │ gzip:   0.35 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/share-2-D4SId1Ok.js                    0.53 kB │ gzip:   0.34 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/building-2-B8php_Eo.js                 0.56 kB │ gzip:   0.34 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/file-text-Bg-NsIhd.js                  0.56 kB │ gzip:   0.36 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/layers-DyMF5xfO.js                     0.59 kB │ gzip:   0.34 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/star-BHrg7c2F.js                       0.65 kB │ gzip:   0.40 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/settings-H68qjlJk.js                   0.66 kB │ gzip:   0.36 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/log-out-DRgEce7H.js                    0.77 kB │ gzip:   0.40 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/cooperationService-BBnherdy.js         0.80 kB │ gzip:   0.50 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/libraryCatalogCache-BHKPz34a.js        0.84 kB │ gzip:   0.44 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/web-CgI7KbW1.js                        0.85 kB │ gzip:   0.41 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/clipboard-list-f_uD7ZmZ.js             0.96 kB │ gzip:   0.47 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/lightbulb-Dzau874k.js                  0.98 kB │ gzip:   0.50 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/shield-BNqIdhWr.js                     1.31 kB │ gzip:   0.56 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/roomService-N0OaNauC.js                1.56 kB │ gzip:   0.83 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/sprout-Dn1TbuK1.js                     1.67 kB │ gzip:   0.60 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/chatMessages-Czb2D52E.js               2.18 kB │ gzip:   1.15 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/imageStore-BrZuCxkk.js                 3.53 kB │ gzip:   1.48 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/programData-D9gGxT-d.js                3.63 kB │ gzip:   1.47 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/libraryFavorites-DqUoMBnR.js           3.95 kB │ gzip:   1.43 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/TrialCoursesView-cQpneWCB.js           4.00 kB │ gzip:   1.83 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/imageUploadService-VBzOGeeV.js         4.90 kB │ gzip:   1.61 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/CoursePathView-kwTJcmjM.js             7.63 kB │ gzip:   2.44 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/index-CKZhs57K.js                      8.51 kB │ gzip:   3.47 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/GlobalSearch-BIDjuB2H.js               9.00 kB │ gzip:   4.08 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/AIServiceChat-50FoIz_W.js             10.45 kB │ gzip:   5.13 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/CooperationView-D3JgYr3c.js           12.45 kB │ gzip:   4.37 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/AnnouncementsView-BvjFN_14.js         15.09 kB │ gzip:   5.08 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/LibraryView-BaTT54lf.js               23.90 kB │ gzip:   8.50 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/ProfileView-p4UdQb8X.js               33.76 kB │ gzip:  10.11 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/ChatView-BDQEoh4h.js                  35.05 kB │ gzip:  10.89 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/CoursesView-RxPIhF3c.js               36.32 kB │ gzip:   9.72 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/CourseDetailView-BP5HanLT.js          47.61 kB │ gzip:  14.27 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/i18n-vendor-D_GJEaTN.js               50.30 kB │ gzip:  16.62 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/CommunityView-eXMIrqU3.js             74.72 kB │ gzip:  20.30 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/CollegeView-CwFptChv.js              100.76 kB │ gzip:  23.90 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/CustomTheologyView-BMI0CTLB.js       163.05 kB │ gzip:  53.86 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/VoiceRoomOverlay-D0NcmphR.js         184.13 kB │ gzip:  52.23 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/react-vendor-lRj4s4pD.js             193.99 kB │ gzip:  60.63 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/PocketTheologyView-BuX5tNFp.js       266.80 kB │ gzip:  78.64 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/index-BTC6jglv.js                    285.61 kB │ gzip:  55.88 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/index-CDjPFyFd.js                    404.86 kB │ gzip: 118.31 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/livekit-client.esm-CFmSLIEi.js       527.34 kB │ gzip: 137.67 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032/assets/AgoraRTC_N-production-CsLzIVQj.js  1,527.11 kB │ gzip: 418.54 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.99s
+DIST_ASSETS OK: 42 处本地引用，全部存在（/private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-t032）
+exit=0 duration_s=3
+
+===== [V5] $ npm run test:regression
+
+> amas---asian-missionary-theological-seminary@0.0.0 test:regression
+> node backend/node_modules/tsx/dist/cli.mjs scripts/verify-room-presence.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-room-reading-position.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-rooms-render.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-phase5.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-system-room-moderator.mjs
+
+
+──── bible_reading ────
+  PASS  bible_reading: A join+heartbeat 成功 — join=200 beat=200
+  PASS  bible_reading: A 进入后 presence = A 一人 — count=1
+  PASS  bible_reading: 显示名来自服务器 users.name — 林牧师
+  PASS  bible_reading: B 进入后两端都看到 2 — A看到2 B看到2
+  PASS  bible_reading: C 进入后三端都看到 3 — 3/3/3
+  PASS  bible_reading: 三端姓名可信且无幽灵成员 — 王弟兄, 陈传道, 林牧师
+  PASS  bible_reading: presence 不含 speaker / speaking / mic 等音频字段
+  PASS  bible_reading: 同账号重复心跳仍算 1 人 — count=3
+  PASS  bible_reading: B 退出后 A/C 看到 2 — 2/2
+  PASS  bible_reading: B 退出后名单里确实没有 B
+
+──── preaching_room ────
+  PASS  preaching_room: A join+heartbeat 成功 — join=200 beat=200
+  PASS  preaching_room: A 进入后 presence = A 一人 — count=1
+  PASS  preaching_room: 显示名来自服务器 users.name — 林牧师
+  PASS  preaching_room: B 进入后两端都看到 2 — A看到2 B看到2
+  PASS  preaching_room: C 进入后三端都看到 3 — 3/3/3
+  PASS  preaching_room: 三端姓名可信且无幽灵成员 — 王弟兄, 陈传道, 林牧师
+  PASS  preaching_room: presence 不含 speaker / speaking / mic 等音频字段
+  PASS  preaching_room: 同账号重复心跳仍算 1 人 — count=3
+  PASS  preaching_room: B 退出后 A/C 看到 2 — 2/2
+  PASS  preaching_room: B 退出后名单里确实没有 B
+
+──── praise_room ────
+  PASS  praise_room: A join+heartbeat 成功 — join=200 beat=200
+  PASS  praise_room: A 进入后 presence = A 一人 — count=1
+  PASS  praise_room: 显示名来自服务器 users.name — 林牧师
+  PASS  praise_room: B 进入后两端都看到 2 — A看到2 B看到2
+  PASS  praise_room: C 进入后三端都看到 3 — 3/3/3
+  PASS  praise_room: 三端姓名可信且无幽灵成员 — 王弟兄, 陈传道, 林牧师
+  PASS  praise_room: presence 不含 speaker / speaking / mic 等音频字段
+  PASS  praise_room: 同账号重复心跳仍算 1 人 — count=3
+  PASS  praise_room: B 退出后 A/C 看到 2 — 2/2
+  PASS  praise_room: B 退出后名单里确实没有 B
+
+──── fellowship_room ────
+  PASS  fellowship_room: A join+heartbeat 成功 — join=200 beat=200
+  PASS  fellowship_room: A 进入后 presence = A 一人 — count=1
+  PASS  fellowship_room: 显示名来自服务器 users.name — 林牧师
+  PASS  fellowship_room: B 进入后两端都看到 2 — A看到2 B看到2
+  PASS  fellowship_room: C 进入后三端都看到 3 — 3/3/3
+  PASS  fellowship_room: 三端姓名可信且无幽灵成员 — 王弟兄, 陈传道, 林牧师
+  PASS  fellowship_room: presence 不含 speaker / speaking / mic 等音频字段
+  PASS  fellowship_room: 同账号重复心跳仍算 1 人 — count=3
+  PASS  fellowship_room: B 退出后 A/C 看到 2 — 2/2
+  PASS  fellowship_room: B 退出后名单里确实没有 B
+
+──── 跨房隔离 ────
+  PASS  A 只出现在 bible_reading
+  PASS  B 只出现在 praise_room
+  PASS  bible_reading 的名单里没有 B
+  PASS  praise_room 的名单里没有 A
+  PASS  非成员读取 presence → 403 — 实际 403
+  PASS  403 响应不泄漏任何成员姓名 — {"error":"Not a member of this room."}
+  PASS  无 token 读取 presence → 401 — 实际 401
+
+──── moderator 回归 ────
+  PASS  moderator 不会因授权而自动出现在在线名单 — 名单：林牧师
+  PASS  只有真实进入房间的人才算在线
+  PASS  moderator 真实进房后正常出现
+  PASS  moderator 在名单里不带任何 speaker 标记
+
+──── 空房 / 单人 ────
+  PASS  无人时 onlineCount = 0 且名单为空（不补虚构成员） — count=0
+  PASS  单人进房 join/heartbeat 均成功（未被限流） — {"join":200,"beat":200}
+  PASS  只有自己时如实显示 1 人（不补 3 个头像） — count=1 名单=["陈传道"]
+
+54/54 PASS
+
+──── Case 1  初始无共享位置 ────
+  PASS  GET 返回 200
+  PASS  position 为 null（不伪造成创世记 1:1） — null
+  PASS  普通成员 canPublish = false
+  PASS  moderator canPublish = true
+
+──── Case 2  moderator 发布位置 ────
+  PASS  M PUT 成功 — 实际 200 {"position":{"book":"约翰福音","chapter":3,"verse":16,"revision":1,"updatedAt":17895
+  PASS  M / A / B 读到相同 canonical location — 约翰福音 3:16 | 约翰福音 3:16 | 约翰福音 3:16
+  PASS  响应只含位置，不含经文正文 — {"position":{"book":"约翰福音","chapter":3,"verse":16,"revision":1,"updatedAt":1789509224854,"
+
+──── Case 3  普通成员禁写 ────
+  PASS  A PUT → 403 — 实际 403
+  PASS  数据库未被改变
+
+──── Case 4  非成员 ────
+  PASS  X GET → 403 — 实际 403
+  PASS  403 不泄漏当前读到哪里 — {"error":"Not a member of this room."}
+  PASS  X PUT → 403 — 实际 403
+
+──── Case 5  无 JWT ────
+  PASS  GET 无 token → 401
+  PASS  PUT 无 token → 401
+
+──── Case 6  非法经文位置 ────
+  PASS  八种非法输入全部 400
+  PASS  非法输入后数据库未污染
+
+──── Case 7  moderator 更新位置 ────
+  PASS  M 更新成功 — 实际 200
+  PASS  A/B 下一轮同步取到 罗马书 8:1
+  PASS  revision 单调递增 — 1 → 2
+
+──── Case 8  本地浏览隔离 ────
+  PASS  A 本地浏览无法写入共享状态（403）
+  PASS  B 仍看到 罗马书 8:1
+  PASS  handleSelectScripture 函数体内没有任何发布调用 — 已取到函数体 3861 字符
+  PASS  发布只在显式的 publishReading 中发生
+
+──── Case 9  暂停跟随 ────
+  PASS  房间位置已变为 诗篇 23
+  PASS  following 从不进入任何请求体
+  PASS  服务层只发送 book / chapter / verse / expectedRevision
+  PASS  暂停跟随时不触发跳转（onFollow 受 followingRef 守卫）
+  PASS  UI 提供「回到房间进度」并同时显示房间当前位置
+
+──── Case 10  并发更新 ────
+  PASS  并发写：恰好一个 200、一个 409（不静默丢更新） — 200 / 409
+  PASS  409 带回最新状态供客户端刷新
+  PASS  最终位置等于成功那一方 — 马太福音 5
+  PASS  revision 只 +1（不是两次都写进去） — 3 → 4
+  PASS  过期 revision 再写 → 409 — 实际 409
+
+──── Case 11  重启持久化 ────
+  PASS  重启后共享位置仍存在（不是内存状态） — 马太福音 5 rev=4
+
+──── Case 12  跨房隔离 ────
+  PASS  praise_room: GET/PUT 均 404（不静默映射到读经室） — GET 404 / PUT 404
+  PASS  praise_room: 404 不泄漏读经室状态
+  PASS  prayer_room: GET/PUT 均 404（不静默映射到读经室） — GET 404 / PUT 404
+  PASS  prayer_room: 404 不泄漏读经室状态
+  PASS  preaching_room: GET/PUT 均 404（不静默映射到读经室） — GET 404 / PUT 404
+  PASS  preaching_room: 404 不泄漏读经室状态
+  PASS  fellowship_room: GET/PUT 均 404（不静默映射到读经室） — GET 404 / PUT 404
+  PASS  fellowship_room: 404 不泄漏读经室状态
+  PASS  跨房尝试后读经室状态未被改动
+
+──── 不污染 Presence ────
+  PASS  presence 响应不含任何阅读位置字段 — {"presence":[{"userId":"e3f279f8-7581-4880-a9f5-bdda3b3f2300","name":"林牧师","avatar":null,"role":"lis
+
+44/44 PASS
+  截图输出目录：.tmp-shots/rooms/2026-09-15T21-53-47-603Z-88464
+  PASS  切到校友圈房间列表 — 语音房间
+校友动态
+代祷事项
+通讯录
+创建房间
+
+开始你的团契互动
+
++12
+快速加入
+
+发现活跃的讨论
+
+热门讨论房间
+祷告室
+
+早晨 6:00 - 7:00 | 每日晨更祷告会
+
+赞美室
+
+全天开
+  PASS  祷告室：覆盖层渲染（非白屏） — 正文 486 字
+  PASS  祷告室：专属内容出现「本次祷告主题」
+  PASS  祷告室：无「主持人邀请您上麦」脚本
+  PASS  赞美室：覆盖层渲染（非白屏） — 正文 241 字
+  PASS  赞美室：专属内容出现「推荐诗歌」
+  PASS  赞美室：无「主持人邀请您上麦」脚本
+  PASS  赞美室：真实成员模块存在
+  PASS  赞美室：如实显示 1 人在线（不补虚拟成员） — 1 人在线
+  PASS  赞美室：无写死的 12/8/25/45 人
+  PASS  赞美室：无 MockTransport 虚拟成员
+  PASS  赞美室：无正在讲话 / 正在听 / 正在敬拜等措辞
+  PASS  赞美室：不再显示写死的歌名与播放态
+  PASS  读经室：覆盖层渲染（非白屏） — 正文 415 字
+  PASS  读经室：专属内容出现「创世记」
+  PASS  读经室：无「主持人邀请您上麦」脚本
+  PASS  读经室：真实成员模块存在
+  PASS  读经室：如实显示 1 人在线（不补虚拟成员） — 1 人在线
+  PASS  读经室：无写死的 12/8/25/45 人
+  PASS  读经室：无 MockTransport 虚拟成员
+  PASS  读经室：无正在讲话 / 正在听 / 正在敬拜等措辞
+  PASS  读经室：存在共享阅读 UI
+  PASS  读经室：无共享状态时不显示假经文位置
+  PASS  读经室：不存在写死的 John 3:16
+  PASS  读经室：不存在写死的 Genesis 1:1
+  PASS  读经室：普通成员没有主持同步按钮
+  PASS  读经室：follow / 回到房间进度 状态已实现
+  PASS  读经室：moderator 有明确同步入口
+  PASS  读经室：圣经正文仍正常显示
+  PASS  讲道室：覆盖层渲染（非白屏） — 正文 229 字
+  FAIL  讲道室：专属内容出现「讲章」
+  PASS  讲道室：无「主持人邀请您上麦」脚本
+  PASS  讲道室：真实成员模块存在
+  PASS  讲道室：如实显示 1 人在线（不补虚拟成员） — 1 人在线
+  PASS  讲道室：无写死的 12/8/25/45 人
+  PASS  讲道室：无 MockTransport 虚拟成员
+  PASS  讲道室：无正在讲话 / 正在听 / 正在敬拜等措辞
+  PASS  交通室：覆盖层渲染（非白屏） — 正文 221 字
+  PASS  交通室：无「主持人邀请您上麦」脚本
+  PASS  交通室：真实成员模块存在
+  PASS  交通室：如实显示 1 人在线（不补虚拟成员） — 1 人在线
+  PASS  交通室：无写死的 12/8/25/45 人
+  PASS  交通室：无 MockTransport 虚拟成员
+  PASS  交通室：无正在讲话 / 正在听 / 正在敬拜等措辞
+
+  PASS  presence 失败后读经室未白屏 — 正文 409 字
+  PASS  presence 失败后圣经仍可读
+  PASS  presence 失败显示轻量提示，不显示假人数 — 已显示轻量提示
+  PASS  presence 失败后不出现任何虚构成员
+  PASS  backend 失败后不显示虚构共享阅读位置 — 已如实提示
+  PASS  backend 失败后本地翻章仍可用（章节选择器仍在）
+  PASS  全程无 JS 运行时错误
+
+50/51 PASS
+exit=1 duration_s=53
+finished: 2026-09-16 04:54:35 +0700
