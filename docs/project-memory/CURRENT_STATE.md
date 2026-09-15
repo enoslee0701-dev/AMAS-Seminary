@@ -579,8 +579,8 @@ npm run verify:local-release          # ← 一条命令跑完下面全部（&& 
 它等价于：
 
 ```bash
-npm test                              # 前端：122 文件 / 1360 用例（2026-09-14 实测）
-cd backend && npm run test:local      # 后端：299 用例（2026-09-14 实测）—— 先见下方「better-sqlite3 原生模块」
+npm test                              # 前端：140 文件 / 1524 用例（2026-09-16 实测）
+cd backend && npm run test:local      # 后端：340 用例（2026-09-16 实测）—— 先见下方「better-sqlite3 原生模块」
 node scripts/verify-room-presence.mjs           # 54/54
 node scripts/verify-room-reading-position.mjs   # 44/44
 node scripts/verify-rooms-render.mjs            # 51/51（真浏览器）
@@ -588,8 +588,17 @@ node scripts/verify-phase5.mjs                  # 24/24（真浏览器）
 node scripts/verify-system-room-moderator.mjs   # 26/26
 ```
 
-> 「前端 187」是旧数字（对不上很久了）。上面那行是 2026-09-14 在这台机器上实测的，
-> 复现命令就是 `npm test` 自己 —— 它最后一行会打印 `Test Files` / `Tests` 两个计数。
+> 「前端 187」「122 / 1360」都是旧数字。上面那行是 2026-09-16 在这台机器上实测的，
+> 复现命令就是 `npm test` 自己 —— 它最后一行会打印 `Test Files` / `Tests` 两个计数；
+> 后端那行看 `npm run test:local` 末尾的 `ℹ tests` 计数。数字会随新增测试增长，
+> 对不上时先重跑再改文档，别反过来。
+
+另外两条门槛（都不在 `verify:local-release` 里，但改动后值得各跑一次）：
+
+```bash
+./scripts/verify.sh                   # CSC 门槛：前后端 tsc + 后端失败路径 + npm test
+npm run verify:ui-flows               # 13 个真浏览器流程脚本；2026-09-16 首次整链跑完全绿
+```
 
 五个回归脚本都跑在**假 Supabase**上（`scripts/helpers/regression-auth.mjs`），
 启动后会 `seedSystemRooms()` 把 5 个内置房间播种到 `app_rooms` —— DB-12 之后
@@ -610,8 +619,9 @@ NODE_MODULE_VERSION 127 ... requires NODE_MODULE_VERSION 137  (ERR_DLOPEN_FAILED
 ```
 
 2026-09-14 上午就是这样（模块按 Node 22 编，机器上是 Node 24），经 Enos 批准
-`npm rebuild better-sqlite3` 后恢复加载：`test:local` 299/299；`test:regression` 能起来，
-但 `verify-rooms-render.mjs` 有 1 条 FAIL（讲道室「讲章」，50/51），`&&` 串联因此停在第三步。
+`npm rebuild better-sqlite3` 后恢复加载。2026-09-16 实测：`test:local` 340/340；
+`npm run test:regression` **整链退出 0**（54/44/51/24/26）—— 此前 `verify-rooms-render.mjs`
+一直 50/51（讲道室「讲章」，抽组件时标题被改掉），`&&` 串联因此停在第三步、后两个脚本从未跑到。
 跑后端之前先用一条命令确认模块可用：
 
 ```bash

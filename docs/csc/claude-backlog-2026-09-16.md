@@ -19,6 +19,13 @@
 - [x] C-010 | GREEN | 与 C-003 同类：libraryService / coursesService / postsService / friendsService / imageUploadService 在 2xx 之后出错也报 network | 验收：逐服务复现测试先红后绿，原有写入失败测试不改断言
 - [x] C-011 | GREEN | `npm run verify:ui-flows` 在 verify-touch-targets 停住：课程页「查看全部 67 门」79×38，低于 44 触控下限（已确认与 C-010 无关，HEAD 上同样失败）| 验收：该脚本 100/100，ui-flows 整链跑完
 
+## 第二批（C-001…C-011 完成后自拟）
+
+- [x] C-012 | GREEN | `docs/project-memory/CURRENT_STATE.md`「验证脚本」一节又对不上：测试计数（实测 140 文件 / 1524 用例）、后端 test:local（340）、test:regression 与 verify:ui-flows 现已整链通过 | 验收：文档数字可由一条本地命令复核，不把未跑的写成跑绿
+- [ ] C-013 | GREEN | 失败与空分不清：postsService.listPosts / friendsService.listIncoming / listOutgoing / coursesService.listMyProgress 失败时都返回空集合，界面把「没问到」显示成「没有」 | 验收：复现测试先红后绿，界面能区分两者
+- [ ] C-014 | GREEN | AI 客服 `getSupportReply` 没有超时：模型或后端卡住时 busy 永久为真，发送按钮一直禁用 | 验收：复现测试先红后绿，超时后落回 FAQ 并标明降级
+- [ ] C-015 | GREEN | 本阶段 checkpoint：固定 SHA 上跑 verify.sh + 后端 test:local + test:regression + verify:ui-flows，归档退出码并写报告 | 验收：verify.sh 退出 0，报告列出固定 SHA 与各步退出码
+
 ## 不做（需 Enos 决定或属 RED）
 
 - 工作区 wrapper 8.9 去留；安装 Android SDK / JDK 21 / Xcode；真机验收所需的任何账号与凭据
