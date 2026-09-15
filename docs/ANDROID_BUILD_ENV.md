@@ -157,3 +157,68 @@ adb shell am start -a android.intent.action.VIEW -d "amas-seminary://auth/login#
 
 > **不要**从真实邮件里把 token 复制出来再塞进 `adb am start`。
 > 那既制造了凭据副本，也绕过了真正要验的东西 —— 邮件客户端到 App 的唤起链路。
+
+---
+
+## 7. 在 macOS / Linux 上构建（2026-09-15 本机核对）
+
+§2–§4 是在 Windows 上完成的。换到 macOS 时有三个坑，本节命令都在这台 Mac 上实跑过。
+
+### 7.1 版本以**已提交**的 wrapper 为准
+
+```bash
+git show HEAD:android/gradle/wrapper/gradle-wrapper.properties | grep distributionUrl   # gradle-8.14.3-all
+grep "com.android.tools.build:gradle" android/build.gradle                              # AGP 8.13.0
+```
+
+AGP 8.13.0 要求 **Gradle ≥ 8.13**。wrapper 被降到更低版本时，配置阶段就会失败：
+
+```
+> Failed to apply plugin 'com.android.internal.version-check'.
+   > Minimum supported Gradle version is 8.13. Current version is 8.9.
+```
+
+看到这句先查 `gradle-wrapper.properties` 是不是被 `gradle wrapper` 任务或 IDE 改写了
+（改写过的文件第一行会多出一行 `#<日期>` 注释），不要去降 AGP。
+
+### 7.2 `./gradlew` 在这份 checkout 里跑不起来
+
+| 现象 | 原因 |
+|---|---|
+| `./gradlew` → `permission denied` | 仓库里 `android/gradlew` 的 mode 是 `100644`（Windows 提交，没有可执行位） |
+| `sh gradlew` → `line 2: : command not found` 等一串语法错误 | 仓库配置 `core.autocrlf=true`，checkout 时把脚本转成了 CRLF（git 里存的是 LF） |
+
+绕开两者、且读取**同一份** `gradle-wrapper.properties` 的等价命令（`gradlew` 内部执行的就是它）：
+
+```bash
+cd android
+java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain --version
+```
+
+它打印的 `Gradle x.y` 必须与 `distributionUrl` 里的版本一致。
+根治需要给 `android/gradlew` 加可执行位并用 `.gitattributes` 固定 `eol=lf` ——
+这会改仓库属性，未在本次文档修正里做。
+
+### 7.3 先 `cap sync`，再 Gradle
+
+```bash
+npm run build
+npx cap sync android
+cd android
+java -classpath gradle/wrapper/gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain assembleDebug
+# Windows：cd android && gradlew.bat assembleDebug
+```
+
+跳过 `cap sync` 时，Gradle 8.14.3 能过版本检查，但会停在：
+
+```
+Could not read script '.../android/capacitor-cordova-android-plugins/cordova.variables.gradle' as it does not exist.
+```
+
+该目录由 `cap sync` 生成，不入库。
+
+### 7.4 这台 Mac 上的限制（如实记）
+
+- JDK：只有 Temurin **25.0.4**（§1 推荐 21）。Gradle 8.14.3 在 JDK 25 上能完成到上述配置阶段，
+  完整编译**未验证**。
+- 没有 Android SDK（`ANDROID_HOME` 为空，也没有 `adb`）→ native build 与 APK 在本机 **NOT_RUN**。
