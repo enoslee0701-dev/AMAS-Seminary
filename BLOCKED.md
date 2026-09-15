@@ -8,3 +8,5 @@
 - [ ] QUEUE | UNCLEAR | CSC_AUTONOMOUS_QUEUE.md 完成 T-015 后只剩 T-016 一条未完成（少于 2 条） | 需 Luna 补新任务；Claude 继续做 T-016 | 2026-09-15
 - [ ] T-012/T-015 | YELLOW | 工作区 android/gradle/wrapper/gradle-wrapper.properties 被改成 gradle-8.9-bin（未提交，09-15 09:35 改写），实跑报「Minimum supported Gradle version is 8.13」 | 需 Enos/Luna 决定保留还是丢弃该改动；CSC 未动它 | 2026-09-15
 - [ ] QUEUE | 更正 | 上面「完成 T-015 后只剩 T-016 一条」一条不成立：Luna 已补 T-017…T-024（随 8d1861b 入库），无需补货，可直接删除该条 | Luna | 2026-09-15
+- [ ] QUEUE | UNCLEAR | 完成 T-023 后队列只剩 T-024 一条未完成（少于 2 条） | 需 Luna 补新任务；Claude 继续做 T-024 | 2026-09-15
+- [ ] T-023 | YELLOW | 本机缺完整 Xcode 与 Android SDK（JDK 也只有 25），iOS / Android 原生构建与真机验证只能记 NOT_RUN | 需 Enos 决定是否在本机安装 Xcode、Android SDK、JDK 21 | 2026-09-15

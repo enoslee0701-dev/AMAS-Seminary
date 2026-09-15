@@ -146,6 +146,8 @@ npm test
 
 ## iOS 部署
 
+需要完整的 Xcode（`xcode-select -p` 指向 `Xcode.app`）；只装 Command Line Tools 时 `xcodebuild` 与 `xcrun simctl` 都不可用。
+
 ```bash
 npm run build
 npx cap sync ios
@@ -176,7 +178,7 @@ App 端代码已就位（`services/pushService.ts` + `components/ProfileView.tsx
 
 ### 2. Xcode 中打开 Push Notifications capability
 
-`npx cap sync ios` 会自动安装 `@capacitor/push-notifications` 的 Pod，但 Xcode 的 **Signing & Capabilities** 中的 "Push Notifications" 勾选需要手动加：
+`npx cap sync ios` 会把 `@capacitor/push-notifications` 写进 Swift Package Manager 的 `ios/App/CapApp-SPM/Package.swift`（本工程用 SPM，没有 Podfile，不需要 CocoaPods），但 Xcode 的 **Signing & Capabilities** 中的 "Push Notifications" 勾选需要手动加：
 
 1. 打开 `ios/App/App.xcodeproj`。
 2. 选中 App target → **Signing & Capabilities**。
