@@ -35,6 +35,12 @@ export interface RealtimeHandlers {
 
 const COALESCE_MS = 120;
 const MAX_BACKOFF_MS = 30_000;
+/**
+ * 多久一个字节都没收到就当连接已经死了。服务端每 25s 发一次 `: hb` 心跳
+ * （routes/roomStream.ts 的 HEARTBEAT_MS），这里留出两个多心跳周期的余量。
+ * 半开的 TCP（切网、休眠唤醒）上 `reader.read()` 可能永远不返回，没有它就永远等下去。
+ */
+const STALL_MS = 60_000;
 
 function apiBase(): string {
   const v = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL ?? '').toString();
@@ -50,6 +56,14 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
   const cursor = useRef(0);
   const abort = useRef<AbortController | null>(null);
   const retry = useRef(0);
+  const retryTimer = useRef<number>(0);
+  /**
+   * `healthy` 的同步镜像，给事件监听器读。监听器挂在只随 enabled / connect 重建的
+   * effect 里，直接读 state 读到的永远是挂载那一刻的 false —— 原来就是这样，
+   * 于是连接健康时每次切回前台都再开一条流。
+   */
+  const healthyRef = useRef(false);
+  const markHealthy = useCallback((v: boolean) => { healthyRef.current = v; setHealthy(v); }, []);
   const alive = useRef(true);
   const pendingTypes = useRef<Set<RoomEventType>>(new Set());
   const coalesceTimer = useRef<number>(0);
@@ -75,8 +89,16 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
   const connect = useCallback(async () => {
     const base = apiBase();
     if (!base || !alive.current) return;
+    /* 同一时刻只保留一条流：取消还没到点的退避重连，中止上一条（若还开着） */
+    window.clearTimeout(retryTimer.current);
+    abort.current?.abort();
     const ctl = new AbortController();
     abort.current = ctl;
+    let stallTimer = 0;
+    const armStall = () => {
+      window.clearTimeout(stallTimer);
+      stallTimer = window.setTimeout(() => ctl.abort(), STALL_MS);
+    };
     try {
       const url = `${base}/api/rooms/${encodeURIComponent(roomId)}/stream`
         + (cursor.current ? `?since=${cursor.current}` : '');
@@ -85,16 +107,18 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
 
       retry.current = 0;
       if (!alive.current) return;
-      setHealthy(true);
+      markHealthy(true);
       // §10 连接就绪先做一次全量刷新——建立连接前的变化不能遗漏
       hRef.current.onFullRefresh?.();
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buf = '';
+      armStall();
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        armStall();   // 心跳 `: hb` 也算数
         buf += decoder.decode(value, { stream: true });
         let i: number;
         while ((i = buf.indexOf('\n\n')) >= 0) {
@@ -118,17 +142,20 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
       }
       throw new Error('stream ended');
     } catch {
-      if (!alive.current) return;
-      setHealthy(false);
+      /* 已被新连接取代（它中止了这一条）：重连由新连接负责，这里不再排一次 */
+      if (!alive.current || abort.current !== ctl) return;
+      markHealthy(false);
       // §13 静默重连：指数退避 + 抖动，上限 30s。不显示全屏错误。
       const wait = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** retry.current) * (0.7 + Math.random() * 0.6);
       retry.current = Math.min(retry.current + 1, 5);
-      window.setTimeout(() => { if (alive.current) void connect(); }, wait);
+      retryTimer.current = window.setTimeout(() => { if (alive.current) void connect(); }, wait);
+    } finally {
+      window.clearTimeout(stallTimer);
     }
-  }, [roomId, scheduleInvalidate]);
+  }, [roomId, scheduleInvalidate, markHealthy]);
 
   useEffect(() => {
-    if (!enabled) { setHealthy(false); return; }
+    if (!enabled) { markHealthy(false); return; }
     alive.current = true;
     void connect();
 
@@ -136,7 +163,7 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
       hRef.current.onFullRefresh?.();
-      if (!healthy) { retry.current = 0; void connect(); }
+      if (!healthyRef.current) { retry.current = 0; void connect(); }
     };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onVisible);
@@ -144,12 +171,13 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
     return () => {
       alive.current = false;
       window.clearTimeout(coalesceTimer.current);
+      window.clearTimeout(retryTimer.current);
       abort.current?.abort();
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onVisible);
-      setHealthy(false);
+      markHealthy(false);
     };
-    // healthy 变化不应重建连接，故不入依赖
+    // healthy 变化不应重建连接，故不入依赖；监听器读 healthyRef
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, connect]);
 
