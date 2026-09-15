@@ -78,9 +78,12 @@ export function subscribeRoom(roomId: string, fn: Listener): () => void {
   let set = listeners.get(roomId);
   if (!set) { set = new Set(); listeners.set(roomId, set); }
   set.add(fn);
+  const mine = set;
   return () => {
-    set!.delete(fn);
-    if (set!.size === 0) listeners.delete(roomId);
+    mine.delete(fn);
+    /* 只移除「自己订阅时的那一份」。取消函数被重复调用、而这期间房间的 Set
+       已被别的连接重建时，不能把人家的 Set 当成空的删掉（T-026）。 */
+    if (mine.size === 0 && listeners.get(roomId) === mine) listeners.delete(roomId);
   };
 }
 
