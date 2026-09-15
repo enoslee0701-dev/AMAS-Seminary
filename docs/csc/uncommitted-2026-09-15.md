@@ -38,7 +38,9 @@
 
 - `CSC_AUTONOMOUS_QUEUE.md`：Luna 追加的 T-009…T-016 八行、以及 T-007 行尾的
   「已获 Enos 批准 rebuild better-sqlite3」原本是未提交改动，随 `b3905ae`（T-009）一并入库
-  （同一提交里 CSC 只把 T-009 改成 `[x]`）。之后的任务提交只改状态位。
+  （同一提交里 CSC 只把 T-009 改成 `[x]`）。
+- 同一文件里 Luna 后来追加的 T-017…T-024 八行，随 `8d1861b`（T-013）入库
+  （该提交里 CSC 只把 T-013 改成 `[x]`）。其余任务提交只改状态位。
 - 除此之外，T-009…T-014 的提交都只包含 CSC 自己新增 / 修改的文件；§1 的 11 项与
   `.claude/`、`docs/reports/`、`scripts/csc-continue.sh` 未被 CSC 改动。
 - `.tmp-shots/rooms/2026-09-14T06-39-24-912Z-57268/`（6 张）是 CSC 在 T-009 跑
