@@ -24,6 +24,9 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   ]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  /* 同步的 in-flight 标记。`busy` 是 state，要等重渲染后闭包才读得到；两次激活落在
+     同一次重渲染之前时，第二次读到的仍是 false，同一个问题会发两次请求（T-030）。 */
+  const inFlight = useRef(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,7 +35,8 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
 
   const ask = async (raw: string) => {
     const q = raw.trim();
-    if (!q || busy) return;
+    if (!q || busy || inFlight.current) return;
+    inFlight.current = true;
     setInput('');
     const userMsg: Msg = { id: `u-${Date.now()}`, role: 'user', text: q };
     setMessages(prev => [...prev, userMsg]);
@@ -47,6 +51,7 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         id: `m-${Date.now()}`, role: 'model', text: reply.text, degraded: reply.degraded,
       }]);
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   };

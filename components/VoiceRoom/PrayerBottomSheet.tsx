@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, EyeOff, Send } from 'lucide-react';
 import { PT, MODAL_WIDTH } from './prayerTheme';
 
@@ -24,6 +24,9 @@ const PrayerBottomSheet: React.FC<Props> = ({ open, onClose, onSubmit, disabled,
   const [text, setText] = useState('');
   const [anon, setAnon] = useState(false);
   const [sending, setSending] = useState(false);
+  /* 同步的 in-flight 标记（T-030）：只靠 `sending` state，连点两次落在同一次重渲染之前时
+     会提交两次。它也不随关闭 Sheet 重置 —— 请求还在路上时重新打开，照样不许再提交一次。 */
+  const sendingRef = useRef(false);
 
   useEffect(() => { if (!open) { setText(''); setAnon(false); setSending(false); } }, [open]);
 
@@ -31,10 +34,16 @@ const PrayerBottomSheet: React.FC<Props> = ({ open, onClose, onSubmit, disabled,
 
   const submit = async () => {
     const t = text.trim();
-    if (!t || sending) return;
+    if (!t || sending || sendingRef.current) return;
+    sendingRef.current = true;
     setSending(true);
-    const ok = await onSubmit(t, anon);
-    setSending(false);
+    let ok = false;
+    try {
+      ok = await onSubmit(t, anon);
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
     if (ok) onClose();
   };
 
