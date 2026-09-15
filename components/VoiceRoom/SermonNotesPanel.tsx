@@ -92,7 +92,8 @@ const SermonNotesPanel: React.FC<SermonNotesPanelProps> = ({
     <div className="bg-black/30 backdrop-blur-md rounded-2xl p-4 border border-white/10">
       <div className="flex justify-between items-center mb-2">
         <h3 className="text-xs text-slate-300 font-bold flex items-center">
-          <FileText size={12} className="mr-1.5" /> 讲道大纲
+          {/* 抽组件前的原文。「仅自己可见」是隐私提示，不能在重构里丢（C-001） */}
+          <FileText size={12} className="mr-1.5" /> 讲章提纲 (仅自己可见)
         </h3>
         <div className="flex items-center bg-white/10 rounded-xl px-2 py-0.5 border border-white/10">
           <button

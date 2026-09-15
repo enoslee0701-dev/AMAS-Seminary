@@ -284,3 +284,27 @@ describe('落盘失败要看得见，而且能恢复', () => {
     expect(notice()?.textContent).toContain('暂存失败');
   });
 });
+
+/**
+ * C-001：抽组件时标题被改了。
+ *
+ * 850efaf 的提交说明写「同一段 JSX、行为没有改动」，但标题从
+ * `讲章提纲 (仅自己可见)` 变成了 `讲道大纲` —— 「仅自己可见」这句隐私提示丢了。
+ * 讲员在公开的讲道室里写东西，最需要知道的就是「别人看不到」；
+ * scripts/verify-rooms-render.mjs 的讲道室哨兵「讲章」也因此一直 FAIL（50/51）。
+ */
+describe('标题与隐私提示（抽组件前的原样）', () => {
+  it('★ 标题写「讲章提纲」并说明仅自己可见', () => {
+    setScopedIdentity('userA');
+    mount();
+    const title = host.querySelector('h3')?.textContent ?? '';
+    expect(title).toContain('讲章提纲');
+    expect(title).toContain('仅自己可见');
+  });
+
+  it('☐ 非房主不渲染面板（提示也不出现）', () => {
+    setScopedIdentity('userA');
+    mount({ isHost: false });
+    expect(host.textContent).toBe('');
+  });
+});
