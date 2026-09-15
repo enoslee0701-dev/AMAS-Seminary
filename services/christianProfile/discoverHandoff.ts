@@ -94,12 +94,32 @@ export function weakestArea(areas: DiscoverArea[]): DiscoverArea | null {
   return areas.reduce<DiscoverArea | null>((min, a) => (!min || a.value < min.value ? a : min), null);
 }
 
+/**
+ * 从本机字节里读回来的一份交接，逐项校验 `areas`。
+ *
+ * 只看「是不是非空数组」不够：里面混进一个 `null`，`discoverHandoffId` 做
+ * `a.key` 就抛 —— 而 App.tsx 在初始 state 里就调 `hasPendingDiscoverHandoff()`，
+ * 结果是冷启动白屏，且每次都白。坏的那一项当作没有，一项不剩就整份当作没有。
+ * 只在内存里过滤，**不改写、不删除**原字节。
+ */
+function sanitizeHandoff(v: unknown): DiscoverHandoff | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const h = v as DiscoverHandoff;
+  if (!Array.isArray(h.areas)) return null;
+  const areas = (h.areas as unknown[]).flatMap((a): DiscoverArea[] => {
+    if (!a || typeof a !== 'object') return [];
+    const { key, value, level } = a as Partial<DiscoverArea>;
+    if (!AREA_KEYS.includes(key as DiscoverAreaKey)) return [];
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 100) return [];
+    return [{ key: key as DiscoverAreaKey, value, level: typeof level === 'string' ? level : discoverLevel(value) }];
+  });
+  return areas.length ? { ...h, areas } : null;
+}
+
 function parseHandoff(raw: string | null): DiscoverHandoff | null {
   if (!raw) return null;
   try {
-    const h = JSON.parse(raw) as DiscoverHandoff;
-    if (!h || !Array.isArray(h.areas) || !h.areas.length) return null;
-    return h;
+    return sanitizeHandoff(JSON.parse(raw));
   } catch {
     return null;
   }
@@ -109,10 +129,10 @@ function parseList(raw: string | null): DiscoverHandoff[] {
   if (!raw) return [];
   try {
     const v = JSON.parse(raw);
-    if (Array.isArray(v)) return v.filter(h => h && Array.isArray(h.areas) && h.areas.length) as DiscoverHandoff[];
+    if (Array.isArray(v)) return v.flatMap(h => sanitizeHandoff(h) ?? []);
     /* 上一版把「已认领」存成单个对象。读到旧形状就当成只有一条，不丢。 */
-    if (v && Array.isArray(v.areas) && v.areas.length) return [v as DiscoverHandoff];
-    return [];
+    const one = sanitizeHandoff(v);
+    return one ? [one] : [];
   } catch {
     return [];
   }
