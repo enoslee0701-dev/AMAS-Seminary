@@ -45,6 +45,10 @@ export type FailureReason =
   | 'not-supported'
   /** 其它 5xx */
   | 'server-error'
+  /** 429 —— 请求太频繁，被限流挡在处理之前；等一会儿重试即可（C-002） */
+  | 'rate-limited'
+  /** 408 —— 服务端等这次请求超时，没收完就断了；可重试（C-002） */
+  | 'timeout'
   /** 其它 4xx（400 / 404 / 409 …）—— 服务端不接受这次提交 */
   | 'rejected'
   /** fetch 抛了：请求没送到 */
@@ -90,6 +94,9 @@ export function classifyFailure(status?: number): FailureReason {
   if (status === 403) return 'forbidden';
   if (status === 501) return 'not-supported';
   if (status === 503) return 'unavailable';
+  /* 这两种原来落进下面的 rejected，界面叫人「检查内容」且不给重试 —— 其实等一会儿重试就好 */
+  if (status === 429) return 'rate-limited';
+  if (status === 408) return 'timeout';
   if (status >= 500) return 'server-error';
   return 'rejected';
 }
@@ -141,6 +148,10 @@ export function failureMessage(reason: FailureReason, action: string): string {
       return `${action}没有完成：服务端不支持这项操作。`;
     case 'server-error':
       return `${action}没有完成：服务器出错了，稍后可重试。`;
+    case 'rate-limited':
+      return `${action}没有完成：请求太频繁，服务端暂时拒绝了，稍等一会儿再试。`;
+    case 'timeout':
+      return `${action}没有完成：服务器等待这次请求超时，稍后可重试。`;
     case 'rejected':
       return `${action}没有完成：服务端不接受这次提交，请检查内容后再提交一次。`;
     case 'network':
@@ -151,5 +162,6 @@ export function failureMessage(reason: FailureReason, action: string): string {
 
 /** 只有这几种重试才有意义；501 / 403 重试一百次也一样。 */
 export function isRetryable(reason: FailureReason): boolean {
-  return reason === 'unavailable' || reason === 'server-error' || reason === 'network';
+  return reason === 'unavailable' || reason === 'server-error' || reason === 'network'
+    || reason === 'rate-limited' || reason === 'timeout';
 }

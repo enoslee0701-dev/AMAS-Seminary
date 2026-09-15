@@ -8,7 +8,7 @@
 ## 任务
 
 - [x] C-001 | GREEN | 查清 `verify-rooms-render.mjs`「讲道室：专属内容出现『讲章』」失败（50/51）：是界面回归还是检查过时，按结论修 | 验收：该脚本全过，test:regression 能跑到最后一个脚本
-- [ ] C-002 | GREEN | 429 / 408 被归为 rejected（「请检查内容」且不可重试）→ 如实归类并可重试 | 验收：复现测试先红后绿，现有分类测试不改断言
+- [x] C-002 | GREEN | 429 / 408 被归为 rejected（「请检查内容」且不可重试）→ 如实归类并可重试 | 验收：复现测试先红后绿，现有分类测试不改断言
 - [ ] C-003 | GREEN | 公告服务 200 但 body 不是合法 JSON 时报「连不上服务器」→ 归为 server-error | 验收：复现测试先红后绿
 - [ ] C-004 | GREEN | `classifyVoiceError`：`Object.create(null)` 入参自身抛错；`DOMException.name` 为 NotAllowedError / NotFoundError 而 message 无关键词时分错 | 验收：复现测试先红后绿，T-013 边界测试不改断言
 - [ ] C-005 | GREEN | 历次祷告会：失败状态无重试入口、403 也说「请稍后再试」、「加载更早」失败无提示 | 验收：UI 回归先红后绿
