@@ -3,7 +3,7 @@ import { ArrowLeft, ChevronRight, Clock } from 'lucide-react';
 import { PT, prayerCard, MODAL_WIDTH } from './prayerTheme';
 import {
   fetchHistory, formatDuration, formatSessionDate,
-  type HistoryEntry,
+  type HistoryEntry, type HistoryErrorCode,
 } from '../../services/prayerHistoryService';
 
 /**
@@ -24,35 +24,58 @@ interface Props {
 
 const PAGE = 20;
 
+/**
+ * 失败时说什么、给不给重新加载（C-005）。
+ * 403 / 404 是服务端明确的答复，重试一百次也一样，不叫人「稍后再试」；
+ * 其余（网络、5xx、答复不成形）才给「重新加载」。
+ */
+function failureCopy(code: HistoryErrorCode | null): { detail: string; retry: boolean } {
+  if (code === 'FORBIDDEN') return { detail: '你现在不是这个房间的成员，看不到它的历史记录。', retry: false };
+  if (code === 'NOT_FOUND') return { detail: '服务器上找不到这个房间。', retry: false };
+  return { detail: '这次没有连上或服务器没有给出可用的答复，可以重新加载。', retry: true };
+}
+
 const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose }) => {
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [errorCode, setErrorCode] = useState<HistoryErrorCode | null>(null);
   const [nextBefore, setNextBefore] = useState<number | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
   const serverNow = useRef<number | undefined>(undefined);
+  /* 每次加载一个序号：换房间、卸载、重新加载之后，旧请求的答复一律作废 */
+  const seq = useRef(0);
+
+  const load = useCallback(async () => {
+    const mine = ++seq.current;
+    setState('loading');
+    setErrorCode(null);
+    setMoreFailed(false);
+    const r = await fetchHistory(roomId, { limit: PAGE });
+    if (mine !== seq.current) return;
+    /* 答复不成形（200 但没有 sessions 数组）按失败处理 —— 原来直接读 entries.length 崩掉 */
+    if (r.ok && r.data && Array.isArray(r.data.sessions)) {
+      setEntries(r.data.sessions);
+      setNextBefore(r.data.nextBefore);
+      serverNow.current = r.data.serverNow;
+      setState('ready');
+    } else {
+      setErrorCode(r.ok ? null : (r.code ?? null));
+      setState('error');
+    }
+  }, [roomId]);
 
   useEffect(() => {
-    let alive = true;
-    setState('loading');
-    void fetchHistory(roomId, { limit: PAGE }).then(r => {
-      if (!alive) return;
-      /* 答复不成形（200 但没有 sessions 数组）按失败处理 —— 原来直接读 entries.length 崩掉 */
-      if (r.ok && r.data && Array.isArray(r.data.sessions)) {
-        setEntries(r.data.sessions);
-        setNextBefore(r.data.nextBefore);
-        serverNow.current = r.data.serverNow;
-        setState('ready');
-      } else {
-        setState('error');
-      }
-    });
-    return () => { alive = false; };
-  }, [roomId]);
+    void load();
+    return () => { seq.current += 1; };
+  }, [load]);
 
   const loadMore = useCallback(async () => {
     if (nextBefore === null || loadingMore) return;
     setLoadingMore(true);
+    const mine = seq.current;
     const r = await fetchHistory(roomId, { limit: PAGE, before: nextBefore });
+    if (mine !== seq.current) return;
     if (r.ok && r.data && Array.isArray(r.data.sessions)) {
       // 用 id 去重：分页边界上时间戳相同的两场不会重复插入
       setEntries(prev => {
@@ -60,6 +83,10 @@ const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose 
         return [...prev, ...r.data!.sessions.filter(e => !seen.has(e.id))];
       });
       setNextBefore(r.data.nextBefore);
+      setMoreFailed(false);
+    } else {
+      /* 原来失败时什么都不说，按钮恢复原样，像是没点到 */
+      setMoreFailed(true);
     }
     setLoadingMore(false);
   }, [roomId, nextBefore, loadingMore]);
@@ -88,11 +115,25 @@ const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose 
           </div>
         )}
 
-        {state === 'error' && (
-          <p className="text-[13px] text-center mt-16 leading-relaxed" style={{ color: PT.muted }}>
-            没能取到历史记录。<br />请稍后再试。
-          </p>
-        )}
+        {state === 'error' && (() => {
+          const copy = failureCopy(errorCode);
+          return (
+            <div role="status" className="text-center mt-16 px-6">
+              <p className="text-[13px] leading-relaxed" style={{ color: PT.muted }}>
+                没能取到历史记录。<br />{copy.detail}
+              </p>
+              {copy.retry && (
+                <button
+                  onClick={() => void load()}
+                  className="mt-4 px-5 rounded-full text-[13px] font-semibold active:scale-[.98] transition-transform"
+                  style={{ minHeight: 44, background: PT.neutralWash, color: PT.body }}
+                >
+                  重新加载
+                </button>
+              )}
+            </div>
+          );
+        })()}
 
         {state === 'ready' && entries.length === 0 && (
           <div className="text-center mt-20 px-6">
@@ -141,6 +182,11 @@ const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose 
               ))}
             </ul>
 
+            {moreFailed && (
+              <p role="status" className="text-[12px] text-center mt-4" style={{ color: PT.muted }}>
+                更早的祷告会没有加载出来，可以再点一次。
+              </p>
+            )}
             {nextBefore !== null && (
               <button
                 onClick={() => void loadMore()}

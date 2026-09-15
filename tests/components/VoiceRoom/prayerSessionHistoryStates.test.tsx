@@ -129,3 +129,57 @@ describe('稳定性', () => {
     expect(text()).not.toContain(FAILED);
   });
 });
+
+/**
+ * C-005 · 失败之后怎么办。
+ *
+ * T-027 钉住了「失败不许说成空」，但失败状态本身还有三处不妥：
+ *   · 没有重试入口：只能退出再进来
+ *   · 403（不是成员）也说「请稍后再试」—— 再试一百次也一样
+ *   · 「加载更早的祷告会」失败时什么都不说，按钮恢复原样，像是没点到
+ */
+describe('C-005 · 失败后的出路', () => {
+  /* clearAllMocks 不清 mockResolvedValueOnce 的队列：一条用例中途失败会把剩下的答复串到下一条 */
+  beforeEach(() => { fetchHistoryMock.mockReset(); });
+  const buttonByText = (t: string) => [...host.querySelectorAll('button')].find(b => (b.textContent || '').trim() === t);
+  const click = async (el: Element | undefined) => {
+    if (!el) throw new Error('找不到按钮');
+    await act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+    await settle();
+  };
+
+  it('★ 网络 / 服务端失败：给「重新加载」，点了重新取，成功后列出', async () => {
+    fetchHistoryMock
+      .mockResolvedValueOnce({ ok: false, code: 'NETWORK' })
+      .mockResolvedValueOnce(page([entry('s1', '周三晚祷')]));
+    await render();
+    expect(text()).toContain(FAILED);
+    await click(buttonByText('重新加载'));
+    expect(fetchHistoryMock).toHaveBeenCalledTimes(2);
+    expect(items()).toBe(1);
+    expect(text()).not.toContain(FAILED);
+  });
+
+  it('★ 403 不是成员：说清原因，不叫人稍后再试，也不给重新加载', async () => {
+    fetchHistoryMock.mockResolvedValue({ ok: false, code: 'FORBIDDEN' });
+    await render();
+    expect(text()).toContain(FAILED);
+    expect(text()).toContain('成员');
+    expect(text()).not.toContain('稍后');
+    expect(buttonByText('重新加载')).toBeUndefined();
+  });
+
+  it('★ 「加载更早」失败：说一声；再点一次成功后提示消失并接上', async () => {
+    fetchHistoryMock
+      .mockResolvedValueOnce(page([entry('s1', '周三晚祷')], 500))
+      .mockResolvedValueOnce({ ok: false, code: 'NETWORK' })
+      .mockResolvedValueOnce(page([entry('s2', '主日祷告')], null));
+    await render();
+    await click(buttonByText(MORE));
+    expect(text()).toContain('更早的祷告会没有加载出来');
+    expect(items()).toBe(1);
+    await click(buttonByText(MORE));
+    expect(text()).not.toContain('更早的祷告会没有加载出来');
+    expect(items()).toBe(2);
+  });
+});
