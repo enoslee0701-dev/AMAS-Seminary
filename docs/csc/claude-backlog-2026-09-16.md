@@ -14,7 +14,7 @@
 - [x] C-005 | GREEN | 历次祷告会：失败状态无重试入口、403 也说「请稍后再试」、「加载更早」失败无提示 | 验收：UI 回归先红后绿
 - [x] C-006 | GREEN | 未配置后端时代祷墙仍断言「还没有人分享代祷」 | 验收：UI 回归先红后绿
 - [x] C-007 | YELLOW | 服务端 `roomStream` 在 ready / 续传之后才订阅，窗口内事件该连接收不到 → 先订阅并缓冲 | 验收：静态顺序检查先红后绿 + 追赶投递单元测试；test:regression 不回退（原拟用 harness `delayTable`，但它按表生效会同时拖慢 250ms 轮询器，做不出确定性窗口）
-- [ ] C-008 | GREEN | 客户端收到 `closed { membership_revoked }` 或 403 后无限退避重连 → 停止重连并交给面板 | 验收：复现测试先红后绿，不改服务端鉴权
+- [x] C-008 | GREEN | 客户端收到 `closed { membership_revoked }` 或 403 后无限退避重连 → 停止重连并交给面板 | 验收：复现测试先红后绿，不改服务端鉴权
 - [ ] C-009 | YELLOW | `.tmp-shots/`（回归截图产物）未被 .gitignore 覆盖 | 验收：`git check-ignore` 命中，已有文件不删除
 - [ ] C-010 | GREEN | 与 C-003 同类：libraryService / coursesService / postsService / friendsService / imageUploadService 在 2xx 之后出错也报 network | 验收：逐服务复现测试先红后绿，原有写入失败测试不改断言
 

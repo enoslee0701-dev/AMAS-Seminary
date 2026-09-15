@@ -591,6 +591,8 @@ const PrayerRoomPanel: React.FC<Props> = ({
     onTheme: () => { void refresh(); },
     onModeration: () => { void refresh(); },
     onFullRefresh: () => { void refresh(); void ps.refresh(); },
+    /* realtime 因失去访问权停止重连（C-008）：立刻按 REST 刷一次，让界面马上反映真实状态 */
+    onAccessLost: () => { void refresh(); void ps.refresh(); },
   });
   useEffect(() => { setRtHealthy(rt.healthy); }, [rt.healthy]);
 

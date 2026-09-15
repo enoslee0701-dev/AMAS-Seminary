@@ -72,6 +72,7 @@ let usePrayerRoomRealtime: typeof import('../../../components/VoiceRoom/usePraye
 const BASE = 'https://api.example.test';
 const handlers = {
   onFullRefresh: vi.fn(), onPrayer: vi.fn(), onSession: vi.fn(), onTheme: vi.fn(), onModeration: vi.fn(),
+  onAccessLost: vi.fn(),
 };
 
 function Probe() {
@@ -236,5 +237,59 @@ describe('静默卡死的连接（配合上面的修复）', () => {
     }
     expect(streams).toHaveLength(1);
     expect(streams[0].aborted()).toBe(false);
+  });
+});
+
+/**
+ * C-008 · 失去访问权之后不再重连。
+ *
+ * 服务端 30s 复查一次 membership，撤销后发 `closed { reason: 'membership_revoked' }` 并断开。
+ * 客户端原来把它当普通断线：退避重连 → 服务端 403（已不是成员）→ 再退避……
+ * 上限 30s 一次，永远不停。401 / 5xx / 断网仍按原样退避重连。
+ */
+describe('C-008 · 失去访问权', () => {
+  const denied = (status: number) => ({ ok: false, status, body: null });
+
+  it('★ 收到 closed: membership_revoked → 通知面板，之后不再重连（前台切换也不重连）', async () => {
+    streams[0].push(ready(1));
+    streams[0].push('event: closed\ndata: {"reason":"membership_revoked"}\n\n');
+    await settle();
+    expect(handlers.onAccessLost).toHaveBeenCalledWith('membership_revoked');
+
+    await act(async () => { vi.advanceTimersByTime(120_000); });
+    await settle();
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    await settle();
+    expect(fetchAuthedMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('★ 重连时服务端 403（已不是成员）→ 通知面板，停止重连', async () => {
+    fetchAuthedMock.mockImplementationOnce(async () => denied(403) as any);
+    streams[0].end();
+    await settle();
+    await act(async () => { vi.advanceTimersByTime(1000); });
+    await settle();
+    expect(fetchAuthedMock).toHaveBeenCalledTimes(2);
+    expect(handlers.onAccessLost).toHaveBeenCalledWith('forbidden');
+
+    await act(async () => { vi.advanceTimersByTime(120_000); });
+    await settle();
+    expect(fetchAuthedMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('☐ 503 / 401 不是失去访问权：照常退避重连，不通知面板', async () => {
+    fetchAuthedMock
+      .mockImplementationOnce(async () => denied(503) as any)
+      .mockImplementationOnce(async () => denied(401) as any);
+    streams[0].end();
+    await settle();
+    await act(async () => { vi.advanceTimersByTime(1000); });   // 第 2 次：503
+    await settle();
+    await act(async () => { vi.advanceTimersByTime(2000); });   // 第 3 次：401
+    await settle();
+    await act(async () => { vi.advanceTimersByTime(4000); });   // 第 4 次：正常流
+    await settle();
+    expect(fetchAuthedMock).toHaveBeenCalledTimes(4);
+    expect(handlers.onAccessLost).not.toHaveBeenCalled();
   });
 });

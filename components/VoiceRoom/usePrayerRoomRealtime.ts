@@ -31,6 +31,18 @@ export interface RealtimeHandlers {
   onModeration?: () => void;
   /** 连接就绪 / 重新可见时的全量刷新 */
   onFullRefresh?: () => void;
+  /**
+   * 失去访问权，realtime 已停止重连（C-008）：
+   * membership_revoked = 服务端复查发现已不是成员；forbidden / not_found = 建连被 403 / 404。
+   */
+  onAccessLost?: (reason: AccessLostReason) => void;
+}
+
+export type AccessLostReason = 'membership_revoked' | 'forbidden' | 'not_found';
+
+/** 不是断线，是服务端明确不让连了 —— 重连一百次也一样。 */
+class AccessLostError extends Error {
+  constructor(readonly reason: AccessLostReason) { super(`realtime access lost: ${reason}`); }
 }
 
 const COALESCE_MS = 120;
@@ -63,6 +75,8 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
    * 于是连接健康时每次切回前台都再开一条流。
    */
   const healthyRef = useRef(false);
+  /** 失去访问权之后不再重连，直到这个 hook 为新的房间 / 新一次启用重新开始（C-008）。 */
+  const accessLost = useRef(false);
   const markHealthy = useCallback((v: boolean) => { healthyRef.current = v; setHealthy(v); }, []);
   const alive = useRef(true);
   const pendingTypes = useRef<Set<RoomEventType>>(new Set());
@@ -88,7 +102,7 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
 
   const connect = useCallback(async () => {
     const base = apiBase();
-    if (!base || !alive.current) return;
+    if (!base || !alive.current || accessLost.current) return;
     /* 同一时刻只保留一条流：取消还没到点的退避重连，中止上一条（若还开着） */
     window.clearTimeout(retryTimer.current);
     abort.current?.abort();
@@ -103,6 +117,8 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
       const url = `${base}/api/rooms/${encodeURIComponent(roomId)}/stream`
         + (cursor.current ? `?since=${cursor.current}` : '');
       const res = await fetchAuthed(url, { signal: ctl.signal, headers: { Accept: 'text/event-stream' } });
+      if (res.status === 403) throw new AccessLostError('forbidden');
+      if (res.status === 404) throw new AccessLostError('not_found');
       if (!res.ok || !res.body) throw new Error(`stream ${res.status}`);
 
       retry.current = 0;
@@ -132,7 +148,10 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
           if (ev === 'ready') {
             if (typeof parsed.cursor === 'number') cursor.current = Math.max(cursor.current, parsed.cursor);
           } else if (ev === 'closed') {
-            throw new Error('closed by server');
+            const reason = (parsed as { reason?: unknown }).reason;
+            throw reason === 'membership_revoked'
+              ? new AccessLostError('membership_revoked')
+              : new Error('closed by server');
           } else if (parsed.eventId && parsed.type) {
             cursor.current = Math.max(cursor.current, parsed.eventId);
             setLastEventId(cursor.current);
@@ -141,10 +160,16 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
         }
       }
       throw new Error('stream ended');
-    } catch {
+    } catch (err) {
       /* 已被新连接取代（它中止了这一条）：重连由新连接负责，这里不再排一次 */
       if (!alive.current || abort.current !== ctl) return;
       markHealthy(false);
+      if (err instanceof AccessLostError) {
+        /* 原来按普通断线退避重连 → 403 → 再退避……上限 30s 一次永不停止 */
+        accessLost.current = true;
+        hRef.current.onAccessLost?.(err.reason);
+        return;
+      }
       // §13 静默重连：指数退避 + 抖动，上限 30s。不显示全屏错误。
       const wait = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** retry.current) * (0.7 + Math.random() * 0.6);
       retry.current = Math.min(retry.current + 1, 5);
@@ -157,13 +182,14 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
   useEffect(() => {
     if (!enabled) { markHealthy(false); return; }
     alive.current = true;
+    accessLost.current = false;
     void connect();
 
     // §15/§16 重新可见 → 立即 authoritative refresh，不靠事件慢慢追赶
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
       hRef.current.onFullRefresh?.();
-      if (!healthyRef.current) { retry.current = 0; void connect(); }
+      if (!healthyRef.current && !accessLost.current) { retry.current = 0; void connect(); }
     };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('online', onVisible);
