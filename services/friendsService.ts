@@ -83,8 +83,9 @@ export interface SentFriendRequest {
 export async function sendFriendRequest(targetUserId: string): Promise<ApiResult<SentFriendRequest>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/friends/requests`, {
+    res = await fetchAuthed(`${base}/api/friends/requests`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ targetUserId }),
@@ -115,7 +116,8 @@ export async function sendFriendRequest(targetUserId: string): Promise<ApiResult
     }
   } catch (err) {
     console.warn('[friendsService.sendFriendRequest] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -123,8 +125,9 @@ export async function sendFriendRequest(targetUserId: string): Promise<ApiResult
 export async function cancelFriendRequest(requestId: string): Promise<ApiResult<true>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/friends/requests/${encodeURIComponent(requestId)}`, {
+    res = await fetchAuthed(`${base}/api/friends/requests/${encodeURIComponent(requestId)}`, {
       method: 'DELETE',
     });
     /* 404 等状态说明「那件事已经不需要做了」—— 与用户要的状态一致，
@@ -133,7 +136,8 @@ export async function cancelFriendRequest(requestId: string): Promise<ApiResult<
     return failureFromResponse(res);
   } catch (err) {
     console.warn('[friendsService.cancelFriendRequest] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -155,8 +159,9 @@ export async function acceptFriendRequest(
 ): Promise<ApiResult<{ accepted: boolean; gone?: boolean }>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/friends/requests/${encodeURIComponent(requestId)}/accept`, {
+    res = await fetchAuthed(`${base}/api/friends/requests/${encodeURIComponent(requestId)}/accept`, {
       method: 'POST',
     });
     if (res.ok) return apiOk({ accepted: true });
@@ -164,7 +169,8 @@ export async function acceptFriendRequest(
     return failureFromResponse(res);
   } catch (err) {
     console.warn('[friendsService.acceptFriendRequest] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -172,8 +178,9 @@ export async function acceptFriendRequest(
 export async function rejectFriendRequest(requestId: string): Promise<ApiResult<true>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/friends/requests/${encodeURIComponent(requestId)}/reject`, {
+    res = await fetchAuthed(`${base}/api/friends/requests/${encodeURIComponent(requestId)}/reject`, {
       method: 'POST',
     });
     /* 404 等状态说明「那件事已经不需要做了」—— 与用户要的状态一致，
@@ -182,7 +189,8 @@ export async function rejectFriendRequest(requestId: string): Promise<ApiResult<
     return failureFromResponse(res);
   } catch (err) {
     console.warn('[friendsService.rejectFriendRequest] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -227,14 +235,16 @@ export async function listOutgoing(): Promise<OutgoingRequest[]> {
 export async function listFriends(): Promise<ApiResult<FriendUser[]>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/friends`);
+    res = await fetchAuthed(`${base}/api/friends`);
     if (!res.ok) return await failureFromResponse(res);
     const raw = (await res.json()) as unknown;
     if (!Array.isArray(raw)) return apiFail('server-error');
     return apiOk(raw as FriendUser[]);
   } catch {
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -242,8 +252,9 @@ export async function listFriends(): Promise<ApiResult<FriendUser[]>> {
 export async function unfriend(userId: string): Promise<ApiResult<true>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/friends/${encodeURIComponent(userId)}`, {
+    res = await fetchAuthed(`${base}/api/friends/${encodeURIComponent(userId)}`, {
       method: 'DELETE',
     });
     /* 404 等状态说明「那件事已经不需要做了」—— 与用户要的状态一致，
@@ -252,6 +263,7 @@ export async function unfriend(userId: string): Promise<ApiResult<true>> {
     return failureFromResponse(res);
   } catch (err) {
     console.warn('[friendsService.unfriend] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }

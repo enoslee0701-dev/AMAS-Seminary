@@ -59,6 +59,7 @@ export async function uploadImage(
     ? { maxEdge: 512, quality: 0.85 as const, mime: 'image/jpeg' as const }
     : { maxEdge: 1600, quality: 0.78 as const, mime: 'image/jpeg' as const };
   const compressed = await downscaleImage(blob, target);
+  let res: Response | undefined;
   try {
     const headers: Record<string, string> = {
       // Force a concrete image/* content-type; if the blob has none, default
@@ -66,7 +67,7 @@ export async function uploadImage(
       'Content-Type': compressed.type && compressed.type.startsWith('image/') ? compressed.type : 'image/png',
     };
     if (purpose) headers['X-Purpose'] = purpose;
-    const res = await fetchAuthed(`${base}/api/images`, {
+    res = await fetchAuthed(`${base}/api/images`, {
       method: 'POST',
       headers,
       body: compressed,
@@ -87,7 +88,8 @@ export async function uploadImage(
     }
   } catch (err) {
     console.warn('[imageUploadService.upload] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 

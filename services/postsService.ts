@@ -195,8 +195,9 @@ export async function listPosts(opts: { since?: number; limit?: number } = {}): 
 export async function createPost(input: CreatePostInput): Promise<ApiResult<MappedPost>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/posts`, {
+    res = await fetchAuthed(`${base}/api/posts`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
@@ -220,7 +221,8 @@ export async function createPost(input: CreatePostInput): Promise<ApiResult<Mapp
     }
   } catch (err) {
     console.warn('[postsService.createPost] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -228,15 +230,17 @@ export async function createPost(input: CreatePostInput): Promise<ApiResult<Mapp
 export async function deletePost(id: string): Promise<ApiResult<true>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/posts/${encodeURIComponent(id)}`, {
+    res = await fetchAuthed(`${base}/api/posts/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
     if (!res.ok) return failureFromResponse(res);
     return apiOk(true as const);
   } catch (err) {
     console.warn('[postsService.deletePost] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -244,8 +248,9 @@ export async function deletePost(id: string): Promise<ApiResult<true>> {
 export async function likePost(id: string): Promise<ApiResult<{ likes: number; likedByMe: boolean }>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/posts/${encodeURIComponent(id)}/like`, {
+    res = await fetchAuthed(`${base}/api/posts/${encodeURIComponent(id)}/like`, {
       method: 'POST',
     });
     if (!res.ok) return failureFromResponse(res);
@@ -261,7 +266,8 @@ export async function likePost(id: string): Promise<ApiResult<{ likes: number; l
     }
   } catch (err) {
     console.warn('[postsService.likePost] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -269,8 +275,9 @@ export async function likePost(id: string): Promise<ApiResult<{ likes: number; l
 export async function addComment(id: string, content: string): Promise<ApiResult<PostComment>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/posts/${encodeURIComponent(id)}/comments`, {
+    res = await fetchAuthed(`${base}/api/posts/${encodeURIComponent(id)}/comments`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ content }),
@@ -285,6 +292,7 @@ export async function addComment(id: string, content: string): Promise<ApiResult
     }
   } catch (err) {
     console.warn('[postsService.addComment] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }

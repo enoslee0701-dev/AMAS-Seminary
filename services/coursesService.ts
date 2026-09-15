@@ -119,14 +119,16 @@ export interface UpdateCoursePatch {
 export async function listCourses(): Promise<ApiResult<Course[]>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetch(`${base}/api/courses`);
+    res = await fetch(`${base}/api/courses`);
     if (!res.ok) return await failureFromResponse(res);
     const raw = (await res.json()) as ServerCourse[];
     if (!Array.isArray(raw)) return apiFail('server-error');   // 2xx 但形状不对
     return apiOk(raw.map(toCourse));
   } catch {
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -141,8 +143,9 @@ export async function listCourses(): Promise<ApiResult<Course[]>> {
 export async function createCourse(input: CreateCourseInput): Promise<ApiResult<Course>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/courses`, {
+    res = await fetchAuthed(`${base}/api/courses`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
@@ -155,7 +158,8 @@ export async function createCourse(input: CreateCourseInput): Promise<ApiResult<
     return apiOk(toCourse(raw));
   } catch (err) {
     console.warn('[coursesService.createCourse] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -166,8 +170,9 @@ export async function updateCourse(
 ): Promise<ApiResult<Course>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(id)}`, {
+    res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(patch),
@@ -180,7 +185,8 @@ export async function updateCourse(
     return apiOk(toCourse(raw));
   } catch (err) {
     console.warn('[coursesService.updateCourse] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -188,8 +194,9 @@ export async function updateCourse(
 export async function deleteCourse(id: string): Promise<ApiResult<true>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(id)}`, {
+    res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
     if (!res.ok) {
@@ -199,7 +206,8 @@ export async function deleteCourse(id: string): Promise<ApiResult<true>> {
     return apiOk(true as const);
   } catch (err) {
     console.warn('[coursesService.deleteCourse] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -221,8 +229,9 @@ export async function setCourseProgress(
 ): Promise<ApiResult<ProgressEntry>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(id)}/progress`, {
+    res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(id)}/progress`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ progress, completedLessons }),
@@ -241,7 +250,8 @@ export async function setCourseProgress(
     }
   } catch (err) {
     console.warn('[coursesService.setCourseProgress] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -290,14 +300,16 @@ export interface CourseFile {
 export async function listCourseFiles(courseId: string): Promise<ApiResult<CourseFile[]>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(courseId)}/files`);
+    res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(courseId)}/files`);
     if (!res.ok) return await failureFromResponse(res);
     const raw = await res.json();
     if (!Array.isArray(raw)) return apiFail('server-error');      // 2xx 但形状不对
     return apiOk(raw as CourseFile[]);
   } catch {
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -312,8 +324,9 @@ export async function uploadCourseFile(
 ): Promise<ApiResult<CourseFile>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(courseId)}/files`, {
+    res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(courseId)}/files`, {
       method: 'POST',
       headers: {
         'content-type': file.type || 'application/octet-stream',
@@ -328,7 +341,8 @@ export async function uploadCourseFile(
     return apiOk((await res.json()) as CourseFile);
   } catch (err) {
     console.warn('[coursesService.uploadCourseFile] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -379,8 +393,9 @@ export async function fetchCourseFileBytes(
 ): Promise<ApiResult<{ bytes: ArrayBuffer; mime: string; sizeBytes: number }>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(courseId)}/files/${encodeURIComponent(fileId)}`);
+    res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(courseId)}/files/${encodeURIComponent(fileId)}`);
     if (!res.ok) {
       console.warn('[coursesService.fetchCourseFileBytes] backend rejected:', res.status);
       return failureFromResponse(res);
@@ -390,7 +405,8 @@ export async function fetchCourseFileBytes(
     return apiOk({ bytes, mime, sizeBytes: bytes.byteLength });
   } catch (err) {
     console.warn('[coursesService.fetchCourseFileBytes] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -401,8 +417,9 @@ export async function downloadCourseFile(
 ): Promise<ApiResult<CourseFileHandoff>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(courseId)}/files/${encodeURIComponent(fileId)}`);
+    res = await fetchAuthed(`${base}/api/courses/${encodeURIComponent(courseId)}/files/${encodeURIComponent(fileId)}`);
     if (!res.ok) {
       console.warn('[coursesService.downloadCourseFile] backend rejected:', res.status);
       return failureFromResponse(res);
@@ -424,6 +441,7 @@ export async function downloadCourseFile(
     return apiOk({ handedOff: true as const, downloadAttrSupported });
   } catch (err) {
     console.warn('[coursesService.downloadCourseFile] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }

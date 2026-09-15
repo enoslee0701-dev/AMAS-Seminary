@@ -136,10 +136,11 @@ export function toClientBook(b: ServerBook): ClientBook {
 export async function listBooks(q?: string): Promise<ApiResult<ClientBook[]>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
     const url = new URL(`${base}/api/library/books`);
     if (q && q.trim()) url.searchParams.set('q', q.trim());
-    const res = await fetch(url.toString());
+    res = await fetch(url.toString());
     if (!res.ok) {
       console.warn('[libraryService.listBooks] backend rejected:', res.status);
       return failureFromResponse(res);
@@ -152,7 +153,8 @@ export async function listBooks(q?: string): Promise<ApiResult<ClientBook[]>> {
     return apiOk(raw.map(toClientBook));
   } catch (err) {
     console.warn('[libraryService.listBooks] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -166,8 +168,9 @@ export async function listBooks(q?: string): Promise<ApiResult<ClientBook[]>> {
 export async function createBook(input: CreateBookInput): Promise<ApiResult<ClientBook>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/library/books`, {
+    res = await fetchAuthed(`${base}/api/library/books`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(input),
@@ -180,7 +183,8 @@ export async function createBook(input: CreateBookInput): Promise<ApiResult<Clie
     return apiOk(toClientBook(raw));
   } catch (err) {
     console.warn('[libraryService.createBook] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -191,8 +195,9 @@ export async function updateBook(
 ): Promise<ApiResult<ClientBook>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/library/books/${encodeURIComponent(id)}`, {
+    res = await fetchAuthed(`${base}/api/library/books/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(patch),
@@ -205,7 +210,8 @@ export async function updateBook(
     return apiOk(toClientBook(raw));
   } catch (err) {
     console.warn('[libraryService.updateBook] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -213,8 +219,9 @@ export async function updateBook(
 export async function deleteBook(id: string): Promise<ApiResult<true>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/library/books/${encodeURIComponent(id)}`, {
+    res = await fetchAuthed(`${base}/api/library/books/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
     if (!res.ok) {
@@ -224,7 +231,8 @@ export async function deleteBook(id: string): Promise<ApiResult<true>> {
     return apiOk(true as const);
   } catch (err) {
     console.warn('[libraryService.deleteBook] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
@@ -240,8 +248,9 @@ export async function toggleFavorite(
 ): Promise<ApiResult<{ favorited: boolean }>> {
   const base = apiBase();
   if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/library/favorites/${encodeURIComponent(bookId)}`, {
+    res = await fetchAuthed(`${base}/api/library/favorites/${encodeURIComponent(bookId)}`, {
       method: 'POST',
     });
     if (!res.ok) {
@@ -259,7 +268,8 @@ export async function toggleFavorite(
     return apiOk({ favorited: fav });
   } catch (err) {
     console.warn('[libraryService.toggleFavorite] network error:', err);
-    return apiFail('network');
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
