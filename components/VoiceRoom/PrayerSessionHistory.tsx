@@ -36,7 +36,8 @@ const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose 
     setState('loading');
     void fetchHistory(roomId, { limit: PAGE }).then(r => {
       if (!alive) return;
-      if (r.ok && r.data) {
+      /* 答复不成形（200 但没有 sessions 数组）按失败处理 —— 原来直接读 entries.length 崩掉 */
+      if (r.ok && r.data && Array.isArray(r.data.sessions)) {
         setEntries(r.data.sessions);
         setNextBefore(r.data.nextBefore);
         serverNow.current = r.data.serverNow;
@@ -52,7 +53,7 @@ const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose 
     if (nextBefore === null || loadingMore) return;
     setLoadingMore(true);
     const r = await fetchHistory(roomId, { limit: PAGE, before: nextBefore });
-    if (r.ok && r.data) {
+    if (r.ok && r.data && Array.isArray(r.data.sessions)) {
       // 用 id 去重：分页边界上时间戳相同的两场不会重复插入
       setEntries(prev => {
         const seen = new Set(prev.map(e => e.id));
