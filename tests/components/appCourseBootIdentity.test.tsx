@@ -104,7 +104,8 @@ afterEach(() => {
 
 describe('启动请求还在飞的时候换了账号', () => {
   it('★ 甲的服务端进度不许写进乙的本机桶', async () => {
-    let releaseProgress: (v: Record<string, { progress: number; completedLessons: number }>) => void = () => {};
+    /* C-018：listMyProgress 现在带原因返回，resolver 收的是 ApiResult 形状 */
+    let releaseProgress: (v: { ok: true; data: Record<string, { progress: number; completedLessons: number }> }) => void = () => {};
     listCoursesMock.mockResolvedValue({ ok: true, data: [COURSE] });
     listMyProgressMock.mockImplementation(() => new Promise(res => { releaseProgress = res; }));
 
@@ -112,7 +113,7 @@ describe('启动请求还在飞的时候换了账号', () => {
 
     setScopedIdentity('userB');             // 换成乙（App 换人时走的就是这一步）
     await act(async () => {
-      releaseProgress({ c_1cor: { progress: 70, completedLessons: 7 } });   // 甲的进度回来了
+      releaseProgress({ ok: true, data: { c_1cor: { progress: 70, completedLessons: 7 } } });   // 甲的进度回来了
     });
     await settle();
 
@@ -124,13 +125,14 @@ describe('启动请求还在飞的时候换了账号', () => {
     setScopedIdentity('userA');
     saveCourseProgress('c_1cor', 30, 3);    // 甲本机原有的
 
-    let releaseProgress: (v: Record<string, { progress: number; completedLessons: number }>) => void = () => {};
+    /* C-018：listMyProgress 现在带原因返回，resolver 收的是 ApiResult 形状 */
+    let releaseProgress: (v: { ok: true; data: Record<string, { progress: number; completedLessons: number }> }) => void = () => {};
     listCoursesMock.mockResolvedValue({ ok: true, data: [COURSE] });
     listMyProgressMock.mockImplementation(() => new Promise(res => { releaseProgress = res; }));
     await mountApp();
 
     setScopedIdentity('userB');
-    await act(async () => { releaseProgress({ c_1cor: { progress: 70, completedLessons: 7 } }); });
+    await act(async () => { releaseProgress({ ok: true, data: { c_1cor: { progress: 70, completedLessons: 7 } } }); });
     await settle();
 
     setScopedIdentity('userA');
@@ -139,19 +141,21 @@ describe('启动请求还在飞的时候换了账号', () => {
 
   it('★ 全程没换人：服务端那份照常合进来并落盘', async () => {
     listCoursesMock.mockResolvedValue({ ok: true, data: [COURSE] });
-    listMyProgressMock.mockResolvedValue({ c_1cor: { progress: 70, completedLessons: 7 } });
+    /* C-018：listMyProgress 改为带原因返回 */
+    listMyProgressMock.mockResolvedValue({ ok: true, data: { c_1cor: { progress: 70, completedLessons: 7 } } });
     await mountApp();
     expect(readCourseProgress().c_1cor).toMatchObject({ progress: 70, completedLessons: 7 });
   });
 
   it('★ 登出（身份变 null）时回来：不写任何桶', async () => {
-    let releaseProgress: (v: Record<string, { progress: number; completedLessons: number }>) => void = () => {};
+    /* C-018：listMyProgress 现在带原因返回，resolver 收的是 ApiResult 形状 */
+    let releaseProgress: (v: { ok: true; data: Record<string, { progress: number; completedLessons: number }> }) => void = () => {};
     listCoursesMock.mockResolvedValue({ ok: true, data: [COURSE] });
     listMyProgressMock.mockImplementation(() => new Promise(res => { releaseProgress = res; }));
     await mountApp();
 
     setScopedIdentity(null);
-    await act(async () => { releaseProgress({ c_1cor: { progress: 70, completedLessons: 7 } }); });
+    await act(async () => { releaseProgress({ ok: true, data: { c_1cor: { progress: 70, completedLessons: 7 } } }); });
     await settle();
 
     setScopedIdentity('userA');

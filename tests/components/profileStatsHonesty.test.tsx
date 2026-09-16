@@ -54,7 +54,7 @@ vi.mock('../../services/friendsService', () => ({
   listFriends: (...a: unknown[]) => listFriendsMock(...a),
 }));
 vi.mock('../../services/coursesService', () => ({
-  listMyProgress: async () => ({}),
+  listMyProgress: async () => ({ ok: true, data: {} }),   // C-018：带原因返回
 }));
 vi.mock('../../services/libraryService', () => ({
   listFavorites: async () => [],

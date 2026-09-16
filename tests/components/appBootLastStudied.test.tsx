@@ -127,10 +127,10 @@ describe('重启之后「继续上次学习」', () => {
       c3: { progress: 60, completedLessons: 6, updatedAt: YESTERDAY },
     }, 'userA');
     /* 服务端对 c3 记得更全（比如上报成功之后又在别处学了一点），且不带时间戳。 */
-    listMyProgressMock.mockResolvedValue({
+    listMyProgressMock.mockResolvedValue({ ok: true, data: {
       c1: { progress: 30, completedLessons: 3 },
       c3: { progress: 80, completedLessons: 8 },
-    });
+    } });
 
     await bootToCourses();
     await waitFor(() => /80% 完成|60% 完成|30% 完成/.test(host.textContent || ''), '进度还没合进来');
@@ -150,10 +150,10 @@ describe('重启之后「继续上次学习」', () => {
       c3: { progress: 60, completedLessons: 6, updatedAt: YESTERDAY },
       c5: { progress: 40, completedLessons: 4, updatedAt: OLD },
     }, 'userA');
-    listMyProgressMock.mockResolvedValue({
+    listMyProgressMock.mockResolvedValue({ ok: true, data: {
       c3: { progress: 60, completedLessons: 6 },
       c5: { progress: 40, completedLessons: 4, updatedAt: TODAY },   // 进度打平、时间更晚
-    });
+    } });
 
     await bootToCourses();
     await waitFor(() => /40% 完成|60% 完成/.test(host.textContent || ''), '进度还没合进来');
@@ -167,7 +167,7 @@ describe('重启之后「继续上次学习」', () => {
       c1: { progress: 30, completedLessons: 3, updatedAt: OLD },
       c3: { progress: 60, completedLessons: 6, updatedAt: YESTERDAY },
     }, 'userA');
-    listMyProgressMock.mockResolvedValue({});
+    listMyProgressMock.mockResolvedValue({ ok: true, data: {} });
 
     await bootToCourses();
     await waitFor(() => /60% 完成/.test(host.textContent || ''), '进度没贴上屏幕');

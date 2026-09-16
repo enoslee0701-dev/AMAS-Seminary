@@ -44,7 +44,7 @@ vi.mock('../../services/authService', () => ({
 vi.mock('../../services/friendsService', () => ({
   listFriends: async () => ({ ok: false, reason: 'not-configured' }),
 }));
-vi.mock('../../services/coursesService', () => ({ listMyProgress: async () => ({}) }));
+vi.mock('../../services/coursesService', () => ({ listMyProgress: async () => ({ ok: true, data: {} }) }));
 vi.mock('../../services/libraryService', () => ({ listFavorites: async () => [] }));
 vi.mock('../../services/imageUploadService', async () => {
   const actual = await vi.importActual<typeof import('../../services/imageUploadService')>(

@@ -115,7 +115,7 @@ beforeEach(() => {
   localStorage.setItem('amas_current_user', JSON.stringify({ id: 'userA', name: '甲', role: 'student' }));
   setScopedIdentity('userA');
   listCoursesMock.mockReset();
-  listMyProgressMock.mockReset().mockResolvedValue({});
+  listMyProgressMock.mockReset().mockResolvedValue({ ok: true, data: {} });   // C-018：带原因返回
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {

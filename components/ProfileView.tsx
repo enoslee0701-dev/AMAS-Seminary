@@ -471,13 +471,14 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
       const [favs, friends, prog] = await Promise.all([
         libListFavorites().catch(() => [] as string[]),
         listFriends().catch(() => apiFail('network')),
-        listMyProgress().catch(() => ({} as Record<string, ProgressEntry>)),
+        listMyProgress().catch(() => apiFail('network')),
       ]);
       if (cancelled) return;
       seedLibraryFavorites(favs, owner);   // 空数组不覆盖本地已有的
       /* 问到了才写数；没问到就留 null，卡片显示「—」而不是 0。 */
       setFriendCount(failed(friends) ? null : friends.data.length);
-      setProgressMap(prog);
+      /* 没问到就当作空：卡片上的统计按「问到了才写数」的老规矩走（C-018） */
+      setProgressMap(failed(prog) ? {} : prog.data);
       setStatsLoading(false);
     })();
     return () => { cancelled = true; };

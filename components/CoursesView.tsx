@@ -108,8 +108,13 @@ interface CoursesViewProps {
    * 拿不到目录时这个列表**并不空着**，所以必须说清楚看的是什么。
    */
   catalog?: CourseCatalogState;
-  /** 重新去取一次学院目录。 */
+  /** 重新去取一次学院目录（顺带重取学习进度 —— 两者在同一次引导里取）。 */
   onReloadCatalog?: () => void;
+  /**
+   * 这一趟没从账号取到学习进度（C-018）。屏幕上贴的是本机那份，可能比账号里的旧，
+   * 所以要说一声；不传就什么都不说（老调用方不会凭空多一条提示）。
+   */
+  progressFailed?: boolean;
   /**
    * 去 App 里真正的报名入口（「了解学校 → 入学和毕业 → 入学申请表」）。
    * 学位课程的「申请学习」只能把人送到那里 —— 课程这边没有任何报名通道。
@@ -123,7 +128,7 @@ interface CoursesViewProps {
   onOpenCustomTheology?: () => void;
 }
 
-const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdateCourse, favoriteCourseIds = [], onToggleFavorite, onCourseClick, onOpenPocketTheology, userRole, onOpenCustomTheology, catalog = { source: 'loading' }, onReloadCatalog, onOpenAdmission }) => {
+const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdateCourse, favoriteCourseIds = [], onToggleFavorite, onCourseClick, onOpenPocketTheology, userRole, onOpenCustomTheology, catalog = { source: 'loading' }, onReloadCatalog, progressFailed, onOpenAdmission }) => {
   // View Mode: 'selection' (landing) or 'list' (course list)
   const [viewMode, setViewMode] = useState<'selection' | 'list'>('selection');
 
@@ -507,6 +512,27 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
   const catalogMessage = catalogText();
   const catalogRetryable = catalog.source === 'server-empty'
     || ((catalog.source === 'fallback' || catalog.source === 'cache') && isRetryable(catalog.reason));
+  /* 进度没取到：与目录那条分开说 —— 目录可能好好的，只是进度这一趟没回来（C-018） */
+  const progressBanner = progressFailed && (
+    <div
+      data-testid="course-progress-status"
+      role="status"
+      className="mx-4 mt-3 mb-1 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed"
+    >
+      <p>这次没能从账号取到学习进度，下面的进度是这台设备上的那份，可能比账号里的旧。</p>
+      {onReloadCatalog && (
+        <button
+          type="button"
+          onClick={onReloadCatalog}
+          className="mt-2 px-3 rounded-full bg-slate-700 text-white text-[11px] font-bold"
+          style={{ minHeight: 44 }}
+        >
+          重新取一次学习进度
+        </button>
+      )}
+    </div>
+  );
+
   const catalogBanner = catalogMessage && (
     <div
       data-testid="course-catalog-status"
@@ -935,6 +961,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
             }}
           >
             {catalogBanner}
+            {progressBanner}
             {/* 1. HEADER (FIXED — only shown on the main hub) */}
             {activeLevel === '全部' && (
             <header

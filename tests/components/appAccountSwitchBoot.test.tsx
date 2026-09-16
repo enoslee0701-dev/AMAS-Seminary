@@ -144,7 +144,7 @@ beforeEach(() => {
   /* listCourses 现在带失败原因回来（ApiResult）——界面要据此说清「这是不是学院目录」。
      夹具跟着改成 { ok: true, data: [...] }：**契约变了，不是把断言放松**。 */
   listCoursesMock.mockReset().mockResolvedValue({ ok: true, data: [COURSE] });
-  listMyProgressMock.mockReset().mockResolvedValue({});
+  listMyProgressMock.mockReset().mockResolvedValue({ ok: true, data: {} });   // C-018：带原因返回
   apiLoginMock.mockReset();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -190,7 +190,7 @@ describe('真实退出 / 登录之后，新账号要自己重新加载', () => {
 
   it('★ 乙自己在别的设备上的进度，登录后取得回来', async () => {
     await mountApp();
-    listMyProgressMock.mockResolvedValue({ c_1cor: { progress: 45, completedLessons: 4 } });
+    listMyProgressMock.mockResolvedValue({ ok: true, data: { c_1cor: { progress: 45, completedLessons: 4 } } });
 
     await logoutThroughUi();
     await loginThroughUi({ id: 'userB', name: '乙' });

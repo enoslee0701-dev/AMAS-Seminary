@@ -427,6 +427,8 @@ const App: React.FC = () => {
    * effect 再跑一遍，身份守卫与取消逻辑原样复用，不另开一条路。
    */
   const [courseCatalog, setCourseCatalog] = useState<CourseCatalogState>({ source: 'loading' });
+  /** 这一趟没从账号取到学习进度（C-018）：课程页据此说一声，屏幕上贴的是本机那份。 */
+  const [progressFailed, setProgressFailed] = useState(false);
   const [catalogReload, setCatalogReload] = useState(0);
   /** 刚贴上屏幕的这一份来自学院服务器 —— 等它写进缓存那一刻再记那一笔。 */
   const catalogLandedRef = useRef(false);
@@ -512,9 +514,14 @@ const App: React.FC = () => {
            这里**不清空列表**（那会把这台设备上原有的课程一并抹掉），
            所以看到的仍是本机那份，如实标成 server-empty 由界面说明。 */
         if (remote.length === 0) { setCourseCatalog(catalogServerEmpty()); return; }
-        /* 进度取不到不等于目录没拿到：单独接住，别让它把目录说成加载失败。 */
+        /* 进度取不到不等于目录没拿到：单独接住，别让它把目录说成加载失败。
+           取不到时屏幕上贴的是本机那份 —— 可能比账号里的旧，所以要告诉课程页说一声（C-018）。 */
         let myProgress: unknown = {};
-        try { myProgress = await listMyProgress(); } catch { myProgress = {}; }
+        try {
+          const pr = await listMyProgress();
+          if (failed(pr)) { myProgress = {}; setProgressFailed(true); }
+          else { myProgress = pr.data; setProgressFailed(false); }
+        } catch { myProgress = {}; setProgressFailed(true); }
         if (cancelled || getScopedIdentity() !== owner) return;
         /* 本机那份 + 服务端那份先合（各取进度多的一个）——这一步有 I/O 和写盘，
            必须留在 updater 外面（updater 要纯，而且并发下可能跑两次）。 */
@@ -1001,6 +1008,7 @@ const App: React.FC = () => {
                       <CoursesView
                         courses={allCourses}
                         catalog={courseCatalog}
+                        progressFailed={progressFailed}
                         onReloadCatalog={() => setCatalogReload(k => k + 1)}
                         /* 学位课程的「申请学习」只能把人送到真正的报名入口 ——
                            课程这边没有任何报名通道（见 CoursesView 里那段说明）。 */

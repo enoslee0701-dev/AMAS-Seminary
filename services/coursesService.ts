@@ -258,22 +258,27 @@ export async function setCourseProgress(
 /**
  * GET /api/courses/progress — authed user. Returns the calling user's
  * progress for every course they've worked on, keyed by course id.
- * Returns `{}` on any failure so callers can safely spread it.
+ *
+ * **带原因回去**（C-018）：原来失败一律返回 `{}`，调用方只能把本机那份贴上屏幕，
+ * 而界面一个字都不说 —— 在别的设备上学的那几节不会出现，看起来像「学院没有记录」。
  */
-export async function listMyProgress(): Promise<Record<string, ProgressEntry>> {
+export async function listMyProgress(): Promise<ApiResult<Record<string, ProgressEntry>>> {
   const base = apiBase();
-  if (!base) return {};
+  if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/courses/progress`);
+    res = await fetchAuthed(`${base}/api/courses/progress`);
     if (!res.ok) {
       console.warn('[coursesService.listMyProgress] backend rejected:', res.status);
-      return {};
+      return await failureFromResponse(res);
     }
     const raw = (await res.json()) as Record<string, ProgressEntry>;
-    return raw && typeof raw === 'object' ? raw : {};
+    if (!raw || typeof raw !== 'object') return apiFail('server-error', res.status);
+    return apiOk(raw);
   } catch (err) {
-    console.warn('[coursesService.listMyProgress] network error:', err);
-    return {};
+    console.warn('[coursesService.listMyProgress] failed:', err);
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
