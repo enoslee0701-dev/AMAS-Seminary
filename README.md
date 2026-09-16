@@ -148,6 +148,15 @@ npm test
 
 需要完整的 Xcode（`xcode-select -p` 指向 `Xcode.app`）；只装 Command Line Tools 时 `xcodebuild` 与 `xcrun simctl` 都不可用。
 
+没有 Xcode 也能验一部分 iOS 行为：
+
+```bash
+npm run verify:ios-shell    # iPhone 视口 + Capacitor 存根，走 html.native-shell 分支量安全区布局
+```
+
+它覆盖首屏与四个内页标签（16 项）。**不是真机验收**：Safari/WebKit 差异、真实 `env(safe-area-inset-*)`、
+键盘与手势条都验不了，边界写在脚本头部。
+
 ```bash
 npm run build
 npx cap sync ios

@@ -72,6 +72,12 @@ iOS 暂非首发 blocker，但实现**不写死为 Android-only** ——
 iOS 的 scheme 注册不含 host/path，因此**路由校验完全依赖 JS 层**
 （`parseRecoveryUrl` 已做精确 host + path 匹配，wrong host/path 一律 fail closed）。
 
+**状态（2026-09-16）**：上面这段已经贴进 `ios/App/App/Info.plist`（提交 `173489c`）。
+在此之前它只写在本文档里，`Info.plist` 里**根本没有 `CFBundleURLTypes`** —— iOS 从未注册过这个
+scheme，系统也就不会把 recovery 链接交给 App。同一轮还发现 `ios/App/CapApp-SPM/Package.swift`
+漏了 `@capacitor/app`（`appUrlOpen` / `getLaunchUrl` 全靠它），已由 `npx cap sync ios` 补回。
+两者都有静态检查钉着：`tests/scripts/iosNativeSetup.test.ts`（随 `npm test` 跑）。
+
 ---
 
 ## Supabase Redirect Allow List
