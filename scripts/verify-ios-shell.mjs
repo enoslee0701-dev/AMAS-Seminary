@@ -22,7 +22,8 @@
  * **这不是真机验收**，边界写清楚：
  *   · Safari/WebKit 的差异、真实 env(safe-area-inset-*)、键盘与手势条，这里都验不了
  *   · 无头 Chrome 的 inset 恒为 0，所以量到的是 `max(env(...), 47px)` 这条**下限**
- *   · **只覆盖首屏**：没有登录态就进不到内页那些 `pt-safe-top` 头部（内页覆盖见 C-022）
+ *   · 内页用**本机塞一个会话**的办法进（不起后端）：数据一律取不到，那正是最糟的一屏 ——
+ *     要验的是布局，不是数据
  *
  * 它只回答一件事：原生壳那条 CSS 分支接上之后，首屏的字与可点控件有没有被推到安全区以下。
  *
@@ -109,10 +110,8 @@ try {
       check('原生壳：--safe-top 解析后不低于 47px 下限', shell.safeTopPx >= FLOOR,
         `${shell.safeTopPx}px（声明值 ${shell.safeTop}）`);
 
-      /* 顶部内容有没有被推下去。
-         **装饰性图片可以延伸到安全区里**（很多设计就是让大图铺到刘海下面），
-         不许进去的是**要读的字**和**要点的控件** —— 被灵动岛压住就真的读不到、点不到。 */
-      const topMost = await page.evaluate((floor) => {
+      /** 量这一屏最靠上的「要读的字 / 要点的控件」。装饰图允许延伸到安全区里。 */
+      const topMostOn = () => page.evaluate((floor) => {
         const visible = el => {
           const r = el.getBoundingClientRect();
           return r.width > 8 && r.height > 8 && r.top >= 0
@@ -130,7 +129,12 @@ try {
         const worst = items.reduce((a, b) => (b.top < a.top ? b : a));
         return { ...worst, floor, count: items.length };
       }, FLOOR);
-      check('原生壳：文字与可点控件不进灵动岛区域', !!topMost && topMost.top >= FLOOR,
+
+      /* 顶部内容有没有被推下去。
+         **装饰性图片可以延伸到安全区里**（很多设计就是让大图铺到刘海下面），
+         不许进去的是**要读的字**和**要点的控件** —— 被灵动岛压住就真的读不到、点不到。 */
+      const topMost = await topMostOn();
+      check('原生壳 · 首屏：文字与可点控件不进灵动岛区域', !!topMost && topMost.top >= FLOOR,
         topMost ? `最高 ${topMost.top}px（下限 ${FLOOR}，共量 ${topMost.count} 个）：「${topMost.text}」` : '页面里没量到可读内容');
 
       /* 底部安全区：手势条上面不该压着可点的东西。 */
@@ -148,12 +152,73 @@ try {
         bottom.length ? bottom.map(b => `「${b.text}」bottom=${b.bottom}/${b.vh}`).join('，') : '');
 
       /* 横向不该出现滚动条：iPhone 宽度下任何一处溢出都会变成整页可横滑。 */
-      const overflow = await page.evaluate(() => ({
+      const overflowOn = () => page.evaluate(() => ({
         scrollW: document.documentElement.scrollWidth,
         clientW: document.documentElement.clientWidth,
       }));
-      check('原生壳：iPhone 宽度下没有横向溢出', overflow.scrollW <= overflow.clientW + 1,
+      const overflow = await overflowOn();
+      check('原生壳 · 首屏：iPhone 宽度下没有横向溢出', overflow.scrollW <= overflow.clientW + 1,
         `scrollWidth=${overflow.scrollW} clientWidth=${overflow.clientW}`);
+
+      /* ── 内页（C-022）────────────────────────────────────────────────
+         首屏是营销页，真正带 pt-safe-top 头部的是登录之后的内页。
+         这里**只在本机塞一个会话**（不起后端）：数据一律取不到，正是最糟的一屏，
+         而要验的是布局。用户与令牌都是明写的占位值，不碰任何真实身份。 */
+      await page.evaluate(() => {
+        const user = { id: 'ios-shell-probe', name: 'iOS 布局探针', email: 'probe@example.test', role: 'student' };
+        /* 占位 token 必须**解得出 exp**：解不出时客户端会走刷新，而 AUTH-M7 之后
+           刷新一律清空本机会话（services/authService.ts 的 performRefresh），
+           页面就又退回登录页了。签名是假的，这里也不连任何服务端 —— 只为让客户端
+           认为「会话还没过期」。 */
+        const b64 = (o) => btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        const exp = Math.floor(Date.now() / 1000) + 3600;
+        const token = `${b64({ alg: 'none', typ: 'JWT' })}.${b64({ sub: user.id, exp })}.placeholder-signature`;
+        localStorage.setItem('amas_access_token', JSON.stringify(token));
+        localStorage.removeItem('amas_refresh_token');
+        localStorage.setItem('amas_user', JSON.stringify(user));
+        localStorage.setItem('amas_current_user', JSON.stringify({ ...user, avatar: '' }));
+        localStorage.setItem('amas_lang', 'zh-CN');
+      });
+      await page.reload({ waitUntil: 'networkidle2' });
+      await sleep(1200);
+
+      /* 冷启动先停在启动页（只有一颗「我在这里，请差遣我」）—— 点掉它才进主界面。 */
+      const passedSplash = await page.evaluate(() => {
+        const cta = [...document.querySelectorAll('button')]
+          .find(b => /差遣我|进入|开始/.test(b.innerText || ''));
+        if (cta) { cta.click(); return true; }
+        return false;
+      });
+      await sleep(1500);
+      check('原生壳 · 内页：越过启动页', passedSplash);
+
+      const inApp = await page.evaluate(() => {
+        const vh = window.innerHeight;
+        const bottom = [...document.querySelectorAll('button, a')]
+          .filter(e => { const r = e.getBoundingClientRect(); return r.bottom > vh - 120 && r.width > 20; });
+        return { ok: bottom.length >= 3, labels: bottom.map(e => (e.innerText || '').trim().slice(0, 6)).slice(0, 6) };
+      });
+      check('原生壳 · 内页：塞入会话后进到主界面', inApp.ok, `底部控件：${inApp.labels.join(' / ') || '（无）'}`);
+
+      /** 按底部标签的可见文字切换。切不到就如实报，不跳过。 */
+      const goTab = async (label) => page.evaluate((t) => {
+        const els = [...document.querySelectorAll('button, a, [role="button"]')];
+        const hit = els.find(e => (e.innerText || '').replace(/\s+/g, '') === t);
+        if (hit) { hit.click(); return true; }
+        return false;
+      }, label);
+
+      for (const tab of ['首页', '课程', '校友圈', '我的']) {
+        const switched = await goTab(tab);
+        if (!switched) { check(`原生壳 · 内页「${tab}」：切得过去`, false, '底部没找到这个标签'); continue; }
+        await sleep(900);
+        const t = await topMostOn();
+        check(`原生壳 · 内页「${tab}」：文字与可点控件不进灵动岛区域`, !!t && t.top >= FLOOR,
+          t ? `最高 ${t.top}px（下限 ${FLOOR}，共量 ${t.count} 个）：「${t.text}」` : '这一屏没量到可读内容');
+        const o = await overflowOn();
+        check(`原生壳 · 内页「${tab}」：没有横向溢出`, o.scrollW <= o.clientW + 1,
+          `scrollWidth=${o.scrollW} clientWidth=${o.clientW}`);
+      }
     }
     await page.close();
   }

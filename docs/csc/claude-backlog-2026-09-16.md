@@ -39,4 +39,4 @@
 - [x] C-019 | GREEN | `cap sync ios` 暴露的两处原生缺口：Package.swift 漏 `@capacitor/app`（iOS recovery 深链所依赖）、Info.plist 未注册 `amas-seminary` scheme | 验收：静态检查先红后绿，plutil -lint 通过
 - [ ] C-020 | YELLOW | `@capacitor/core@8.5.1` 与 `@capacitor/ios@8.3.1` 版本不齐（cap sync 每次都警告）| 验收：需装依赖，等 Enos 决定
 - [x] C-021 | GREEN | iOS 原生壳（html.native-shell）那条 CSS 分支从没人验过：浏览器里永远不加这个类 | 验收：新脚本实测布局，退出码即结论
-- [ ] C-022 | GREEN | C-021 只覆盖首屏：没有登录态就进不到内页的 pt-safe-top 头部 | 验收：用 verify-phase5 那套假 Supabase 会话进内页后再量一次
+- [x] C-022 | GREEN | C-021 只覆盖首屏：没有登录态就进不到内页的 pt-safe-top 头部 | 验收：用 verify-phase5 那套假 Supabase 会话进内页后再量一次
