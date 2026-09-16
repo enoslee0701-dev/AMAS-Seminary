@@ -1,0 +1,1650 @@
+# 全量离线验证 · Claude 自拟任务阶段（C-015）
+sha: eaee1a69b4939a3ac86e43a539dddb838d388f5a
+branch: csc/2026-09-14
+node: v24.19.0
+started: 2026-09-16 07:04:29 +0700
+uncommitted entries at start: 15
+
+===== [V1] $ ./scripts/verify.sh
+== 1/3 Java 编译 + 测试 ==
+== 2/3 单文件 HTML 语法 ==
+== 3/3 回归脚本（如存在） ==
+== regress 1/3 前端类型检查（tsc --noEmit）==
+== regress 2/3 后端类型检查（backend/tsc --noEmit）==
+== regress 3/3 后端失败路径（backend node:test）==
+▶ T-029 · 可选配置缺失时的安全降级
+  ✔ ☐ 进程照常起来；日志点名缺失项，不回显任何配置值 (0.92925ms)
+  ✔ ★ /api/health 的 features 与真实可用性一致：LiveKit 缺 secret 即不可用 (20.164083ms)
+  ✔ ☐ staging 没配：数据面 503，不静默回落 SQLite (2.79325ms)
+  ✔ ★ Agora 没配：token 端点 503 VOICE_SERVICE_UNAVAILABLE，不是 500、不回吐 env 变量名 (9.405583ms)
+  ✔ ☐ Supabase 没配：陌生 bearer 一律 401，不因缺配置放行 (5.443667ms)
+  ✔ ☐ 以上请求之后进程仍在运行 (0.087167ms)
+✔ T-029 · 可选配置缺失时的安全降级 (651.492291ms)
+▶ T-010 · openSqlite 纯调用
+  ✔ 正常路径：:memory: 可开，foreign_keys 已打开 (2.155333ms)
+  ✔ 正常路径：不存在的上级目录会被建出来 (0.703125ms)
+  ✔ ★ 不是 SQLite 的文件 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.420791ms)
+  ✔ ★ 目录 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.114541ms)
+  ✔ ★ 上级路径是普通文件 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.110375ms)
+  ✔ 取不到错误码时退回 UNKNOWN 与通用提示，不抛二次异常 (0.049834ms)
+✔ T-010 · openSqlite 纯调用 (3.901333ms)
+▶ T-010 · 真进程：db.ts 打不开库时给出明确错误并非零退出
+  ✔ ★ DB_PATH 指向不是 SQLite 的文件 → 点名文件与错误码，退出码非零 (116.780667ms)
+  ✔ ★ DB_PATH 指向目录 → 点名文件与错误码，退出码非零 (109.712375ms)
+  ✔ ★ DB_PATH 指向上级路径是普通文件 → 点名文件与错误码，退出码非零 (107.221917ms)
+  ✔ 打开失败不改动那个文件（不覆盖、不截断） (109.601791ms)
+✔ T-010 · 真进程：db.ts 打不开库时给出明确错误并非零退出 (443.61775ms)
+▶ T-011 · SUPABASE_URL 带 user:pass@
+  ✔ ★ emitRoomEvent：照常降级，日志不含凭据但保留排障信息 (1.790542ms)
+  ✔ ★ eventsSince（断线续传）：照常降级，日志不含凭据但保留排障信息 (0.328583ms)
+  ✔ ★ currentEventId（起始游标）：照常降级，日志不含凭据但保留排障信息 (0.14425ms)
+  ✔ ★ sweepRealtimeEvents：照常降级，日志不含凭据但保留排障信息 (0.1905ms)
+  ✔ pollOnce（全局轮询）：失败时静默，不产生任何日志 (0.188042ms)
+✔ T-011 · SUPABASE_URL 带 user:pass@ (12.489917ms)
+▶ T-011 · 网关把 apikey / Authorization 回显进响应体
+  ✔ ★ emitRoomEvent：照常降级，日志不含凭据但保留排障信息 (9.918791ms)
+  ✔ ★ eventsSince（断线续传）：照常降级，日志不含凭据但保留排障信息 (1.271375ms)
+  ✔ ★ currentEventId（起始游标）：照常降级，日志不含凭据但保留排障信息 (1.694708ms)
+  ✔ ★ sweepRealtimeEvents：照常降级，日志不含凭据但保留排障信息 (1.926833ms)
+  ✔ pollOnce（全局轮询）：失败时静默，不产生任何日志 (2.047583ms)
+✔ T-011 · 网关把 apikey / Authorization 回显进响应体 (17.068291ms)
+▶ T-011 · redactSecrets / safeErrorMessage
+  ✔ 抹掉：配置里的密钥原值、URL userinfo、Bearer、JWT、key=value 形式 (0.089375ms)
+  ✔ 不误伤：普通排障信息原样保留 (0.039125ms)
+  ✔ 过短的配置值不做全文替换（避免把普通单词抹掉） (0.026083ms)
+  ✔ safeErrorMessage：非 Error 也能处理，压成一行并截断 (0.0605ms)
+✔ T-011 · redactSecrets / safeErrorMessage (0.529125ms)
+▶ T-026 · subscribeRoom 清理与重复监听
+  ✔ ★ 同一个 fn 重复订阅只算一个监听：事件只投一次；取消一次即全部取消 (12.361792ms)
+  ✔ ★ 取消函数重复调用不得误删别的连接的订阅（修复前：另一条连接从此收不到事件） (2.526334ms)
+  ✔ ☐ 取消一个订阅不影响同房间其他订阅，也不影响其他房间 (4.106917ms)
+✔ T-026 · subscribeRoom 清理与重复监听 (28.866125ms)
+▶ T-022 · production 启动失败提示
+  ✔ ★ 三项都有值但都不安全 → 各报具体原因，一次列全，exit 1 (197.715166ms)
+  ✔ ★ 只缺 CORS_ORIGINS → 只报这一项 (193.935542ms)
+  ✔ ★ 提示里不回显任何配置值（被判不合格的也不回显） (192.875ms)
+  ✔ ☐ 占位配置齐备 → 门禁放行，进程继续到打开数据库 (262.635666ms)
+✔ T-022 · production 启动失败提示 (847.630167ms)
+▶ C-007 · createStreamCatchUp
+  ✔ ★ 窗口期（订阅后、续传前）的实时事件不丢，且排在续传之后发出 (0.537208ms)
+  ✔ ★ 续传与实时重叠的同一 eventId 只发一次 (0.069792ms)
+  ✔ ☐ 追赶结束后实时事件直通 (0.062542ms)
+  ✔ ☐ 关闭后（含追赶期关闭）一概不发，goLive 也不冲刷 (0.04925ms)
+✔ C-007 · createStreamCatchUp (1.408417ms)
+ℹ tests 41
+ℹ suites 9
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4477.028791
+REGRESS OK
+
+ RUN  v4.1.7 /Users/macpro/Projects/amas-migration/restored-package-20260912-192006/amas-app/worktrees/db-13c-realtime
+
+
+ Test Files  141 passed (141)
+      Tests  1530 passed (1530)
+   Start at  07:04:39
+   Duration  6.11s (transform 4.32s, setup 0ms, import 13.93s, tests 17.18s, environment 22.46s)
+
+VERIFY OK
+exit=0 duration_s=16
+
+===== [V2] $ cd backend && npm run test:local
+
+> amas-backend@0.1.0 test:local
+> tsx --test --test-concurrency=1 src/test/smoke.test.ts src/test/startup-guard.test.ts src/test/auth-m7-identity.test.ts src/test/auth-adapter-presence.test.ts src/test/auth-post-legacy-audit.test.ts src/test/auth-migration-cutover.test.ts src/test/staging-identity-env.test.ts src/test/db12-staging-dal.test.ts src/test/db12-sqlite-compat.test.ts src/test/db13a-canonical-db-guard.test.ts src/test/db13b-dal-cutover.test.ts src/test/db13c-realtime-cutover.test.ts src/test/db13c-realtime-cursor.test.ts src/test/issue22-ipv6-ratelimit.test.ts src/test/issue26-dev-db-containment.test.ts src/test/db-open-failure.test.ts src/test/realtime-log-redaction.test.ts src/test/startup-config-missing.test.ts src/test/realtime-subscription-cleanup.test.ts src/test/config-missing-degradation.test.ts src/test/stream-catch-up.test.ts
+
+[amas-backend] SQLite: :memory:  ← 来自 DB_PATH
+[amas-backend] SEC-3 migration: +prayer_sessions.title, room_members.role, prayer_shares.hidden_at, prayer_shares.hidden_by, prayer_shares.hidden_reason, prayer_shares.client_request_id
+✔ 生产 Supabase auth adapter 存在且可被 import (23.720708ms)
+✔ adapter 对外契约齐备（缺任何一个都说明实现被削掉了） (0.137542ms)
+✔ 认证中间件确实引用了 Supabase adapter，而不是引用幽灵 (0.183333ms)
+✔ 中间件可被 import（证明其依赖链完整，无悬空引用） (12.916375ms)
+✔ @supabase/supabase-js 在 package.json 中被声明 (0.120917ms)
+✔ 前端 Supabase 客户端封装存在 (0.047333ms)
+✔ 每个 AUTH 验收测试都有对应的实现文件 (0.057042ms)
+✔ AUTH-M7 + D-42 · 已切域的业务数据按 Supabase UUID 取，不按 canonical SQLite id (331.557833ms)
+✔ AUTH-M7 · requireAdmin 用 authId 查角色（给 UUID-A 授角色 → 放行） (5.713666ms)
+✔ AUTH-M7 · D-1 回归：角色只挂在 canonical SQLite id 上时必须 403（证明查的不是 user.id） (2.783916ms)
+✔ AUTH-M7 · token 里的 name/avatar 不得进入业务身份 (7.998541ms)
+✔ AUTH-M7 · token 自称 admin 不产生管理员权限 (1.538792ms)
+✔ AUTH-M7 · mapping_status=provisioned 放行 (3.466375ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_STATUS_NOT_ALLOWED detail=needs_provision authId=33333333-3333-4333-8333-333333333333
+✔ AUTH-M7 · mapping_status=needs_provision → 403 (1.369291ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_STATUS_NOT_ALLOWED detail=provision_failed authId=44444444-4444-4444-8444-444444444444
+✔ AUTH-M7 · mapping_status=provision_failed → 403 (1.210042ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_STATUS_NOT_ALLOWED detail=skipped_test_account authId=55555555-5555-4555-8555-555555555555
+✔ AUTH-M7 · mapping_status=skipped_test_account → 403（不得因为"表里有一行"就放行） (1.396792ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_STATUS_NOT_ALLOWED detail=some_future_status authId=66666666-6666-4666-8666-666666666666
+✔ AUTH-M7 · 未知 mapping_status → 403（白名单，不是黑名单） (1.265917ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+✔ AUTH-M7 · 完全没有映射 → 403 (0.684333ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=CANONICAL_USER_MISSING detail=legacy-deleted-user authId=77777777-7777-4777-8777-777777777777
+✔ AUTH-M7 · 映射行存在但 canonical SQLite 用户不存在 → 403（不得凭映射复活身份） (1.028541ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=88888888-8888-4888-8888-888888888888
+✔ AUTH-M7 · supabase_user_id 为 NULL 的映射行不可被匹配 → 403 (0.945958ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+✔ AUTH-M7 · ghost 身份无法写任何业务端点，且数据库不留痕 (4.486708ms)
+[server.err] [auth] IDENTITY_NOT_PROVISIONED reason=MAPPING_MISSING authId=99999999-8888-4777-8666-555555555555
+✔ AUTH-M7 · ghost 身份不再靠外键约束才被挡住（应在 auth 层就 403，而非 500） (0.707917ms)
+✔ AUTH-M7 · 无 token → 401（不是 403） (0.318875ms)
+✔ AUTH-M7 · 伪造签名的 Supabase token → 401（不是 403） (0.693625ms)
+✔ AUTH-M7 · 过期的 Supabase token → 401 (0.548625ms)
+✔ AUTH-M7 · 有效签名但 issuer 不对 → 401（绝不回退 legacy 验签） (0.368417ms)
+✔ 迁移前 · legacy_user_map 为空，三个 canonical 用户都进不去 (331.171541ms)
+✔ dry-run · 只读，不建号、不写映射 (104.733125ms)
+✔ apply · 三个账号各归其位（provisioned / mapped / skipped_test_account） (123.664375ms)
+✔ apply · canonical users 行未被改写（业务 id 保持不变） (0.671333ms)
+✔ 迁移后 · A（provisioned）能登录并拿到自己的 canonical 资料 (2.453125ms)
+✔ 迁移后 · B（mapped）同样能登录 (1.334417ms)
+✔ 迁移后 · A 能真正读写业务层（不只是 /me） (12.795041ms)
+✔ 迁移后 · 被排除的测试账号无法进入业务层 (1.278458ms)
+✔ 迁移后 · 失败态（provision_failed）仍然 403 (1.699083ms)
+✔ 幂等 · 再跑一次 apply 不重复建号、不新增映射、不动业务身份 (102.963583ms)
+✔ 幂等 · 第二次 apply 之后 A 仍然能正常登录 (1.520125ms)
+✔ #18 · 数据集专属断言默认不污染退出码，--dataset-gate 才计入 (305.286917ms)
+✔ PATCH /api/auth/me · 请求体里的 id / role / email 一律不可写 (334.102125ms)
+✔ PATCH /api/auth/me · 提权尝试后该用户仍然不是管理员 (4.939708ms)
+✔ PATCH /api/auth/me · ghost 身份 → 403 IDENTITY_NOT_PROVISIONED (1.090333ms)
+✔ GET /api/auth/me · token 里的 name/avatar 不得冒充 canonical 资料 (1.52825ms)
+✔ 角色 SoT · SQLite users.role=admin 但 Supabase 无管理角色 → 403 (3.466666ms)
+✔ 角色 SoT · Supabase user_roles=super_admin 且 SQLite role=student → 放行 (5.041667ms)
+✔ 角色 SoT · 角色撤销后立即失效（每次现查，不缓存） (5.847583ms)
+✔ service auth · 有效 APP_SECRET 仍是 machine-admin (2.194583ms)
+✔ service auth · 错误的 APP_SECRET 被拒（401） (0.470667ms)
+✔ service auth · service principal 不会被当成普通用户身份 (0.450209ms)
+▶ T-029 · 可选配置缺失时的安全降级
+  ✔ ☐ 进程照常起来；日志点名缺失项，不回显任何配置值 (1.156ms)
+  ✔ ★ /api/health 的 features 与真实可用性一致：LiveKit 缺 secret 即不可用 (22.052084ms)
+  ✔ ☐ staging 没配：数据面 503，不静默回落 SQLite (2.948666ms)
+  ✔ ★ Agora 没配：token 端点 503 VOICE_SERVICE_UNAVAILABLE，不是 500、不回吐 env 变量名 (8.351042ms)
+  ✔ ☐ Supabase 没配：陌生 bearer 一律 401，不因缺配置放行 (4.318458ms)
+  ✔ ☐ 以上请求之后进程仍在运行 (0.100334ms)
+✔ T-029 · 可选配置缺失时的安全降级 (652.797125ms)
+▶ T-010 · openSqlite 纯调用
+  ✔ 正常路径：:memory: 可开，foreign_keys 已打开 (2.017458ms)
+  ✔ 正常路径：不存在的上级目录会被建出来 (0.513417ms)
+  ✔ ★ 不是 SQLite 的文件 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.333833ms)
+  ✔ ★ 目录 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.130541ms)
+  ✔ ★ 上级路径是普通文件 → DbOpenError（code / dbPath / 提示 / cause 俱全） (0.082417ms)
+  ✔ 取不到错误码时退回 UNKNOWN 与通用提示，不抛二次异常 (0.045708ms)
+✔ T-010 · openSqlite 纯调用 (3.437208ms)
+▶ T-010 · 真进程：db.ts 打不开库时给出明确错误并非零退出
+  ✔ ★ DB_PATH 指向不是 SQLite 的文件 → 点名文件与错误码，退出码非零 (109.811875ms)
+  ✔ ★ DB_PATH 指向目录 → 点名文件与错误码，退出码非零 (113.150333ms)
+  ✔ ★ DB_PATH 指向上级路径是普通文件 → 点名文件与错误码，退出码非零 (109.139208ms)
+  ✔ 打开失败不改动那个文件（不覆盖、不截断） (110.756792ms)
+✔ T-010 · 真进程：db.ts 打不开库时给出明确错误并非零退出 (443.154292ms)
+▶ DB-12 兼容迁移 · 旧格式库
+  ✔ 两张目标表被重建 (0.564ms)
+  ✔ 指向 rooms 的失效外键已移除 (0.075083ms)
+  ✔ 其余外键连删除动作一起原样保留 (0.077667ms)
+  ✔ 数据逐行完全一致，一条不丢也一处不改 (0.183708ms)
+  ✔ 子表关系（prayer_session_items / events）不受影响 (0.071ms)
+  ✔ 索引全部复原，含部分唯一索引的 WHERE 子句 (0.340167ms)
+  ✔ CHECK 约束仍生效 (0.116625ms)
+  ✔ users 外键仍生效（悬空 created_by 被拒） (0.112875ms)
+  ✔ room_members 未被触碰（DB-12 §12 保留作回滚参考） (0.101291ms)
+  ✔ foreign_key_check 零违规，foreign_keys 已恢复为 ON (0.101583ms)
+  ✔ 不留临时表 (0.060791ms)
+  ✔ 迁移后可以为「SQLite 没有 rooms 行」的房间写祷告会与阅读位置 (1.611583ms)
+  ✔ 重复执行是 NO-OP，schema 与数据都不再变化 (0.285458ms)
+✔ DB-12 兼容迁移 · 旧格式库 (12.49575ms)
+▶ DB-12 兼容迁移 · 新格式库
+  ✔ 由 db.ts 新建的库不含目标外键，迁移是 NO-OP 且 schema 零变化 (117.324833ms)
+✔ DB-12 兼容迁移 · 新格式库 (117.6005ms)
+▶ DB-12 兼容迁移 · Postgres 房间 + 遗留祷告/读经路径
+  ✔ 后端启动即在旧格式库上完成兼容迁移 (0.856042ms)
+  ✔ Postgres 建房 → 开祷告会：不再触发 SQLite 外键错误 (31.415459ms)
+  ✔ Postgres 内置读经室 → 写共享阅读位置：不再触发 SQLite 外键错误 (11.015ms)
+  ✔ 切换域的 SQLite 写入仍为 0，没有回写影子房间 (1.039791ms)
+✔ DB-12 兼容迁移 · Postgres 房间 + 遗留祷告/读经路径 (367.222625ms)
+✔ cooperation：Postgres 侧预置的历史行，能从 App 接口读出来 (334.992833ms)
+✔ cooperation：经 App 写入的新投稿落在 Postgres，且 SQLite 表保持为空 (8.596833ms)
+✔ cooperation：历史迁移行不因新写入而被改动 (0.096208ms)
+✔ course files：Postgres 侧的元数据能读出来，且字段映射正确 (2.940958ms)
+✔ course files：查另一门课看不到别课的文件（course_code 过滤真的生效） (2.73175ms)
+✔ course files：SQLite course_files 表全程保持为空 (0.355167ms)
+✔ ★ 迁移域 SQLite 写路径 = 0（cooperation + course_files） (0.461292ms)
+✔ rooms：已认证用户建房，host_user_id = Supabase UUID 且 host_orphaned_at 为 null (8.634459ms)
+✔ rooms：建房同时建立房主 membership，且 user_id 也是 Supabase UUID (0.114958ms)
+✔ ★ rooms：客户端传入他人 hostId 无法冒充房主 (0.915708ms)
+✔ ★ rooms：legacy SQLite id 当作 hostId 传入同样被拒（不是同一个值域） (0.779292ms)
+✔ ★ rooms：未认证不得建房（service principal 也不能成为人类房主） (0.676542ms)
+✔ rooms：system 房间不可被改写，host_user_id 保持 null (2.631917ms)
+✔ rooms：presence 心跳写入的 user_id 是 Supabase UUID (5.763459ms)
+✔ ★ 迁移域 SQLite 写路径 = 0（rooms / room_members / room_presence） (0.844042ms)
+[amas-backend] AMAS_ALLOW_CANONICAL_SCHEMA_CHANGE=1 —— 允许对 canonical 库/fake-backend/data/amas.sqlite 执行 schema 迁移：重建 prayer_sessions
+▶ DB-13A 守卫 · 路径解析判定
+  ✔ NODE_TEST_CONTEXT 是识别 tsx --test 的唯一可靠信号 (0.314084ms)
+  ✔ 测试上下文缺 DB_PATH → 抛错，且错误里点名 canonical 文件 (0.175125ms)
+  ✔ DB_PATH 为空串 / 纯空格视同未设置 (0.050334ms)
+  ✔ 显式 DB_PATH → 采用之，且不算 canonical 缺省 (0.049833ms)
+  ✔ :memory: 是合法的显式路径 (0.040917ms)
+  ✔ production 缺 DB_PATH → 仍落 canonical，交给 RB-06 统一拒绝 (0.038791ms)
+  ✔ 开发上下文缺 DB_PATH → 拒绝（#26） (0.05125ms)
+  ✔ 显式指到 canonical 文件本身也算显式 —— 操作者自己指的 (0.038042ms)
+  ✔ 日志行同时给出路径与来源 (0.103041ms)
+✔ DB-13A 守卫 · 路径解析判定 (1.355917ms)
+▶ DB-13A 守卫 · canonical 改 schema 授权
+  ✔ canonical 缺省 + 无授权 → 抛错，并列出会改哪几张表 (0.129209ms)
+  ✔ canonical 缺省 + 显式授权 → 放行 (0.296625ms)
+  ✔ 授权开关只认精确的 "1"，不接受 true / yes (0.092209ms)
+  ✔ 显式 DB_PATH → 无条件放行（不需要授权开关） (0.029208ms)
+✔ DB-13A 守卫 · canonical 改 schema 授权 (0.633208ms)
+▶ DB-13A 守卫 · 真进程加载 db.ts
+  ✔ 测试上下文缺 DB_PATH → 进程拒绝启动（fail closed） (108.984875ms)
+  ✔ 显式临时 DB_PATH 正常工作，并打印解析出的路径 (119.80925ms)
+  ✔ 显式路径下 DB-12 兼容迁移照常执行（守卫没有挡住已授权的路径） (117.851083ms)
+  ✔ canonical 数据文件在本套测试全程未被改动 (0.127541ms)
+✔ DB-13A 守卫 · 真进程加载 db.ts (347.205834ms)
+▶ DB-13B · COMMUNITY
+  ✔ 发帖落在 Postgres，主体是 Supabase UUID (12.671708ms)
+  ✔ 点赞 / 评论落 Postgres，且计数由明细表得出 (19.667375ms)
+  ✔ 列表把点赞数与评论一起批量带回，likedByMe 按查看者判定 (15.286792ms)
+  ✔ 不存在的关联课程不阻止发帖，但不会写进外键列 (8.161625ms)
+  ✔ 好友请求 → 接受 → 列表 → 解除，全程落 Postgres 且用 UUID (28.55725ms)
+  ✔ 公告落 Postgres；type 枚举两侧取值一致 (6.162708ms)
+  ✔ ★ 重启后动态/评论/好友请求仍然读得回来（Map 不再是真相源） (364.460834ms)
+  ✔ COMMUNITY 的 SQLite 表写入为 0 (2.078ms)
+✔ DB-13B · COMMUNITY (783.729834ms)
+▶ DB-13B · LEARNING
+  ✔ 课程目录读自 canonical course_catalog，标签映射不变 (2.884875ms)
+  ✔ 目录 admin 写路径已停用（501 + 明确 code），且不放宽授权 (13.822292ms)
+  ✔ 学习进度按 Supabase UUID 落 Postgres，用户之间互不干扰 (7.836292ms)
+  ✔ growth（信仰成长档案）落 app_christian_profile，state 是 jsonb 对象 (5.476083ms)
+  ✔ pt（Pocket Theology）落 app_practice_training_state (4.730958ms)
+  ✔ 图书馆书目与收藏落 Postgres；收藏切换幂等 (32.103709ms)
+✔ DB-13B · LEARNING (67.109708ms)
+▶ DB-13B · PUSH
+  ✔ register 幂等；refresh 只刷新不重复；unregister 精确删除 (12.884042ms)
+  ✔ 非法 platform → 400；缺 token → 400 (1.062334ms)
+✔ DB-13B · PUSH (14.06825ms)
+▶ DB-13B · PRAYER 整域
+  ✔ 祷告主题整体替换，落 app_room_prayer_topics 且 seq 由服务端重排 (11.6745ms)
+  ✔ 祷告分享落 Postgres；clientRequestId 幂等；author_state 只读不写 (12.263709ms)
+  ✔ 代祷登记幂等，计数由明细表得出 (17.878209ms)
+  ✔ 举报落 Postgres，同一人重复举报不产生新行 (20.858958ms)
+  ✔ 非法举报原因 → 400（枚举两侧取值一致） (3.856917ms)
+  ✔ 祷告会 create → start → advance → end，全程落 Postgres 且 revision 递增 (49.387875ms)
+  ✔ revision 不匹配 → 409（乐观并发在条件更新里，不在应用层判断） (22.472208ms)
+  ✔ active 会话的结构被冻结（条件更新里带 status，不靠应用层拦） (38.129875ms)
+  ✔ 共享阅读位置落 Postgres；expectedRevision 冲突 → 409 (22.11075ms)
+  ✔ ★ 祷告历史不跨存储：六张表全部读 Postgres，纪要能拿到会中分享 (17.581416ms)
+  ✔ 那 15 行被裁定 SKIP 的 legacy fixture 数据不得被复制进 Postgres (0.137625ms)
+✔ DB-13B · PRAYER 整域 (216.760708ms)
+▶ DB-13B · 通用边界
+  ✔ 客户端不能声称任意 UUID —— 身份只来自 principal.authId (5.000459ms)
+  ✔ legacy SQLite id 不能当作 Supabase 身份使用 (2.271708ms)
+  ✔ service principal 没有人类身份 → 用户域接口 401 (1.991708ms)
+  ✔ 响应里绝不出现 service-role key (8.121084ms)
+  ✔ 全部已切域的 SQLite 表写入合计为 0 (7.728666ms)
+  ✔ 刻意保留在 SQLite 的表仍然可用 (0.587333ms)
+✔ DB-13B · 通用边界 (25.86975ms)
+▶ DB-13C · 游标与去重竞态
+  ✔ ★ 1 远端较小 id 不会被本地 emit 挤掉（修复前：永久跳过） (12.598209ms)
+  ✔ ★ 2 插入响应慢于轮询时不重复投递（修复前：同一 id 投两次） (204.48125ms)
+  ✔ ★ 3 启动期游标未就绪时不重放历史（修复前：从 0 全量重发） (260.188792ms)
+  ✔ ★ 4 stop 之后在途轮询不再投递，也不污染重启后的游标 (290.256666ms)
+  ✔ 回看窗口能补上窗口内迟到提交的较小 id (4.886333ms)
+  ✔ ★ 超出回看窗口的迟到提交会丢 —— 这是已声明的限制，不是意外 (2.829041ms)
+  ✔ 房间隔离在轮询路径上同样成立 (2.115416ms)
+✔ DB-13C · 游标与去重竞态 (788.267167ms)
+▶ DB-13C · 保留期裁剪的计数正确性
+  ✔ ★ 过期事件多于 PostgREST 行数上限时不得少报（修复前：按上限截断） (5.155791ms)
+✔ DB-13C · 保留期裁剪的计数正确性 (5.344833ms)
+▶ DB-13C · 事件写入 Postgres
+  ✔ emit 落在 Postgres，payload 只含允许的字段 (10.949166ms)
+  ✔ eventId 来自 Postgres IDENTITY：递增、不由调用方指定 (2.26225ms)
+  ✔ createdAt 契约不漂移：Postgres 存 timestamptz，对外是 epoch 毫秒 (2.652125ms)
+[realtime] emit failed room=prayer_room type=prayer.changed: Supabase staging 请求失败 (HTTP 500): {"message":"injected failure"}
+[realtime] eventsSince failed: Supabase staging 请求失败 (HTTP 500): {"message":"injected failure"}
+[realtime] currentEventId failed: Supabase staging 请求失败 (HTTP 500): {"message":"injected failure"}
+[realtime] retention sweep failed: Supabase staging 请求失败 (HTTP 500): {"message":"injected failure"}
+  ✔ ★ 持久层瞬时失败时 emit 返回 null 且不抛 —— 业务请求不受牵连 (10.084959ms)
+✔ DB-13C · 事件写入 Postgres (36.592459ms)
+▶ DB-13C · 续传与房间隔离
+  ✔ eventsSince 按 id 游标取本房事件，且按 id 升序 (8.01975ms)
+  ✔ ★ 房间隔离：Room A 的事件不会出现在 Room B 的续传里 (5.766708ms)
+  ✔ 订阅者只收到本房事件（进程内直发同样隔离） (3.557458ms)
+  ✔ currentEventId 反映当前最大 id；空表时为 0 (3.288333ms)
+✔ DB-13C · 续传与房间隔离 (20.840917ms)
+▶ DB-13C · 持久事件日志的跨实例可见性
+  ✔ ★ 另一个「读者」能从 Postgres 看见已有事件（不依赖本进程内存） (6.618292ms)
+  ✔ 部署说明精确区分「事件日志跨实例」与「整个后端未验证多实例」 (0.1385ms)
+✔ DB-13C · 持久事件日志的跨实例可见性 (6.832333ms)
+▶ DB-13C · 保留期裁剪
+  ✔ 只删超过 48h 的事件，新事件一条不动 (4.97125ms)
+  ✔ 没有过期事件时 sweep 返回 0，且不发出删除请求 (1.625709ms)
+✔ DB-13C · 保留期裁剪 (6.660292ms)
+▶ DB-13C · SQLite 写入底线
+  ✔ ★ SQLite room_realtime_events 运行时读写 = 0 (0.066542ms)
+  ✔ realtime 模块不再依赖 db.ts（整套测试没有打开过 SQLite） (0.057125ms)
+  ✔ canonical amas.sqlite 在本套测试全程未被改动 (0.075584ms)
+✔ DB-13C · SQLite 写入底线 (0.267292ms)
+▶ #22 · 未认证回落必须按 IPv6 子网归一
+  ✔ ★ 同一 /56 内换地址不得换计数桶（修复前：可绕过） (3.218542ms)
+  ✔ 不同 /56 仍然是不同的桶 —— 不能归一过头 (0.112042ms)
+  ✔ IPv4 行为完全不变（归一化只影响 IPv6） (0.046ms)
+  ✔ IPv4-mapped IPv6 归一回 IPv4，与直连同一个桶 (0.210292ms)
+✔ #22 · 未认证回落必须按 IPv6 子网归一 (4.02975ms)
+▶ #22 · 不得破坏 Layer B 原有语义
+  ✔ 认证用户按 userId 计数，换 IP 也是同一个桶 (0.100333ms)
+  ✔ 两个认证用户互不影响（同 NAT 下 A 刷屏不连累 B） (0.065709ms)
+  ✔ 拿不到 IP 时仍回落 anon (0.052ms)
+  ✔ 不同动作各自计数（suffix 仍然参与 key） (0.136958ms)
+✔ #22 · 不得破坏 Layer B 原有语义 (0.886ms)
+[amas-backend] AMAS_ALLOW_CANONICAL_SCHEMA_CHANGE=1 —— 允许对 canonical 库/fake-backend/data/amas.sqlite 执行 schema 迁移：重建 prayer_sessions
+▶ #26 · 开发上下文缺 DB_PATH 必须 fail closed
+  ✔ ★ 开发上下文缺 DB_PATH → 抛错（修复前：静默用 canonical） (0.409584ms)
+  ✔ 错误信息必须可操作：点名文件 + 三条出路 (0.113583ms)
+  ✔ 显式 DB_PATH 在开发上下文下照常工作（围堵不得妨碍开发） (0.058208ms)
+  ✔ DB-13A 的测试上下文守卫未被削弱 (0.062125ms)
+✔ #26 · 开发上下文缺 DB_PATH 必须 fail closed (1.043833ms)
+▶ #26 · production 语义刻意保持不变（RB-06 仍是唯一把关者）
+  ✔ production 缺 DB_PATH → 不抛，仍落 canonical (0.058292ms)
+  ✔ 在这里提前抛会顶掉 startupGuard 的完整缺配置清单 —— 所以不抛 (0.060958ms)
+✔ #26 · production 语义刻意保持不变（RB-06 仍是唯一把关者） (0.177916ms)
+▶ #26 · 兼容逃生口 AMAS_ALLOW_CANONICAL_DB
+  ✔ 显式 =1 → 恢复旧行为，落 canonical 并标记来源 (0.08425ms)
+  ✔ 启动日志把「正在用 canonical」写明白，不让它悄悄发生 (0.060625ms)
+  ✔ 只认精确的 "1"，不接受 true / yes / 0 (0.075416ms)
+  ✔ ★ 逃生口不放宽 schema 守卫 —— 两把锁各管各的 (0.338958ms)
+  ✔ 显式 DB_PATH 优先于逃生口（指名道姓的那个说了算） (0.039167ms)
+✔ #26 · 兼容逃生口 AMAS_ALLOW_CANONICAL_DB (0.7225ms)
+▶ #26 · 真进程加载 db.ts
+  ✔ ★ 开发上下文缺 DB_PATH → 进程拒绝启动，且没有创建 canonical 文件 (119.206792ms)
+  ✔ 开发上下文 + 显式 DB_PATH → 正常启动，只写那个临时夹具 (115.512542ms)
+  ✔ canonical 文件在本组用例全程未被改动 (0.112666ms)
+✔ #26 · 真进程加载 db.ts (235.2255ms)
+▶ #26 · npm run dev 的包装器
+  ✔ ★ 未设 DB_PATH 时 dev 库落在 .tmp-dev，而不是 canonical (24.256ms)
+  ✔ 已显式设置 DB_PATH 时不覆盖（CI / 特殊调试仍然可控） (23.26275ms)
+  ✔ 包装器给出的路径确实能让 db.ts 正常启动（闭环） (118.148583ms)
+✔ #26 · npm run dev 的包装器 (165.82975ms)
+▶ #26 · production 被拒时不得先碰数据文件（启动顺序）
+  ✔ ★ production 缺配置 → exit(1)，且数据文件未被创建/打开 (193.113917ms)
+✔ #26 · production 被拒时不得先碰数据文件（启动顺序） (193.214042ms)
+▶ T-011 · SUPABASE_URL 带 user:pass@
+  ✔ ★ emitRoomEvent：照常降级，日志不含凭据但保留排障信息 (1.969333ms)
+  ✔ ★ eventsSince（断线续传）：照常降级，日志不含凭据但保留排障信息 (0.35075ms)
+  ✔ ★ currentEventId（起始游标）：照常降级，日志不含凭据但保留排障信息 (0.15075ms)
+  ✔ ★ sweepRealtimeEvents：照常降级，日志不含凭据但保留排障信息 (0.196792ms)
+  ✔ pollOnce（全局轮询）：失败时静默，不产生任何日志 (0.204125ms)
+✔ T-011 · SUPABASE_URL 带 user:pass@ (11.846542ms)
+▶ T-011 · 网关把 apikey / Authorization 回显进响应体
+  ✔ ★ emitRoomEvent：照常降级，日志不含凭据但保留排障信息 (10.201166ms)
+  ✔ ★ eventsSince（断线续传）：照常降级，日志不含凭据但保留排障信息 (1.377ms)
+  ✔ ★ currentEventId（起始游标）：照常降级，日志不含凭据但保留排障信息 (1.447416ms)
+  ✔ ★ sweepRealtimeEvents：照常降级，日志不含凭据但保留排障信息 (2.128375ms)
+  ✔ pollOnce（全局轮询）：失败时静默，不产生任何日志 (1.932417ms)
+✔ T-011 · 网关把 apikey / Authorization 回显进响应体 (17.298042ms)
+▶ T-011 · redactSecrets / safeErrorMessage
+  ✔ 抹掉：配置里的密钥原值、URL userinfo、Bearer、JWT、key=value 形式 (0.084667ms)
+  ✔ 不误伤：普通排障信息原样保留 (0.036ms)
+  ✔ 过短的配置值不做全文替换（避免把普通单词抹掉） (0.024583ms)
+  ✔ safeErrorMessage：非 Error 也能处理，压成一行并截断 (0.108959ms)
+✔ T-011 · redactSecrets / safeErrorMessage (0.554084ms)
+▶ T-026 · subscribeRoom 清理与重复监听
+  ✔ ★ 同一个 fn 重复订阅只算一个监听：事件只投一次；取消一次即全部取消 (12.239459ms)
+  ✔ ★ 取消函数重复调用不得误删别的连接的订阅（修复前：另一条连接从此收不到事件） (1.030584ms)
+  ✔ ☐ 取消一个订阅不影响同房间其他订阅，也不影响其他房间 (2.896959ms)
+✔ T-026 · subscribeRoom 清理与重复监听 (26.760417ms)
+[server] [amas-backend] SQLite: /Users/macpro/Projects/amas-migration/restored-package-20260912-192006/amas-app/worktrees/db-13c-realtime/backend/.tmp-test/smoke-54515-1789517096015.sqlite  ← 来自 DB_PATH
+[server] [amas-backend] SEC-3 migration: +prayer_sessions.title, room_members.role, prayer_shares.hidden_at, prayer_shares.hidden_by, prayer_shares.hidden_reason, prayer_shares.client_request_id
+[server] [amas-backend] listening on :59211
+[server] [amas-backend] cors origins: *
+[amas-backend] gemini configured: true
+[server] [amas-backend] IDENTITY: supabase host=127.0.0.1:59210 (local) · service-role key=SET
+[server] [amas-backend] VOICE SERVICE READY — livekit url=wss://dummy.livekit.cloud
+[server.err] [amas-backend] WARNING: JWT_SECRET is not set — derived from APP_SECRET. Set JWT_SECRET to a dedicated random value in production.
+[server] [amas-backend] scripture canon loaded — 66 books (shared reading validation ready)
+[server] [amas-backend] realtime: SSE over authenticated fetch; durable event log in shared Postgres (public.app_room_realtime_events) — REALTIME EVENT LOG: CROSS-INSTANCE VISIBLE. OVERALL BACKEND MULTI-INSTANCE: NOT YET FULLY VERIFIED — legacy user identity still lives in local SQLite (/Users/macpro/Projects/amas-migration/restored-package-20260912-192006/amas-app/worktrees/db-13c-realtime/backend/.tmp-test/smoke-54515-1789517096015.sqlite); running multiple instances would give each its own identity store. Event delivery is best-effort, not lossless: identity allocation order is not commit order, so a late-committing lower id beyond the 50-id look-back window can be skipped; clients reconcile via periodic REST refresh.
+[server] [amas-backend] system rooms OK — 0 room(s), each with >= 2 moderator(s).
+✔ GET /api/health returns ok and features flags (322.442208ms)
+✔ voice token without auth returns 401 (4.592792ms)
+✔ voice token for a non-existent room returns 404 (3.042625ms)
+✔ legacy /api/voice/token path is gone (1.312917ms)
+✔ GET /api/health does NOT require auth (0.5625ms)
+✔ POST /api/rooms registers a private room (36.377875ms)
+✔ POST /api/rooms registers a public room (no password) (8.312166ms)
+✔ POST /api/rooms/validate succeeds with correct password (21.832292ms)
+✔ POST /api/rooms/validate succeeds for public room without password (2.420083ms)
+✔ POST /api/rooms/validate 401 on wrong password (22.054458ms)
+✔ POST /api/rooms/validate 401 when password missing on private room (2.325917ms)
+✔ POST /api/rooms/validate 404 on unknown room (2.12825ms)
+✔ POST /api/rooms/validate 400 when roomId missing (0.400375ms)
+✔ AUTH-M7 · legacy 自签 HS256 token 被拒（401，且绝不回退验签） (1.021ms)
+✔ AUTH-M7 · 已移除的端点一律 404 (1.900208ms)
+✔ AUTH-M7 · 畸形 bearer 被拒（401） (1.282125ms)
+✔ GET /api/auth/me with valid access token returns user (1.293625ms)
+✔ GET /api/auth/me with missing token returns 401 (0.296459ms)
+✔ PATCH /api/auth/me without auth returns 401 (0.394583ms)
+✔ PATCH /api/auth/me with valid token updates name (1.313ms)
+✔ GET /api/auth/me after PATCH reflects the new value (1.52325ms)
+✔ PATCH /api/auth/me with empty name returns 400 (1.088709ms)
+✔ POST /api/cooperation rejects missing fields (0.4665ms)
+✔ POST /api/cooperation rejects invalid email (0.412875ms)
+✔ POST /api/cooperation happy path returns id + receivedAt (2.701875ms)
+✔ GET /api/cooperation without auth returns 401 (0.350458ms)
+✔ GET /api/cooperation as non-admin returns 403 (3.111917ms)
+✔ GET /api/cooperation as admin (service token) returns array (2.047167ms)
+✔ GET /api/posts returns array (initially empty or non-empty depending on order) (2.072791ms)
+✔ POST /api/posts without auth returns 401 (0.344041ms)
+✔ POST /api/posts creates a post for the authed user (3.271ms)
+✔ DELETE /api/posts/:id by non-author returns 403 (5.762375ms)
+✔ DELETE /api/posts/:id by author returns 200 (9.389792ms)
+✔ POST /api/posts/:id/like toggles like for the caller (16.52575ms)
+✔ GET /api/announcements is public and returns an array (1.903917ms)
+✔ POST /api/announcements as student returns 403 (2.735917ms)
+✔ POST /api/announcements as admin (seeded) returns 200 (4.709208ms)
+✔ POST /api/auth/_promote 已移除：带 APP_SECRET 也返回 404 (1.161ms)
+✔ 普通用户仍然无法访问 admin 端点（403） (2.537333ms)
+✔ service token 仍被当作 machine-admin（未因移除 _promote 受影响） (2.081125ms)
+✔ GET /api/courses returns array (initially) (2.063ms)
+✔ POST /api/courses as student returns 403 (2.568ms)
+✔ POST /api/courses as admin -> 501（目录写路径已停用，附明确 code） (0.34425ms)
+✔ PATCH /api/courses/:id as admin -> 501 (0.310125ms)
+✔ DELETE /api/courses/:id as admin -> 501（绝不删 canonical 目录行） (0.250042ms)
+✔ GET /api/courses 从 canonical course_catalog 读，中文分类/学位标签保持不变 (1.893209ms)
+✔ POST /api/courses/:id/progress as authed user saves progress (4.278417ms)
+✔ GET /api/courses/:id/progress returns the saved value for that user (7.9635ms)
+✔ GET /api/courses/:id/progress for a DIFFERENT user is independent (8.369958ms)
+✔ GET /api/courses/progress batch endpoint returns only this user progress map (10.659958ms)
+✔ POST /api/friends/requests A->B returns 200 (8.738458ms)
+✔ POST /api/friends/requests duplicate returns 409 (17.328292ms)
+✔ GET /api/friends/requests/incoming lists A as sender for B (14.903958ms)
+✔ POST /api/friends/requests/:id/accept by non-target returns 403 (12.733459ms)
+✔ POST /api/friends/requests/:id/accept by target creates friendship (19.193583ms)
+✔ GET /api/friends as A returns B after accept (20.472875ms)
+✔ DELETE /api/friends/:userId unfriends both sides (22.074209ms)
+✔ POST /api/push/register without auth returns 401 (0.465958ms)
+✔ POST /api/push/register with auth returns 200 + count: 1 (5.053458ms)
+✔ POST /api/push/register is idempotent for the same token (8.546542ms)
+✔ GET /api/push/tokens returns count and platform breakdown (7.557791ms)
+✔ POST /api/push/test returns 200 with stub message when APNs unconfigured (7.34575ms)
+✔ POST /api/posts still succeeds when APNs is unconfigured (regression) (7.727416ms)
+✔ POST /api/announcements still succeeds when APNs is unconfigured (regression) (7.00975ms)
+✔ POST /api/images without auth returns 401 (0.572083ms)
+✔ POST /api/images with auth + 1x1 PNG returns id + url (3.211833ms)
+✔ GET /api/images/:id returns the image with correct content-type (5.110625ms)
+✔ GET /api/images/:id for unknown id returns 404 (0.915417ms)
+✔ POST /api/courses/:id/files without auth returns 401 (0.6515ms)
+✔ POST /api/courses/:id/files as admin returns meta with download url (3.25975ms)
+✔ GET /api/courses/:id/files lists the uploaded file (authed) (5.2135ms)
+✔ GET /api/courses/:id/files without auth returns 401 (0.594208ms)
+✔ GET /api/courses/:id/files/:fileId downloads exact bytes + filename (5.450917ms)
+✔ GET /api/courses/:id/files/:fileId unknown id returns 404 (2.08625ms)
+✔ DELETE /api/courses/:id/files/:fileId as admin removes it (8.547708ms)
+✔ GET /api/library/books initially returns an array (2.031709ms)
+✔ POST /api/library/books as student returns 403 (3.207959ms)
+✔ POST /api/library/books as admin (service) returns 200 + new book (2.367041ms)
+✔ GET /api/library/books?q= returns only matching books (6.859458ms)
+✔ POST /api/library/favorites/:id toggles on then off for the same user (14.369792ms)
+✔ GET /api/library/favorites returns the favorited book ids (12.140292ms)
+✔ GET /api/pt/state without auth returns 401 (1.052209ms)
+✔ PT state round-trip: empty → PUT → GET returns the same state (7.520708ms)
+✔ PUT /api/pt/state rejects non-object state with 400 (1.355542ms)
+✔ PT state is per-user: user B does not see user A state (5.531291ms)
+✔ GET /api/growth/state without auth returns 401 (0.414084ms)
+✔ Growth state round-trip and per-user isolation (7.455417ms)
+✔ WS /api/gemini/live accepts upgrade and emits error or closed (254.695208ms)
+✔ Phase 5 · 结束的祷告会不再凭空消失，可通过 summary 取回 (91.000667ms)
+✔ Phase 5 · 计划过 != 进行过：未被切换到的项目不进 journey (57.069833ms)
+✔ Phase 5 · 回头再祷告一次会记成两段，不被合并 (74.362875ms)
+✔ Phase 5 · 时长由服务端时间戳算出，不接受客户端时钟 (191.785042ms)
+✔ Phase 5 · 会中分享按时间窗归属；会前会后的分享不算进这一场 (136.345625ms)
+✔ Phase 5 · 历史不是治理后门：已删除与已隐藏的分享不得重现 (102.759209ms)
+✔ Phase 5 · 匿名在历史里同样成立，连房主也拿不到作者身份 (76.746041ms)
+✔ Phase 5 · 继续代祷复用 prayer_intercessions，历史里能看到自己的登记 (90.350708ms)
+✔ Phase 5 · 不返回任何缺乏数据支撑的指标（字段必须不存在，不是 0） (77.064ms)
+✔ Phase 5 · history 列表倒序、分页，且只含已结束的场次 (171.779791ms)
+✔ Phase 5 · 非成员拿不到历史与纪要；跨房间取 session 一律 404 (60.662708ms)
+✔ Phase 5 · 未结束的场次不给 summary（409），不存在的给 404 (44.021916ms)
+[server] [amas-backend] received SIGTERM, shutting down…
+✔ 未配置 Supabase → 明确报告"没有任何用户能登录" (0.393458ms)
+✔ 已配置 → 打印 host（含 project ref），供人眼核对环境 (0.086833ms)
+✔ ★ 绝不打印 service-role key (0.092583ms)
+✔ 缺 service-role key → 明确警告管理员会 403 (0.047292ms)
+✔ 本地 Supabase 被标为 local，不会被误认成远端环境 (0.058292ms)
+✔ URL 无法解析时不抛错，如实报告 unparsable (0.050791ms)
+▶ T-022 · production 启动失败提示
+  ✔ ★ 三项都有值但都不安全 → 各报具体原因，一次列全，exit 1 (199.732875ms)
+  ✔ ★ 只缺 CORS_ORIGINS → 只报这一项 (196.93425ms)
+  ✔ ★ 提示里不回显任何配置值（被判不合格的也不回显） (193.691709ms)
+  ✔ ☐ 占位配置齐备 → 门禁放行，进程继续到打开数据库 (277.312792ms)
+✔ T-022 · production 启动失败提示 (868.163125ms)
+✔ production + 配置齐备 → 无问题、放行 (0.77975ms)
+✔ production 缺 JWT_SECRET → 拒绝启动 (0.136417ms)
+✔ JWT_SECRET 过短 → 拒绝启动 (0.046459ms)
+✔ production 缺 DB_PATH → 拒绝启动（缺省路径在代码目录内，重建即丢数据） (0.043458ms)
+✔ production 用 :memory: 数据库 → 拒绝启动 (0.042542ms)
+✔ production 缺 CORS_ORIGINS → 拒绝启动（会回落到 localhost:5173） (0.040875ms)
+✔ production 的 CORS 含回环地址 → 拒绝启动 (0.063292ms)
+✔ 多项同时缺失 → 一次性报全，不是报一条就退 (0.065208ms)
+✔ development：即使什么都没配也照常放行 (0.053666ms)
+✔ NODE_ENV 未设置（本地默认）→ 照常放行 (0.072375ms)
+✔ test 环境 → 照常放行 (0.043708ms)
+✔ isProduction 只认精确的 production (0.039333ms)
+✔ 护栏不修改传入的 env —— 绝不自动补生产密钥 (0.040625ms)
+▶ C-007 · createStreamCatchUp
+  ✔ ★ 窗口期（订阅后、续传前）的实时事件不丢，且排在续传之后发出 (0.526166ms)
+  ✔ ★ 续传与实时重叠的同一 eventId 只发一次 (0.064958ms)
+  ✔ ☐ 追赶结束后实时事件直通 (0.061166ms)
+  ✔ ☐ 关闭后（含追赶期关闭）一概不发，goLive 也不冲刷 (0.053334ms)
+✔ C-007 · createStreamCatchUp (1.134917ms)
+ℹ tests 340
+ℹ suites 35
+ℹ pass 340
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 13648.685708
+exit=0 duration_s=14
+
+===== [V3] $ node scripts/check-sqlite-native.mjs
+SQLITE_NATIVE OK node v24.19.0（NODE_MODULE_VERSION 137） sqlite 3.53.1 rows=3
+exit=0 duration_s=0
+
+===== [V4] $ rm -rf '/private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015' && node scripts/check-voice-config.mjs && npx vite build --outDir '/private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015' --emptyOutDir && node scripts/check-dist-assets.mjs '/private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015'
+[voice-guard] ok - transport="(none)"
+vite v6.4.2 building for production...
+transforming...
+✓ 1916 modules transformed.
+rendering chunks...
+computing gzip size...
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/index.html                                    5.71 kB │ gzip:   2.04 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/index-Cki3eqiu.js                      0.12 kB │ gzip:   0.12 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/writeOutcome-Dc4vn0gd.js               0.15 kB │ gzip:   0.14 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/check-BhEEOp9z.js                      0.29 kB │ gzip:   0.24 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/chevron-left-CKIjq1Z1.js               0.30 kB │ gzip:   0.25 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/clipboard-C6-Kf24z.js                  0.30 kB │ gzip:   0.29 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/permissions-3sGaQYLw.js                0.31 kB │ gzip:   0.17 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/square-BOAnjMT4.js                     0.32 kB │ gzip:   0.26 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/plus-DG1xAGEu.js                       0.33 kB │ gzip:   0.25 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/index-Ky6R4Yka.js                      0.34 kB │ gzip:   0.25 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/clock-Dmn4nGyN.js                      0.34 kB │ gzip:   0.27 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/arrow-left-Byhhiav4.js                 0.34 kB │ gzip:   0.27 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/arrow-down-DAk0aTFH.js                 0.34 kB │ gzip:   0.26 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/play-DfVLKsiq.js                       0.36 kB │ gzip:   0.28 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/flame-B7awJZox.js                      0.37 kB │ gzip:   0.29 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/info-dfPeFgmH.js                       0.37 kB │ gzip:   0.28 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/ellipsis-DO06XhAh.js                   0.39 kB │ gzip:   0.27 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/target-C1CoIosF.js                     0.39 kB │ gzip:   0.27 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/upload-CoSqChzu.js                     0.40 kB │ gzip:   0.30 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/copy-XUHXMRsO.js                       0.40 kB │ gzip:   0.31 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/download-BjoEhAYq.js                   0.41 kB │ gzip:   0.30 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/pen-BtmCmj6w.js                        0.41 kB │ gzip:   0.31 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/headphones-GsoE5-Ue.js                 0.41 kB │ gzip:   0.29 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/globe-By_VFQBw.js                      0.41 kB │ gzip:   0.29 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/message-circle-C6BEZFq4.js             0.41 kB │ gzip:   0.32 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/index-4_u03hDw.js                      0.42 kB │ gzip:   0.29 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/flag-_TssU355.js                       0.43 kB │ gzip:   0.32 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/link-Z6ZN3upV.js                       0.43 kB │ gzip:   0.30 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/heart-DFwb5RQn.js                      0.43 kB │ gzip:   0.32 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/scroll-DI9K06pZ.js                     0.44 kB │ gzip:   0.31 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/image-DNjMYH7i.js                      0.44 kB │ gzip:   0.33 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/pencil-DiYgX9n7.js                     0.45 kB │ gzip:   0.33 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/pen-line-q2Td7lZE.js                   0.45 kB │ gzip:   0.33 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/bell-BRyAgOoW.js                       0.46 kB │ gzip:   0.34 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/send-BsrGJmH9.js                       0.46 kB │ gzip:   0.34 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/save-B_1Uybu7.js                       0.50 kB │ gzip:   0.33 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/trash-2-9g1cy4ck.js                    0.50 kB │ gzip:   0.32 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/camera--xRb49sm.js                     0.51 kB │ gzip:   0.35 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/share-2-UvWTCTNe.js                    0.53 kB │ gzip:   0.34 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/building-2-CLc0DgoQ.js                 0.56 kB │ gzip:   0.34 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/file-text-H0l3wXj4.js                  0.56 kB │ gzip:   0.35 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/layers-Z3PCJ2bL.js                     0.59 kB │ gzip:   0.34 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/star-CeVN2C4e.js                       0.65 kB │ gzip:   0.40 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/settings-LJYEGT9Z.js                   0.66 kB │ gzip:   0.36 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/log-out-B278NXLD.js                    0.77 kB │ gzip:   0.40 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/cooperationService-BBnherdy.js         0.80 kB │ gzip:   0.50 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/libraryCatalogCache-BHKPz34a.js        0.84 kB │ gzip:   0.44 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/web-CgI7KbW1.js                        0.85 kB │ gzip:   0.41 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/clipboard-list-DOVacEul.js             0.96 kB │ gzip:   0.47 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/lightbulb-tS5uAopl.js                  0.98 kB │ gzip:   0.50 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/shield-CU5P_qLW.js                     1.31 kB │ gzip:   0.56 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/roomService-DVLkZlWq.js                1.56 kB │ gzip:   0.83 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/sprout-CDV5J5XY.js                     1.67 kB │ gzip:   0.60 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/chatMessages-jw-mSKQg.js               2.18 kB │ gzip:   1.15 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/imageStore-BrZuCxkk.js                 3.53 kB │ gzip:   1.48 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/programData-D9gGxT-d.js                3.63 kB │ gzip:   1.47 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/TrialCoursesView-DvleHX23.js           4.00 kB │ gzip:   1.83 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/libraryFavorites-B2xjg4jC.js           4.09 kB │ gzip:   1.45 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/imageUploadService-m2hE7Kio.js         5.27 kB │ gzip:   1.63 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/CoursePathView-BEviQMCv.js             7.63 kB │ gzip:   2.44 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/index-CKZhs57K.js                      8.51 kB │ gzip:   3.47 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/GlobalSearch-DbJbz_8y.js               9.00 kB │ gzip:   4.08 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/AIServiceChat-C2BhGUGV.js             10.76 kB │ gzip:   5.27 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/CooperationView-CFbCql3m.js           12.45 kB │ gzip:   4.37 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/AnnouncementsView-CQXT25lp.js         15.09 kB │ gzip:   5.08 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/LibraryView-B_kICvy8.js               23.90 kB │ gzip:   8.50 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/ProfileView-DYyy5wOw.js               33.76 kB │ gzip:  10.11 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/ChatView-XwDTvfnl.js                  35.05 kB │ gzip:  10.89 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/CoursesView-CvjjKyZQ.js               36.32 kB │ gzip:   9.73 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/CourseDetailView-BJwpCEoj.js          47.61 kB │ gzip:  14.27 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/i18n-vendor-D_GJEaTN.js               50.30 kB │ gzip:  16.62 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/CommunityView-DltN-bhJ.js             75.89 kB │ gzip:  20.63 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/CollegeView-BJu6RKuF.js              100.76 kB │ gzip:  23.90 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/CustomTheologyView-K_CX11qv.js       163.05 kB │ gzip:  53.86 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/VoiceRoomOverlay-DEAWcvzX.js         185.97 kB │ gzip:  52.86 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/react-vendor-lRj4s4pD.js             193.99 kB │ gzip:  60.63 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/PocketTheologyView-DNYbp5lC.js       266.80 kB │ gzip:  78.64 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/index-BTC6jglv.js                    285.61 kB │ gzip:  55.88 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/index-C9DlBMxP.js                    405.44 kB │ gzip: 118.47 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/livekit-client.esm-CFmSLIEi.js       527.34 kB │ gzip: 137.67 kB
+../../../../../../../../private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015/assets/AgoraRTC_N-production-CsLzIVQj.js  1,527.11 kB │ gzip: 418.54 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 3.02s
+DIST_ASSETS OK: 42 处本地引用，全部存在（/private/tmp/claude-501/-Users-macpro-Projects-amas-migration-restored-package-20260912-192006-amas-app-worktrees-db-13c-realtime/d5bce0aa-7f92-4e41-91cf-b67669008184/scratchpad/dist-c015）
+exit=0 duration_s=3
+
+===== [V5] $ npm run test:regression
+
+> amas---asian-missionary-theological-seminary@0.0.0 test:regression
+> node backend/node_modules/tsx/dist/cli.mjs scripts/verify-room-presence.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-room-reading-position.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-rooms-render.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-phase5.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-system-room-moderator.mjs
+
+
+──── bible_reading ────
+  PASS  bible_reading: A join+heartbeat 成功 — join=200 beat=200
+  PASS  bible_reading: A 进入后 presence = A 一人 — count=1
+  PASS  bible_reading: 显示名来自服务器 users.name — 林牧师
+  PASS  bible_reading: B 进入后两端都看到 2 — A看到2 B看到2
+  PASS  bible_reading: C 进入后三端都看到 3 — 3/3/3
+  PASS  bible_reading: 三端姓名可信且无幽灵成员 — 王弟兄, 陈传道, 林牧师
+  PASS  bible_reading: presence 不含 speaker / speaking / mic 等音频字段
+  PASS  bible_reading: 同账号重复心跳仍算 1 人 — count=3
+  PASS  bible_reading: B 退出后 A/C 看到 2 — 2/2
+  PASS  bible_reading: B 退出后名单里确实没有 B
+
+──── preaching_room ────
+  PASS  preaching_room: A join+heartbeat 成功 — join=200 beat=200
+  PASS  preaching_room: A 进入后 presence = A 一人 — count=1
+  PASS  preaching_room: 显示名来自服务器 users.name — 林牧师
+  PASS  preaching_room: B 进入后两端都看到 2 — A看到2 B看到2
+  PASS  preaching_room: C 进入后三端都看到 3 — 3/3/3
+  PASS  preaching_room: 三端姓名可信且无幽灵成员 — 王弟兄, 陈传道, 林牧师
+  PASS  preaching_room: presence 不含 speaker / speaking / mic 等音频字段
+  PASS  preaching_room: 同账号重复心跳仍算 1 人 — count=3
+  PASS  preaching_room: B 退出后 A/C 看到 2 — 2/2
+  PASS  preaching_room: B 退出后名单里确实没有 B
+
+──── praise_room ────
+  PASS  praise_room: A join+heartbeat 成功 — join=200 beat=200
+  PASS  praise_room: A 进入后 presence = A 一人 — count=1
+  PASS  praise_room: 显示名来自服务器 users.name — 林牧师
+  PASS  praise_room: B 进入后两端都看到 2 — A看到2 B看到2
+  PASS  praise_room: C 进入后三端都看到 3 — 3/3/3
+  PASS  praise_room: 三端姓名可信且无幽灵成员 — 王弟兄, 陈传道, 林牧师
+  PASS  praise_room: presence 不含 speaker / speaking / mic 等音频字段
+  PASS  praise_room: 同账号重复心跳仍算 1 人 — count=3
+  PASS  praise_room: B 退出后 A/C 看到 2 — 2/2
+  PASS  praise_room: B 退出后名单里确实没有 B
+
+──── fellowship_room ────
+  PASS  fellowship_room: A join+heartbeat 成功 — join=200 beat=200
+  PASS  fellowship_room: A 进入后 presence = A 一人 — count=1
+  PASS  fellowship_room: 显示名来自服务器 users.name — 林牧师
+  PASS  fellowship_room: B 进入后两端都看到 2 — A看到2 B看到2
+  PASS  fellowship_room: C 进入后三端都看到 3 — 3/3/3
+  PASS  fellowship_room: 三端姓名可信且无幽灵成员 — 王弟兄, 陈传道, 林牧师
+  PASS  fellowship_room: presence 不含 speaker / speaking / mic 等音频字段
+  PASS  fellowship_room: 同账号重复心跳仍算 1 人 — count=3
+  PASS  fellowship_room: B 退出后 A/C 看到 2 — 2/2
+  PASS  fellowship_room: B 退出后名单里确实没有 B
+
+──── 跨房隔离 ────
+  PASS  A 只出现在 bible_reading
+  PASS  B 只出现在 praise_room
+  PASS  bible_reading 的名单里没有 B
+  PASS  praise_room 的名单里没有 A
+  PASS  非成员读取 presence → 403 — 实际 403
+  PASS  403 响应不泄漏任何成员姓名 — {"error":"Not a member of this room."}
+  PASS  无 token 读取 presence → 401 — 实际 401
+
+──── moderator 回归 ────
+  PASS  moderator 不会因授权而自动出现在在线名单 — 名单：林牧师
+  PASS  只有真实进入房间的人才算在线
+  PASS  moderator 真实进房后正常出现
+  PASS  moderator 在名单里不带任何 speaker 标记
+
+──── 空房 / 单人 ────
+  PASS  无人时 onlineCount = 0 且名单为空（不补虚构成员） — count=0
+  PASS  单人进房 join/heartbeat 均成功（未被限流） — {"join":200,"beat":200}
+  PASS  只有自己时如实显示 1 人（不补 3 个头像） — count=1 名单=["陈传道"]
+
+54/54 PASS
+
+──── Case 1  初始无共享位置 ────
+  PASS  GET 返回 200
+  PASS  position 为 null（不伪造成创世记 1:1） — null
+  PASS  普通成员 canPublish = false
+  PASS  moderator canPublish = true
+
+──── Case 2  moderator 发布位置 ────
+  PASS  M PUT 成功 — 实际 200 {"position":{"book":"约翰福音","chapter":3,"verse":16,"revision":1,"updatedAt":17895
+  PASS  M / A / B 读到相同 canonical location — 约翰福音 3:16 | 约翰福音 3:16 | 约翰福音 3:16
+  PASS  响应只含位置，不含经文正文 — {"position":{"book":"约翰福音","chapter":3,"verse":16,"revision":1,"updatedAt":1789517105281,"
+
+──── Case 3  普通成员禁写 ────
+  PASS  A PUT → 403 — 实际 403
+  PASS  数据库未被改变
+
+──── Case 4  非成员 ────
+  PASS  X GET → 403 — 实际 403
+  PASS  403 不泄漏当前读到哪里 — {"error":"Not a member of this room."}
+  PASS  X PUT → 403 — 实际 403
+
+──── Case 5  无 JWT ────
+  PASS  GET 无 token → 401
+  PASS  PUT 无 token → 401
+
+──── Case 6  非法经文位置 ────
+  PASS  八种非法输入全部 400
+  PASS  非法输入后数据库未污染
+
+──── Case 7  moderator 更新位置 ────
+  PASS  M 更新成功 — 实际 200
+  PASS  A/B 下一轮同步取到 罗马书 8:1
+  PASS  revision 单调递增 — 1 → 2
+
+──── Case 8  本地浏览隔离 ────
+  PASS  A 本地浏览无法写入共享状态（403）
+  PASS  B 仍看到 罗马书 8:1
+  PASS  handleSelectScripture 函数体内没有任何发布调用 — 已取到函数体 3861 字符
+  PASS  发布只在显式的 publishReading 中发生
+
+──── Case 9  暂停跟随 ────
+  PASS  房间位置已变为 诗篇 23
+  PASS  following 从不进入任何请求体
+  PASS  服务层只发送 book / chapter / verse / expectedRevision
+  PASS  暂停跟随时不触发跳转（onFollow 受 followingRef 守卫）
+  PASS  UI 提供「回到房间进度」并同时显示房间当前位置
+
+──── Case 10  并发更新 ────
+  PASS  并发写：恰好一个 200、一个 409（不静默丢更新） — 200 / 409
+  PASS  409 带回最新状态供客户端刷新
+  PASS  最终位置等于成功那一方 — 马太福音 5
+  PASS  revision 只 +1（不是两次都写进去） — 3 → 4
+  PASS  过期 revision 再写 → 409 — 实际 409
+
+──── Case 11  重启持久化 ────
+  PASS  重启后共享位置仍存在（不是内存状态） — 马太福音 5 rev=4
+
+──── Case 12  跨房隔离 ────
+  PASS  praise_room: GET/PUT 均 404（不静默映射到读经室） — GET 404 / PUT 404
+  PASS  praise_room: 404 不泄漏读经室状态
+  PASS  prayer_room: GET/PUT 均 404（不静默映射到读经室） — GET 404 / PUT 404
+  PASS  prayer_room: 404 不泄漏读经室状态
+  PASS  preaching_room: GET/PUT 均 404（不静默映射到读经室） — GET 404 / PUT 404
+  PASS  preaching_room: 404 不泄漏读经室状态
+  PASS  fellowship_room: GET/PUT 均 404（不静默映射到读经室） — GET 404 / PUT 404
+  PASS  fellowship_room: 404 不泄漏读经室状态
+  PASS  跨房尝试后读经室状态未被改动
+
+──── 不污染 Presence ────
+  PASS  presence 响应不含任何阅读位置字段 — {"presence":[{"userId":"f74d05f6-4f60-4625-bc7f-c277733d7826","name":"林牧师","avatar":null,"role":"lis
+
+44/44 PASS
+  截图输出目录：.tmp-shots/rooms/2026-09-16T00-05-08-020Z-54873
+  PASS  切到校友圈房间列表 — 语音房间
+校友动态
+代祷事项
+通讯录
+创建房间
+
+开始你的团契互动
+
++12
+快速加入
+
+发现活跃的讨论
+
+热门讨论房间
+祷告室
+
+早晨 6:00 - 7:00 | 每日晨更祷告会
+
+赞美室
+
+全天开
+  PASS  祷告室：覆盖层渲染（非白屏） — 正文 486 字
+  PASS  祷告室：专属内容出现「本次祷告主题」
+  PASS  祷告室：无「主持人邀请您上麦」脚本
+  PASS  赞美室：覆盖层渲染（非白屏） — 正文 241 字
+  PASS  赞美室：专属内容出现「推荐诗歌」
+  PASS  赞美室：无「主持人邀请您上麦」脚本
+  PASS  赞美室：真实成员模块存在
+  PASS  赞美室：如实显示 1 人在线（不补虚拟成员） — 1 人在线
+  PASS  赞美室：无写死的 12/8/25/45 人
+  PASS  赞美室：无 MockTransport 虚拟成员
+  PASS  赞美室：无正在讲话 / 正在听 / 正在敬拜等措辞
+  PASS  赞美室：不再显示写死的歌名与播放态
+  PASS  读经室：覆盖层渲染（非白屏） — 正文 415 字
+  PASS  读经室：专属内容出现「创世记」
+  PASS  读经室：无「主持人邀请您上麦」脚本
+  PASS  读经室：真实成员模块存在
+  PASS  读经室：如实显示 1 人在线（不补虚拟成员） — 1 人在线
+  PASS  读经室：无写死的 12/8/25/45 人
+  PASS  读经室：无 MockTransport 虚拟成员
+  PASS  读经室：无正在讲话 / 正在听 / 正在敬拜等措辞
+  PASS  读经室：存在共享阅读 UI
+  PASS  读经室：无共享状态时不显示假经文位置
+  PASS  读经室：不存在写死的 John 3:16
+  PASS  读经室：不存在写死的 Genesis 1:1
+  PASS  读经室：普通成员没有主持同步按钮
+  PASS  读经室：follow / 回到房间进度 状态已实现
+  PASS  读经室：moderator 有明确同步入口
+  PASS  读经室：圣经正文仍正常显示
+  PASS  讲道室：覆盖层渲染（非白屏） — 正文 237 字
+  PASS  讲道室：专属内容出现「讲章」
+  PASS  讲道室：无「主持人邀请您上麦」脚本
+  PASS  讲道室：真实成员模块存在
+  PASS  讲道室：如实显示 1 人在线（不补虚拟成员） — 1 人在线
+  PASS  讲道室：无写死的 12/8/25/45 人
+  PASS  讲道室：无 MockTransport 虚拟成员
+  PASS  讲道室：无正在讲话 / 正在听 / 正在敬拜等措辞
+  PASS  交通室：覆盖层渲染（非白屏） — 正文 221 字
+  PASS  交通室：无「主持人邀请您上麦」脚本
+  PASS  交通室：真实成员模块存在
+  PASS  交通室：如实显示 1 人在线（不补虚拟成员） — 1 人在线
+  PASS  交通室：无写死的 12/8/25/45 人
+  PASS  交通室：无 MockTransport 虚拟成员
+  PASS  交通室：无正在讲话 / 正在听 / 正在敬拜等措辞
+
+  PASS  presence 失败后读经室未白屏 — 正文 409 字
+  PASS  presence 失败后圣经仍可读
+  PASS  presence 失败显示轻量提示，不显示假人数 — 已显示轻量提示
+  PASS  presence 失败后不出现任何虚构成员
+  PASS  backend 失败后不显示虚构共享阅读位置 — 已如实提示
+  PASS  backend 失败后本地翻章仍可用（章节选择器仍在）
+  PASS  全程无 JS 运行时错误
+
+51/51 PASS
+  截图输出目录：.tmp-shots/phase5/2026-09-16T00-05-46-385Z-60137
+backend up on 59377
+已造出一场完整的祷告会（4 项计划 / 3 项进行 / 2 条代祷）
+  PASS  后端 summary 不含任何参与人数字段
+vite up on 59378
+  PASS  切到校友圈
+  PASS  房间列表不再显示编造的「N 人在听」
+  PASS  房间列表不再显示恒亮的「语音中」
+  PASS  进入祷告室
+  PASS  祷告室出现「历次祷告会」入口
+  PASS  点击历次祷告会
+  PASS  历史列表显示刚结束的那场 — 语音房间 | 校友动态 | 代祷事项 | 通讯录 | 创建房间 |  | 开始你的团契互动 |  | +12 | 快速加入 |  | 发现活跃的讨论 |  | 热门讨论房间 | 祷告室 |  | 早晨 6:00 - 7:00 | 每日晨更祷告会 |  | 赞美室 |  | 全天开放 | 诗歌敬拜与分享 |  | 读经室 |  | 研读
+  PASS  历史列表写「进行了 3 项」而不是计划的 4 项
+  PASS  历史列表不出现参与人数
+  PASS  点开纪要
+  PASS  纪要显示「今日共同祷告了什么」
+  PASS  纪要按实际带领序列列出三项
+  PASS  未进行的项目单列在「本次未进行」
+  PASS  会中分享的代祷出现在纪要里
+  PASS  匿名分享标为「匿名分享」
+  PASS  纪要提供「继续为此代祷」
+  PASS  纪要不出现任何参与人数
+  PASS  纪要没有把未知时长写成 0 分钟
+  PASS  点击「继续为此代祷」
+  PASS  登记后按钮变为「我在为此代祷」
+  PASS  登记后显示真实代祷人数
+  PASS  代祷登记真的写进了数据库（服务端复核）
+  PASS  全程无 JS 运行时错误
+  (i) 忽略 4 条与 Phase 5 无关的既有网络错误，例如：
+      WebSocket connection to 'ws://127.0.0.1:59377/api/gemini/live' failed: HTTP Authentication failed; no valid credentials 
+
+24/24 PASS
+截图：/Users/macpro/Projects/amas-migration/restored-package-20260912-192006/amas-app/worktrees/db-13c-realtime/.tmp-shots/phase5/2026-09-16T00-05-46-385Z-60137/
+  PASS  启动诊断报出 SYSTEM_ROOM_HAS_NO_MODERATOR — SYSTEM_ROOM_HAS_NO_MODERATOR room=bible_reading
+  PASS  诊断不会让服务启动失败
+  PASS  诊断没有自动指派任何人
+  PASS  起始 host_id 为 system
+
+-- grant/revoke 覆盖五个内置房间 --
+  PASS  grant 对五个内置房间全部成功
+  PASS  revoke 对五个内置房间全部成功
+  PASS  grant/revoke 从不修改 rooms.host_id
+  PASS  脚本不 hardcode 任何 email / userId
+  PASS  不存在客户端提升 moderator 的接口
+
+-- 权限闭环 --
+  PASS  Member C 加入房间 — {"ok":true,"roomId":"prayer_room","memberCount":2}
+  PASS  Member C 创建 session → 403 — 实际 403
+  PASS  list 显示两位 moderator —   [M] 林牧师 <mod-a@example.com> /   [M] 陈传道 <mod-b@example.com> /       王弟兄 <member-c@example.com> / moderator 2 人
+  PASS  Moderator A 创建 session → 成功 — 实际 201 {"session":{"id":"e061c3b960c481c187","title":"A 建的祷告会","status":"scheduled","st
+  PASS  Moderator B 编辑 session → 200 — 实际 200 {"session":{"id":"e061c3b960c481c187","title":"B 改过的标题","status":"scheduled","st
+  PASS  Moderator B 开始祷告会 → 200 — 实际 200
+  PASS  Moderator B 推进祷告事项 → 200 — 实际 200
+  PASS  Member C 推进祷告事项 → 403 — 实际 403
+  PASS  Member C 仍可读取祷告会状态 → 200
+  PASS  Member C 的 canManageSession 为 false
+
+-- 撤销 A 之后 --
+  PASS  revoke A 成功
+  PASS  撤销后 A 的 manager 命令 → 403 — 实际 403
+  PASS  撤销不需要 A 重新登录（授权每次现查，不看旧 token）
+  PASS  撤销后 A 仍是成员，可以继续参加 → 200
+  PASS  撤销后 A 的 canManageSession 变为 false
+  PASS  撤销 A 不影响 B → 200 — 实际 200
+  PASS  全程 host_id 恒为 system
+
+26/26 PASS
+exit=0 duration_s=71
+
+===== [V6] $ npm run verify:ui-flows
+
+> amas---asian-missionary-theological-seminary@0.0.0 verify:ui-flows
+> node scripts/verify-discover-exit.mjs && node scripts/verify-dashboard-search-a11y.mjs && node scripts/verify-global-search-modal.mjs && node scripts/verify-touch-targets.mjs && node scripts/verify-modal-layering.mjs && node scripts/verify-course-flow.mjs && node scripts/verify-assessment-resume.mjs && node scripts/verify-custom-groups.mjs && node scripts/verify-chat-composer.mjs && node scripts/verify-chat-identity.mjs && node scripts/verify-assessment-identity.mjs && node scripts/verify-cooperation-identity.mjs && node scripts/verify-personal-records-identity.mjs
+
+
+-- 静态断言（源文件层面）--
+  PASS  出口是真 <a href>，不是 button onclick — 真 <a> 才有原生键盘可达 / 中键新标签页 / 右键复制链接
+  PASS  ★ 出口文案不得照抄官网的「返回官网」 — ‹返回 App 首页
+  PASS  ★ 目的地与本页既有 App 链接配置一致 — href="/" 对齐 APP_LINK.url="/"（注释：回到 App 根路径）
+  PASS  App 特有资源路径未被官网副本覆盖 — /images/… 保持不变
+  PASS  App 特有交接参数未被覆盖
+  PASS  同步声明文件头仍在
+
+-- 出口在四屏常驻 --
+  PASS  ★ 用户看到的文案是「返回 App 首页」 — ‹
+返回 App 首页
+  PASS  landing 可见
+  PASS  quiz 可见
+  PASS  result 可见
+  PASS  detail 可见
+
+-- 移动端触控目标与布局 --
+  PASS  触控目标高度 ≥ 44px — 实际 44px
+  PASS  375px 下不横向溢出 — left=116 right=259
+
+-- 结果页固定底栏不遮挡出口 --
+  PASS  结果页 padding-bottom 让开底栏 — 实际 84px
+  PASS  滚到底时出口仍在底栏之上 — link.bottom=636 < sticky.top=663
+  PASS  非结果页恢复正常内边距 — 实际 18px
+
+-- 键盘可达 --
+  PASS  Tab 可聚焦到出口 — 第 15 次 Tab 命中
+  PASS  :focus-visible 有可见轮廓 — solid 3px
+
+-- ★ 结果页固定底栏下的键盘 / 查找滚动（官网 1ee9288 同步）--
+  PASS  R0 前置：确实在结果页且固定底栏可见 — screen=result stickyTop=663
+  PASS  R1 结果页上 Tab 可达出口 — 按了 5 次
+  PASS  R2 Tab 聚焦后不被固定底栏遮挡 — link.bottom=636 sticky.top=663
+  PASS  R3 Shift+Tab 反向退到页内上一个控件 — now=BUTTON isLink=false
+  PASS  R3b Tab 正向回到出口 — focused=true
+  PASS  R3c 键盘往返回来后仍不被遮挡 — link.bottom=636 sticky.top=663
+  PASS  R4 边缘对齐 scrollIntoView（查找代理）不被遮挡 — link.bottom=636 sticky.top=663
+  PASS  R4b 余量来自 scroll-margin-bottom（机制断言，非仅几何） — scroll-margin-bottom=84px
+  PASS  R4c 非结果页不保留该余量 — 0px
+  PASS  R5 聚焦后按 Enter 真的激活并导航到 App 根 — http://127.0.0.1:59536/
+
+-- 不影响答题行为 --
+  PASS  作答 3 题后进度为 3 — answers.length=3
+  PASS  聚焦出口不清空进度 — 仍为 3
+
+-- 十题走完仍能出结果页 --
+  PASS  10 题后到达结果页
+
+-- ★ 真实点击的落点 --
+  PASS  解析后的 href 是 App 根路径 — http://127.0.0.1:59536/
+  PASS  导航到 App 根路径 — http://127.0.0.1:59536/
+  PASS  落在 App SPA 入口而不是官网 — 占位首页标记命中
+
+-- ★ 移植验收：测验换题/换视图的焦点接管 --
+  PASS  键盘能 Tab 到「开始快速探索」
+  PASS  ★ 回车开始后焦点进入测验（不是掉回 body） — quiz · DIV#qcard
+  PASS  ★ 进度条有 progressbar 语义与「第几题」文字 — {"role":"progressbar","now":"0","max":"10","text":"第 1 题，共 10 题"}
+  PASS  从题卡 Tab 一次就落到选项按钮上
+  PASS  ★ 键盘答一题后焦点仍在测验里（此前掉回 body） — quiz · DIV#qcard
+  PASS  ★ 换题后进度语义同步到第 2 题 — {"role":"progressbar","now":"1","max":"10","text":"第 2 题，共 10 题"}
+  PASS  ★ 点「上一题」后焦点仍在测验里 — quiz · DIV#qcard
+  PASS  ★ 答完出结果后焦点进入结果页（此前掉回 body） — result · DIV#rhead
+
+-- ★ 移植验收：12 个原型的键盘入口与详情焦点 --
+  PASS  ★ 原型条每一项都是可聚焦的 button 且有可访问名称 — {"n":12,"tags":["BUTTON"],"focusable":12,"named":12}
+  PASS  ★ Tab 能停在原型条的某一项上（此前只能停在可滚动容器 .strip 上）
+  PASS  ★ 回车打开倾向说明，且焦点进入详情页 — detail · SPAN#dTitle
+  PASS  ★ 关闭详情回到首屏，焦点交回「开始快速探索」 — {"onLanding":true,"isStart":true}
+  PASS  全程无 JS 运行时错误
+
+47/47 PASS
+
+-- 前提：确实有两个互相交接的搜索按钮 --
+  PASS  页面上恰好两个搜索按钮 — 实际 2
+  PASS  未滚动时：吸顶栏那个在屏幕外、悬浮那个可见 — sticky.top=-44 floating.top=10
+
+-- 未滚动时（吸顶栏是隐藏的那个）--
+  PASS  ★ 吸顶栏按钮在 aria-hidden 子树里 —— 那里不得有可聚焦元素 — aria-hidden=true tabIndex=-1
+  PASS  可见的悬浮按钮仍在 tab 序里（修复不得把能用的也关掉） — tabIndex=0
+  PASS  ★ 从页顶按第一次 Tab，焦点必须落在看得见的东西上 — BUTTON "知道了" top=604 visible=true
+  PASS  ★ 前三次 Tab 都不得落进 aria-hidden 子树 — 知道了 → 搜索 → 招生轮播，第 1 / 4 页 — 左右方
+
+-- 滚动之后（悬浮那个成了隐藏的那个）--
+  PASS  滚动后：吸顶栏可见、悬浮那个淡出 — sticky.top=9 floating.opacity=0
+  PASS  ★ 淡出的悬浮按钮必须移出 tab 序 — tabIndex=-1（pointer-events:none 只挡指针，不挡键盘）
+  PASS  吸顶栏按钮此时在 tab 序里且未被 aria-hidden — tabIndex=0 aria-hidden=false
+
+-- 任何滚动位置上，可聚焦的搜索按钮恰好一个 --
+  PASS  scrollY=0：可聚焦 1 个、可见 1 个 — 可聚焦 1 · 可见 1
+  PASS  scrollY=100：可聚焦 1 个、可见 1 个 — 可聚焦 1 · 可见 1
+  PASS  scrollY=200：可聚焦 1 个、可见 1 个 — 可聚焦 1 · 可见 1
+  PASS  scrollY=500：可聚焦 1 个、可见 1 个 — 可聚焦 1 · 可见 1
+  PASS  scrollY=900：可聚焦 1 个、可见 1 个 — 可聚焦 1 · 可见 1
+
+-- 功能未被破坏：键盘仍能打开搜索 --
+  PASS  可见的搜索按钮能被聚焦 — focused
+  PASS  按 Enter 打开搜索
+
+16/16 PASS
+
+-- 打开搜索：既有行为不得被破坏 --
+  PASS  浮层打开
+  PASS  输入框自动聚焦
+
+-- 模态语义 --
+  PASS  ★ 浮层声明为 role="dialog" — 实际 dialog
+  PASS  ★ 浮层声明 aria-modal="true" — 实际 true
+  PASS  浮层本身有可访问名称 — 搜索
+  PASS  ★ 输入框有可访问名称（placeholder 不算 —— 输入后就没了） — placeholder="搜索课程、公告、学校页面…" 可访问名称=true
+
+-- 键盘：焦点不得漏到背后的首页 --
+  PASS  ★ 连按 10 次 Tab，焦点始终留在浮层内 — 未漏出
+  PASS  ★ Shift+Tab 同样不得漏出去 — 未漏出
+
+-- Escape 关闭 --
+  PASS  ★ Escape 关闭浮层
+
+-- 关闭后焦点归位 --
+  PASS  ★ 关闭后焦点回到打开它的搜索按钮 — 当前焦点：搜索
+
+-- 「取消」按钮仍然可用（既有行为）--
+  PASS  点「取消」关闭浮层
+
+-- 搜索 → 结果 → 详情：功能未被破坏 --
+  PASS  输入「神学」后浮层内出现结果 — 12 条，例如「平信徒系统神学 AMAS 教务组 · 神学与思想 · B.Th」
+  PASS  点结果后浮层关闭
+  PASS  点结果后确实换了页面 — "当前为本地模式，云端同步未启用，上传 / 进度同步等功能暂不可用。 平信徒系统神"
+  PASS  全程无 JS 运行时错误
+
+15/15 PASS
+
+====================================================
+视口 320px
+====================================================
+  PASS  前提：Tailwind 已生效（既有 w-20 / pb-24 量得到）
+
+-- 离线横幅 --
+  PASS  前提：无后端时离线横幅出现
+  PASS  离线横幅 · 关闭键热区 ≥ 44×44 — 热区 45×46（可视 23×23）
+
+-- 我的 --
+  PASS  前提：停在「我的」页
+  PASS  我的 · 设置 热区 ≥ 44×44 — 热区 46×46（可视 38×38）
+  PASS  我的 · 编辑资料 热区 ≥ 44×44 — 热区 46×45（可视 28×28）
+  PASS  我的 · 开始评估 热区 ≥ 44×44 — 热区 56×46（可视 56×45）
+  PASS  我的 · 全部课程 热区 ≥ 44×44 — 热区 56×45（可视 56×45）
+  PASS  我的 · 没有任何控件的可视中心被别人的热区抢走 — 全部 14 个自持
+  PASS  我的 · 事奉倾向入口可聚焦 — focused
+  PASS  我的 · Enter 能激活该入口（离开个人页）
+  PASS  我的 · 编辑资料弹窗已打开
+  PASS  我的 · 编辑资料弹窗关闭键有可访问名称 — name="关闭"
+  PASS  我的 · 编辑资料弹窗关闭键热区 ≥ 44×44 — 热区 46×46（可视 34×34）
+  PASS  我的 · 弹窗内没有控件中心被抢走 — 弹窗内全部自持
+  PASS  我的 · 点击关闭键确实关闭了弹窗
+
+-- 图书馆 --
+  PASS  前提：停在「图书馆」页
+  PASS  图书馆 · 搜索框有可访问名称（placeholder 不算） — name="搜索图书馆资源"
+  PASS  图书馆 · 收藏键热区 ≥ 44×44 — 热区 44×45（可视 44×44）
+  PASS  图书馆 · 清除搜索键有可访问名称 — name="清除搜索"
+  PASS  图书馆 · 清除搜索键热区 ≥ 44×44 — 热区 46×46（可视 22×22）
+  PASS  图书馆 · 搜索框有输入时，没有控件中心被抢走 — 全部自持
+  PASS  图书馆 · 点击清除键确实清空了搜索框 — value=true
+  PASS  图书馆 · 没有任何控件的可视中心被别人的热区抢走 — 全部 15 个自持
+  PASS  图书馆 · 点击收藏键确实切换了状态 — 收藏 → 取消收藏
+  PASS  图书馆 · AI 助教弹窗已打开
+  PASS  图书馆 · AI 提问框有可访问名称 — name="向神学 AI 助手提问"
+  PASS  图书馆 · AI 发送键有可访问名称 — name="发送"
+  PASS  图书馆 · AI 发送键热区 ≥ 44×44 — 热区 44×44（可视 44×44）
+  PASS  图书馆 · AI 弹窗内没有控件中心被抢走 — 弹窗内全部自持
+
+-- 首页 · 招生轮播 --
+  PASS  前提：找得到招生轮播并知道页数 — 4 页
+  PASS  首页 · 轮播里每一张的行动键热区 ≥ 44×44 — 查看招生简章 热区 97×45（可视 118×44） · 免费试听 热区 94×45（可视 94×44） · 预约听课 热区 94×45（可视 94×44）
+  PASS  首页 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 1096px，共 32 个控件全部达标
+  PASS  首页 · 每个可交互控件都有可访问名称 — 32 个全部有名
+  PASS  课程 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 1436px，共 45 个控件全部达标
+  PASS  课程 · 每个可交互控件都有可访问名称 — 45 个全部有名
+  PASS  校友圈 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 301px，共 10 个控件全部达标
+  PASS  校友圈 · 每个可交互控件都有可访问名称 — 10 个全部有名
+  PASS  课程详情 · 能从「课程」进到该页 — 找「课时」
+  PASS  课程详情 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 2127px，共 10 个控件全部达标
+  PASS  课程详情 · 每个可交互控件都有可访问名称 — 10 个全部有名
+  PASS  定制化神学 · 能从「课程」进到该页 — 找「定制化神学」
+  PASS  定制化神学 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 1023px，共 16 个控件全部达标
+  PASS  定制化神学 · 每个可交互控件都有可访问名称 — 16 个全部有名
+  PASS  口袋神学 · 能从「课程」进到该页 — 找「口袋神学」
+  PASS  口袋神学 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 0px，共 3 个控件全部达标
+  PASS  口袋神学 · 每个可交互控件都有可访问名称 — 3 个全部有名
+  PASS  学院介绍 · 能从「首页」进到该页 — 找「学院」
+  PASS  学院介绍 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 938px，共 19 个控件全部达标
+  PASS  学院介绍 · 每个可交互控件都有可访问名称 — 19 个全部有名
+
+====================================================
+视口 375px
+====================================================
+  PASS  前提：Tailwind 已生效（既有 w-20 / pb-24 量得到）
+
+-- 离线横幅 --
+  PASS  前提：无后端时离线横幅出现
+  PASS  离线横幅 · 关闭键热区 ≥ 44×44 — 热区 45×46（可视 23×23）
+
+-- 我的 --
+  PASS  前提：停在「我的」页
+  PASS  我的 · 设置 热区 ≥ 44×44 — 热区 46×46（可视 38×38）
+  PASS  我的 · 编辑资料 热区 ≥ 44×44 — 热区 46×45（可视 28×28）
+  PASS  我的 · 开始评估 热区 ≥ 44×44 — 热区 56×46（可视 56×45）
+  PASS  我的 · 全部课程 热区 ≥ 44×44 — 热区 56×46（可视 56×45）
+  PASS  我的 · 没有任何控件的可视中心被别人的热区抢走 — 全部 14 个自持
+  PASS  我的 · 事奉倾向入口可聚焦 — focused
+  PASS  我的 · Enter 能激活该入口（离开个人页）
+  PASS  我的 · 编辑资料弹窗已打开
+  PASS  我的 · 编辑资料弹窗关闭键有可访问名称 — name="关闭"
+  PASS  我的 · 编辑资料弹窗关闭键热区 ≥ 44×44 — 热区 46×46（可视 34×34）
+  PASS  我的 · 弹窗内没有控件中心被抢走 — 弹窗内全部自持
+  PASS  我的 · 点击关闭键确实关闭了弹窗
+
+-- 图书馆 --
+  PASS  前提：停在「图书馆」页
+  PASS  图书馆 · 搜索框有可访问名称（placeholder 不算） — name="搜索图书馆资源"
+  PASS  图书馆 · 收藏键热区 ≥ 44×44 — 热区 44×45（可视 44×44）
+  PASS  图书馆 · 清除搜索键有可访问名称 — name="清除搜索"
+  PASS  图书馆 · 清除搜索键热区 ≥ 44×44 — 热区 46×46（可视 22×22）
+  PASS  图书馆 · 搜索框有输入时，没有控件中心被抢走 — 全部自持
+  PASS  图书馆 · 点击清除键确实清空了搜索框 — value=true
+  PASS  图书馆 · 没有任何控件的可视中心被别人的热区抢走 — 全部 15 个自持
+  PASS  图书馆 · 点击收藏键确实切换了状态 — 收藏 → 取消收藏
+  PASS  图书馆 · AI 助教弹窗已打开
+  PASS  图书馆 · AI 提问框有可访问名称 — name="向神学 AI 助手提问"
+  PASS  图书馆 · AI 发送键有可访问名称 — name="发送"
+  PASS  图书馆 · AI 发送键热区 ≥ 44×44 — 热区 44×44（可视 44×44）
+  PASS  图书馆 · AI 弹窗内没有控件中心被抢走 — 弹窗内全部自持
+
+-- 首页 · 招生轮播 --
+  PASS  前提：找得到招生轮播并知道页数 — 4 页
+  PASS  首页 · 轮播里每一张的行动键热区 ≥ 44×44 — 查看招生简章 热区 97×45（可视 118×44） · 免费试听 热区 94×45（可视 94×44） · 预约听课 热区 94×45（可视 94×44）
+  PASS  首页 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 1030px，共 32 个控件全部达标
+  PASS  首页 · 每个可交互控件都有可访问名称 — 32 个全部有名
+  PASS  课程 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 1403px，共 45 个控件全部达标
+  PASS  课程 · 每个可交互控件都有可访问名称 — 45 个全部有名
+  PASS  校友圈 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 257px，共 10 个控件全部达标
+  PASS  校友圈 · 每个可交互控件都有可访问名称 — 10 个全部有名
+  PASS  课程详情 · 能从「课程」进到该页 — 找「课时」
+  PASS  课程详情 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 2088px，共 10 个控件全部达标
+  PASS  课程详情 · 每个可交互控件都有可访问名称 — 10 个全部有名
+  PASS  定制化神学 · 能从「课程」进到该页 — 找「定制化神学」
+  PASS  定制化神学 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 861px，共 16 个控件全部达标
+  PASS  定制化神学 · 每个可交互控件都有可访问名称 — 16 个全部有名
+  PASS  口袋神学 · 能从「课程」进到该页 — 找「口袋神学」
+  PASS  口袋神学 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 0px，共 3 个控件全部达标
+  PASS  口袋神学 · 每个可交互控件都有可访问名称 — 3 个全部有名
+  PASS  学院介绍 · 能从「首页」进到该页 — 找「学院」
+  PASS  学院介绍 · 每个可交互控件都有一个滚动位置能完整点到（≥44×44） — 扫掠 919px，共 19 个控件全部达标
+  PASS  学院介绍 · 每个可交互控件都有可访问名称 — 19 个全部有名
+
+100/100 PASS
+
+====================================================
+视口 320×568
+====================================================
+
+-- 我的 · 设置 --
+  PASS  我的 · 设置 · 已打开 — 找「退出登录」
+  PASS  我的 · 设置 · 滚到底后没有控件被底部标签栏盖住 — 弹窗内 8 个控件全部可点
+  PASS  我的 · 设置 · 弹窗内每个控件都有可访问名称 — 8 个全部有名
+  PASS  我的 · 设置 · 弹窗内每个控件热区 ≥ 44×44 — 8 个全部达标
+  PASS  我的 · 设置 · 键盘焦点能落到弹窗内部 — inside
+  PASS  我的 · 设置 · 关得掉
+
+-- 我的 · 编辑资料 --
+  PASS  我的 · 编辑资料 · 已打开 — 找「保存」
+  PASS  我的 · 编辑资料 · 滚到底后没有控件被底部标签栏盖住 — 弹窗内 6 个控件全部可点
+  PASS  我的 · 编辑资料 · 弹窗内每个控件都有可访问名称 — 6 个全部有名
+  PASS  我的 · 编辑资料 · 弹窗内每个控件热区 ≥ 44×44 — 6 个全部达标
+  PASS  我的 · 编辑资料 · 键盘焦点能落到弹窗内部 — inside
+  PASS  我的 · 编辑资料 · 关得掉
+
+-- 我的 · 设置 · 修改密码子面板 --
+  PASS  我的 · 设置 · 修改密码子面板 · 已打开 — 找「修改密码」
+  PASS  我的 · 设置 · 修改密码子面板 · 滚到底后没有控件被底部标签栏盖住 — 弹窗内 6 个控件全部可点
+  PASS  我的 · 设置 · 修改密码子面板 · 弹窗内每个控件都有可访问名称 — 6 个全部有名
+  PASS  我的 · 设置 · 修改密码子面板 · 弹窗内每个控件热区 ≥ 44×44 — 6 个全部达标
+  PASS  我的 · 设置 · 修改密码子面板 · 键盘焦点能落到弹窗内部 — inside
+  PASS  我的 · 设置 · 修改密码子面板 · 关得掉
+
+-- 图书馆 · 书籍预览 --
+  PASS  图书馆 · 书籍预览 · 已打开 — 找「系统阐明信仰真理」
+  PASS  图书馆 · 书籍预览 · 滚到底后没有控件被底部标签栏盖住 — 弹窗内 3 个控件全部可点
+  PASS  图书馆 · 书籍预览 · 弹窗内每个控件都有可访问名称 — 3 个全部有名
+  PASS  图书馆 · 书籍预览 · 弹窗内每个控件热区 ≥ 44×44 — 3 个全部达标
+  PASS  图书馆 · 书籍预览 · 键盘焦点能落到弹窗内部 — inside
+  PASS  图书馆 · 书籍预览 · 关得掉
+
+-- 图书馆 · AI 神学助教 --
+  PASS  图书馆 · AI 神学助教 · 已打开 — 找「神学 AI 助手」
+  PASS  图书馆 · AI 神学助教 · 滚到底后没有控件被底部标签栏盖住 — 弹窗内 2 个控件全部可点
+  PASS  图书馆 · AI 神学助教 · 弹窗内每个控件都有可访问名称 — 2 个全部有名
+  PASS  图书馆 · AI 神学助教 · 弹窗内每个控件热区 ≥ 44×44 — 2 个全部达标
+  PASS  图书馆 · AI 神学助教 · 键盘焦点能落到弹窗内部 — inside
+  PASS  图书馆 · AI 神学助教 · 关得掉
+
+====================================================
+视口 375×720
+====================================================
+
+-- 我的 · 设置 --
+  PASS  我的 · 设置 · 已打开 — 找「退出登录」
+  PASS  我的 · 设置 · 滚到底后没有控件被底部标签栏盖住 — 弹窗内 8 个控件全部可点
+  PASS  我的 · 设置 · 弹窗内每个控件都有可访问名称 — 8 个全部有名
+  PASS  我的 · 设置 · 弹窗内每个控件热区 ≥ 44×44 — 8 个全部达标
+  PASS  我的 · 设置 · 键盘焦点能落到弹窗内部 — inside
+  PASS  我的 · 设置 · 关得掉
+
+-- 我的 · 编辑资料 --
+  PASS  我的 · 编辑资料 · 已打开 — 找「保存」
+  PASS  我的 · 编辑资料 · 滚到底后没有控件被底部标签栏盖住 — 弹窗内 6 个控件全部可点
+  PASS  我的 · 编辑资料 · 弹窗内每个控件都有可访问名称 — 6 个全部有名
+  PASS  我的 · 编辑资料 · 弹窗内每个控件热区 ≥ 44×44 — 6 个全部达标
+  PASS  我的 · 编辑资料 · 键盘焦点能落到弹窗内部 — inside
+  PASS  我的 · 编辑资料 · 关得掉
+
+-- 我的 · 设置 · 修改密码子面板 --
+  PASS  我的 · 设置 · 修改密码子面板 · 已打开 — 找「修改密码」
+  PASS  我的 · 设置 · 修改密码子面板 · 滚到底后没有控件被底部标签栏盖住 — 弹窗内 6 个控件全部可点
+  PASS  我的 · 设置 · 修改密码子面板 · 弹窗内每个控件都有可访问名称 — 6 个全部有名
+  PASS  我的 · 设置 · 修改密码子面板 · 弹窗内每个控件热区 ≥ 44×44 — 6 个全部达标
+  PASS  我的 · 设置 · 修改密码子面板 · 键盘焦点能落到弹窗内部 — inside
+  PASS  我的 · 设置 · 修改密码子面板 · 关得掉
+
+-- 图书馆 · 书籍预览 --
+  PASS  图书馆 · 书籍预览 · 已打开 — 找「系统阐明信仰真理」
+  PASS  图书馆 · 书籍预览 · 滚到底后没有控件被底部标签栏盖住 — 弹窗内 3 个控件全部可点
+  PASS  图书馆 · 书籍预览 · 弹窗内每个控件都有可访问名称 — 3 个全部有名
+  PASS  图书馆 · 书籍预览 · 弹窗内每个控件热区 ≥ 44×44 — 3 个全部达标
+  PASS  图书馆 · 书籍预览 · 键盘焦点能落到弹窗内部 — inside
+  PASS  图书馆 · 书籍预览 · 关得掉
+
+-- 图书馆 · AI 神学助教 --
+  PASS  图书馆 · AI 神学助教 · 已打开 — 找「神学 AI 助手」
+  PASS  图书馆 · AI 神学助教 · 滚到底后没有控件被底部标签栏盖住 — 弹窗内 2 个控件全部可点
+  PASS  图书馆 · AI 神学助教 · 弹窗内每个控件都有可访问名称 — 2 个全部有名
+  PASS  图书馆 · AI 神学助教 · 弹窗内每个控件热区 ≥ 44×44 — 2 个全部达标
+  PASS  图书馆 · AI 神学助教 · 键盘焦点能落到弹窗内部 — inside
+  PASS  图书馆 · AI 神学助教 · 关得掉
+
+60/60 PASS
+
+-- 首页 · 精选免费公开课 --
+  PASS  精选卡是 button（键盘够得到），且有两张 — BUTTON「使徒行传」 · BUTTON「平信徒系统神学」
+  PASS  点第一张精选卡直接打开那门课（不是跳到整份课程列表） — 想要「使徒行传」· 实际「使徒行传」· 在详情页=true
+
+-- 课程 · 进出课程详情后的状态 --
+  PASS  前提：能选中一个分类 chip
+  PASS  前提：列表里找得到一门课 — 打开课程 平信徒系统神学
+  PASS  从课程列表能进入课程详情 — 平信徒系统神学
+  PASS  ★ 返回后分类筛选仍是刚才选的那个 — 前 全部:rgb(255, 255, 255)|新约书卷:rgb(255, 255, 255)|旧约书卷:rgb(255, 255, 255)|神学与思想:rgb(4, 40, 95) / 后 全部:rgb(255, 255, 255)|新约书卷:rgb(255, 255, 255)|旧约书卷:rgb(255, 255, 255)|神学与思想:rgb(4, 40, 95)
+  PASS  前提：完整课程列表能往下滚 — scrollTop=500 滚动容器=HTML 2123/720
+  PASS  前提：再次进入课程详情
+  PASS  ★ 返回后回到刚才的滚动位置，不是列表顶端 — 500 → 500
+
+-- 课程列表整行的键盘可达性 --
+  PASS  课程行能被聚焦（有 role/tabIndex） — focused
+  PASS  在课程行上按 Enter 能打开课程 — 马太福音
+
+-- 切标签页再切回来 --
+  PASS  切走再切回，课程页仍在刚才的位置 — 450 → 450
+
+-- 图书馆收藏 → 我的页计数 → 切回来 --
+  PASS  前提：图书馆列出了书，且一开始没有收藏 — {"total":5,"faved":0}
+  PASS  点一下收藏，星星确实填上且没有报错 — {"total":5,"faved":1}
+  PASS  ★「我的」页的「收藏图书」对得上刚才收的那本 — 我的页=1 图书馆=1
+  PASS  ★ 切走再切回图书馆，收藏还在 — 1 → 1
+
+-- 课程进度：详情页 / 课程列表 / 我的页 --
+  PASS  前提：找得到一门有多个课时的课 — 马太福音
+  PASS  前提：详情页显示 x/y 课时 — {"done":1,"total":26}
+  PASS  标记一课完成，详情页的计数 +1 — 1/26 → 2/26
+  PASS  详情页的「更多操作」里能收藏这门课
+  PASS  ★ 课程列表那一行显示学习进度，且与详情页一致 — 列表 8% · 详情 2/26=8%
+  PASS  ★「我的」页的收藏课程进度与详情页一致 — 我的页 8% · 详情 8%
+  PASS  ★ 切页再进详情页，已完成的课时还在 — 2 → 2
+
+-- 校友圈 · 发帖 → 动态流 --
+  PASS  ★ 动态流上有发帖入口（CreateMomentModal 此前没有任何调用点） — {"w":343,"h":56,"focusable":true}
+  PASS  点发帖入口能打开撰写页
+  PASS  撰写页有「发布」且能点
+  PASS  ★ 发布后帖子出现在动态流 — 本地验证帖-1789517776737
+  PASS  ★ 切走再回来，刚发的帖子还在 — 本地验证帖-1789517776737
+
+-- 通讯录 · 发起群聊 --
+  PASS  ★ 通讯录上有「发起群聊」入口（CreateGroupModal 此前没有任何调用点） — {"h":44,"focusable":true}
+  PASS  点入口能打开发起群聊弹窗
+  PASS  ★ 建好的群出现在「最近消息」里（原本会被送到列官方群组的那一栏） — flow-group-1789517785997
+
+-- 课程列表 · 直接收藏 --
+  PASS  ★ 课程列表每行都有收藏键（favoriteCourseIds / onToggleFavorite 此前从未被用） — {"title":"马太福音","label":"收藏课程 马太福音","pressed":"false","focusable":true,"vis":"28x28"}
+  PASS  ★ 收藏键可聚焦，名称里带课程名（读屏能分清是哪一门） — 收藏课程 马太福音 · tabIndex 可聚焦=true
+  PASS  初始为未收藏 — false
+  PASS  ★ 收藏键热区 ≥ 44×44（可视 28×28，伪元素扩的） — {"w":44,"h":45,"vis":"28x28"}
+  PASS  ★ 点收藏键不会误触打开课程详情
+  PASS  ★ 点一下就变成已收藏，名称同步 — 取消收藏课程 马太福音 pressed=true
+  PASS  收藏键能被聚焦 — focused
+  PASS  ★ 在收藏键上按回车不会穿透去打开课程
+  PASS  ★ 回车把它切回未收藏 — false
+  PASS  前提：再次收藏成功 — true
+  PASS  ★「我的」页的「收藏课程」计数跟着变成 1（同一套状态，不是第二份数据） — 我的页=1
+  PASS  ★ 该课出现在「我的」页的「我的学习」里 — 马太福音
+  PASS  ★ 切页回来仍是已收藏 — true
+  PASS  前提：进到课程详情
+  PASS  ★ 详情页菜单显示「取消收藏」—— 与列表同一状态 — 取消收藏
+  PASS  ★ 在详情页取消收藏，列表那一行同步变回未收藏 — false
+  PASS  前提：重新收藏 — true
+  PASS  ★ 收藏落到了按身份分的键上（不是全局键） — ["c_matthew"]
+  PASS  没有写不带身份的全局键 — null
+  PASS  ★ 刷新之后收藏还在（此前是纯内存 useState([])，刷新即空） — 马太福音 pressed=true
+  PASS  ★ 换一个身份登录，看不到上一个身份的收藏 — 收藏课程 马太福音 pressed=false
+  PASS  ★ 新身份写自己的桶，没覆盖上一个身份的 — a=["c_matthew"] b=["c_matthew"]
+  PASS  ★ 切回原身份，原来的收藏原样回来 — true
+
+-- 发起群聊弹窗 · 完整使用流程 --
+  PASS  发起群聊弹窗有 dialog 语义 — {"hasClose":true,"closeBox":"20x20","submitDisabled":true,"describedBy":"create-group-hint","hint":"请填写群名称，并至少选择一位成员","focusInside":true}
+  PASS  ★ 关闭键有可访问名称
+  PASS  ★ 关闭键热区 ≥ 44×44（可视仍是 20×20，伪元素扩的） — {"w":44,"h":44,"vis":"20x20"}
+  PASS  ★ 打开后焦点进到弹窗里（此前落在 body） — true
+  PASS  ★ 空表单时说清为什么不能提交（此前只有一个灰按钮） — disabled=true hint=「请填写群名称，并至少选择一位成员」
+  PASS  提交键把原因关联给读屏 — create-group-hint
+  PASS  ★ 只填了名字时，原因变成「请至少选择一位成员」 — 「请至少选择一位成员」
+  PASS  ★ 补齐成员后可以提交，且预告将创建什么 — disabled=false hint=「将创建「只有名字」，成员 1 人」
+  PASS  成员项是可聚焦的按钮（此前是带 onClick 的 div） — focusable
+  PASS  ★ 按 Esc 能关掉（此前只能点叉或点背景）
+
+-- 语音房 · 房间密码设置入口（源码级断言）--
+  PASS  ★ 房主菜单里有打开房间密码设置的调用点（此前全仓没有）
+  PASS  PasswordSettingsModal 仍挂在这个 state 上
+  PASS  ★ 房间设置里改密码会同步到服务端（此前只改本地就报「已设置」）
+  PASS  ★ 同步失败要如实说，不能仍然只说「已设置」
+  PASS  没配后端时不谎报失败（本地模式是设计，不是错误）
+  PASS  ★ 建房登记结果的各分支不再说同一句话 — ["房间创建成功！","房间已创建，但密码没能同步到服务器（仅本机生效）","房间已创建，但没能登记到服务器"]
+  PASS  ★ 登记失败时说清楚是「没能同步到服务器」
+  PASS  ★ 建房弹窗不再留着无人可设的 isPrivate 死状态
+  PASS  注明了不宣称私密房间的依据（客户端有明文回落）
+  PASS  全程无 JS 运行时错误
+
+74/74 PASS
+
+-- A · 一次答完 30 题 --
+  PASS  前提：能进到评估介绍页
+  PASS  答满 30 题 — 实际答了 30 题
+  PASS  完成后档案已生成 — {"label":"福音型教导者","top":["teacher:20","evangelist:20","missi…
+  PASS  ★ 完成后会话已清除（否则残留会话会覆盖档案） — null
+  PASS  完成后再进入，不再提示「继续上次未完成的评估」
+
+-- B · 答 8 题退出 → 续答 → 完成 --
+  PASS  前提：停在第一题 — 过去三个月，当别人不理解一段圣经时，我会尝试换一种方式解释，直到对方明白。
+  PASS  答了 8 题 — 实际 8
+  PASS  ★ 每题自动保存：退出前会话里已有 8 条 — {"n":8,"level":"quick","version":"CP_QUICK_V1.0"}
+  PASS  ★ 退出后会话仍在（可续答） — {"n":8,"level":"quick","version":"CP_QUICK_V1.0"}
+  PASS  ★ 再进入给出「继续上次未完成的评估（已答 n/30）」 — 继续上次未完成的评估（已答 8/30）
+  PASS  ★ 同时给出「重新开始」
+  PASS  ★ 续答从第 9 题继续，不是从头 — 第一题「过去三个月，当别人不理解一段圣经时，我会尝试换一种方式解释，直到对方明白。」· 续答后「过去三个月，我曾主动去鼓励一个灰心的人，并帮他想出可以走的下一步。」
+  PASS  续答后能走到结果页并生成档案 — 续答又答了 22 题
+  PASS  ★ 续答完成的档案与一次答完完全一致（铁律 4：确定性引擎） — 两次结果逐维相同
+
+-- C · 重新开始 --
+  PASS  前提：有 5 条待续答 — {"n":5,"level":"quick","version":"CP_QUICK_V1.0"}
+  PASS  ★ 点「重新开始」回到第一题 — 第一题「过去三个月，当别人不理解一段圣经时，我会尝试换一种方式解释，直到对方明白。」· 重新开始后「过去三个月，当别人不理解一段圣经时，我会尝试换一种方式解释，直到对方明白。」
+  PASS  ★ 点「重新开始」把旧会话清掉 — null
+  PASS  全程无 JS 运行时错误
+
+18/18 PASS
+
+-- 1 · 建群 → 刷新 → 仍可见 --
+  PASS  建群后立刻在会话列表里 — A的群-1789517960691
+  PASS  落盘到按身份分桶的键 — ["amas_custom_groups:v2:userA"]
+  PASS  ★ 刷新后仍可见（这一条修复前就是好的，钉住防回退）
+
+-- 2 · 换身份不串数据 --
+  PASS  ★ 乙登录后看不到甲建的群
+  PASS  乙自己建的群乙能看见 — B的群-1789517990254
+  PASS  ★ 甲回来仍看得见自己的群
+  PASS  ★ 甲看不到乙建的群
+  PASS  两个身份各有自己的桶 — ["amas_custom_groups:v2:userA","amas_custom_groups:v2:userB"]
+
+-- 3 · 存储坏掉时的安全恢复 --
+  PASS  ★ 合法 JSON 但不是数组（修复前会把会话列表弄坏） —— 会话列表仍能打开
+  PASS  ★ 合法 JSON 但是对象 —— 会话列表仍能打开
+  PASS  ★ 语法坏掉的 JSON —— 会话列表仍能打开
+  PASS  ★ 数组里混了坏项 —— 会话列表仍能打开
+  PASS    数组里只有合格的那一项被保留 — ["好群"]
+
+-- 4 · 旧格式（全局键）不归属给任何身份 --
+  PASS  ★ 旧数据不出现在当前身份的会话列表里（此前会被自动归给他）
+  PASS  ★ 旧键原样搬进隔离位，源在确认写成功后才删 — ["amas_custom_groups:unclaimed:v1"]
+  PASS  ★ 隔离位里的内容逐字节一致（没被改写、没被丢） — [{"id":"g-legacy","userName":"旧格式的群","userId":"g-legacy","is
+  PASS  ★ 换另一个身份同样看不到
+  PASS  ★ 恢复状态可查（有没有 / 认得出几条），但界面上不显示群名 — {"present":true,"count":1}
+  PASS  ★ 更早的结构（外面包了一层对象） —— 原字节保留在隔离位，源确认搬走后才删 — 隔离位={"version":1,"groups":[{"id":"g-x","name":"旧 源已删=true
+  PASS     更早的结构（外面包了一层对象） —— 会话列表仍能打开，且不显示它
+  PASS  ★ 损坏的 JSON —— 原字节保留在隔离位，源确认搬走后才删 — 隔离位={"groups":[{"id":"g-x", 源已删=true
+  PASS     损坏的 JSON —— 会话列表仍能打开，且不显示它
+  PASS  ★ 合法但是空的数组 —— 原字节保留在隔离位，源确认搬走后才删 — 隔离位=[] 源已删=true
+  PASS     合法但是空的数组 —— 会话列表仍能打开，且不显示它
+
+-- 5 · 重复项 --
+  PASS  ★ 同 id 只保留一条（保留后出现的那条） — ["重复群 新"]
+  PASS  会话列表里也只出现一次
+  PASS  全程无 JS 运行时错误
+
+27/27 PASS
+-- 聊天 · 进入会话 --
+  PASS  能从「最近消息」进到一个会话
+  PASS  聊天页已打开
+
+-- 聊天 · 学术提问 / 递交作业 / 发布代祷 --
+  PASS  ★ 菜单上就标明了实际可用范围（学术提问 → 去图书馆） — 学术提问（去图书馆问 AI 牧者）
+  PASS  ★ 菜单上就标明了递交作业暂不可用 — 递交作业（暂不可用）
+  PASS  ★ 菜单上就标明了发布代祷去祷告室代祷墙 — 发布代祷（去祷告室代祷墙）
+  PASS  打开「学术提问」
+  PASS  ★ 学术提问不再是空白卡片 — 141
+  PASS  ★ 说清了真正会回答的地方是图书馆的 AI 牧者
+  PASS  ★ 说明未配密钥时不会给编造的答案（不伪造 AI 回答）
+  PASS  ★ 说明提问不会发到当前会话
+  PASS  ★ 有去图书馆的按钮，也有返回
+  PASS  ★ 按 Esc 能关掉（此前只能点叉或点背景）
+  PASS  打开「递交作业」
+  PASS  ★ 递交作业不再是空白卡片 — 164
+  PASS  ★ 说清了暂不可用的真实原因（没有通道、没有批改回执）
+  PASS  ★ 明说点一下不会有东西被交出去（不伪造已提交）
+  PASS  ★ 不谎称是暂时的网络问题
+  PASS  ★ 有返回
+  PASS  ★ 按 Esc 能关掉
+  PASS  打开「发布代祷」
+  PASS  ★ 发布代祷不再是空白卡片 — 132
+  PASS  ★ 说清了代祷发布在祷告室的代祷墙上、仅房间成员可见
+  PASS  ★ 说明未连接服务器时不会假装已发布（不伪造已发布代祷）
+  PASS  ★ 说明打开祷告室不会往会话发消息
+  PASS  ★ 有打开祷告室的按钮，也有返回
+  PASS  ★ 按 Esc 能关掉
+  PASS  ★ 三项点完，会话里没有多出任何消息（不误发） — 前 2 → 后 2
+
+-- 聊天 · 开启语音房间 --
+  PASS  ★「+」菜单里八个入口都有可访问名称（此前一个都没有） — ["相册","推荐课程","学术提问","递交作业","分享经文","发布代祷","语音房间","文件"]
+  PASS  「+」菜单里有「语音房间」入口
+  PASS  ★ 面板里有「房间主题」选择器（此前一个控件都没有，恒为交通室） — [{"label":"祷告室","on":false},{"label":"赞美室","on":false},{"label":"读经室","on":false},{"label":"讲道室","on":false},{"label":"交通室","on":true}]
+  PASS  默认选中交通室，且只有一个被按下 — [{"label":"交通室","on":true}]
+  PASS  ★ 名称没填时提交键是禁用的（此前一直可点，点下去静悄悄 return） — {"disabled":true,"hint":"请先填写房间名称"}
+  PASS  ★ 并且说清了为什么不能提交 — 请先填写房间名称
+  PASS  ★ 能选到别的主题，且仍然只有一个被按下 — [{"label":"祷告室","on":true}]
+  PASS  主题键热区 ≥ 44×44 — {"w":121,"h":56}
+  PASS  ★ 填了名称就能提交 — {"disabled":false,"hint":"将开启「晨祷小组」（祷告室）并把邀请发到这个会话"}
+  PASS  ★ 预告说清了将开启什么房、什么主题 — 将开启「晨祷小组」（祷告室）并把邀请发到这个会话
+  PASS  房间名称输入框有关联的标签
+  PASS  提交创建并发送
+  PASS  ★ 邀请卡片渲染出来了（此前 type:"room-invite" 没人接，是个空气泡） — {"label":"进入语音房间 晨祷小组","text":"晨祷小组\n\n已开启 · 祷告室\n\n进入房间"}
+  PASS  ★ 卡片上有房间名与所选主题（不是写死的「新房间」） — 晨祷小组
+
+已开启 · 祷告室
+
+进入房间
+  PASS  ★「进入房间」有可访问名称，带房间名 — 进入语音房间 晨祷小组
+  PASS  ★ 卡片不声称已经通知到对方（本地 mock 会话，没有投递） — 晨祷小组
+
+已开启 · 祷告室
+
+进入房间
+
+-- 聊天 · 分享经文发出去看得见 --
+  PASS  点背景能关掉面板
+  PASS  「+」菜单里有「分享经文」入口
+  PASS  分享经文面板打开了
+  PASS  发送经文
+  PASS  ★ 发出去的经文在会话里看得见（此前 type:"verse" 没人渲染，是个空气泡） — {"found":true,"tagged":true}
+  PASS  ★ 气泡上标明了这是分享的经文
+
+-- 校友圈 · 分享帖子 --
+  PASS  ★ 动态列表里有分享入口（此前 SharePostModal 完全不可达） — 2 个
+  PASS  ★ 赞 / 评论 / 分享三个键都有可访问名称（此前只有图标） — {"like":true,"comment":true,"share":true}
+  PASS  分享键热区 >= 34x34（图标 18px，伪元素扩的） — {"w":34,"h":35}
+  PASS  分享面板打开了 — {"open":true,"copyNew":true,"copyOld":false,"sendNew":true,"scope":true}
+  PASS  ★ 不再叫「复制链接」（本应用没有指向单条帖子的 URL） — {"open":true,"copyNew":true,"copyOld":false,"sendNew":true,"scope":true}
+  PASS  ★ 提交键不再叫「发送」，改叫「放入会话」 — {"open":true,"copyNew":true,"copyOld":false,"sendNew":true,"scope":true}
+  PASS  ★ 面板里写明只存在这台设备、不会发送给对方 — {"open":true,"copyNew":true,"copyOld":false,"sendNew":true,"scope":true}
+  PASS  选中了一个会话 — 教务处通知
+  PASS  放入会话键随选择启用 — {"disabled":false,"scope":"只会保存在这台设备的会话记录里，不会发送给对方。"}
+  PASS  ★ 提交键把「不会发送给对方」关联给读屏 — 只会保存在这台设备的会话记录里，不会发送给对方。
+  PASS  ★ 提示说的是「放入本机会话」，不是「已发送」
+  PASS  ★ 提示里没有任何「已发送 / 已送达 / 对方已收到」这类话
+  PASS  ★ 真的写进了本机的会话记录（此前一个字节都没写） — {"has":true,"hit":true,"legacy":null}
+  PASS  ★ 而且写的是按身份分的桶，不是那个泄露过的全局键 — null
+  PASS  ★ 在本机打开那个会话，分享的内容真的在里面（此前打开是空的）
+  PASS  全程无 JS 运行时错误
+
+65/65 PASS
+-- 1 · 换身份不串聊天记录 --
+  PASS  前提：甲能进到会话页
+  PASS  前提：甲发出去的消息在自己这边看得见
+  PASS  ★ 落到按身份分的键上（此前是不带身份的全局键） — ["amas_chat_messages:v2:userA"]
+  PASS  ★ 乙在同一台设备登录，看不到甲的聊天记录（这条此前实测是泄露的）
+  PASS  前提：乙自己发的看得见
+  PASS  ★ 乙的记录写进乙自己的桶，没覆盖甲的
+  PASS  ★ 甲再登录回来，自己的记录还在
+  PASS  ★ 而且看不到乙的
+
+-- 2 · 没有身份时进不去，也不写任何桶 --
+  PASS  ★ 没有身份时进不到应用（停在登录门上，聊天页根本到不了） — {"tabs":false,"chatInput":false}
+  PASS  ★ 没有身份时不会凭空造出身份桶（只剩甲乙自己那两个） — ["amas_chat_messages:v2:userA","amas_chat_messages:v2:userB"]
+  PASS  ★ 也没有回头去写那个泄露过的全局键
+
+-- 3 · 旧全局数据归属未知 --
+  PASS  ★ 旧数据不自动归给第一个登录的身份（丙看不到它）
+  PASS  ★ 旧内容原样保留在隔离位（不是被删掉） — unclaimed={"contact-1":[{"id":"old-1","isMe":true,
+  PASS  旧键已让开，不再被当成谁的数据读 — null
+  PASS  ★ 不是对象的旧内容（字符串） —— 原字节保留，没被删 — "not-an-object"
+  PASS     不是对象的旧内容（字符串） —— 会话页仍能打开
+  PASS  ★ 坏掉的 JSON —— 原字节保留，没被删 — {broken
+  PASS     坏掉的 JSON —— 会话页仍能打开
+  PASS  ★ 空对象 —— 原字节保留，没被删 — {}
+  PASS     空对象 —— 会话页仍能打开
+  PASS  ★ 隔离位已有内容就不覆盖
+
+-- 4 · 不把本地写入说成投递 --
+  PASS  前提：页面可用
+  PASS  ★ 界面上没有「已送达 / 对方已收到」这类话
+  PASS  全程无 JS 运行时错误
+
+24/24 PASS
+-- 1 · 换身份不串评估结果 --
+  PASS  前提：甲这边显示成已有一份结果
+  PASS  ★ 乙在同一台设备登录，看不到甲的评估结果（这条此前实测是泄露的）
+  PASS  ★ 甲那份仍在甲自己的桶里，没被乙覆盖 — ["amas_ct_state_v2:userA"]
+  PASS  ★ 也没有回头去写那个泄露过的全局键
+  PASS  ★ 甲再登录回来，自己那份还在
+
+-- 2 · 旧全局数据归属未知 --
+  PASS  ★ 旧数据不自动归给第一个登录的身份（丙看不到那份结果）
+  PASS  ★ 旧内容原样保留在隔离位（不是被删掉） — unclaimed={"v":2,"scores":{"shepherd":88,"teacher"
+  PASS  旧键已让开，不再被当成谁的数据读 — null
+  PASS  ★ 不是对象的旧内容 —— 原字节保留，没被删 — "not-an-object"
+  PASS  ★ 坏掉的 JSON —— 原字节保留，没被删 — {broken
+  PASS  ★ 空对象 —— 原字节保留，没被删 — {}
+  PASS  ★ 隔离位已有内容就不覆盖
+
+-- 3 · 每题作答的会话也分桶 --
+  PASS  ★ 旧的会话数据也挪进了隔离位，没归给己 — {"legacy":null,"unclaimed":"{\"level\":\"short\",\"answers\":[]}"}
+  PASS  全程无 JS 运行时错误
+
+14/14 PASS
+-- 1 · 甲提交一次 --
+  PASS  前提：能打开合作表单
+  PASS  ★ 留档落到按身份分的键上（此前是不带身份的全局键） — [{"institution":"甲的机构","contactName":"甲","email":"jia@fixtur
+  PASS  ★ 不再写那个全局键 — null
+  PASS  ★ 没送到服务器时不说「申请已提交」
+  PASS  ★ 明说还没送出、内容暂存在本机
+  PASS  ★ 确定没送出时才这么说（不是把「结果不明」也说成没送出）
+  PASS  ★ 不再承诺「2 个工作日内邮件联系」
+
+-- 2 · 乙在同一台设备提交 --
+  PASS  前提：乙也能打开合作表单
+  PASS  ★ 乙的联系方式进乙自己的桶
+  PASS  ★ 乙的桶里没有甲的邮箱
+  PASS  ★ 甲那份原样还在，没被乙覆盖
+  PASS  ★ 全局键始终没被写过
+
+-- 3 · 旧全局留档归属未知 --
+  PASS  ★ 旧留档不归给第一个登录的身份
+  PASS  ★ 旧内容原字节保留在隔离位（不是被删掉） — [{"institution":"来历不明","email":"unknown@fixture.ex
+  PASS  旧键已让开 — null
+  PASS  全程无 JS 运行时错误
+
+16/16 PASS
+-- 1 · 隐私开关 --
+  PASS  前提：能打开隐私设置
+  PASS  ★ 面板说明了这些选项只保存在本机、按身份分开
+  PASS  ★ 隐私选择落到按身份分的键上 — {"allowDM":true}
+  PASS  ★ 不再写不带身份的全局键
+  PASS  ★ 乙不继承甲的隐私选择（乙自己那格还没有内容） — null
+  PASS  ★ 甲那份原样还在
+
+-- 2 · 举报课程 --
+  PASS  前提：能打开举报弹窗
+  PASS  ★ 选原因这一步就说清楚还没接通受理通道
+  PASS  ★ 提交后不说「已收到您的反馈」
+  PASS  ★ 明说举报还没送出、教务处不会收到
+  PASS  ★ 不再承诺「1–3 个工作日内核实并回复」
+  PASS  ★ 给了一条真的可用的路（直接联系教务处）
+  PASS  ★ 举报记录按身份留在本机 — [{"courseId":"c_matthew","courseTitle":"马太福音","reason":"版权或盗
+  PASS  ★ 不再写不带身份的全局键
+  PASS  ★ 乙读不到甲举报过什么
+
+-- 3 · 旧全局内容归属未知 --
+  PASS  ★ 旧隐私设置不归给第一个登录的身份 — null
+  PASS  ★ 旧隐私设置原字节保留在隔离位 — {"allowDM":true}
+  PASS  ★ 旧的加入记录同样原字节隔离 — ["g-old"]
+  PASS  两个旧键都已让开
+  PASS  全程无 JS 运行时错误
+
+20/20 PASS
+exit=0 duration_s=1544
+finished: 2026-09-16 07:31:57 +0700
