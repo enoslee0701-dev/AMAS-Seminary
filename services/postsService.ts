@@ -157,27 +157,38 @@ export interface CreatePostInput {
   linkedCourseId?: string;
 }
 
-/** GET /api/posts — returns an empty array if the backend is unreachable. */
-export async function listPosts(opts: { since?: number; limit?: number } = {}): Promise<MappedPost[]> {
+/**
+ * GET /api/posts。
+ *
+ * **带原因回去**（C-016）：原来失败一律返回 `[]`，界面据此保留内置示例并说
+ * 「学院后端接通后会换成真实动态」—— 可后端明明接通了，只是这次没取到。
+ * 空数组现在只表示「服务端答复了：一条都没有」。
+ */
+export async function listPosts(
+  opts: { since?: number; limit?: number } = {},
+): Promise<ApiResult<MappedPost[]>> {
   const base = apiBase();
-  if (!base) return [];
+  if (!base) return apiFail('not-configured');
   const url = new URL(`${base}/api/posts`);
   if (opts.since !== undefined) url.searchParams.set('since', String(opts.since));
   if (opts.limit !== undefined) url.searchParams.set('limit', String(opts.limit));
+  let res: Response | undefined;
   try {
     // fetchAuthed will still work even when no token is stored — it just
     // omits the bearer header. That's what we want here since GET is public
     // but we'd like `likedByMe` populated when the user is logged in.
-    const res = await fetchAuthed(url.toString());
+    res = await fetchAuthed(url.toString());
     if (!res.ok) {
       console.warn('[postsService.listPosts] backend rejected:', res.status);
-      return [];
+      return await failureFromResponse(res);
     }
     const raw = (await res.json()) as ServerPost[];
-    return Array.isArray(raw) ? raw.map(toMappedPost) : [];
+    if (!Array.isArray(raw)) return apiFail('server-error', res.status);
+    return apiOk(raw.map(toMappedPost));
   } catch (err) {
-    console.warn('[postsService.listPosts] network error:', err);
-    return [];
+    console.warn('[postsService.listPosts] failed:', err);
+    /* 拿到响应之后才出错（body 读不出 / 形状不对）是 server-error，不是「连不上」（C-010） */
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 

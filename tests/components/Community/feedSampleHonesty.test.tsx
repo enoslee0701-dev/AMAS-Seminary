@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import '../../../i18n';
 
 vi.mock('../../../services/postsService', () => ({
-  listPosts: async () => [],                       // 后端没内容：界面落回内置示例
+  listPosts: async () => ({ ok: true, data: [] }),   // C-016：改为带原因返回，空数组=服务端答复了空                       // 后端没内容：界面落回内置示例
   createPost: async () => ({ ok: false, reason: 'not-configured' }),
   deletePost: async () => ({ ok: false, reason: 'not-configured' }),
   likePost: async () => ({ ok: false, reason: 'not-configured' }),

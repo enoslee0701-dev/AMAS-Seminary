@@ -22,7 +22,7 @@ import { initialAvatar } from '../services/imageFallback';
 import { addCustomGroup } from '../services/customGroups';
 import { appendToChats } from '../services/chatMessages';
 import { readScoped, writeScoped } from '../services/scopedLocalStore';
-import { failed, failureMessage } from '../services/apiResult';
+import { failed, failureMessage, isRetryable, type FailureReason } from '../services/apiResult';
 /* 「能不能断言服务端没做」的判据与祷告室共用，见 services/writeOutcome.ts */
 import { didNotHappen } from '../services/writeOutcome';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
@@ -584,6 +584,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   const [outgoingRequests, setOutgoingRequests] = useState<FriendOutgoingRequest[]>([]);
   /** 好友申请这两栏是不是「没问到」。取不到时不许显示「暂无」（C-013）。 */
   const [requestsLoadFailed, setRequestsLoadFailed] = useState(false);
+  /** 这次没取到学院动态的原因；null = 没失败（C-016）。 */
+  const [feedFailure, setFeedFailure] = useState<FailureReason | null>(null);
   /** 好友申请弹窗的分栏：收到的 / 我发出的。 */
   const [requestsTab, setRequestsTab] = useState<'incoming' | 'outgoing'>('incoming');
   /** 解除好友是不可逆的，先让人确认清楚跟谁解除。 */
@@ -666,24 +668,47 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   // the props-provided INITIAL_POSTS when the request fails or returns
   // empty. Wrapped in try/catch + a `cancelled` guard so an in-flight
   // request can't clobber state after unmount.
+  /**
+   * 取学院动态。**取不到 ≠ 后端没接通**（C-016）：
+   * 失败时记下原因，界面据此说「这次没能取到」并给重新加载；
+   * 服务端答复了空才沿用「内置示例」那句话。
+   */
+  const loadFeed = useCallback(async (): Promise<void> => {
+    try {
+      const remote = await apiListPosts();
+      if (failed(remote)) { setFeedFailure(remote.reason); return; }
+      setFeedFailure(null);
+      if (remote.data.length > 0) {
+        // remote items are already in CommunityPost shape via the service
+        // mapper, but they lack `connectionStatus` — coerce per item.
+        setPosts(remote.data.map(p => ({
+          ...p,
+          connectionStatus: 'none' as const,
+        })) as unknown as CommunityPost[]);
+      }
+    } catch (err) {
+      console.warn('[CommunityView] listPosts failed:', err);
+      setFeedFailure('network');
+    }
+  }, [setPosts]);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      try {
-        const remote = await apiListPosts();
-        if (cancelled) return;
-        if (Array.isArray(remote) && remote.length > 0) {
-          // remote items are already in CommunityPost shape via the service
-          // mapper, but they lack `connectionStatus` — coerce per item.
-          setPosts(remote.map(p => ({
-            ...p,
-            connectionStatus: 'none' as const,
-          })) as unknown as CommunityPost[]);
-        }
-      } catch (err) {
-        console.warn('[CommunityView] listPosts failed:', err);
+      const remote = await apiListPosts();
+      if (cancelled) return;
+      if (failed(remote)) { setFeedFailure(remote.reason); return; }
+      setFeedFailure(null);
+      if (remote.data.length > 0) {
+        setPosts(remote.data.map(p => ({
+          ...p,
+          connectionStatus: 'none' as const,
+        })) as unknown as CommunityPost[]);
       }
-    })();
+    })().catch(err => {
+      console.warn('[CommunityView] listPosts failed:', err);
+      if (!cancelled) setFeedFailure('network');
+    });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1499,10 +1524,29 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                         </button>
                     </div>
 
+                    {/* 这次没取到（断网 / 5xx / 答复读不出）：说清是没取到，不是「还没接通」（C-016） */}
+                    {feedFailure && (
+                        <div className="px-4 mt-4">
+                            <div role="status" className="text-[10px] text-amber-800 leading-relaxed bg-amber-50 border border-amber-100 rounded-2xl px-3 py-2">
+                                <p>这次没能取到学院动态。{failureMessage(feedFailure, '加载动态')}下面显示的仍是这台设备上原有的内容。</p>
+                                {isRetryable(feedFailure) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { void loadFeed(); }}
+                                        className="mt-1 inline-flex items-center px-3 rounded-full bg-amber-600 text-white text-[10px] font-bold"
+                                        style={{ minHeight: 44, marginBottom: -6 }}
+                                    >
+                                        重新加载
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
                     {/* 后端没内容时这一栏落回内置示例（见 community/data.ts）。
                         内容留着，但要说清楚它是什么 —— 真动态回来时 isSample
                         不在，这句说明也就不出现。 */}
-                    {posts.some(p => p.isSample) && (
+                    {!feedFailure && posts.some(p => p.isSample) && (
                         <div className="px-4 mt-4">
                             <p className="text-[10px] text-slate-500 leading-relaxed bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2">
                                 以下是 App 内置的示例动态，<b>不是同工们真实发布的内容</b>；学院后端接通后会换成真实动态。

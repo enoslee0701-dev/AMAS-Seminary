@@ -29,7 +29,7 @@ const deletePostMock = vi.fn();
 const addCommentMock = vi.fn();
 
 vi.mock('../../../services/postsService', () => ({
-  listPosts: async () => [],
+  listPosts: async () => ({ ok: true, data: [] }),   // C-016：改为带原因返回，空数组=服务端答复了空
   createPost: (...a: unknown[]) => createPostMock(...a),
   likePost: (...a: unknown[]) => likePostMock(...a),
   deletePost: (...a: unknown[]) => deletePostMock(...a),

@@ -23,7 +23,8 @@
 
 - [x] C-012 | GREEN | `docs/project-memory/CURRENT_STATE.md`「验证脚本」一节又对不上：测试计数（实测 140 文件 / 1524 用例）、后端 test:local（340）、test:regression 与 verify:ui-flows 现已整链通过 | 验收：文档数字可由一条本地命令复核，不把未跑的写成跑绿
 - [x] C-013 | GREEN | 失败与空分不清（好友申请两栏）：listIncoming / listOutgoing 失败返回空集合 → 改为带原因返回，弹窗区分「没问到」与「确实没有」 | 验收：复现测试先红后绿
-- [ ] C-016 | GREEN | 同类剩余：postsService.listPosts（校友动态，牵涉现有示例内容标注机制）与 coursesService.listMyProgress（失败时进度显示为空）| 验收：复现测试先红后绿，界面能区分「没问到」与「没有」
+- [x] C-016 | GREEN | 校友动态：listPosts 改为带原因返回，界面区分「没问到」与「服务端答复了空」 | 验收：复现测试先红后绿
+- [ ] C-018 | GREEN | coursesService.listMyProgress 失败时返回 {}：本机缓存兜底、数据不假但可能旧，界面没说这次没同步上 | 验收：想清口径后再动，复现测试先红后绿
 - [x] C-014 | GREEN | AI 客服 `getSupportReply` 没有超时：模型或后端卡住时 busy 永久为真，发送按钮一直禁用 | 验收：复现测试先红后绿，超时后落回 FAQ 并标明降级
 - [x] C-015 | GREEN | 本阶段 checkpoint：固定 SHA 上跑 verify.sh + 后端 test:local + test:regression + verify:ui-flows，归档退出码并写报告 | 验收：verify.sh 退出 0，报告列出固定 SHA 与各步退出码
 - [x] C-017 | GREEN | `npm run verify:ui-flows` 单次 26 分钟（13 个脚本串联起 13 次 vite dev + Chrome）| 验收：评估并行或按改动范围裁剪，给出方案与实测耗时，不削弱覆盖
