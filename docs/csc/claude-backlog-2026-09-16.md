@@ -40,3 +40,4 @@
 - [x] C-020 | YELLOW | `@capacitor/core@8.5.1` 与 `@capacitor/ios@8.3.1` 版本不齐（cap sync 每次都警告）| 验收：需装依赖，等 Enos 决定
 - [x] C-021 | GREEN | iOS 原生壳（html.native-shell）那条 CSS 分支从没人验过：浏览器里永远不加这个类 | 验收：新脚本实测布局，退出码即结论
 - [x] C-022 | GREEN | C-021 只覆盖首屏：没有登录态就进不到内页的 pt-safe-top 头部 | 验收：用 verify-phase5 那套假 Supabase 会话进内页后再量一次
+- [x] C-023 | GREEN | Xcode 27 装好后把模拟器构建固化成脚本（npm run verify:ios-sim），并断言产物里的 scheme / 插件 / web 资源 | 验收：8/8 PASS，无运行时时如实 SKIP
