@@ -86,3 +86,47 @@ describe('降级时界面要说一句', () => {
     expect(src).toContain('连不上');
   });
 });
+
+/**
+ * C-014 · 模型不答时也得有个头。
+ *
+ * `getSupportReply` 里的 `generateContent` 没有超时：模型或代理挂住时这个 Promise
+ * 永远不落地，`AIServiceChat` 的 `busy` 就一直为真 —— 打字气泡转个不停、发送按钮
+ * 永久禁用，用户既拿不到答复也发不了第二句。
+ *
+ * 合同：超过 SUPPORT_TIMEOUT_MS 就当这次没答上，落回 FAQ 并标明是降级来的
+ * （与「连不上」「空回复」同一处理），不假装是 AI 答的。
+ */
+describe('C-014 · 模型迟迟不答', () => {
+  it('★ 超时后落回 FAQ 并标明降级，不会一直挂着', async () => {
+    vi.useFakeTimers();
+    try {
+      process.env.API_KEY = 'placeholder-key-not-real';
+      generateContent.mockImplementation(() => new Promise(() => {}));   // 永不落地
+      const { getSupportReply, SUPPORT_TIMEOUT_MS } = await svc();
+      const p = getSupportReply('学费是多少？');
+      await vi.advanceTimersByTimeAsync(SUPPORT_TIMEOUT_MS + 10);
+      const r = await p;
+      expect(r.source).toBe('faq');
+      expect(r.degraded).toBe(true);
+      expect(r.text.length).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('☐ 在超时之前答上来：照常算 AI 答的', async () => {
+    vi.useFakeTimers();
+    try {
+      process.env.API_KEY = 'placeholder-key-not-real';
+      generateContent.mockResolvedValue({ text: '按课程而定，详见招生简章。' });
+      const { getSupportReply } = await svc();
+      const p = getSupportReply('学费是多少？');
+      await vi.advanceTimersByTimeAsync(10);
+      const r = await p;
+      expect(r).toMatchObject({ source: 'ai', degraded: false });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

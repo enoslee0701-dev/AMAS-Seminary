@@ -90,6 +90,24 @@ function getAi(): GoogleGenAI | null {
   return _ai;
 }
 
+/**
+ * 等模型的上限（C-014）。原来没有上限：模型或代理挂住时这个 Promise 永远不落地，
+ * 界面的 busy 就一直为真 —— 打字气泡转个不停、发送按钮永久禁用，
+ * 用户既拿不到答复也发不了第二句。超时按「这次没答上」处理，落回 FAQ 并标明降级。
+ */
+export const SUPPORT_TIMEOUT_MS = 12_000;
+
+/** 到点就以 timeout 收场；正常返回时清掉计时器，别把进程拖住。 */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | 'timeout'> {
+  return new Promise<T | 'timeout'>(resolve => {
+    const t = setTimeout(() => resolve('timeout'), ms);
+    p.then(
+      v => { clearTimeout(t); resolve(v); },
+      () => { clearTimeout(t); resolve('timeout'); },
+    );
+  });
+}
+
 export function isSmartMode(): boolean {
   return Boolean(process.env.API_KEY);
 }
@@ -132,11 +150,16 @@ export async function getSupportReply(
         ...history.slice(-8).map(m => ({ role: m.role, parts: [{ text: m.text }] })),
         { role: 'user' as const, parts: [{ text: question }] },
       ];
-      const response = await ai.models.generateContent({
+      const response = await withTimeout(ai.models.generateContent({
         model: 'gemini-3-flash-preview',
         contents,
         config: { systemInstruction: SCHOOL_CONTEXT, temperature: 0.5 },
-      });
+      }), SUPPORT_TIMEOUT_MS);
+      if (response === 'timeout') {
+        console.warn(`[aiSupport] Gemini 超过 ${SUPPORT_TIMEOUT_MS}ms 没答复，落回 FAQ`);
+        degraded = true;
+        return faqReply(question, degraded);
+      }
       const text = response.text?.trim();
       if (text) return { text, source: 'ai', degraded: false, matched: true };
       /* 模型回了个空的 —— 跟连不上一样，这次不是模型答的。 */
@@ -146,6 +169,11 @@ export async function getSupportReply(
       degraded = true;
     }
   }
+  return faqReply(question, degraded);
+}
+
+/** 内置知识库的现成答复。`degraded` 说明这次本该由模型回答。 */
+function faqReply(question: string, degraded: boolean): SupportReply {
   const hit = faqEntryFor(question);
   return {
     text: hit ? hit.answer : DEFAULT_ANSWER,
