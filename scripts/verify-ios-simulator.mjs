@@ -124,10 +124,19 @@ if (!hasIOSRuntime) {
 
     /* 冷启动到首屏要一点时间；截图留证。 */
     execFileSync('/bin/sleep', ['6']);
+
+    /* ★ 启动返回 pid ≠ 真的在前台：iOS 26+ SDK 下未采用 UIScene 生命周期的 App 会被
+       系统立刻 SIGTRAP 掉，`simctl launch` 照样返回 pid，屏幕上却是桌面。
+       只看截图大小会误判成 PASS（实测踩过），所以先确认进程还活着。 */
+    const alive = run('xcrun', ['simctl', 'spawn', device.udid, 'launchctl', 'list'])
+      .stdout.includes('com.amas.seminary');
+    check('启动之后进程仍在前台存活（不是启动即退）', alive,
+      alive ? '' : '进程已退出 —— 看 ~/Library/Logs/DiagnosticReports/App-*.ips');
+
     const shot = path.join(ROOT, '.tmp-shots', 'ios', `${new Date().toISOString().replace(/[:.]/g, '-')}.png`);
     fs.mkdirSync(path.dirname(shot), { recursive: true });
     const cap = run('xcrun', ['simctl', 'io', device.udid, 'screenshot', shot]);
-    check('截到首屏', cap.status === 0 && fs.existsSync(shot) && fs.statSync(shot).size > 10_000,
+    check('截到一张首屏', cap.status === 0 && fs.existsSync(shot) && fs.statSync(shot).size > 10_000,
       fs.existsSync(shot) ? `${path.relative(ROOT, shot)}（${Math.round(fs.statSync(shot).size / 1024)} KB）` : '');
   }
 }

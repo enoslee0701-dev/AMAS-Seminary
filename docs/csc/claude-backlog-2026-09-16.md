@@ -41,3 +41,4 @@
 - [x] C-021 | GREEN | iOS 原生壳（html.native-shell）那条 CSS 分支从没人验过：浏览器里永远不加这个类 | 验收：新脚本实测布局，退出码即结论
 - [x] C-022 | GREEN | C-021 只覆盖首屏：没有登录态就进不到内页的 pt-safe-top 头部 | 验收：用 verify-phase5 那套假 Supabase 会话进内页后再量一次
 - [x] C-023 | GREEN | Xcode 27 装好后把模拟器构建固化成脚本（npm run verify:ios-sim），并断言产物里的 scheme / 插件 / web 资源 | 验收：8/8 PASS，无运行时时如实 SKIP
+- [x] C-024 | YELLOW | iOS 26+ SDK 要求采用 UIScene 生命周期，否则启动即被 SIGTRAP：本工程还是老 AppDelegate 模板，App 装进模拟器后闪退 | 验收：官方 migrate-uiscene 迁移后真启动并截图，脚本加「进程仍存活」断言
