@@ -33,3 +33,8 @@
 
 - 工作区 wrapper 8.9 去留；安装 Android SDK / JDK 21 / Xcode；真机验收所需的任何账号与凭据
 - `gradlew` 可执行位与 `.gitattributes`（改仓库属性，影响所有 checkout）；Capacitor 包版本对齐（装依赖）；wrapper `distributionSha256Sum`（需联网取校验和）
+
+## iOS（2026-09-16，Mac 无 Xcode）
+
+- [x] C-019 | GREEN | `cap sync ios` 暴露的两处原生缺口：Package.swift 漏 `@capacitor/app`（iOS recovery 深链所依赖）、Info.plist 未注册 `amas-seminary` scheme | 验收：静态检查先红后绿，plutil -lint 通过
+- [ ] C-020 | YELLOW | `@capacitor/core@8.5.1` 与 `@capacitor/ios@8.3.1` 版本不齐（cap sync 每次都警告）| 验收：需装依赖，等 Enos 决定

@@ -47,6 +47,22 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<!-- D-AUTH-R3 · canonical recovery deep link：amas-seminary://auth/recovery
+	     scheme 必须注册在原生工程里（capacitor.config.ts 没有这一项）。
+	     Android 侧对应 AndroidManifest 的 intent-filter；片段出处见
+	     docs/AUTH_DEEP_LINK_SETUP.md，单一事实源是 services/recoveryDeepLink.ts。
+	     custom scheme 只负责把用户带回 App，凭据仍由 Supabase 验证。 -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.amas.seminary.recovery</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>amas-seminary</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>AMAS 需要使用麦克风以便您在语音房中发言、与牧师 AI 对话。</string>
 	<key>UIBackgroundModes</key>
