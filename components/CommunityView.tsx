@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   Heart, MessageCircle, Share2, MoreHorizontal, Image as ImageIcon, 
@@ -582,6 +582,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   // its existing local-only behavior when the backend is unconfigured.
   const [incomingRequests, setIncomingRequests] = useState<FriendIncomingRequest[]>([]);
   const [outgoingRequests, setOutgoingRequests] = useState<FriendOutgoingRequest[]>([]);
+  /** 好友申请这两栏是不是「没问到」。取不到时不许显示「暂无」（C-013）。 */
+  const [requestsLoadFailed, setRequestsLoadFailed] = useState(false);
   /** 好友申请弹窗的分栏：收到的 / 我发出的。 */
   const [requestsTab, setRequestsTab] = useState<'incoming' | 'outgoing'>('incoming');
   /** 解除好友是不可逆的，先让人确认清楚跟谁解除。 */
@@ -690,6 +692,28 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   // friend requests so contact-card statuses reflect server truth. Best-effort
   // — when the backend isn't configured we leave the existing decorative
   // contact statuses alone so nothing visually regresses.
+  /** 读好友申请与好友清单；弹窗里的「重新加载」也调它。 */
+  const loadFriendRelations = useCallback(async (): Promise<void> => {
+    if (!isFriendsBackendConfigured()) return;
+    try {
+      const [incoming, outgoing, friends] = await Promise.all([
+        apiListIncomingFriendRequests(),
+        apiListOutgoingFriendRequests(),
+        apiListFriends(),
+      ]);
+      if (!failed(incoming)) setIncomingRequests(incoming.data);
+      if (!failed(outgoing)) setOutgoingRequests(outgoing.data);
+      setRequestsLoadFailed(failed(incoming) || failed(outgoing));
+      if (!failed(friends) && friends.data.length > 0) {
+        const friendIds = new Set(friends.data.map(f => f.id));
+        setContacts(prev => prev.map(c => (friendIds.has(c.id) ? { ...c, status: 'connected' } : c)));
+      }
+    } catch (err) {
+      console.warn('[CommunityView] friends reload failed:', err);
+      setRequestsLoadFailed(true);
+    }
+  }, []);
+
   useEffect(() => {
     if (activeTab !== 'directory') return;
     if (!isFriendsBackendConfigured()) return;
@@ -702,8 +726,10 @@ const CommunityView: React.FC<CommunityViewProps> = ({
           apiListFriends(),
         ]);
         if (cancelled) return;
-        setIncomingRequests(incoming);
-        setOutgoingRequests(outgoing);
+        /* 三份都带原因回来：取不到就别把空清单当成「没有」（C-013） */
+        if (!failed(incoming)) setIncomingRequests(incoming.data);
+        if (!failed(outgoing)) setOutgoingRequests(outgoing.data);
+        setRequestsLoadFailed(failed(incoming) || failed(outgoing));
         /* listFriends 现在带原因回来：拿不到就什么都不改（原来的装饰状态留着），
            不拿一个「空清单」当「没有好友」用。 */
         if (!failed(friends) && friends.data.length > 0) {
@@ -755,15 +781,17 @@ const CommunityView: React.FC<CommunityViewProps> = ({
         showToast(`你和 ${contactName} 已经是好友了`);
         return;
       }
-      const theirs = incoming?.find(q => q.fromUserId === contactId);
+      const incomingList = incoming && !failed(incoming) ? incoming.data : null;
+      const outgoingList = outgoing && !failed(outgoing) ? outgoing.data : null;
+      const theirs = incomingList?.find(q => q.fromUserId === contactId);
       if (theirs) {
         /* 对方先发的。别再让两边互等 —— 把人带到待处理那一栏去确认。 */
         setContacts(prev);                        // 我并没有发出申请，状态还原
-        setIncomingRequests(incoming ?? []);
+        setIncomingRequests(incomingList ?? []);
         showToast(`${contactName} 已经先给你发了好友申请，去「好友申请」里确认一下`);
         return;
       }
-      if (outgoing?.some(q => q.toUserId === contactId)) {
+      if (outgoingList?.some(q => q.toUserId === contactId)) {
         showToast(`给 ${contactName} 的申请已经在了，等对方确认`);
         return;
       }
@@ -1176,6 +1204,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
           onAccept={handleAcceptFriendRequest}
           onReject={handleRejectFriendRequest}
           onCancel={handleCancelFriendRequest}
+          loadFailed={requestsLoadFailed}
+          onRetry={() => { void loadFriendRelations(); }}
         />
 
         {/* 解除好友的确认弹窗抽成了独立组件，好把「取消」「确认」两条路真的挂起来验。

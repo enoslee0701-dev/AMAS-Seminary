@@ -111,8 +111,9 @@ const addFriend = async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  listIncomingMock.mockResolvedValue([]);
-  listOutgoingMock.mockResolvedValue([]);
+  /* C-013：listIncoming / listOutgoing 改为与 listFriends 同样带原因返回 */
+  listIncomingMock.mockResolvedValue({ ok: true, data: [] });
+  listOutgoingMock.mockResolvedValue({ ok: true, data: [] });
   listFriendsMock.mockResolvedValue({ ok: true, data: [] });
   sendMock.mockResolvedValue({ ok: true, data: { requestId: 'req-new' } });
 });
@@ -125,9 +126,9 @@ afterEach(() => {
 describe('409 之后按真实方向说话', () => {
   it('★ 其实是对方先发的：让我去处理，不许说「等对方确认」', async () => {
     sendMock.mockResolvedValue({ ok: true, data: { conflict: true, conflictKind: 'request-exists' } });
-    listIncomingMock.mockResolvedValue([
+    listIncomingMock.mockResolvedValue({ ok: true, data: [
       { id: 'req-in', fromUserId: TARGET.id, fromUserName: TARGET.name, createdAt: Date.now() },
-    ]);
+    ] });
     await mount();
     await addFriend();
 
@@ -137,9 +138,9 @@ describe('409 之后按真实方向说话', () => {
 
   it('★ 确实是我发的：才说等对方确认', async () => {
     sendMock.mockResolvedValue({ ok: true, data: { conflict: true, conflictKind: 'request-exists' } });
-    listOutgoingMock.mockResolvedValue([
+    listOutgoingMock.mockResolvedValue({ ok: true, data: [
       { id: 'req-out', toUserId: TARGET.id, toUserName: TARGET.name, createdAt: Date.now() },
-    ]);
+    ] });
     await mount();
     await addFriend();
     expect(text()).toContain('等对方确认');

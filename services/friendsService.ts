@@ -195,32 +195,37 @@ export async function rejectFriendRequest(requestId: string): Promise<ApiResult<
 }
 
 /** GET /api/friends/requests/incoming — pending requests addressed to the caller. */
-export async function listIncoming(): Promise<IncomingRequest[]> {
+export async function listIncoming(): Promise<ApiResult<IncomingRequest[]>> {
   const base = apiBase();
-  if (!base) return [];
+  if (!base) return apiFail('not-configured');
+  /* 原来失败一律返回 []，界面据此说「暂无待处理的好友申请」—— 可能正有人在等你确认（C-013） */
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/friends/requests/incoming`);
-    if (!res.ok) return [];
+    res = await fetchAuthed(`${base}/api/friends/requests/incoming`);
+    if (!res.ok) return await failureFromResponse(res);
     const raw = (await res.json()) as unknown;
-    return Array.isArray(raw) ? (raw as IncomingRequest[]) : [];
+    if (!Array.isArray(raw)) return apiFail('server-error', res.status);
+    return apiOk(raw as IncomingRequest[]);
   } catch (err) {
-    console.warn('[friendsService.listIncoming] network error:', err);
-    return [];
+    console.warn('[friendsService.listIncoming] failed:', err);
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
 /** GET /api/friends/requests/outgoing — pending requests the caller has sent. */
-export async function listOutgoing(): Promise<OutgoingRequest[]> {
+export async function listOutgoing(): Promise<ApiResult<OutgoingRequest[]>> {
   const base = apiBase();
-  if (!base) return [];
+  if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
   try {
-    const res = await fetchAuthed(`${base}/api/friends/requests/outgoing`);
-    if (!res.ok) return [];
+    res = await fetchAuthed(`${base}/api/friends/requests/outgoing`);
+    if (!res.ok) return await failureFromResponse(res);
     const raw = (await res.json()) as unknown;
-    return Array.isArray(raw) ? (raw as OutgoingRequest[]) : [];
+    if (!Array.isArray(raw)) return apiFail('server-error', res.status);
+    return apiOk(raw as OutgoingRequest[]);
   } catch (err) {
-    console.warn('[friendsService.listOutgoing] network error:', err);
-    return [];
+    console.warn('[friendsService.listOutgoing] failed:', err);
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }
 
