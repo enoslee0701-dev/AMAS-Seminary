@@ -77,11 +77,8 @@ V5 `test:regression` 54/44/51/24/26（80s）· V6 `verify:ui-flows` 13/13（539s
 
 ## 5. 待办与待决
 
-任务单里仍开着两条（下一轮继续）：
-
-- **C-016**：`postsService.listPosts`（校友动态，牵涉现有示例内容标注机制）与
-  `coursesService.listMyProgress`（失败时进度显示为空）—— 与 C-013 同类。
-- **C-017**（本报告新增）：`verify:ui-flows` 单次 26 分钟，建议评估并行或按改动范围裁剪。
+任务单已清空（C-001…C-018 全部完成，见 §4.5）。下一轮的素材要重新盘，
+本阶段没有留下「知道有问题但没修」的条目。
 
 需要 Enos 决定的事没有变化：工作区 wrapper 8.9 的去留、是否安装 Android SDK / JDK 21 / Xcode、
 真机验收所需账号与凭据（见 `device-acceptance-prereqs-2026-09-16.md` §3）。
