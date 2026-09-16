@@ -597,7 +597,9 @@ node scripts/verify-system-room-moderator.mjs   # 26/26
 
 ```bash
 ./scripts/verify.sh                   # CSC 门槛：前后端 tsc + 后端失败路径 + npm test
-npm run verify:ui-flows               # 13 个真浏览器流程脚本；2026-09-16 首次整链跑完全绿
+npm run verify:ui-flows               # 13 个真浏览器流程脚本（并发 3，2026-09-16 实测 539s，13/13）
+                                      # 串行时代是 1544s 且任一红就截断；排障可用 UI_FLOWS_CONCURRENCY=1
+                                      # 只跑其中几条：node scripts/run-ui-flows.mjs touch modal
 ```
 
 五个回归脚本都跑在**假 Supabase**上（`scripts/helpers/regression-auth.mjs`），
