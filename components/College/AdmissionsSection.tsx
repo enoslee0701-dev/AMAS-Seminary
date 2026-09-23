@@ -8,6 +8,7 @@ import {
   Clock, AlertTriangle, FileCheck, Send, Camera, Check,
   Phone
 } from 'lucide-react';
+import { BTH_TOTAL_CREDITS, BTH_PRACTICUMS } from '../../services/bthProgram';
 
 interface SubViewProps {
   onBack: () => void;
@@ -269,7 +270,8 @@ export const GraduationRequirementsView = ({ onBack }: SubViewProps) => {
   const gradRequirements = [
     { code: 'DIP', years: '2年', credits: '80', training: '8项训练' },
     { code: 'AB.Th', years: '3年', credits: '100', training: '10项训练' },
-    { code: 'B.Th', years: '3年', credits: '120', training: '10项训练' },
+    /* B.Th 按《课程总表 V1.0》（2026-09-23 批准）：77 学分，其中 5 项实践训练计入学分。 */
+    { code: 'B.Th', years: '3年', credits: String(BTH_TOTAL_CREDITS), training: `${BTH_PRACTICUMS.length}项训练（计入学分）` },
     { code: 'G/Dip', years: '3年', credits: '90', training: '12项训练' },
     { code: 'M.div', years: '3年', credits: '90', training: '12项训练' },
     { code: 'D.min', years: '3年', credits: '48 (包括论文和专题研究)', training: '-' },

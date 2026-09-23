@@ -3,6 +3,11 @@
 // (AcademicProgramsView) and the 课程路径 (CoursePathView) pages so the two
 // never drift. Content here is the seminary's real program data; do not
 // invent fields — leave them out if unknown.
+//
+// B.Th 的学分来自《课程总表 V1.0》（2026-09-23 批准），由 services/bthProgram.ts 推导。
+// 其余学程的学分仍是总校给的既有数字，本轮不动。
+
+import { BTH_AREAS, BTH_TOTAL_CREDITS, bthCreditsByArea } from '../../services/bthProgram';
 
 export type ProgramTier = '证书' | '学士' | '硕士' | '博士';
 
@@ -61,13 +66,11 @@ export const ACADEMIC_PROGRAMS: AcademicProgram[] = [
     tier: '学士',
     title: '神学学士课程',
     subtitle: 'Bachelor of Theology (B.Th)',
-    badges: ['120学分', 'B.Th'],
+    badges: [`${BTH_TOTAL_CREDITS}学分`, 'B.Th'],
     desc: '为具有大学入学基础知识并准备牧会的人，以及正在牧会的人开设。',
-    credits: [
-      { name: '系统神学', val: 6 }, { name: '圣经神学', val: 38 },
-      { name: '历史神学', val: 6 }, { name: '实践神学', val: 40 },
-      { name: '训练实习', val: 15 }, { name: '其他', val: 15 },
-    ],
+    /* 2026-09-23《课程总表 V1.0》：学分分项改按方案自己的 5 个种类，合计 77。
+       数字从 services/bthProgram.ts 推导，不在这里复写一份，免得两处各说各话。 */
+    credits: BTH_AREAS.map(a => ({ name: a.label, val: bthCreditsByArea()[a.key] })),
   },
   {
     id: 5,

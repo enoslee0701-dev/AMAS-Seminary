@@ -34,7 +34,7 @@ const EXCLUDED_DIRS = new Set([
   'android', 'ios', 'public', 'design', 'screenshots', 'migrated_prompt_history',
 ]);
 
-/** 课程 ID 的字面形态：目录里 67 门全部是 `c_` 前缀的 snake_case。 */
+/** 课程 ID 的字面形态：目录里 68 门全部是 `c_` 前缀的 snake_case。 */
 const COURSE_ID_LITERAL = /'(c_[a-z0-9_]+)'/g;
 
 function collectFiles(): string[] {
@@ -133,7 +133,8 @@ describe('课程引用完整性', () => {
       seen.add(c.id);
     }
     expect(dupes).toEqual([]);
-    expect(OFFICIAL_CATALOG.length).toBe(67);
+    // 2026-09-23《课程总表 V1.0》：三处合并 −3、四门新增 +4，67 → 68。
+    expect(OFFICIAL_CATALOG.length).toBe(68);
   });
 
   it('闸门确实能抓到坏引用（反证：不存在的 ID 必须落进 dangling）', () => {
