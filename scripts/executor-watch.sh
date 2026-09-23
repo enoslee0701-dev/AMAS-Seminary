@@ -9,6 +9,10 @@
 #   4. 执行者超过 2 小时 → 杀掉，标 STUCK，写 BLOCKED.md
 # 暂停：touch .git/pause（只写状态，不启动执行者）。兼容 macOS 自带 bash 3.2。
 set -u
+# macOS: 若系统 git 因 Xcode 许可被挡，改用 CommandLineTools 的 git（不需要 sudo）
+if [ -x /Library/Developer/CommandLineTools/usr/bin/git ]; then
+  export DEVELOPER_DIR="/Library/Developer/CommandLineTools"
+fi
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 QUEUE="$REPO/QUEUE.md"
 LOCK="$REPO/.executor.lock"
@@ -68,10 +72,19 @@ while true; do
   if grep -q '^状态: ASSIGNED' "$QUEUE" 2>/dev/null; then
     echo "[$(now)] ASSIGNED 发现，启动执行者"
     (
-      timeout "$MAX_RUN" claude -p \
+      claude -p \
         "你是执行者。先读 EXECUTOR.md，再读 QUEUE.md，执行唯一的 ASSIGNED 任务，写好 logs/evidence 证据，按规则改状态后退出。" \
-        --permission-mode acceptEdits
+        --permission-mode acceptEdits &
+      cmd_pid=$!
+      ( sleep "$MAX_RUN"; kill -TERM "$cmd_pid" 2>/dev/null ) &
+      watchdog_pid=$!
+      wait "$cmd_pid" 2>/dev/null
       rc=$?
+      if kill -0 "$watchdog_pid" 2>/dev/null; then
+        kill "$watchdog_pid" 2>/dev/null; wait "$watchdog_pid" 2>/dev/null
+      else
+        rc=124
+      fi
       echo "[$(now)] 执行者退出 rc=$rc"
       if [[ $rc -eq 124 ]]; then
         echo "[$(now)] 执行超过 2 小时，标 STUCK"; mark_stuck
