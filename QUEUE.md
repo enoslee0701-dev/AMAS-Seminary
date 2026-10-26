@@ -198,3 +198,42 @@
 验收标准:
   - verify.sh 退出码为 0，记录固定 SHA
 作废: Luna 时期遗留
+
+### T-033 · 可重复端到端接口验收:backend test:local 全量跑一遍并记录
+状态: DONE
+优先级: GREEN
+验收标准:
+  - `npm --prefix backend install && npm --prefix backend run test:local`,记录真实退出码
+  - 340 项测试逐一核对通过/失败数,不得只看汇总行
+风险边界: 只装依赖、跑既有测试,不碰生产库、不碰真实 Supabase/LiveKit 服务
+完成: 2026-09-24 · VM 内 `npm --prefix backend install` 205 包/6秒装完(无需外网代理特殊处理)。
+  `npm run test:local` 真实退出码1,340 项测试 338 pass / 2 fail(先写文件再取$?,未用tail管道)。
+  失败的是 T-029(可选配置缺失时的安全降级)套件里的2条子用例,已定位到根因(不是随机抖动)——
+  详见新增 T-034,不在本任务里顺手改。其余338项全部通过。
+证据: logs/evidence/T-033.md
+
+### T-034 · 【紧急/需要 Enos】backend/.env 里的真实 Supabase 凭据被 dotenv 自动加载,破坏了 T-029 配置缺失降级测试的隔离性
+状态: NEED_ENOS
+优先级: RED(涉及真实凭据与安全相关的启动配置逻辑,不在自动执行范围内)
+验收标准:
+  - 复现:`npm --prefix backend run test:local` 里 src/test/config-missing-degradation.test.ts
+    的2条子用例失败,断言期待启动日志说"IDENTITY: SUPABASE NOT CONFIGURED",实际却打出了
+    真实 Supabase host 与"service-role key=SET"
+  - 根因:src/config.ts 顶部 `import 'dotenv/config'`,进程启动时会自动读 backend/.env;
+    测试用 `spawn()` 显式构造了一个**不含** SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY 的 env
+    对象来模拟"没配置"场景,但 dotenv 默认不覆盖已有变量、只补齐缺失变量——于是它把
+    backend/.env 里的真实值动态注入了那个本该"干净"的子进程,测试看到的就不再是
+    "没配置"而是"配置了真实值",与它自己的断言背道而驰
+  - 这大概率不是 VM 特有的问题:只要本机(包括 Enos 的真机)存在 backend/.env 且里面有真实
+    Supabase 凭据(本地开发通常都会有),这个测试就会以同样方式失败——已如实标注为"疑似
+    在任何机器上都可复现",不归为环境噪声
+  - 需要 Enos 判断怎么处理(不是"哪个对就改哪个"的简单情况):
+      · 测试本身要不要改成更彻底隔离(比如显式传 `SUPABASE_URL: ""` 之类的哨兵值覆盖,
+        而不是依赖"不传就不会有值"这个被 dotenv 打破的假设)
+      · 还是 config.ts 的 dotenv 加载策略需要调整(比如测试环境下不自动加载 .env)
+      · 两种做法都可能牵扯到启动配置/凭据加载路径,风险边界上判定为 RED,不擅自改
+风险边界: 绝不在证据、commit、日志里打印 .env 里的实际凭据值(已确认只记录"存在两个
+  SUPABASE_* 变量"这个事实,没有抄录任何值);不修改 config.ts 或测试隔离逻辑;
+  已确认 backend/.env、node_modules、backend/.tmp-test 均在 .gitignore 里,VM 内的
+  npm install 与测试运行不会把任何凭据带入 git 历史
+证据: logs/evidence/T-034.md
