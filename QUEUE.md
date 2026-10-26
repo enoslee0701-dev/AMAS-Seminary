@@ -213,7 +213,7 @@
 证据: logs/evidence/T-033.md
 
 ### T-034 · 【紧急/需要 Enos】backend/.env 里的真实 Supabase 凭据被 dotenv 自动加载,破坏了 T-029 配置缺失降级测试的隔离性
-状态: NEED_ENOS
+状态: REVIEW
 优先级: RED(涉及真实凭据与安全相关的启动配置逻辑,不在自动执行范围内)
 验收标准:
   - 复现:`npm --prefix backend run test:local` 里 src/test/config-missing-degradation.test.ts
@@ -237,3 +237,4 @@
   已确认 backend/.env、node_modules、backend/.tmp-test 均在 .gitignore 里,VM 内的
   npm install 与测试运行不会把任何凭据带入 git 历史
 证据: logs/evidence/T-034.md
+完成: 2026-10-26 · Enos 选定只改测试：spawn env 显式置空 13 个「应未配置」键挡住 dotenv，config.ts 未动；套件 6/6、backend 340/340、verify.sh 1552 绿 · 证据 logs/evidence/T-034.md

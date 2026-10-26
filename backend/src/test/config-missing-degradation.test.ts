@@ -36,6 +36,12 @@ const SERVER = path.join(BACKEND_ROOT, 'src', 'server.ts');
 const APP_SECRET = 'placeholder-app-secret-t029-not-real';
 const LIVEKIT_KEY = 'placeholder-livekit-key-t029';
 const LIVEKIT_URL = 'wss://livekit.example.test';
+/** 本测试要求「没配」的键 —— 全部显式置空，挡住 backend/.env */
+const UNSET_KEYS = [
+  'LIVEKIT_API_SECRET', 'AGORA_APP_ID', 'AGORA_APP_CERTIFICATE',
+  'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'DATABASE_URL', 'ROOM_STORE_URL',
+  'GEMINI_API_KEY', 'APNS_KEY_PATH', 'APNS_KEY_ID', 'APNS_TEAM_ID', 'APNS_BUNDLE_ID', 'APNS_PRODUCTION',
+];
 
 let proc: ChildProcess;
 let base = '';
@@ -55,6 +61,9 @@ before(async () => {
       APP_SECRET, JWT_SECRET: 'placeholder-jwt-secret-for-t029-tests-only-000000',
       CORS_ORIGINS: 'https://app.example.test',
       LIVEKIT_URL, LIVEKIT_API_KEY: LIVEKIT_KEY,          // 故意缺 LIVEKIT_API_SECRET
+      /* config.ts 的 dotenv 会拿 backend/.env 补齐「env 里没有的键」，不传等于没隔离。
+         要模拟「没配」就得显式给空串：dotenv 不覆盖已有键，envOr 把空串当未配置（T-034） */
+      ...Object.fromEntries(UNSET_KEYS.map(k => [k, ''])),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
