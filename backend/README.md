@@ -37,11 +37,11 @@ npm run dev                   # vite dev server
 The frontend will now route Gemini through the proxy and use a real
 LiveKit room.
 
-> **Frontend integration note** — when the backend has `APP_SECRET` set,
-> the frontend must include `Authorization: Bearer <APP_SECRET>` on every
-> HTTP request and append `?token=<APP_SECRET>` to the Gemini WS URL
-> (e.g. `wss://<host>/api/gemini/live?token=...`). Ship the value through a
-> build-time env var such as `VITE_APP_SECRET` — do not hardcode it.
+> **APP_SECRET is a server-side machine credential** — never ship it to the
+> frontend (no `VITE_APP_SECRET`: `VITE_*` values are baked into the public
+> bundle). Users authenticate with their Supabase session; `APP_SECRET` is only
+> for trusted service callers (`Authorization: Bearer <APP_SECRET>`) and the
+> Gemini WS `?token=` check.
 
 ## Endpoints
 

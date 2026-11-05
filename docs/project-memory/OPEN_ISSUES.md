@@ -234,7 +234,7 @@ phase:     Phase 4B 之前
 ## #12 Supabase-only ghost identity 可写业务数据（已修，未合 main）
 
 ```
-status:    OPEN —— 修复在 integration/auth-strategy-b，main 未合入
+status:    CLOSED（2026-11-05 核实）
 severity:  P1（Supabase 一旦接通生产即升 P0）
 owner:     用户 / GPT（合并窗口）
 phase:     AUTH-M7
@@ -249,6 +249,10 @@ course_progress / library_favorites / push_tokens，并能用 **token 里的名�
 完整分析：[AUTH-P1-GHOST-IDENTITY-FINDING.md](../operations/AUTH-P1-GHOST-IDENTITY-FINDING.md)
 
 **未关闭的原因**：修复只在集成分支上；main 合入前该风险随 Auth 集成一起存在。
+
+
+### 2026-11-05 复核
+`git merge-base --is-ancestor integration/auth-strategy-b HEAD` 成立：修复已在当前主线，`backend/src/auth/identity.ts` 在，backend test:local 340/340。
 
 ---
 
@@ -406,7 +410,7 @@ Android 真机 + 域名关联                                MISSING → Deep Li
 ## #20 VITE_APP_SECRET 是废弃且危险的配置项
 
 ```
-status:    OPEN（已在模板中标注 DEPRECATED）
+status:    CLOSED（2026-11-05）
 severity:  P3
 owner:     unassigned
 ```
@@ -417,6 +421,10 @@ owner:     unassigned
 
 本轮已在模板里显式标注 DEPRECATED 并说明后果。彻底删除该行需确认没有任何
 既有部署仍依赖它。
+
+
+### 2026-11-05 关闭
+`.env.example` 删去可赋值的 `VITE_APP_SECRET=` 行（只留警示）；README.md 与 backend/README.md 原本**仍在教人填 VITE_APP_SECRET**，已改为「APP_SECRET 只留在后端」；gemini.ts 注释同改。`tests/scripts/deadAppSecretConfig.test.ts` 钉着：模板无此键、前端源码不读取。
 
 ---
 
@@ -551,7 +559,7 @@ integration 已通过。
 ## #RB-25 requireAppSecret 零路由使用（dead architecture candidate）
 
 ```
-status:    OPEN（仅标记，本轮不删除）
+status:    CLOSED（2026-11-05）
 severity:  low
 ```
 
@@ -563,6 +571,10 @@ severity:  low
 
 按 Supervisor 指令，本轮只标记不删除，避免扩大 scope。
 
+
+
+### 2026-11-05 关闭
+`requireAppSecret` 已从 `middleware/auth.ts` 删除（零调用方，tsc 通过）。APP_SECRET 两条真实入口未动，同一测试断言它们仍在。backend 340/340。
 
 ---
 
@@ -591,13 +603,17 @@ legacy user authentication 已从 active production code **删除**（不是默�
 ## #RB-27 refresh_jti 表已无写入方
 
 ```
-status:    OPEN（本轮刻意不处理）
+status:    OPEN（仍需独立迁移，需 Enos 批准）
 severity:  low
 ```
 
 AUTH-M7 删除 refresh token 签发后，`db.ts` 中的 `refresh_jti` 表不再有任何写入方。
 **未删除** —— 删表属 destructive migration，本轮明令禁止。
 可在后续独立迁移中清理，届时需确认无历史数据依赖。
+
+
+### 2026-11-05 复核
+仍成立。删表属数据库迁移，执行者规则要求停下等 Enos，本轮未动。
 
 ---
 
@@ -2345,3 +2361,21 @@ ARCHITECTURE_RULES §14              Voice 域禁止录音
 ```
 
 无论哪一种，**今天的状态都是不实的**：文档说有，用户拿不到。
+
+---
+
+## #42 Gemini Live WS 在配置 APP_SECRET 后前端无法连接
+
+```
+status:    OPEN — 涉及认证设计，需 Enos 决定
+severity:  medium（生产必配 APP_SECRET → AI 语音必 401）
+owner:     Enos
+phase:     独立
+```
+
+`routes/gemini.ts` 的 upgrade 只认 `?token=<APP_SECRET>`（`checkWsAuthToken`），
+而 `components/VoiceRoom/useGeminiLive.ts` 建连时**不带任何 token**（#20 之后前端也不该持有 APP_SECRET）。
+所以：开发环境（APP_SECRET 为空）能用，生产一配 APP_SECRET 就 401。
+
+**可选方向**：WS 改为接受用户 Supabase access token（如 `?access_token=`，走 requireAuth 同一套解析），
+APP_SECRET 仅保留给服务调用方。属认证改动，未擅自做。2026-11-05 登记。

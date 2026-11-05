@@ -49,35 +49,6 @@ declare module 'express-serve-static-core' {
 }
 
 /**
- * Verify a bearer token against `config.appSecret` using a constant-time
- * comparison. When `APP_SECRET` is unset (dev mode), this is a no-op so local
- * development continues to work — a single warning is printed at startup via
- * `warnIfNoAppSecret()`.
- */
-export function requireAppSecret(req: Request, res: Response, next: NextFunction): void {
-  const expected = config.appSecret;
-  if (!expected) {
-    // Dev mode — no auth enforced.
-    next();
-    return;
-  }
-
-  const header = req.header('authorization') ?? '';
-  const match = /^Bearer\s+(.+)$/i.exec(header);
-  if (!match) {
-    res.status(401).json({ error: 'Missing bearer token.' });
-    return;
-  }
-  const presented = match[1].trim();
-
-  if (!constantTimeStringEqual(presented, expected)) {
-    res.status(401).json({ error: 'Invalid bearer token.' });
-    return;
-  }
-  next();
-}
-
-/**
  * Verify an `?token=...` query string parameter against `config.appSecret`,
  * for endpoints (such as WebSocket upgrades) where the client cannot set
  * arbitrary HTTP headers. Returns true if the request should be allowed.

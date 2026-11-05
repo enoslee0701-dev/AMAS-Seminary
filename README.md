@@ -116,8 +116,8 @@ npm run dev     # http://localhost:8787
 cat >> .env.local <<EOF
 VITE_API_BASE_URL=http://localhost:8787
 VITE_VOICE_TRANSPORT=livekit   # 或 agora 或 mock
-VITE_APP_SECRET=<和后端 APP_SECRET 一致>
 EOF
+# APP_SECRET 只留在后端，不要放进任何 VITE_* 变量（会被打进前端 bundle）
 npm run dev
 ```
 

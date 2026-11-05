@@ -18,9 +18,9 @@ const DEFAULT_SYSTEM_INSTRUCTION =
  *
  *   wss://<host>/api/gemini/live?token=<APP_SECRET>
  *
- * The frontend should obtain this from a build-time env var (e.g.
- * `VITE_APP_SECRET`) and append it when constructing the WS URL. When
- * `APP_SECRET` is unset on the server (dev mode) the token check is skipped.
+ * Never ship APP_SECRET to the frontend via a build-time `VITE_*` env var —
+ * that publishes it in the bundle (OPEN_ISSUES #20). When `APP_SECRET` is
+ * unset on the server (dev mode) the token check is skipped.
  *
  * Per-IP cap: at most `WS_MAX_CONNECTIONS_PER_IP` active connections per
  * client IP. Additional upgrade attempts are rejected with HTTP 429.
