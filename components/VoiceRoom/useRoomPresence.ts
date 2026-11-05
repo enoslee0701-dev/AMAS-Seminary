@@ -24,12 +24,13 @@ import {
  * ## 生命周期
  *
  *   进房   join（建 membership）→ 心跳一次 → 拉名单 → 起轮询与心跳定时器
- *   存活   每 20s 心跳，每 10s 拉名单；页面隐藏时全部暂停
+ *   存活   每 20s 心跳，每 10s 拉名单
+ *   切走   页面隐藏 / pagehide：停定时器 + 立刻清在线（keepalive，#9）—— 不等 45s TTL
  *   重现   重新可见时立刻补一次心跳 + 拉名单，不等下一个 tick
  *   卸载   停定时器 → clearPresence（**只清在线，保留 membership**）
  *   退出   leave()（解除 membership）由调用方在用户显式退出时触发
  *
- * 切后台 / 断网不调 leave —— 那些情况只应让 presence 自然超时（后端 45s TTL），
+ * 切后台 / 断网不调 leave：只清在线（或让 presence 自然超时），
  * membership 必须保留，否则用户回来后会失去访问权。
  */
 
@@ -110,9 +111,10 @@ export function useRoomPresence(roomId: string, meId?: string, enabled = true): 
       startTimers();
     })();
 
-    // 切后台时停掉轮询与心跳（让 presence 自然超时），回到前台立刻补一次。
+    // 切走时停掉轮询与心跳并立刻清在线（#9：不让别人多看 45s 的「在线」），回到前台立刻补一次。
+    const goAway = () => { stopTimers(); void clearPresence(roomId, { keepalive: true }); };
     const onVisibility = () => {
-      if (document.hidden) { stopTimers(); return; }
+      if (document.hidden) { goAway(); return; }
       void (async () => {
         await sendHeartbeat(roomId);
         await refresh();
@@ -120,11 +122,13 @@ export function useRoomPresence(roomId: string, meId?: string, enabled = true): 
       })();
     };
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', goAway);
 
     return () => {
       alive.current = false;
       stopTimers();
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', goAway);
       // 只清在线状态。收起房间 / 切后台 / 断网都不该丢 membership。
       void clearPresence(roomId);
     };

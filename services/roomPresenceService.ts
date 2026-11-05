@@ -78,6 +78,10 @@ export const fetchPresence = (roomId: string) =>
 export const sendHeartbeat = (roomId: string) =>
   call<{ ok: boolean }>(`/api/rooms/${enc(roomId)}/presence/heartbeat`, { method: 'POST' });
 
-/** 只清在线状态，保留 membership。组件卸载时调这个。 */
-export const clearPresence = (roomId: string) =>
-  call<{ ok: boolean }>(`/api/rooms/${enc(roomId)}/presence`, { method: 'DELETE' });
+/**
+ * 只清在线状态，保留 membership。组件卸载、页面隐藏 / pagehide 时调这个。
+ * keepalive：页面正在关掉时请求也能发出去（#9）。
+ */
+export const clearPresence = (roomId: string, opts?: { keepalive?: boolean }) =>
+  call<{ ok: boolean }>(`/api/rooms/${enc(roomId)}/presence`,
+    { method: 'DELETE', ...(opts?.keepalive ? { keepalive: true } : {}) });

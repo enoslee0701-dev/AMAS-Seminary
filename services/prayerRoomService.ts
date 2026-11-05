@@ -195,9 +195,11 @@ export const sendHeartbeat = (roomId: string) =>
     `/api/rooms/${encodeURIComponent(roomId)}/prayer/heartbeat`, { method: 'POST' },
   );
 
-export const leavePresence = (roomId: string) =>
+/** 只清在线。keepalive：页面正在关掉时请求也能发出去（#9）。 */
+export const leavePresence = (roomId: string, opts?: { keepalive?: boolean }) =>
   call<{ ok: boolean }>(
-    `/api/rooms/${encodeURIComponent(roomId)}/prayer/presence`, { method: 'DELETE' },
+    `/api/rooms/${encodeURIComponent(roomId)}/prayer/presence`,
+    { method: 'DELETE', ...(opts?.keepalive ? { keepalive: true } : {}) },
   );
 
 /** 「5 分钟前」。服务器时间为基准，避免客户端时钟偏差导致「-3 分钟前」。 */

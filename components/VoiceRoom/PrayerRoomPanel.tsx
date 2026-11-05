@@ -569,17 +569,38 @@ const PrayerRoomPanel: React.FC<Props> = ({
 
   useEffect(() => {
     if (!backend) { setLoaded(true); return; }
-    let poll = 0, beat = 0;
+    let poll = 0, beat = 0, alive = true;
     // SEC-2：先建立 membership，再心跳与轮询。没有 membership 时后续接口一律 403。
     void (async () => {
       const joined = await joinRoom(roomId);
       setServerVoice(joined?.voiceCapability?.available);
       await sendHeartbeat(roomId);
       await refresh();
+      if (!alive) return;
       poll = window.setInterval(() => { void refresh(); }, POLL_MS);
-      beat = window.setInterval(() => { void sendHeartbeat(roomId); }, HEARTBEAT_MS);
+      if (!document.hidden) startBeat();
     })();
+    // #9 切走（隐藏 / pagehide）：停心跳并立刻清在线，不让别人多看 TTL 那几十秒；
+    // 回到前台立刻补一次心跳。都不动 membership。
+    const startBeat = () => {
+      if (beat) return;
+      beat = window.setInterval(() => { void sendHeartbeat(roomId); }, HEARTBEAT_MS);
+    };
+    const goAway = () => {
+      window.clearInterval(beat); beat = 0;
+      void leavePresence(roomId, { keepalive: true });
+    };
+    const onVisibility = () => {
+      if (document.hidden) { goAway(); return; }
+      void sendHeartbeat(roomId);
+      startBeat();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', goAway);
     return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', goAway);
       window.clearInterval(poll); window.clearInterval(beat);
       // 只清在线状态，**不解除成员关系**——收起房间/切后台/断网都不该丢授权。
       // 解除成员关系只发生在用户显式「离开房间」时（见 VoiceRoomOverlay 的结束房间）。
