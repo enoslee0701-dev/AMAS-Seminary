@@ -1661,20 +1661,8 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
           </div>
 
           <div className="flex items-center space-x-2 z-20">
-            {/* Avatars Summary Component
-                祷告室隐藏：新版式已有完整的「在线成员」卡（含真实 presence），
-                两处同时显示会给出互相矛盾的人数。 */}
-            {!isPrayerRoom && <button
-                onClick={() => setShowParticipantsList(true)}
-                className="flex items-center bg-black/20 backdrop-blur-md rounded-full pl-1 pr-3 py-1 border border-white/10 hover:bg-black/30 transition-all active:scale-95"
-            >
-                <div className="flex -space-x-2 mr-2">
-                    {roster.slice(0, 3).map(p => (
-                        <img key={p.id} src={p.avatar} className="w-6 h-6 rounded-full border border-white/20 object-cover" alt={p.name} />
-                    ))}
-                </div>
-                <span className="text-[10px] font-black text-white">{presence.onlineCount}</span>
-            </button>}
+            {/* 成员药丸已去掉（OPEN_ISSUES #5）：与下方成员卡是同一份 presence，
+                两处同时显示是视觉重复。名单入口挪到了成员卡的「查看全部」。 */}
 
             <button onClick={() => setShowRoomInfo(true)} aria-label={t('voiceRoom.header.settings')} className="p-2 -mr-2 rounded-full hover:bg-white/10 transition">
                <MoreHorizontal size={20} className="text-white/80" />
@@ -1714,7 +1702,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
 
                     {/* P1-1 真实在线成员。每一项都对应后端 room_presence 的一行记录。 */}
                     <div className="mb-3">
-                        <RoomMembers presence={presence} meId={authUser?.id} />
+                        <RoomMembers presence={presence} meId={authUser?.id} onViewAll={() => setShowParticipantsList(true)} />
                     </div>
 
                     {/* P1-2 共享阅读位置。房间进度与我自己的位置同时可见。 */}
@@ -1877,7 +1865,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                 <div className="shrink-0 z-10 relative p-6 pb-2 max-h-[55vh] overflow-y-auto scrollbar-hide">
                     {/* P1-1 真实在线成员。每一项都对应后端 room_presence 的一行记录。 */}
                     <div className="mb-4">
-                        <RoomMembers presence={presence} meId={authUser?.id} />
+                        <RoomMembers presence={presence} meId={authUser?.id} onViewAll={() => setShowParticipantsList(true)} />
                     </div>
 
                     <div className="text-center mb-6 mt-2 relative">

@@ -28,9 +28,11 @@ interface Props {
   meId?: string;
   /** 深色房间（除祷告室外都是）。 */
   dark?: boolean;
+  /** 打开「房间成员」名单。顶栏药丸去掉后（OPEN_ISSUES #5），这是四间房唯一的入口。 */
+  onViewAll?: () => void;
 }
 
-const RoomMembers: React.FC<Props> = ({ presence, meId, dark = true }) => {
+const RoomMembers: React.FC<Props> = ({ presence, meId, dark = true, onViewAll }) => {
   const { status, members, onlineCount } = presence;
 
   const textMain = dark ? 'text-white' : 'text-[#0D2A52]';
@@ -49,6 +51,15 @@ const RoomMembers: React.FC<Props> = ({ presence, meId, dark = true }) => {
               : status === 'error' ? '成员状态暂时无法更新'
                 : '需要连接服务器才能看到房间成员'}
         </span>
+        {onViewAll && (
+          <button
+            onClick={onViewAll}
+            aria-label="查看全部房间成员"
+            className={`ml-auto -my-2 -mr-2 px-2 min-h-[44px] text-[11px] font-bold ${textSub} active:opacity-60`}
+          >
+            查看全部
+          </button>
+        )}
       </div>
 
       {/* 出错时保留上一次拿到的名单（如果有），绝不用假数据顶替 */}
