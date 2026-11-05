@@ -104,6 +104,11 @@ describe('拿不到学院课程目录时，界面不许装作一切正常', () =
     expect(onReloadCatalog).toHaveBeenCalledTimes(1);
   });
 
+  it('重试键热区 ≥ 44px（verify-touch-targets 实测原为 97×31）', async () => {
+    await mount({ source: 'cache', reason: 'network', fetchedAt: '2026-09-13T02:00:00.000Z' });
+    expect(retryBtn()!.style.minHeight).toBe('44px');
+  });
+
   it('★ 服务器给的是空目录：说清这不是失败，也说清下面这些不是学院当前的课程', async () => {
     await mount({ source: 'server-empty', fetchedAt: null });
     expect(banner(), '空目录时列表没清空，却一个字都不说').not.toBeNull();

@@ -79,7 +79,7 @@
 | P0 | 拆除四房假象 | `DONE — Code-stage acceptance` | `d8abbd6` `9609d22` |
 | P1-1 | 真实 Membership + Presence | `DONE — Code-stage acceptance` | `5d2df0f` |
 | P1-2 | 读经室共享阅读位置 | `DONE — Code-stage acceptance` | `d0d6030` |
-| **P1-3** | **交通室分享墙** | **`NEXT`** | — |
+| **P1-3** | **交通室分享墙** | **`DONE — Code-stage acceptance`**（2026-11-05） | 待 staging 多用户验收 |
 | P2 | 赞美室音频 | `TODO` | — |
 | Phase 4B | 实时语音 | `BLOCKED` | — |
 | **AUTH-M7** | **Runtime Identity Resolution**（Strategy B 集成分支内） | **`DONE — LOCAL VERIFIED`** | `integration/auth-strategy-b`，**未合 main** |
@@ -157,7 +157,9 @@
 
 ---
 
-## P1-3 — 交通室分享墙 · `NEXT`
+## P1-3 — 交通室分享墙 · `DONE — Code-stage acceptance`（2026-11-05）
+
+> 已实现（csc/2026-11-05，P-04）：选复用 `prayer_shares` / `prayer_intercessions`、不改表名。详见 OPEN_ISSUES #2。
 
 **目标** 让 `fellowship_room` 有真实内容。目前它**只有一个背景色**，
 说明文案已如实改为「这间房目前还没有专属功能」。

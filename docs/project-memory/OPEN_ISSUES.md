@@ -29,7 +29,7 @@ phase:     Phase 4B
 ## #2 P1-3 交通室分享墙未实现
 
 ```
-status:    OPEN（NEXT 阶段）
+status:    CLOSED — 代码阶段完成（2026-11-05，待真实环境多用户验收）
 severity:  medium
 owner:     unassigned
 phase:     P1-3
@@ -40,6 +40,10 @@ phase:     P1-3
 
 **待决定**：复用 `prayer_shares` / `prayer_intercessions`（表名带 prayer 前缀
 但结构 room-generic），还是把表名泛化？泛化会动到已上线的真实数据。
+
+
+### 2026-11-05 实现（csc/2026-11-05，P-04）
+选「复用 prayer_shares / prayer_intercessions、不改表名」（后端零改动，接口本就按 roomId 分区）。前端 `FellowshipShareWall`：发布（稳定幂等键）、匿名、为此代祷、作者删除、manager 隐藏、举报；各失败态分开说。smoke 覆盖多用户读写 + 匿名 + 跨房隔离（测试库不播种内置房，用新建房扮演）。真实 JWT + 真实 DB 验收仍待 staging。
 
 ---
 
@@ -97,7 +101,7 @@ phase:     P1-2 之后
 ## #5 读经室成员显示视觉重复
 
 ```
-status:    OPEN
+status:    CLOSED（2026-11-05）
 severity:  low（UI 观感，非数据错误）
 owner:     unassigned — 等待 UI 审查
 phase:     P1-1
@@ -121,6 +125,10 @@ phase:     P1-1
 
 **没有动它**：合并成一处要先定「留哪一个」，那正是本条登记里等的那次 UI 审查。
 两处都是真数据，谁也不算错，代码层挑不出客观正确答案 —— 需要人拍板。
+
+
+### 2026-11-05 关闭（csc/2026-11-05，P-01）
+照祷告室先例留成员卡、去顶栏药丸。药丸原是四间房打开名单的唯一入口，已先挪到成员卡「查看全部」。`roomMembersSingleEntry.test.tsx` 钉着。
 
 ---
 
@@ -186,7 +194,7 @@ Supabase 代码从 main 移出。
 ## #9 presence TTL 45s 的离线判定延迟
 
 ```
-status:    DEFERRED（已知 backlog）
+status:    CLOSED（2026-11-05）
 severity:  low
 owner:     unassigned
 phase:     P1-1
@@ -195,12 +203,16 @@ phase:     P1-1
 用户直接关闭 App 后，最多 45 秒才从在线列表消失。
 **P1-1 明确不重新设计 TTL**，保持现状。
 
+
+### 2026-11-05 关闭（csc/2026-11-05，P-03）
+TTL 未改。页面隐藏 / pagehide 时停心跳并立刻清在线（keepalive），回到前台立刻补心跳；membership 不动。房间与祷告室两套 presence 都已处理。
+
 ---
 
 ## #10 voiceCapability 初始化时未下发
 
 ```
-status:    DEFERRED
+status:    CLOSED（2026-11-05）
 severity:  low（UX 打磨）
 owner:     unassigned
 phase:     Phase 4B 之前
@@ -213,6 +225,10 @@ phase:     Phase 4B 之前
 供应商名称、内部错误。详见 [PRAYER_ROOM_BACKLOG.md](../PRAYER_ROOM_BACKLOG.md) B-1。
 
 LiveKit 真正部署前 `available` 恒为 false，做了也看不出差别，因此推迟。
+
+
+### 2026-11-05 关闭（csc/2026-11-05，P-02）
+join 响应带 `voiceCapability: { available }`（只此一键），判据 `config.voiceCapability()` 由 token 端点、/api/health、join 共用。前端 false 即第一屏不显示「加入语音」。
 
 ---
 
@@ -714,7 +730,7 @@ Migration Gate Severity       —— DBR-01~05 为 DB MIGRATION HARD BLOCKERS
 ## #DBR-18 祷告会创建缺少幂等性
 
 ```
-status:    OPEN（D-24 已批准修复，安排到 DAL/schema 修改阶段）
+status:    CLOSED — 以不改 schema 的方式修复（2026-11-05，待复核）
 severity:  migration gate — medium
 phase:     RB-01 DB-9 或 DB-12
 ```
@@ -725,6 +741,10 @@ SQLite 下同样存在，非迁移引入 —— 但迁移是修它的合适时�
 **DB-2 实测**：`prayer_sessions` 当前 0 行，**无重复实例**。风险真实但暂无实例。
 参照 `prayer_shares` 已有的 `client_request_id` + 部分唯一索引方案
 （注意：现有 12 行 prayer_shares 全部没有幂等键，说明该机制尚未被客户端实际使用）。
+
+
+### 2026-11-05 修复（csc/2026-11-05，P-06）
+没有走 D-24 原定的「client_request_id 列 + 部分唯一索引」（那是迁移）。改为：带 clientRequestId 时会话 id = sha256(房间, 用户, cid) 前 18 位 hex，重发撞主键即核对归属后回放原会话。前端按草稿保持同一键。测试替身假 Supabase 原先不检查主键冲突，已改为与 PostgREST 一致（409/23505）。若日后仍想要显式列，可在独立迁移里补，不影响现有 id。
 
 ---
 
@@ -2362,12 +2382,16 @@ ARCHITECTURE_RULES §14              Voice 域禁止录音
 
 无论哪一种，**今天的状态都是不实的**：文档说有，用户拿不到。
 
+
+### 2026-11-05（csc/2026-11-05，P-07a）
+入口仍未接（录音知情决定未做）。讲道室指南原先承诺「录音」「录完分享」，已删去，有测试钉着「没有录音入口时指南不提录音」。
+
 ---
 
 ## #42 Gemini Live WS 在配置 APP_SECRET 后前端无法连接
 
 ```
-status:    OPEN — 涉及认证设计，需 Enos 决定
+status:    CLOSED — 代码已修（2026-11-05，认证改动待复核）
 severity:  medium（生产必配 APP_SECRET → AI 语音必 401）
 owner:     Enos
 phase:     独立
@@ -2379,3 +2403,21 @@ phase:     独立
 
 **可选方向**：WS 改为接受用户 Supabase access token（如 `?access_token=`，走 requireAuth 同一套解析），
 APP_SECRET 仅保留给服务调用方。属认证改动，未擅自做。2026-11-05 登记。
+
+### 2026-11-05 修复（csc/2026-11-05，P-05，Enos 授权）
+`authorizeWsToken`：?token= 接受 APP_SECRET 或已登记用户的 Supabase access token（与 requireAuth 同一套校验，fail closed）。前端 `geminiWsUrl(base, await currentAccessToken())`。已知取舍：token 在 URL 中可能进代理访问日志（浏览器 WS 设不了头）。
+
+---
+
+## #43 代祷墙署名显示的是 Supabase uuid — `CLOSED`（2026-11-05）
+
+```
+status:    CLOSED
+severity:  medium（每条非匿名代祷的署名都是一串 uuid）
+owner:     —
+phase:     2026-11-05 实现 P1-3 时发现
+```
+
+GET /prayer 只回 `user_id`，前端 `s.userId ?? '弟兄姊妹'` 直接把 uuid 当名字。
+修复（csc/2026-11-05，P-04a）：后端经 legacy_user_map 解析规范档案名、`sanitizeDisplayName` 清洗后下发
+`authorName`（匿名 / 已注销一律 null）；前端只用 authorName，缺失写「弟兄姊妹」。

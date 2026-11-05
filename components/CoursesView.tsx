@@ -544,7 +544,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
         <button
           type="button"
           onClick={onReloadCatalog}
-          className="mt-2 px-3 py-1.5 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+          className="mt-2 px-3 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+          style={{ minHeight: 44 }}
         >
           重试加载课程目录
         </button>
