@@ -41,6 +41,9 @@ import {
  */
 
 const uid = () => crypto.randomBytes(9).toString('hex');
+/** 与 uid() 同格式（18 位 hex）；同一 (房间, 用户, cid) 恒得同一个 id（DBR-18）。 */
+const idempotentSessionId = (roomId: string, userUuid: string, cid: string) =>
+  crypto.createHash('sha256').update(`prayer-session\0${roomId}\0${userUuid}\0${cid}`).digest('hex').slice(0, 18);
 const now = () => Date.now();
 // Phase 2.5 §6 数量与长度限制（前后端都验证）
 const MIN_ITEMS = 1;
@@ -183,8 +186,12 @@ export function registerPrayerSessionRoutes(app: Express): void {
 
   /**
    * POST /api/rooms/:roomId/prayer-sessions   创建（status=scheduled）
-   * Body: { items: [{ title, description?, scriptureRef?, scriptureText? }] }
+   * Body: { items: [{ title, description?, scriptureRef?, scriptureText? }], clientRequestId? }
    * created_by 一律取自 JWT；客户端传 created_by / revision 等一律忽略。
+   *
+   * DBR-18 幂等（不改 schema）：带 clientRequestId 时，会话 id 由 (房间, 用户, cid) 确定性派生。
+   * 响应丢了、用户原样重试 → 撞主键 → 回放原会话（200 + idempotentReplay），不会多出一条。
+   * 不带 cid 的老客户端照旧随机 id。
    */
   app.post('/api/rooms/:roomId/prayer-sessions', ...managerGuards,
     async (req: Request, res: Response) => {
@@ -200,12 +207,22 @@ export function registerPrayerSessionRoutes(app: Express): void {
       if (!guardConfigured(res)) return;
       const { roomId } = req.params;
       const title = normTitle((req.body ?? {}).title);
-      const sid = uid();
+      const cidRaw = (req.body ?? {}).clientRequestId;
+      const cid = typeof cidRaw === 'string' && cidRaw ? cidRaw.slice(0, 64) : null;
+      const sid = cid ? idempotentSessionId(roomId, me, cid) : uid();
       const t = now();
       try {
-        const s = await createSession({
-          id: sid, roomId, title, createdByUuid: me, items, idOf: uid, at: t,
-        });
+        let s: SessionRecord;
+        try {
+          s = await createSession({
+            id: sid, roomId, title, createdByUuid: me, items, idOf: uid, at: t,
+          });
+        } catch (e) {
+          // 主键已存在 = 同一次请求的重发。核对归属后回放，不再写、不再发事件。
+          const prior = cid && isActiveConflict(e) ? await getSession(sid) : undefined;
+          if (!prior || prior.roomId !== roomId || prior.createdBy !== me) throw e;
+          return res.status(200).json({ ...(await view(prior, true) as object), idempotentReplay: true });
+        }
         // §6 写入全部成功之后才发事件——绝不会出现「已通知客户端、数据库随后回滚」
         void emitRoomEvent(roomId, 'session.changed', sid, 1);
         res.status(201).json(await view(s, true));

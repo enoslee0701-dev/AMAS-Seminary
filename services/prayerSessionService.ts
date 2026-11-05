@@ -145,8 +145,10 @@ export interface DraftItem {
 /** §6 前后端都验证的限制。 */
 export const LIMITS = { minItems: 1, maxItems: 12, title: 120, description: 500, scriptureRef: 80, scriptureText: 500 };
 
-export const createSession = (roomId: string, items: DraftItem[], title?: string) =>
-  call(`/api/rooms/${enc(roomId)}/prayer-sessions`, { method: 'POST', body: JSON.stringify({ items, title }) });
+/** clientRequestId：同一次创建的重试带同一个值，后端回放原会话、不会多出一条（DBR-18）。 */
+export const createSession = (roomId: string, items: DraftItem[], title?: string, clientRequestId?: string) =>
+  call(`/api/rooms/${enc(roomId)}/prayer-sessions`,
+    { method: 'POST', body: JSON.stringify({ items, title, clientRequestId }) });
 
 /** 编辑 **scheduled** 祷告会（整体替换，避免 partial merge）。active 后返回 409 FROZEN。 */
 export const updateSession = (roomId: string, sid: string, items: DraftItem[], title: string | null, expectedRevision: number) =>

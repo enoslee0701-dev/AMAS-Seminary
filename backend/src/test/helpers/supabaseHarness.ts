@@ -438,6 +438,14 @@ export async function startFakeSupabase(): Promise<FakeSupabase> {
             };
             const sameKey = (a: Record<string, unknown>, b: Record<string, unknown>): boolean =>
               keyCols(b).every(k => a[k] === b[k]);
+            // 普通插入（非 upsert）撞上已存在的 `id` 主键：真实 PostgREST 返回 409 / 23505。
+            // 原来这里照单全收，同一主键能插两行 —— 依赖主键冲突的幂等逻辑（DBR-18）测不出来。
+            if (!prefer.includes('merge-duplicates')
+              && incoming.some(row => 'id' in row && rows.some(r => r.id === row.id))) {
+              res.writeHead(409, { 'content-type': 'application/json' });
+              res.end(JSON.stringify({ code: '23505', message: 'duplicate key value violates unique constraint' }));
+              return;
+            }
             for (const row of incoming) {
               const i = prefer.includes('merge-duplicates')
                 ? rows.findIndex(r => sameKey(r, row)) : -1;

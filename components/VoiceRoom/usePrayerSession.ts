@@ -76,6 +76,26 @@ export function usePrayerSession(roomId: string, enabled: boolean, realtimeHealt
   const s = state.session;
   const rev = s?.revision ?? -1;
 
+  /**
+   * DBR-18：创建的幂等键跟着「这一次要建的东西」走（房间 + 事项 + 标题）。
+   * 结果不明时原样重试用同一个键 → 后端回放原会话；改了草稿或上一次已成功 → 换键。
+   */
+  const createIdem = useRef<{ key: string; draft: string } | null>(null);
+  const create = (items: DraftItem[], title?: string) => {
+    const draft = JSON.stringify([roomId, items, title ?? null]);
+    if (createIdem.current?.draft !== draft) {
+      createIdem.current = {
+        draft,
+        key: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}_${Math.random().toString(36).slice(2)}`,
+      };
+    }
+    const key = createIdem.current.key;
+    return run('create', () => createSession(roomId, items, title, key)).then(r => {
+      if (r.ok) createIdem.current = null;
+      return r;
+    });
+  };
+
   return {
     state,
     session: s,
@@ -86,7 +106,7 @@ export function usePrayerSession(roomId: string, enabled: boolean, realtimeHealt
     /** 服务器时间的估算值。UI 用它算「已进行 mm:ss」，而不是裸 Date.now()。 */
     serverNow: () => estimatedServerNow(serverOffset),
     serverOffset,
-    create: (items: DraftItem[], title?: string) => run('create', () => createSession(roomId, items, title)),
+    create,
     update: (items: DraftItem[], title: string | null) =>
       run('update', () => updateSession(roomId, s!.id, items, title, rev)),
     start: () => run('start', () => startSession(roomId, s!.id, rev)),

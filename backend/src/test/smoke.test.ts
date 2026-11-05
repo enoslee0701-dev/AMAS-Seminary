@@ -1838,6 +1838,31 @@ test('分享作者名由服务端解析：非匿名带 authorName，匿名为 nu
   assert.equal(anon.userId, null);
 });
 
+// DBR-18：创建祷告会原来没有幂等键，响应丢了用户重试就是两条。
+// 不改 schema：会话 id 由 (房间, 用户, clientRequestId) 确定性派生，重发撞主键即回放原会话。
+test('DBR-18 祷告会创建幂等：同一 clientRequestId 重发只有一条', async () => {
+  const host = await p5User('idem');
+  const roomId = await p5Room('idem', host);
+  const body = (cid?: string) => ({ title: '晨祷', items: [{ title: '为教会' }], ...(cid ? { clientRequestId: cid } : {}) });
+  const create = async (cid?: string) => {
+    const r = await request('POST', `/api/rooms/${roomId}/prayer-sessions`, body(cid), bearer(host));
+    assert.ok(r.status === 200 || r.status === 201, `create failed: ${r.status} ${r.body}`);
+    return r.json<SessionView & { idempotentReplay?: boolean }>();
+  };
+  const first = await create('req-1');
+  const again = await create('req-1');
+  assert.equal(again.session.id, first.session.id, '同一请求重发应回放同一条会话');
+  assert.equal(again.idempotentReplay, true);
+  const other = await create('req-2');
+  assert.notEqual(other.session.id, first.session.id, '不同请求是不同会话');
+
+  // 别人用同一个 clientRequestId 不会撞到我的会话
+  const peer = await p5User('idem-peer');
+  const peerRoom = await p5Room('idem-peer', peer);
+  const pr = await request('POST', `/api/rooms/${peerRoom}/prayer-sessions`, body('req-1'), bearer(peer));
+  assert.notEqual(pr.json<SessionView>().session.id, first.session.id);
+});
+
 test('P1-3 交通室分享墙：多用户读写、匿名成立、跨房隔离', async () => {
   // 测试库不播种内置房间（生产里 fellowship_room 由迁移建出）；分享接口按 roomId 分区、
   // 不区分房间类型，所以用两间新建房分别扮演交通室与祷告室，验的是同一条代码路径。
