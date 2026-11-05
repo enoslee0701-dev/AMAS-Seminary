@@ -60,6 +60,25 @@ export function checkWsAuthToken(token: string | null | undefined): boolean {
   return constantTimeStringEqual(token, expected);
 }
 
+/**
+ * WS 握手的 `?token=`：APP_SECRET（服务调用方）**或**已登记用户的 Supabase access token（#42）。
+ *
+ * 前端不持有 APP_SECRET（#20），原来生产一配 APP_SECRET，Gemini Live 必 401。
+ * 用户 token 走与 requireAuth 第 2 级完全相同的校验：验签 + 解析 canonical 身份，
+ * 解析不出即拒绝（fail closed）；不回退到任何其他验签方式。
+ */
+export async function authorizeWsToken(token: string | null | undefined): Promise<boolean> {
+  if (checkWsAuthToken(token)) return true;
+  if (!token || !isSupabaseConfigured() || !looksLikeSupabaseToken(token)) return false;
+  try {
+    const payload = await verifySupabaseAccess(token);
+    const resolved = resolveCanonicalUserFromSupabase(payload.sub);
+    return Boolean(resolved.ok && resolved.user);
+  } catch {
+    return false;
+  }
+}
+
 function constantTimeStringEqual(a: string, b: string): boolean {
   // crypto.timingSafeEqual requires equal-length buffers, so we hash both
   // strings first — this also masks the length of the secret.

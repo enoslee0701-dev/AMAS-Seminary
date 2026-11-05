@@ -6,6 +6,7 @@ import {
   base64ToUint8Array,
   floatTo16BitPCM,
 } from './audioUtils';
+import { currentAccessToken } from '../../services/authService';
 
 interface UseGeminiLiveOptions {
   showToast: (msg: string) => void;
@@ -17,12 +18,17 @@ interface UseGeminiLiveOptions {
 // production — see backend/README.md.
 const BACKEND_URL: string = (((import.meta as any).env?.VITE_API_BASE_URL) ?? '').toString().replace(/\/$/, '');
 
-function backendWsUrl(): string {
-  if (!BACKEND_URL) return '';
-  if (BACKEND_URL.startsWith('https://')) return 'wss://' + BACKEND_URL.slice('https://'.length) + '/api/gemini/live';
-  if (BACKEND_URL.startsWith('http://'))  return 'ws://'  + BACKEND_URL.slice('http://'.length)  + '/api/gemini/live';
-  // assume already ws/wss
-  return BACKEND_URL.replace(/^ws/, 'ws') + '/api/gemini/live';
+/**
+ * 代理地址。浏览器的 WS 握手设不了 Authorization 头，所以用户的 Supabase access token
+ * 走 `?token=`（#42：后端与 requireAuth 同一套校验）。APP_SECRET 永远不进前端（#20）。
+ */
+export function geminiWsUrl(base: string, token: string | null): string {
+  if (!base) return '';
+  const url = base.startsWith('https://') ? 'wss://' + base.slice('https://'.length) + '/api/gemini/live'
+    : base.startsWith('http://') ? 'ws://' + base.slice('http://'.length) + '/api/gemini/live'
+      // assume already ws/wss
+      : base + '/api/gemini/live';
+  return token ? `${url}?token=${encodeURIComponent(token)}` : url;
 }
 
 export function useGeminiLive({ showToast }: UseGeminiLiveOptions) {
@@ -139,7 +145,7 @@ export function useGeminiLive({ showToast }: UseGeminiLiveOptions) {
   };
 
   const connectViaProxy = async () => {
-    const wsUrl = backendWsUrl();
+    const wsUrl = geminiWsUrl(BACKEND_URL, await currentAccessToken());
     const ws = new WebSocket(wsUrl);
     proxyWsRef.current = ws;
 

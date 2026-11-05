@@ -474,6 +474,14 @@ function assertSameOwner(
   }
 }
 
+/**
+ * 当前会话的 access token（与 fetchAuthed 同一份快照来源）。
+ * 给设不了 Authorization 头的场合用 —— 目前是 Gemini Live 的 WS 握手（#42）。
+ */
+export async function currentAccessToken(): Promise<string | null> {
+  return (await authSnapshot()).access;
+}
+
 export async function fetchAuthed(
   input: RequestInfo | URL,
   init: RequestInit = {},

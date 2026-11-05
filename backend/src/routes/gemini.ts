@@ -2,7 +2,7 @@ import type { Server, IncomingMessage } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { GoogleGenAI, Modality } from '@google/genai';
 import { config } from '../config.js';
-import { checkWsAuthToken } from '../middleware/auth.js';
+import { authorizeWsToken } from '../middleware/auth.js';
 import { acquireWsSlot, releaseWsSlot, WS_MAX_CONNECTIONS_PER_IP } from '../middleware/rateLimit.js';
 
 const DEFAULT_MODEL = 'gemini-2.5-flash-native-audio-preview-09-2025';
@@ -16,8 +16,10 @@ const DEFAULT_SYSTEM_INSTRUCTION =
  * Authentication: because browsers cannot set arbitrary headers on a WS
  * handshake, the bearer secret is passed as a query string:
  *
- *   wss://<host>/api/gemini/live?token=<APP_SECRET>
+ *   wss://<host>/api/gemini/live?token=<APP_SECRET | user's Supabase access token>
  *
+ * End users pass their Supabase access token (#42); it is verified exactly like
+ * requireAuth (signature + canonical AMAS identity, fail closed).
  * Never ship APP_SECRET to the frontend via a build-time `VITE_*` env var —
  * that publishes it in the bundle (OPEN_ISSUES #20). When `APP_SECRET` is
  * unset on the server (dev mode) the token check is skipped.
@@ -42,26 +44,29 @@ export function registerGeminiProxy(httpServer: Server): { wss: WebSocketServer 
   httpServer.on('upgrade', (req, socket, head) => {
     if (!req.url || !req.url.startsWith('/api/gemini/live')) return;
 
-    // Parse query for ?token=...
+    // Parse query for ?token=... —— APP_SECRET 或用户的 Supabase access token（#42）
     const parsed = new URL(req.url, 'http://x');
     const token = parsed.searchParams.get('token');
-    if (!checkWsAuthToken(token)) {
-      socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
-      socket.destroy();
-      return;
-    }
+    void authorizeWsToken(token).then(ok => {
+      if (socket.destroyed) return;
+      if (!ok) {
+        socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
+        socket.destroy();
+        return;
+      }
 
-    const ip = clientIp(req);
-    if (!acquireWsSlot(ip)) {
-      socket.write(
-        `HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n` +
-        `Max ${WS_MAX_CONNECTIONS_PER_IP} concurrent WS connections per IP.`,
-      );
-      socket.destroy();
-      return;
-    }
+      const ip = clientIp(req);
+      if (!acquireWsSlot(ip)) {
+        socket.write(
+          `HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n` +
+          `Max ${WS_MAX_CONNECTIONS_PER_IP} concurrent WS connections per IP.`,
+        );
+        socket.destroy();
+        return;
+      }
 
-    wss.handleUpgrade(req, socket, head, ws => handleConnection(ws, ip));
+      wss.handleUpgrade(req, socket, head, ws => handleConnection(ws, ip));
+    });
   });
 
   return { wss };

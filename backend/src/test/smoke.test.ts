@@ -1554,6 +1554,28 @@ test('Growth state round-trip and per-user isolation', async () => {
   assert.equal(gotB.json<{ state: unknown }>().state, null, 'user B must not see user A profile');
 });
 
+/** 只看握手：open → 握手成功；unexpected-response → 拿到的 HTTP 状态码。 */
+function wsHandshake(token: string | null): Promise<number> {
+  const q = token === null ? '' : `?token=${encodeURIComponent(token)}`;
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/api/gemini/live${q}`);
+  return new Promise<number>((resolve, reject) => {
+    const timeout = setTimeout(() => { ws.terminate(); reject(new Error('WS handshake timeout')); }, 5000);
+    ws.once('open', () => { clearTimeout(timeout); ws.close(); resolve(101); });
+    ws.once('unexpected-response', (_req, res) => { clearTimeout(timeout); ws.terminate(); resolve(res.statusCode ?? 0); });
+    ws.once('error', () => { /* unexpected-response 之后还会触发，忽略 */ });
+  });
+}
+
+// #42：前端不持有 APP_SECRET（#20），原来生产一配 APP_SECRET，Gemini Live 必 401。
+// 现在 ?token= 也接受用户的 Supabase access token，与 requireAuth 同一套校验。
+test('#42 WS /api/gemini/live：用户 Supabase token 可握手；无 / 伪 token 仍 401', async () => {
+  const u = await newUser('gemini-ws@example.com', 'gemini-ws');
+  assert.equal(await wsHandshake(u.accessToken), 101, '已登记用户的 Supabase token 应能握手');
+  assert.equal(await wsHandshake(APP_SECRET), 101, 'APP_SECRET（服务调用方）仍可握手');
+  assert.equal(await wsHandshake(null), 401, '没带 token 必须 401');
+  assert.equal(await wsHandshake('not-a-real-token'), 401, '伪 token 必须 401');
+});
+
 test('WS /api/gemini/live accepts upgrade and emits error or closed', async () => {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/api/gemini/live?token=${APP_SECRET}`);
 
