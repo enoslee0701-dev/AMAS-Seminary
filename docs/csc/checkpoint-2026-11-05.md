@@ -37,8 +37,8 @@
 **UI 回归的环境依赖**：这 4 个脚本假设前端没配后端（离线横幅、「确定没送出」的文案分支），
 而本机 `.env.local` 配了指向本地后端的 `VITE_API_BASE_URL`、后端又没起 —— 于是
 `ERR_CONNECTION_REFUSED` 与「前提：无后端时离线横幅出现」失败。这不是代码回归。
-建议（scripts/* 不归执行者改）：`verify:ui-flows` 启动 vite 时显式置空 `VITE_API_BASE_URL`，
-不受开发者本机 `.env.local` 影响。另：第一次跑与 `test:regression` 并发，结果不作数，已单独重跑。
+**已处理（P-08，Enos 2026-11-05 授权改 scripts/*）**：runner 给子进程显式置空 `VITE_API_BASE_URL`。
+之后原样 `npm run verify:ui-flows`：13/13 脚本全部通过。另：第一次跑与 `test:regression` 并发，结果不作数，已单独重跑。
 
 ## 仍未做（原因）
 

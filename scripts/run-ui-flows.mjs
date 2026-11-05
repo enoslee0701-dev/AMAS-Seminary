@@ -40,11 +40,18 @@ export const UI_FLOW_SCRIPTS = [
 /** 每条脚本自己起 vite + Chrome，并发太高会互相抢 CPU 让等待型断言变脆。 */
 const DEFAULT_CONCURRENCY = 3;
 
+/**
+ * 子进程环境：这些脚本都假设前端没配后端。开发者本机 .env.local 若配了
+ * VITE_API_BASE_URL（后端又没起），会让 4 个脚本假红 —— vite 中已存在的环境变量
+ * 优先于 .env 文件，所以这里显式置空（2026-11-05）。
+ */
+export const childEnv = base => ({ ...base, VITE_API_BASE_URL: '' });
+
 function runOne(script) {
   return new Promise(resolve => {
     const started = Date.now();
     const p = spawn(process.execPath, [path.join('scripts', script)], {
-      cwd: process.cwd(), stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: process.cwd(), env: childEnv(process.env), stdio: ['ignore', 'pipe', 'pipe'],
     });
     let out = '';
     p.stdout.on('data', c => { out += c.toString(); });

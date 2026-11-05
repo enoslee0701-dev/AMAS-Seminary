@@ -47,3 +47,18 @@ describe('C-017 · runner 覆盖范围', () => {
     expect(pkg.scripts['verify:ui-flows']).toBe('node scripts/run-ui-flows.mjs');
   });
 });
+
+describe('UI 流程脚本不受本机 .env.local 影响', () => {
+  /* 这 13 个脚本都假设前端**没配后端**（离线横幅、「确定没送出」分支）。
+     开发者本机 .env.local 常配着指向本地后端的 VITE_API_BASE_URL，后端又没起，
+     于是 4 个脚本假红（2026-11-05 实测）。vite 里已存在的环境变量优先于 .env 文件，
+     所以 runner 给子进程显式置空即可。 */
+  it('★ 子进程环境把 VITE_API_BASE_URL 置空，其余照传', async () => {
+    const { childEnv } = await import('../../scripts/run-ui-flows.mjs') as
+      { childEnv: (b: Record<string, string>) => Record<string, string> };
+    const env = childEnv({ VITE_API_BASE_URL: 'http://127.0.0.1:8787', PATH: '/bin', CHROME_PATH: '/c' });
+    expect(env.VITE_API_BASE_URL).toBe('');
+    expect(env.PATH).toBe('/bin');
+    expect(env.CHROME_PATH).toBe('/c');
+  });
+});
