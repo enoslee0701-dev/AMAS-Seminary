@@ -116,3 +116,13 @@ describe('P1-3 分享墙只在交通室', () => {
     expect(document.body.textContent).not.toContain('还没有专属功能');
   });
 });
+
+describe('#41 讲道室指南不承诺没有入口的录音', () => {
+  it('界面上没有录音入口时，指南里不提录音', async () => {
+    await mount('preaching');
+    const recordEntry = [...document.querySelectorAll('button')]
+      .some(b => /录音/.test(`${b.textContent ?? ''}${b.getAttribute('aria-label') ?? ''}`));
+    expect(recordEntry).toBe(false);
+    expect(document.body.textContent).not.toContain('录音');
+  });
+});

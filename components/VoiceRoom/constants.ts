@@ -48,9 +48,9 @@ export const THEME_CONFIGS: Record<RoomType, { icon: any, color: string, bg: str
     color: 'text-purple-500',
     bg: 'bg-purple-50',
     desc: '宣讲神的话语，造就听众的生命。',
+    // 原来前两条承诺「录音」「录完分享」—— 界面上从来没有录音入口（OPEN_ISSUES #41），
+    // 谁能录、要不要告知在场的人还待人决定。接通之前不写进承诺。
     guide: [
-        "讲员可以使用录音功能记录讲道内容，录的是本机麦克风。",
-        "录音结束后支持分享到主页或校友圈。",
         "讲员可在 '讲章' 区域撰写大纲（仅自己可见）。",
         "回应目前只显示在你自己的屏幕上，实时语音尚未开放。"
     ]
