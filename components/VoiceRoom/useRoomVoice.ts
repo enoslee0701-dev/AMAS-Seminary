@@ -92,8 +92,12 @@ export interface RoomVoice {
 const ACCEPTANCE_RUN_ID = (globalThis.crypto?.randomUUID?.()
   ?? `run_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`);
 
-export function useRoomVoice(roomId: string, meId: string, meName: string): RoomVoice {
-  const available = isVoiceEnabled();
+/**
+ * @param serverAvailable 进房时 join 响应下发的 `voiceCapability.available`（B-1）。
+ *   undefined = 还不知道 / 老后端没带 → 只看 env；false → 从第一屏起不显示入口。
+ */
+export function useRoomVoice(roomId: string, meId: string, meName: string, serverAvailable?: boolean): RoomVoice {
+  const available = isVoiceEnabled() && serverAvailable !== false;
   const [state, setState] = useState<VoiceState>(available ? 'idle' : 'disabled');
   const [peers, setPeers] = useState<VoicePeer[]>([]);
   const [micOn, setMicOn] = useState(false);

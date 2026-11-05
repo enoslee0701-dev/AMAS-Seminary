@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { requireAuth } from '../middleware/auth.js';
+import { voiceCapability } from '../config.js';
 import {
   requireRoomExists, addMember, removeMember, memberCount, activeUserUuid,
 } from '../middleware/roomAuth.js';
@@ -158,7 +159,8 @@ export function registerRoomRoutes(app: Express): void {
           }
         }
         await addMember(roomId, uid);
-        res.json({ ok: true, roomId, memberCount: await memberCount(roomId) });
+        // B-1：进房就告诉客户端语音能不能用，不再靠一次 503 去发现。只有 available 一个键。
+        res.json({ ok: true, roomId, memberCount: await memberCount(roomId), voiceCapability: voiceCapability() });
       } catch (e) {
         console.error('[rooms] join failed:', (e as Error).message);
         res.status(502).json({ error: 'Failed to join room.' });

@@ -1638,6 +1638,8 @@ async function p5Room(suffix: string, host: ProvisionedUser, members: Provisione
   for (const m of members) {
     const j = await request('POST', `/api/rooms/${roomId}/join`, {}, bearer(m));
     assert.equal(j.status, 200, `join failed: ${j.body}`);
+    // B-1：smoke 配了 dummy LiveKit → available；且只有 available 一个键
+    assert.deepEqual(JSON.parse(j.body).voiceCapability, { available: true });
   }
   return roomId;
 }

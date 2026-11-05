@@ -73,6 +73,16 @@ export const config = {
   },
 };
 
+/**
+ * 语音能否用 —— token 端点、/api/health、join 响应共用这一份判据（B-1）。
+ * 下发给客户端的只有 `available`：不带供应商、URL、哪一项没配。
+ */
+export function voiceCapability(
+  liveKit: { url: string; apiKey: string; apiSecret: string } = config.liveKit,
+): { available: boolean } {
+  return { available: Boolean(liveKit.url && liveKit.apiKey && liveKit.apiSecret) };
+}
+
 export function assertConfigured(feature: 'gemini' | 'liveKit' | 'agora'): void {
   if (feature === 'gemini' && !config.gemini.apiKey) {
     throw new Error('GEMINI_API_KEY is not set on the backend.');

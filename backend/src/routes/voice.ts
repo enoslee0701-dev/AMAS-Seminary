@@ -3,7 +3,7 @@ import { AccessToken, TrackSource } from 'livekit-server-sdk';
 // agora-token@2 ships as CJS only; named ESM imports fail at module load.
 import agoraTokenPkg from 'agora-token';
 const { RtcRole, RtcTokenBuilder } = agoraTokenPkg as unknown as typeof import('agora-token');
-import { config } from '../config.js';
+import { config, voiceCapability } from '../config.js';
 import { requireRoomExists, requireRoomMember } from '../middleware/roomAuth.js';
 import { db } from '../db.js';
 
@@ -74,7 +74,7 @@ export function registerVoiceRoutes(app: Express): void {
     async (req: Request, res: Response) => {
     // §1 未配置语音是「服务不可用」，不是「系统错误」——前端据此显示
     // 「语音功能暂未启用」，而不是一个吓人的 500。
-    if (!config.liveKit.url || !config.liveKit.apiKey || !config.liveKit.apiSecret) {
+    if (!voiceCapability().available) {
       return res.status(503).json({ error: 'VOICE_SERVICE_UNAVAILABLE' });
     }
     try {

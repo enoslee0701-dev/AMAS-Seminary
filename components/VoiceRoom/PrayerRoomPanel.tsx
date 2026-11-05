@@ -539,7 +539,9 @@ const PrayerRoomPanel: React.FC<Props> = ({
    * 语音（Phase 4）。**它不产出成员列表**——在线成员永远来自 presence。
    * voice.peers 只表示「在线成员中当前连着音频的那部分」，是另一个数字。
    */
-  const voice = useRoomVoice(roomId, meId, meName);
+  /** B-1：join 响应带回的语音能力；拿到之前是 undefined（只看 env）。 */
+  const [serverVoice, setServerVoice] = useState<boolean | undefined>(undefined);
+  const voice = useRoomVoice(roomId, meId, meName, serverVoice);
   // §4 诊断面板只在 ?voiceDebug=1 且（开发构建 或 显式 VITE_ALLOW_VOICE_DEBUG=1）时可用
   const [showDiag, setShowDiag] = useState(voiceDebugEnabled());
   /**
@@ -570,7 +572,8 @@ const PrayerRoomPanel: React.FC<Props> = ({
     let poll = 0, beat = 0;
     // SEC-2：先建立 membership，再心跳与轮询。没有 membership 时后续接口一律 403。
     void (async () => {
-      await joinRoom(roomId);
+      const joined = await joinRoom(roomId);
+      setServerVoice(joined?.voiceCapability?.available);
       await sendHeartbeat(roomId);
       await refresh();
       poll = window.setInterval(() => { void refresh(); }, POLL_MS);
