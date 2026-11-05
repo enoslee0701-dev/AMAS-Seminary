@@ -10,6 +10,7 @@ import { getCurrentUser } from '../../services/authService';
 import { registerRoom, isBackendConfigured } from '../../services/roomService';
 import { appendToChats } from '../../services/chatMessages';
 import SermonNotesPanel from './SermonNotesPanel';
+import FellowshipShareWall from './FellowshipShareWall';
 import {
   readPersonalReadingPosition, writePersonalReadingPosition,
 } from '../../services/personalReadingPosition';
@@ -1867,6 +1868,14 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                     <div className="mb-4">
                         <RoomMembers presence={presence} meId={authUser?.id} onViewAll={() => setShowParticipantsList(true)} />
                     </div>
+
+                    {/* P1-3 交通室分享墙：复用祷告室的分享机制（按 room_id 分区）。
+                        join 之前读分享一律 403，所以等 presence 不再是 loading。 */}
+                    {currentType === 'fellowship' && (
+                        <div className="mb-4">
+                            <FellowshipShareWall roomId={activeVoiceRoom.id} ready={presence.status !== 'loading'} showToast={showToast} />
+                        </div>
+                    )}
 
                     <div className="text-center mb-6 mt-2 relative">
                     {isEditingDesc ? (

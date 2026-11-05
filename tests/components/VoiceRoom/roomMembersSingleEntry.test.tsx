@@ -103,3 +103,16 @@ describe.each(['bible', 'praise', 'preaching', 'fellowship'])('%s 房：成员�
     expect(listOpen()).toBe(true);
   });
 });
+
+describe('P1-3 分享墙只在交通室', () => {
+  it.each(['bible', 'praise', 'preaching', 'fellowship'])('%s 房', async (type) => {
+    await mount(type);
+    const walls = document.querySelectorAll('section[aria-label="分享墙"]');
+    expect(walls.length).toBe(type === 'fellowship' ? 1 : 0);
+  });
+
+  it('交通室指南不再说「还没有专属功能」', async () => {
+    await mount('fellowship');
+    expect(document.body.textContent).not.toContain('还没有专属功能');
+  });
+});

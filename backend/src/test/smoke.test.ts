@@ -1816,6 +1816,38 @@ test('分享作者名由服务端解析：非匿名带 authorName，匿名为 nu
   assert.equal(anon.userId, null);
 });
 
+test('P1-3 交通室分享墙：多用户读写、匿名成立、跨房隔离', async () => {
+  // 测试库不播种内置房间（生产里 fellowship_room 由迁移建出）；分享接口按 roomId 分区、
+  // 不区分房间类型，所以用两间新建房分别扮演交通室与祷告室，验的是同一条代码路径。
+  const a = await p5User('fs-a');
+  const b = await p5User('fs-b');
+  const outsider = await p5User('fs-out');
+  const fellowship = await p5Room('fs-fellowship', a, [b]);
+  const prayer = await p5Room('fs-prayer', outsider);
+
+  const post = async (u: ProvisionedUser, text: string, isAnonymous: boolean) => {
+    const r = await request('POST', `/api/rooms/${fellowship}/prayer/shares`, { text, isAnonymous }, bearer(u));
+    assert.equal(r.status, 200, r.body);
+  };
+  await post(b, '交通室-署名', false);
+  await post(b, '交通室-匿名', true);
+
+  type View = { shares: { text: string; userId: string | null; authorName?: string | null }[] };
+  // 房主 a 来读：署名帖带作者名；匿名帖连房主也拿不到作者
+  const seen = (await request('GET', `/api/rooms/${fellowship}/prayer`, undefined, bearer(a))).json<View>();
+  const named = seen.shares.find(s => s.text === '交通室-署名');
+  const anon = seen.shares.find(s => s.text === '交通室-匿名');
+  assert.equal(named?.authorName, 'p5-fs-b');
+  assert.equal(anon?.userId, null);
+  assert.equal(anon?.authorName, null);
+
+  // 跨房隔离：别的房间的人读不到这间；那间房里也看不到这里的分享
+  const denied = await request('GET', `/api/rooms/${fellowship}/prayer`, undefined, bearer(outsider));
+  assert.equal(denied.status, 403, `非成员应 403，实际 ${denied.status}`);
+  const other = (await request('GET', `/api/rooms/${prayer}/prayer`, undefined, bearer(outsider))).json<View>();
+  assert.ok(!other.shares.some(s => s.text.startsWith('交通室-')), '分享不得串到别的房间');
+});
+
 test('Phase 5 · 历史不是治理后门：已删除与已隐藏的分享不得重现', async () => {
   const host = await p5User('h6');
   const guest = await p5User('h6g');
