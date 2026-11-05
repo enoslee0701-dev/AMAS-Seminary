@@ -1797,6 +1797,25 @@ test('Phase 5 · 会中分享按时间窗归属；会前会后的分享不算进
   assert.equal(sum.shares[0].text, '求主医治我母亲');
 });
 
+test('分享作者名由服务端解析：非匿名带 authorName，匿名为 null，绝不拿 uuid 当名字', async () => {
+  const host = await p5User('an1');
+  const guest = await p5User('an1g');
+  const roomId = await p5Room('author-name', host, [guest]);
+  for (const isAnonymous of [false, true]) {
+    const r = await request('POST', `/api/rooms/${roomId}/prayer/shares`,
+      { text: isAnonymous ? '匿名的' : '署名的', isAnonymous }, bearer(guest));
+    assert.equal(r.status, 200, r.body);
+  }
+  const view = (await request('GET', `/api/rooms/${roomId}/prayer`, undefined, bearer(host)))
+    .json<{ shares: { text: string; userId: string | null; authorName?: string | null }[] }>();
+  const named = view.shares.find(s => s.text === '署名的')!;
+  const anon = view.shares.find(s => s.text === '匿名的')!;
+  assert.equal(named.authorName, 'p5-an1g', '非匿名分享应带作者的规范显示名');
+  assert.notEqual(named.authorName, named.userId);
+  assert.equal(anon.authorName, null, '匿名分享不得带任何作者名');
+  assert.equal(anon.userId, null);
+});
+
 test('Phase 5 · 历史不是治理后门：已删除与已隐藏的分享不得重现', async () => {
   const host = await p5User('h6');
   const guest = await p5User('h6g');

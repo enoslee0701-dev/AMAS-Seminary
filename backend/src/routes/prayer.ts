@@ -4,7 +4,8 @@ import { requireAuth } from '../middleware/auth.js';
 import {
   requireRoomExists, requireRoomMember, requireRoomManager, activeUserUuid,
 } from '../middleware/roomAuth.js';
-import { inspectPrayerText } from '../middleware/textSafety.js';
+import { inspectPrayerText, sanitizeDisplayName } from '../middleware/textSafety.js';
+import { resolveCanonicalUserFromSupabase } from '../auth/identity.js';
 import { readPresence, writeHeartbeat, clearPresence } from '../rooms/presence.js';
 import { prayerWriteLimiter, prayerHeartbeatLimiter } from '../middleware/rateLimit.js';
 import { emitRoomEvent } from '../realtime/roomEvents.js';
@@ -83,6 +84,16 @@ export function registerPrayerRoutes(app: Express): void {
         const inter = await intercessionsFor(rawShares.map(s => s.id), me);
 
         const isManager = Boolean(req.room?.isManager);
+        // 作者显示名只由服务端解析（规范用户档案），同一作者只查一次。
+        // 原来只回 user_id，前端直接把 uuid 当名字显示。匿名帖一律不解析。
+        const names = new Map<string, string | null>();
+        const authorNameOf = (uid: string): string | null => {
+          if (!names.has(uid)) {
+            const r = resolveCanonicalUserFromSupabase(uid);
+            names.set(uid, r.ok && r.user ? (sanitizeDisplayName(r.user.name).slice(0, 40) || null) : null);
+          }
+          return names.get(uid)!;
+        };
         const shares = rawShares.map(s => {
           const hidden = s.hiddenAt != null;
           const isMine = s.userId === me;
@@ -97,6 +108,7 @@ export function registerPrayerRoutes(app: Express): void {
             id: s.id,
             // 匿名分享不向任何人暴露 user_id——包括 moderator 与房主
             userId: s.isAnonymous ? null : s.userId,
+            authorName: s.isAnonymous || s.authorState === 'deleted_account' || !s.userId ? null : authorNameOf(s.userId),
             // 作者已注销与作者主动匿名是两回事，前端必须能区分（D-AUTH-1 第 4/5 条）
             authorState: s.authorState,
             isAnonymous: s.isAnonymous,

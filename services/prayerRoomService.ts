@@ -34,6 +34,8 @@ export interface PrayerShare {
   id: string;
   /** 匿名分享时为 null——后端不会把发布者透给任何人 */
   userId: string | null;
+  /** 服务端解析的作者显示名；匿名 / 已注销 / 解析不到时为 null。**不要**拿 userId 顶替。 */
+  authorName?: string | null;
   /** 'active' | 'deleted_account'。作者已注销 ≠ 作者主动匿名，前端必须分开显示。 */
   authorState?: 'active' | 'deleted_account';
   isAnonymous: boolean;
