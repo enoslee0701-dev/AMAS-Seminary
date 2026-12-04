@@ -1,6 +1,6 @@
 import type { Express, Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
-import { requireRoomExists, requireRoomMember, isMember } from '../middleware/roomAuth.js';
+import { activeUserUuid, requireRoomExists, requireRoomMember, isMember } from '../middleware/roomAuth.js';
 import { subscribeRoom, eventsSince, currentEventId, type RoomEvent } from '../realtime/roomEvents.js';
 import { safeErrorMessage } from '../realtime/logRedact.js';
 import { createStreamCatchUp } from '../realtime/streamCatchUp.js';
@@ -39,9 +39,8 @@ export function registerRoomStreamRoutes(app: Express): void {
     // DB-13C：取起始游标与断线续传都要读 Postgres，因此 handler 是 async。
     // SSE 连接在 handler 返回后仍然活着（res 不 end），async 不影响这一点。
     async (req: Request, res: Response) => {
-      const p = req.principal;
-      if (!p || p.kind !== 'user') { res.status(401).end(); return; }
-      const userId = p.user.id;
+      const userId = activeUserUuid(req);   // 成员表存的是 Supabase 编号，不是 principal.user.id
+      if (!userId) { res.status(401).end(); return; }
       const { roomId } = req.params;
 
       res.status(200).set({
