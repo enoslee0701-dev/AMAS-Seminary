@@ -21,7 +21,7 @@ import {
   INITIAL_CONVERSATIONS,
 } from './components/community/data';
 
-// Lazy-load the voice room — it pulls in @google/genai (~150 KB) and is only
+// Lazy-load the voice room — it is heavy and only
 // needed when the user actually enters a room.
 const VoiceRoomOverlay = React.lazy(() => import('./components/VoiceRoom/VoiceRoomOverlay'));
 

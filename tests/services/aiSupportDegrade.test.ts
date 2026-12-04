@@ -19,12 +19,19 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
  * 处置：`getSupportReply` 连同来源一起返回（ai / faq），并标出这次是不是
  * 从智能模式掉下来的；界面据此加一句说明。答复文字本身不改。
  *
- * 本机 fixture：Gemini 客户端替身，不发真实请求、不用真实密钥。
+ * 本机 fixture：后端接口替身，不发真实请求、不用真实密钥。
  */
 
+/* 模型现在只在后端（S1-01）：替身从「浏览器里的模型客户端」换成「后端的 /api/ai/ask」，
+   下面每一条断言都没有改。`signedIn` 对应原来的「配没配密钥」。 */
 const generateContent = vi.fn();
-vi.mock('@google/genai', () => ({
-  GoogleGenAI: class { models = { generateContent: (...a: unknown[]) => generateContent(...a) }; },
+let signedIn = false;
+vi.mock('../../services/authService', () => ({
+  getAccessToken: () => (signedIn ? 'token' : null),
+  fetchAuthed: async () => {
+    const { text } = await generateContent();
+    return new Response(JSON.stringify({ text }), { status: 200 });
+  },
 }));
 
 const svc = () => import('../../services/aiSupportService');
@@ -32,9 +39,11 @@ const svc = () => import('../../services/aiSupportService');
 beforeEach(() => {
   vi.resetModules();
   generateContent.mockReset();
-  process.env.API_KEY = '';
+  signedIn = false;
+  (globalThis as any).__TEST_VITE_API_BASE_URL = 'http://backend.test';
+  ((import.meta as any).env ??= {}).VITE_API_BASE_URL = 'http://backend.test';
 });
-afterEach(() => { delete process.env.API_KEY; });
+afterEach(() => { delete (globalThis as any).__TEST_VITE_API_BASE_URL; });
 
 describe('没配密钥：本来就是 FAQ，不谈降级', () => {
   it('★ 来源是 faq，没有降级一说', async () => {
@@ -53,7 +62,7 @@ describe('没配密钥：本来就是 FAQ，不谈降级', () => {
 
 describe('配了密钥', () => {
   it('★ 答得出来就是 ai', async () => {
-    process.env.API_KEY = 'test-key-not-real';
+    signedIn = true;
     generateContent.mockResolvedValue({ text: '这是模型的回答。' });
     const r = await (await svc()).getSupportReply('如何报名入学？');
     expect(r.source).toBe('ai');
@@ -62,7 +71,7 @@ describe('配了密钥', () => {
   });
 
   it('★ 连不上就落回 FAQ，并且标明这是降级来的', async () => {
-    process.env.API_KEY = 'test-key-not-real';
+    signedIn = true;
     generateContent.mockRejectedValue(new TypeError('Failed to fetch'));
     const r = await (await svc()).getSupportReply('如何报名入学？');
     expect(r.source).toBe('faq');
@@ -70,7 +79,7 @@ describe('配了密钥', () => {
   });
 
   it('★ 模型回了个空的，同样算降级', async () => {
-    process.env.API_KEY = 'test-key-not-real';
+    signedIn = true;
     generateContent.mockResolvedValue({ text: '   ' });
     const r = await (await svc()).getSupportReply('如何报名入学？');
     expect(r.source).toBe('faq');
@@ -101,7 +110,7 @@ describe('C-014 · 模型迟迟不答', () => {
   it('★ 超时后落回 FAQ 并标明降级，不会一直挂着', async () => {
     vi.useFakeTimers();
     try {
-      process.env.API_KEY = 'placeholder-key-not-real';
+      signedIn = true;
       generateContent.mockImplementation(() => new Promise(() => {}));   // 永不落地
       const { getSupportReply, SUPPORT_TIMEOUT_MS } = await svc();
       const p = getSupportReply('学费是多少？');
@@ -118,7 +127,7 @@ describe('C-014 · 模型迟迟不答', () => {
   it('☐ 在超时之前答上来：照常算 AI 答的', async () => {
     vi.useFakeTimers();
     try {
-      process.env.API_KEY = 'placeholder-key-not-real';
+      signedIn = true;
       generateContent.mockResolvedValue({ text: '按课程而定，详见招生简章。' });
       const { getSupportReply } = await svc();
       const p = getSupportReply('学费是多少？');

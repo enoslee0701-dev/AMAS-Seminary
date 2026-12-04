@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Headset, Send, X } from 'lucide-react';
-import { getSupportReply, QUICK_QUESTIONS, isSmartMode } from '../services/aiSupportService';
+import { getSupportReply, QUICK_QUESTIONS } from '../services/aiSupportService';
 
 interface Msg {
   id: string;
@@ -9,14 +9,15 @@ interface Msg {
   text: string;
   /** 这条是智能模式掉下来之后、由内置 FAQ 顶上的 —— 要跟用户说一声。 */
   degraded?: boolean;
+  ai?: boolean;
 }
 
 const WELCOME =
-  '您好，我是 AMAS 智能客服 🙌\n关于报名入学、学位课程、上课方式、证明开具等问题都可以问我。您也可以点击下方的常见问题快速开始。';
+  '你好。报名入学、学位课程、上课方式、开证明，都可以在这里问。也可以直接点下面的常见问题。';
 
 /**
  * AMAS 智能客服 — 全屏聊天覆盖层。
- * 配置了 GEMINI_API_KEY 时由 Gemini 回答；否则使用内置 FAQ 知识库。
+ * 学院开通了 AI 就由 AI 依据 content/supportFaq.ts 回答，否则给现成答复。
  */
 const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const [messages, setMessages] = useState<Msg[]>([
@@ -46,9 +47,9 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         .filter(m => m.id !== 'w')
         .map(m => ({ role: m.role, text: m.text }));
       const reply = await getSupportReply(q, history);
-      /* 顶上写着「AI 在线」的时候，答复到底是不是模型给的，要分得清。 */
+      /* 答复到底是不是模型给的，要分得清。 */
       setMessages(prev => [...prev, {
-        id: `m-${Date.now()}`, role: 'model', text: reply.text, degraded: reply.degraded,
+        id: `m-${Date.now()}`, role: 'model', text: reply.text, degraded: reply.degraded, ai: reply.source === 'ai',
       }]);
     } finally {
       inFlight.current = false;
@@ -85,7 +86,7 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         <div className="flex-1 min-w-0" style={{ marginLeft: 10 }}>
           <p className="text-white font-bold" style={{ fontSize: 15, margin: 0, lineHeight: '20px' }}>AMAS 智能客服</p>
           <p style={{ fontSize: 10, margin: 0, color: 'rgba(232,201,140,0.9)', lineHeight: '14px' }}>
-            {isSmartMode() ? 'AI 在线 · 招生与学务咨询' : '在线 · 招生与学务咨询'}
+            招生与学务咨询
           </p>
         </div>
         <button onClick={onClose} aria-label="关闭客服" className="p-2 -mr-1 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition">
@@ -109,6 +110,9 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               }}
             >
               {m.text}
+              {m.ai && (
+                <p style={{ marginTop: 8, fontSize: 12, lineHeight: '17px', color: '#5B6472' }}>由 AI 生成，重要的事请向教务处核实。</p>
+              )}
               {m.degraded && (
                 <p style={{ marginTop: 8, fontSize: 11, lineHeight: '16px', color: '#8A6A2F' }}>
                   智能客服这会儿连不上，上面这条是常见问题里的现成答复 —— 不是针对你这句话生成的。

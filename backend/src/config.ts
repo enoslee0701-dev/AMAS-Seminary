@@ -55,6 +55,8 @@ export const config = {
 
   gemini: {
     apiKey: envOr('GEMINI_API_KEY'),
+    /** 祷告室 AI 语音牧师。学院定下 AI 政策之前不开。 */
+    liveEnabled: envOr('AI_PASTOR_ENABLED') === 'true',
   },
 
   liveKit: {

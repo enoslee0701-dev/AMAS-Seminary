@@ -156,3 +156,16 @@ export const sessionCommandLimiter = rateLimit({
   keyGenerator: byUser('session_command'),
   message: { error: 'Too many session commands.', code: 'RATE_LIMITED' },
 });
+
+/**
+ * AI 助手：每人每天的提问次数（`AI_DAILY_LIMIT`，默认 40）。
+ * 计数在内存里，重启清零 —— 够挡住滥用，不是计费依据。
+ */
+export const aiDailyLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  max: Number(process.env.AI_DAILY_LIMIT) || 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: byUser('ai'),
+  message: { error: 'Daily AI limit reached.', code: 'AI_QUOTA' },
+});

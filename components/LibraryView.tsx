@@ -101,7 +101,7 @@ const LibraryView: React.FC = () => {
   const [aiQuery, setAiQuery] = useState("");
   const [aiResponse, setAiResponse] = useState("");
   /** 这次为什么没有回答。null 表示没出错。 */
-  const [aiError, setAiError] = useState<'not-configured' | 'error' | 'empty' | null>(null);
+  const [aiError, setAiError] = useState<'not-configured' | 'quota' | 'error' | 'empty' | null>(null);
   const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<'全部' | '神学藏书' | '宣教资料库'>('全部');
@@ -640,6 +640,8 @@ const LibraryView: React.FC = () => {
                 >
                   {aiError === 'not-configured'
                     ? '学术助手还没接通 —— 学院尚未为这个 App 配置 AI 服务，这里暂时问不了。课程与图书馆的资料照常可以看。'
+                    : aiError === 'quota'
+                    ? '今天的提问次数用完了，明天再来。'
                     : aiError === 'empty'
                       ? 'AI 这次没有给出内容，可以换个说法再问一次。'
                       /* 上一版写「这次根本没问到」—— 超时只说明**我们没等到**，

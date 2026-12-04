@@ -2,13 +2,18 @@ import type { Server, IncomingMessage } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import { GoogleGenAI, Modality } from '@google/genai';
 import { config } from '../config.js';
+import { PASTORAL_RULES } from '../ai/policy.js';
 import { authorizeWsToken } from '../middleware/auth.js';
 import { acquireWsSlot, releaseWsSlot, WS_MAX_CONNECTIONS_PER_IP } from '../middleware/rateLimit.js';
 
-const DEFAULT_MODEL = 'gemini-2.5-flash-native-audio-preview-09-2025';
-const DEFAULT_VOICE = 'Puck';
-const DEFAULT_SYSTEM_INSTRUCTION =
-  'You are Pastor Li, a wise and caring pastor. Listen to students, offer biblical encouragement, and pray for them. Use Chinese language.';
+/* 模型、嗓音、指令都由服务器定，不接受客户端传来的。 */
+const MODEL = 'gemini-2.5-flash-native-audio-preview-09-2025';
+const VOICE = 'Puck';
+/** 一次通话最长多久，到点断开。 */
+const MAX_SESSION_MS = 10 * 60 * 1000;
+const SYSTEM_INSTRUCTION = `${PASTORAL_RULES}
+
+这里是祷告室的语音陪伴。先说明自己是 AI，不是牧师。多听，少说，每次两三句；可以用圣经的话安慰人，可以带一段简短的祷告。`;
 
 /**
  * Wire a WebSocket proxy for Gemini Live to the http server at /api/gemini/live.
@@ -28,7 +33,7 @@ const DEFAULT_SYSTEM_INSTRUCTION =
  * client IP. Additional upgrade attempts are rejected with HTTP 429.
  *
  * Protocol (client <-> server JSON over WS):
- *   client -> { type: 'start', model?: string, systemInstruction?: string, voice?: string }
+ *   client -> { type: 'start' }
  *   client -> { type: 'audio', data: <base64 PCM16 16kHz mono> }
  *   client -> { type: 'stop' }
  *
@@ -82,9 +87,6 @@ function clientIp(req: IncomingMessage): string {
 
 interface ClientStartMsg {
   type: 'start';
-  model?: string;
-  systemInstruction?: string;
-  voice?: string;
 }
 interface ClientAudioMsg {
   type: 'audio';
@@ -103,6 +105,13 @@ async function handleConnection(client: WebSocket, ip: string): Promise<void> {
     return;
   }
 
+  if (!config.gemini.liveEnabled) {
+    sendError(client, 'AI voice is turned off.');
+    client.close();
+    releaseWsSlot(ip);
+    return;
+  }
+
   const ai = new GoogleGenAI({ apiKey: config.gemini.apiKey });
   let session: Awaited<ReturnType<typeof ai.live.connect>> | null = null;
   let closed = false;
@@ -110,10 +119,13 @@ async function handleConnection(client: WebSocket, ip: string): Promise<void> {
   const closeAll = () => {
     if (closed) return;
     closed = true;
+    clearTimeout(limit);
     try { session?.close?.(); } catch {}
     try { client.close(); } catch {}
     releaseWsSlot(ip);
   };
+
+  const limit = setTimeout(closeAll, MAX_SESSION_MS);
 
   client.on('message', async raw => {
     let msg: ClientMsg;
@@ -128,7 +140,7 @@ async function handleConnection(client: WebSocket, ip: string): Promise<void> {
       if (session) return; // ignore duplicate starts
       try {
         session = await ai.live.connect({
-          model: msg.model ?? DEFAULT_MODEL,
+          model: MODEL,
           callbacks: {
             onopen: () => send(client, { type: 'open' }),
             onmessage: m => {
@@ -149,9 +161,9 @@ async function handleConnection(client: WebSocket, ip: string): Promise<void> {
           },
           config: {
             responseModalities: [Modality.AUDIO],
-            systemInstruction: msg.systemInstruction ?? DEFAULT_SYSTEM_INSTRUCTION,
+            systemInstruction: SYSTEM_INSTRUCTION,
             speechConfig: {
-              voiceConfig: { prebuiltVoiceConfig: { voiceName: msg.voice ?? DEFAULT_VOICE } },
+              voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } },
             },
           },
         });

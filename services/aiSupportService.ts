@@ -1,18 +1,10 @@
-// aiSupportService — AMAS 智能客服的应答逻辑。
+// aiSupportService — 智能客服的应答逻辑。
 //
-// 双模式：
-//   1. 配置了 GEMINI_API_KEY → Gemini 以客服身份回答（带学院知识背景）。
-//   2. 未配置 → 内置 FAQ 知识库按关键词匹配回答，保证开箱可用。
-// 两种模式都是纯前端调用，失败时永远回落到 FAQ，不会让用户等在报错上。
-
-import { GoogleGenAI } from '@google/genai';
+//   1. 学院开通了 AI 助手 → 经后端回答，只依据 content/supportFaq.ts 里的资料。
+//   2. 没开通或没答上 → 用同一份资料按关键词给现成答复，用户不会等在报错上。
 
 import { SUPPORT_FAQ, SUPPORT_DEFAULT_ANSWER, type FaqEntry } from '../content/supportFaq';
-
-const SCHOOL_CONTEXT = `你是亚洲宣教神学院（AMAS）App 里的客服。用简体中文回答，一般 2 到 4 句。
-只根据下面的资料回答与学院和 App 有关的问题；资料里没有的，就说不知道，请对方联系教务处。不要猜，不要承诺。
-
-${SUPPORT_FAQ.map(e => `- ${e.answer}`).join('\n')}`;
+import { aiFailed, aiReachable, askAi, type AiAnswer } from './geminiService';
 
 export const QUICK_QUESTIONS = ['如何报名入学？', '有哪些学位课程？', '怎么上课和拿学分？', '如何开具证明？'];
 
@@ -26,15 +18,6 @@ function faqEntryFor(question: string): FaqEntry | null {
     if (hits > bestHits) { best = entry; bestHits = hits; }
   }
   return best;
-}
-
-let _ai: GoogleGenAI | null = null;
-function getAi(): GoogleGenAI | null {
-  if (_ai) return _ai;
-  const apiKey = process.env.API_KEY;
-  if (!apiKey) return null;
-  _ai = new GoogleGenAI({ apiKey });
-  return _ai;
 }
 
 /**
@@ -53,10 +36,6 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | 'timeout'> {
       () => { clearTimeout(t); resolve('timeout'); },
     );
   });
-}
-
-export function isSmartMode(): boolean {
-  return Boolean(process.env.API_KEY);
 }
 
 /**
@@ -89,34 +68,17 @@ export async function getSupportReply(
   question: string,
   history: { role: 'user' | 'model'; text: string }[] = [],
 ): Promise<SupportReply> {
-  const ai = getAi();
-  let degraded = false;
-  if (ai) {
-    try {
-      const contents = [
-        ...history.slice(-8).map(m => ({ role: m.role, parts: [{ text: m.text }] })),
-        { role: 'user' as const, parts: [{ text: question }] },
-      ];
-      const response = await withTimeout(ai.models.generateContent({
-        model: 'gemini-3-flash-preview',
-        contents,
-        config: { systemInstruction: SCHOOL_CONTEXT, temperature: 0.5 },
-      }), SUPPORT_TIMEOUT_MS);
-      if (response === 'timeout') {
-        console.warn(`[aiSupport] Gemini 超过 ${SUPPORT_TIMEOUT_MS}ms 没答复，落回 FAQ`);
-        degraded = true;
-        return faqReply(question, degraded);
-      }
-      const text = response.text?.trim();
-      if (text) return { text, source: 'ai', degraded: false, matched: true };
-      /* 模型回了个空的 —— 跟连不上一样，这次不是模型答的。 */
-      degraded = true;
-    } catch (err) {
-      console.warn('[aiSupport] Gemini failed, falling back to FAQ:', err);
-      degraded = true;
-    }
+  if (!aiReachable()) return faqReply(question, false);
+  const answer: AiAnswer | 'timeout' = await withTimeout(askAi('support', question, {
+    facts: SUPPORT_FAQ.map(e => `- ${e.answer}`).join('\n'),
+    history: history.slice(-8),
+  }), SUPPORT_TIMEOUT_MS);
+  if (answer === 'timeout') return faqReply(question, true);
+  if (aiFailed(answer)) {
+    /* 学院没开通 AI：本来就是现成答复，不算掉下来。 */
+    return faqReply(question, answer.reason !== 'not-configured');
   }
-  return faqReply(question, degraded);
+  return { text: answer.text, source: 'ai', degraded: false, matched: true };
 }
 
 /** 内置知识库的现成答复。`degraded` 说明这次本该由模型回答。 */

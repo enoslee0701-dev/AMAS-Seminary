@@ -26,6 +26,7 @@ import { reportSystemRoomModerators } from './diagnostics/systemRooms.js';
 import { registerRoomStreamRoutes } from './routes/roomStream.js';
 import { startEventPoller, sweepRealtimeEvents, realtimeDeploymentNote } from './realtime/roomEvents.js';
 import { registerGeminiProxy } from './routes/gemini.js';
+import { registerAiRoutes } from './routes/ai.js';
 import { registerRecordingRoutes } from './routes/recordings.js';
 import { registerImageRoutes } from './routes/images.js';
 import { registerAuthRoutes } from './routes/auth.js';
@@ -112,6 +113,7 @@ registerLibraryRoutes(app);
 registerPushRoutes(app);
 registerPtRoutes(app);
 registerGrowthRoutes(app);
+registerAiRoutes(app);
 
 const server = http.createServer(app);
 

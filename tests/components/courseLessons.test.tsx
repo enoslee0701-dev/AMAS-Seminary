@@ -79,6 +79,10 @@ describe('每门课只显示自己的内容', () => {
 
   it('★ 新用户打开课程，进度是 0', async () => {
     await mount('c_1cor');
+    /* 课程内容是按需加载的：机器忙的时候要多等几拍。 */
+    for (let i = 0; i < 200 && !text().includes('0/10 课时'); i += 1) {
+      await act(async () => { await new Promise(r => setTimeout(r, 10)); });
+    }
     expect(text()).toContain('0/10 课时');
     expect(text()).toContain('哥林多教会');
   });
