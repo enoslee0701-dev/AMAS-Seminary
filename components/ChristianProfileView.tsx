@@ -11,7 +11,7 @@ import {
   type Answer, type ChristianProfile, type EvidenceStrength,
 } from '../services/christianProfile/scoring';
 import {
-  loadSession, saveSession, clearSession, saveChristianProfile, readProfileHistory,
+  loadSession, saveSession, clearSession, saveChristianProfile, readProfileHistory, readEvidence,
   readExperiments, createExperiment, advanceExperiment, cancelExperiment,
   saveReflection, saveMentorObservation, reviewExperiment, readReflections,
 } from '../services/christianProfile/store';
@@ -112,7 +112,8 @@ const ChristianProfileView: React.FC<Props> = ({ level, courses, onCourseClick, 
     saveSession({ level, assessmentVersion: version, startedAt: resumable?.startedAt ?? new Date().toISOString(), updatedAt: new Date().toISOString(), answers: next });
   };
   const finish = (all: Answer[]) => {
-    const p = scoreAssessment(level, all);
+    /* 之前记下的服侍复盘与导师观察只影响可信度，不碰倾向指数（见 evidence.ts）。 */
+    const p = scoreAssessment(level, all, undefined, readEvidence());
     saveChristianProfile(p);
     setProfile(p); setPhase('result'); onCompleted?.(p);
   };
@@ -130,7 +131,7 @@ const ChristianProfileView: React.FC<Props> = ({ level, courses, onCourseClick, 
             {[
               ['这是什么', level === 'standard' ? '一份分四层的成长与事奉画像：信仰基础、门徒生命、12 项事奉倾向、事奉准备度，四层分别计算，不合成总分。' : '对 12 项事奉倾向的精简版画像，用于发现方向；不包含信仰基础、门徒生命与准备度，完整版会补齐。'],
               ['为什么测', '帮助你认识当前呈现的倾向与装备需要，并连接到课程、实践与导师反馈。'],
-              ['结果如何使用', '结果是发展性参考，会随学习与服事更新；用于“建议尝试”，不是身份标签。'],
+              ['结果如何使用', '结果是发展性参考，隔一段时间可以重新评估；用于“建议尝试”，不是身份标签。'],
               ['不是用来做什么', '不衡量属灵价值，不判定教会职分或呼召，不替代圣经、祷告、教会群体与牧者的长期辨识。'],
             ].map(([t, d]) => (
               <div key={t} style={{ marginBottom: 9 }}>
@@ -394,7 +395,7 @@ const ExperimentRow: React.FC<{ exp: ValidationExperiment; onChange: () => void 
           )}
           {canReview(exp) && (
             <button onClick={() => { reviewExperiment(exp.id); onChange(); }} style={{ ...gold, height: 38, fontSize: 12.5, marginTop: 4 }}>
-              完成这轮验证，写入画像
+              完成这轮验证，留作依据
             </button>
           )}
         </div>
@@ -402,7 +403,7 @@ const ExperimentRow: React.FC<{ exp: ValidationExperiment; onChange: () => void 
 
       {exp.status === 'reviewed' && (
         <p style={{ margin: '6px 0 0', fontSize: 11, color: '#667085', lineHeight: 1.7 }}>
-          已产生 {exp.generatedEvidenceIds?.length ?? 0} 条证据，计入这些倾向的证据可信度。倾向指数不因此改变。
+          已记下 {exp.generatedEvidenceIds?.length ?? 0} 条依据。下次评估时会影响这几项的可信度，不会改变倾向指数。
         </p>
       )}
     </div>
@@ -536,7 +537,7 @@ export const ResultPage: React.FC<{ p: ChristianProfile; courses: Course[]; onCo
 
         {/* 短版说明前置 */}
         <p style={{ margin: '10px 2px 0', fontSize: 10.5, color: '#98A2B3', lineHeight: 1.75 }}>
-          信仰成长档案不是身份标签，也不是属灵等级。它根据测评、学习、真实服侍与反馈持续更新，只代表当前阶段可观察到的事奉倾向。
+          信仰成长档案不是身份标签，也不是属灵等级。它来自你这次的作答；之后记下的服侍与反馈，会在下次评估时影响可信度。
         </p>
 
         {/* ===== 2. Top 3 ===== */}
@@ -679,7 +680,7 @@ export const ResultPage: React.FC<{ p: ChristianProfile; courses: Course[]; onCo
           <div style={{ ...card, padding: '14px 16px' }}>
             <p style={{ margin: '0 0 4px', fontSize: 12, color: '#475467', lineHeight: 1.75 }}>{experimentSummary(experiments)}</p>
             <p style={{ margin: '0 0 6px', fontSize: 10.5, color: '#98A2B3', lineHeight: 1.7 }}>
-              登记 → 实践 → 复盘 → 导师观察 → 成为证据 → 回到画像。
+              登记 → 实践 → 复盘 → 导师观察 → 留作依据 → 下次评估时计入可信度。
               「这次没能判断」只会记录你尝试过，不会下调任何判断；只有确实做了而且明显不合，
               才会影响可信度，而且单独一次不足以改变结论。
             </p>
@@ -718,7 +719,7 @@ export const ResultPage: React.FC<{ p: ChristianProfile; courses: Course[]; onCo
                 </div>
               ))}
             <p style={{ margin: 0, fontSize: 10.5, color: '#98A2B3', lineHeight: 1.7 }}>
-              完成课程只说明你完成了一次学习，不会自动提高倾向指数；它会成为下一次画像更新的学习证据。
+              完成课程只说明你完成了一次学习，不会提高倾向指数。
             </p>
           </div>
         </section>

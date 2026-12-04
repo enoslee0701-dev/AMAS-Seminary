@@ -239,5 +239,5 @@ export function experimentSummary(list: ValidationExperiment[]): string {
   const reviewed = n('reviewed');
   if (!list.length) return '还没有进行中的验证实验。画像目前只有测评作为依据。';
   if (!reviewed) return `${active} 个验证实验进行中。完成并复盘后，会成为检验这份画像的真实证据。`;
-  return `已完成 ${reviewed} 轮验证${active ? `，另有 ${active} 个进行中` : ''}。这些结果已计入画像的证据可信度。`;
+  return `已完成 ${reviewed} 轮验证${active ? `，另有 ${active} 个进行中` : ''}。下次评估时，这些结果会计入可信度。`;
 }

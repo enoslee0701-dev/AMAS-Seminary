@@ -10,6 +10,7 @@ import {
   Building2, Handshake, BookOpen, Library as LibraryIcon,
 } from 'lucide-react';
 import { initialAvatar } from '../services/imageFallback';
+import { features } from '../services/features';
 import { MODAL_LAYER } from '../services/layers';
 import { readGrowthRole, archImg } from '../services/growthArchetypes';
 import { listFavorites as libListFavorites } from '../services/libraryService';
@@ -513,7 +514,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
 
   // Quick links to real feature views (everyone).
   const quickLinks = [
-    { icon: Sparkles, label: '口袋神学', desc: 'AI 灵修与解经助手', to: ViewState.POCKET_THEOLOGY, tint: 'text-violet-600 bg-violet-50' },
+    { icon: Sparkles, label: '口袋神学', desc: '每天几分钟的神学微课', to: ViewState.POCKET_THEOLOGY, tint: 'text-violet-600 bg-violet-50' },
     { icon: Megaphone, label: '校园公告', desc: '最新通知与活动', to: ViewState.ALL_ANNOUNCEMENTS, tint: 'text-amber-600 bg-amber-50' },
     { icon: Building2, label: '学院介绍', desc: '关于 AMAS 与院系', to: ViewState.COLLEGE_OVERVIEW, tint: 'text-sky-600 bg-sky-50' },
     { icon: Handshake, label: '招生合作', desc: '教会与机构合作', to: ViewState.COOPERATION, tint: 'text-teal-600 bg-teal-50' },
@@ -709,9 +710,13 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                   {pushRevokeNote}
                 </p>
               )}
-              <button onClick={() => setSettingsPanel('password')} className="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 text-sm font-medium border border-slate-100 transition-colors flex items-center justify-between">
-                <span>修改密码</span><ChevronRight size={14} className="text-slate-300" />
-              </button>
+              {features.passwordChange ? (
+                <button onClick={() => setSettingsPanel('password')} className="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 text-sm font-medium border border-slate-100 transition-colors flex items-center justify-between">
+                  <span>修改密码</span><ChevronRight size={14} className="text-slate-300" />
+                </button>
+              ) : (
+                <p className="px-4 py-3 rounded-xl border border-slate-100 text-sm text-slate-600">要修改密码，请联系教务处。App 里暂时不能自己改。</p>
+              )}
               <button onClick={() => setSettingsPanel('privacy')} className="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 text-sm font-medium border border-slate-100 transition-colors flex items-center justify-between">
                 <span>隐私设置</span><ChevronRight size={14} className="text-slate-300" />
               </button>

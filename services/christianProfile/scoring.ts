@@ -133,7 +133,7 @@ export function scoreAssessment(
   level: AssessmentLevel,
   answers: Answer[],
   completedAt = new Date().toISOString(),
-  /** 已有的外部证据（课程 / 服事 / 导师 / 同伴）。当前版本调用方尚未接入，默认空。 */
+  /** 已有的外部证据（服事复盘 / 导师 / 同伴观察）。只影响可信度，不进入倾向指数。 */
   externalEvidence: ChristianProfileEvidence[] = [],
 ): ChristianProfile {
   const byId = new Map(answers.map(a => [a.itemId, a]));

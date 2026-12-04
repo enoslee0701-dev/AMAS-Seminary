@@ -78,9 +78,11 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
 
     /** 一次只开一个弹窗。 */
     const [modal, setModal] = useState<
-      null | 'guide' | 'info' | 'members' | 'theme' | 'password' | 'share' | 'playlist' | 'bible' | 'pastor'
+      null | 'guide' | 'info' | 'members' | 'theme' | 'share' | 'playlist' | 'bible' | 'pastor'
     >(null);
     const closeModal = () => setModal(null);
+    /** 房间密码单独一个开关：只有房主能打开。 */
+    const [showPasswordSettings, setShowPasswordSettings] = useState(false);
     const [viewingMember, setViewingMember] = useState<RoomMember | null>(null);
     const [bibleStep, setBibleStep] = useState<'books' | 'chapters'>('books');
     const [bibleTab, setBibleTab] = useState<'OT' | 'NT'>('OT');
@@ -663,7 +665,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     const handleSavePassword = async (newPass: string) => {
         const next: Room = { ...activeVoiceRoom, password: newPass ? newPass : undefined };
         onUpdateRoom(next);
-        closeModal();
+        setShowPasswordSettings(false);
         if (!isBackendConfigured()) {
             showToast(newPass ? "房间密码已设置（本机生效）" : "房间密码已取消（本机生效）");
             return;
@@ -906,8 +908,8 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
             onShare={async (comment) => { await onShareToFeed(activeVoiceRoom, comment); closeModal(); }}
           />
         )}
-        {modal === 'password' && (
-          <PasswordSettingsModal onClose={closeModal} onSave={handleSavePassword} initialPassword={activeVoiceRoom.password} />
+        {showPasswordSettings && (
+          <PasswordSettingsModal onClose={() => setShowPasswordSettings(false)} onSave={handleSavePassword} initialPassword={activeVoiceRoom.password} />
         )}
         {modal === 'info' && (
           <RoomInfoModal
@@ -917,7 +919,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
             onGuide={() => setModal('guide')}
             onShare={() => setModal('share')}
             onTheme={() => setModal('theme')}
-            onPassword={() => setModal('password')}
+            onPassword={() => { if (isHost) { closeModal(); setShowPasswordSettings(true); } }}
             onPastor={isPrayerRoom && features.aiPastor ? () => setModal('pastor') : undefined}
             onExit={exitRoom}
           />
