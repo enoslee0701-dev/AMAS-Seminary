@@ -10,7 +10,7 @@ import {
   ITEM_BANK, ORIENTATION_KEYS, ASSESSMENT_VERSIONS, SCORING_VERSION, ITEM_VERSION, LANGUAGE_VERSION,
   type Item, type OrientationKey, type FaithFacet, type PracticeKey, type ReadinessFacet, type AssessmentLevel,
 } from './items';
-import { ARCHETYPES_BASE, archetypeByKey } from '../growthArchetypes';
+import { archetypeByKey } from '../growthArchetypes';
 import {
   computeConfidence, buildSourceRows, overallConfidence, isValidEvidence,
   type ConfidenceLevel, type ConflictLevel, type ChristianProfileEvidence, type SourceRow,
@@ -333,7 +333,7 @@ export function scoreAssessment(
 // ------------------------------------------------------------
 // 推荐引擎（规则式，deterministic；措辞为“建议尝试”）
 // ------------------------------------------------------------
-const COURSES_BY_ORIENTATION: Record<OrientationKey, string[]> = {
+export const COURSES_BY_ORIENTATION: Record<OrientationKey, string[]> = {
   teacher: ['c_dr_marking', 'c_homiletics', 'c_lay_systematic'],
   explorer: ['c_dr_marking', 'c_greek', 'c_bible_geography'],
   equipper: ['c_disciple', 'c_sunday_school', 'c_newbeliever'],

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "node scripts/check-voice-config.mjs && vite build",
     "preview": "vite preview",
+    "app": "vite build && vite preview --open",
     "test": "vitest run",
     "test:watch": "vitest",
     "content:check": "vitest run tests/content",

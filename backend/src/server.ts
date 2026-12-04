@@ -15,6 +15,8 @@ import http from 'node:http';
 import { WebSocket } from 'ws';
 import { config } from './config.js';
 import { registerHealthRoutes } from './routes/health.js';
+import { registerClientErrorRoutes } from './routes/clientErrors.js';
+import { errorHandler, requestLog } from './middleware/observability.js';
 import { registerVoiceRoutes } from './routes/voice.js';
 import { registerRoomRoutes } from './routes/rooms.js';
 import { registerPrayerRoutes } from './routes/prayer.js';
@@ -42,12 +44,14 @@ import { registerPtRoutes } from './routes/pt.js';
 import { registerGrowthRoutes } from './routes/growth.js';
 import { requireAuth, requireAdmin, warnIfNoAppSecret, warnIfJwtDerived } from './middleware/auth.js';
 import { generalApiLimiter, tokenLimiter } from './middleware/rateLimit.js';
+import { safeErrorMessage } from './realtime/logRedact.js';
 import { identityEnvLines } from './diagnostics/identityEnv.js';
 
 // RB-06 · 生产启动护栏现在由最上面的 `./bootstrap/productionGate.js` 执行 ——
 // 必须早于 db.ts 的模块加载，详见该文件。这里不再重复调用。
 
 const app = express();
+app.use(requestLog);
 app.use(cors({
   origin: (origin, cb) => {
     if (!origin) return cb(null, true);
@@ -93,6 +97,7 @@ app.get('/api/courses/:id/files/:fileId', requireAuth);
 app.delete('/api/courses/:id/files/:fileId', requireAdmin);
 
 registerHealthRoutes(app);
+registerClientErrorRoutes(app);
 registerVoiceRoutes(app);
 registerRoomRoutes(app);
 registerPrayerRoutes(app);
@@ -114,6 +119,7 @@ registerPushRoutes(app);
 registerPtRoutes(app);
 registerGrowthRoutes(app);
 registerAiRoutes(app);
+app.use(errorHandler);
 
 const server = http.createServer(app);
 
@@ -204,6 +210,11 @@ function shutdown(signal: NodeJS.Signals): void {
     process.exit(0);
   });
 }
+
+/* 某个接口漏接了异步错误，不该让所有人一起掉线。记下来，继续服务。 */
+process.on('unhandledRejection', reason => {
+  console.error(`[amas-backend] unhandled rejection: ${safeErrorMessage(reason)}`);
+});
 
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));

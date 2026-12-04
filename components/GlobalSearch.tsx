@@ -7,7 +7,8 @@ import {
 import { Course, NewsItem, ViewState } from '../types';
 import { pushBackHandler } from '../services/navigation/backButton';
 import { describeFeed, type FeedStatus } from '../services/newsFeed';
-import { cacheDateText } from '../services/libraryCatalogCache';
+import { cacheDateText, readLibraryCache } from '../services/libraryCatalogCache';
+import { loadAppBooks, requestBook } from '../services/libraryContent';
 import type { CourseCatalogState } from '../services/courseCatalogSource';
 
 interface GlobalSearchProps {
@@ -161,6 +162,18 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* 上次打开图书馆时拿到的书目，加上 App 自带的书。 */
+  const [books, setBooks] = useState<{ title: string; author?: string }[]>(
+    () => readLibraryCache<{ id: string; title: string; author?: string }>()?.books ?? [],
+  );
+  useEffect(() => {
+    let cancelled = false;
+    void loadAppBooks().then(own => {
+      if (!cancelled && own.length) setBooks(list => [...list, ...own.filter(b => !list.some(x => x.title === b.title))]);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
   const results = useMemo(() => {
     if (!q) return null;
     const hit = (...fields: (string | undefined)[]) =>
@@ -168,13 +181,14 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
     return {
       courses: courses.filter(c => hit(c.title, c.instructor, c.category, c.level)).slice(0, 10),
       news: newsItems.filter(n => hit(n.title, n.content)).slice(0, 5),
+      books: books.filter(b => hit(b.title, b.author)).slice(0, 6),
       pages: COLLEGE_PAGES.filter(p => hit(p.name, p.keywords)).slice(0, 6),
       features: FEATURES.filter(f => hit(f.name, f.sub, f.keywords)).slice(0, 4),
     };
-  }, [q, courses, newsItems]);
+  }, [q, courses, newsItems, books]);
 
   const total = results
-    ? results.courses.length + results.news.length + results.pages.length + results.features.length
+    ? results.courses.length + results.news.length + results.books.length + results.pages.length + results.features.length
     : 0;
 
   const go = (fn: () => void) => { fn(); onClose(); };
@@ -388,6 +402,20 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
                 icon={Megaphone} iconBg="#FDE8D2" iconColor="#C2660A"
                 title={n.title} sub={n.date}
                 onClick={() => go(() => onViewChange(ViewState.ALL_ANNOUNCEMENTS))}
+              />
+            ))}
+          </>
+        )}
+
+        {results && results.books.length > 0 && (
+          <>
+            <GroupTitle>图书</GroupTitle>
+            {results.books.map(b => (
+              <Row
+                key={b.title}
+                icon={Library} iconBg="#DCE4F4" iconColor="#04285F"
+                title={b.title} sub={b.author ?? ''}
+                onClick={() => go(() => { requestBook(b.title); onViewChange(ViewState.LIBRARY); })}
               />
             ))}
           </>

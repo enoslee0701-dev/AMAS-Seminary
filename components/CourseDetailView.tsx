@@ -899,6 +899,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                   const status = statusOf(lesson);
                   const isActive = status === 'in-progress';
                   const isDone = status === 'completed';
+                  const score = getCourseRecord(course.id).quiz?.[lesson.no];
                   return (
                     <div
                       key={lesson.no}
@@ -938,7 +939,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                                 </span>
                              )}
                              {!isLessonReady(lesson) && <span className="text-slate-500">筹备中</span>}
-                             {lesson.quiz.length > 0 && <span className="text-slate-500">有测验</span>}
+                             {lesson.quiz.length > 0 && <span className="text-slate-500">{score ? `测验答对 ${score.right}/${score.total}` : '有测验'}</span>}
                           </div>
                        </div>
 

@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Undo2, X, BookOpen, Sparkles, ShieldCheck, Target } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Undo2, X, BookOpen, ShieldCheck, Target } from 'lucide-react';
 import type { Course } from '../types';
 import {
   buildStages, SECONDS_PER_ITEM, ASSESSMENT_VERSIONS,
@@ -15,6 +15,7 @@ import {
   readExperiments, createExperiment, advanceExperiment, cancelExperiment,
   saveReflection, saveMentorObservation, reviewExperiment, readReflections,
 } from '../services/christianProfile/store';
+import { courseEvidence } from '../services/christianProfile/courseEvidence';
 import {
   EXPERIMENT_STATUS_LABEL, OUTCOME_LABEL, OUTCOME_HINT, INCONCLUSIVE_REASON_LABEL,
   experimentSummary, canReview, normalizeOutcome,
@@ -112,8 +113,8 @@ const ChristianProfileView: React.FC<Props> = ({ level, courses, onCourseClick, 
     saveSession({ level, assessmentVersion: version, startedAt: resumable?.startedAt ?? new Date().toISOString(), updatedAt: new Date().toISOString(), answers: next });
   };
   const finish = (all: Answer[]) => {
-    /* 之前记下的服侍复盘与导师观察只影响可信度，不碰倾向指数（见 evidence.ts）。 */
-    const p = scoreAssessment(level, all, undefined, readEvidence());
+    /* 之前记下的服侍复盘、导师观察和学完的课只影响可信度与依据，不碰倾向指数（见 evidence.ts）。 */
+    const p = scoreAssessment(level, all, undefined, [...readEvidence(), ...courseEvidence()]);
     saveChristianProfile(p);
     setProfile(p); setPhase('result'); onCompleted?.(p);
   };

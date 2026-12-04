@@ -1,5 +1,5 @@
 import { HandHeart, Music, BookOpen, Mic2, Coffee } from 'lucide-react';
-import type { RoomType, BibleChapter, Song } from './types';
+import type { RoomType, BibleChapter } from './types';
 
 export const THEME_CONFIGS: Record<RoomType, { icon: any, color: string, bg: string, desc: string, label: string, guide: string[] }> = {
   prayer: {
@@ -20,11 +20,9 @@ export const THEME_CONFIGS: Record<RoomType, { icon: any, color: string, bg: str
     color: 'text-amber-500',
     bg: 'bg-amber-50',
     desc: '用诗歌和颂词，将荣耀归给神。',
-    // 原文写「点歌」「所有人跟着音乐一起敬拜」——App 内没有任何音频播放能力，
-    // 也没有跨设备同步。取得诗歌版权授权、真正能播之前，不要写回这些话。
     guide: [
-        "点击顶部可以查看推荐诗歌清单。",
-        "App 内暂不提供诗歌播放，可自行使用其他播放设备一同敬拜。",
+        "点「推荐诗歌」看歌词；放了录音的可以播放。",
+        "每个人各放各的，不会同步播放。",
         "成员列表显示此刻也在房间里的人。"
     ]
   },
@@ -150,10 +148,4 @@ export const INITIAL_BIBLE_DATA: BibleChapter[] = [
       "6 我一生一世必有恩惠慈爱随着我；我且要住在耶和华的殿中，直到永远。",
     ],
   },
-];
-
-export const PRAISE_SONGS: Song[] = [
-  { id: 's1', title: '这一生最美的祝福', artist: '赞美之泉', duration: '04:20' },
-  { id: 's2', title: '恩典之路', artist: '赞美之泉', duration: '03:45' },
-  { id: 's3', title: '如鹿切慕溪水', artist: '约书亚乐团', duration: '05:10' },
 ];

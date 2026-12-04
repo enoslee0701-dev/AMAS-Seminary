@@ -1,12 +1,13 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Dialog from './ui/Dialog';
+import ScriptureQuotes from './ui/ScriptureQuotes';
 import { Toast } from './ui/Toast';
 import { Search, BookOpen, Bot, Send, X, FileText, Headphones, Star } from 'lucide-react';
 import { generateTheologicalResponse, aiFailed } from '../services/geminiService';
 import BookAdminPanel from './library/BookAdminPanel';
 import BookReader, { lastChapter } from './library/BookReader';
-import { loadAppBooks, shelve, type AppBook } from '../services/libraryContent';
+import { loadAppBooks, shelve, takeRequestedBook, type AppBook } from '../services/libraryContent';
 import { features } from '../services/features';
 import { canManageLibraryBooks } from '../services/permissions';
 import { useServerRoles } from '../services/useServerRoles';
@@ -117,6 +118,10 @@ const LibraryView: React.FC = () => {
     return () => { cancelled = true; };
   }, []);
   const [reading, setReading] = useState<AppBook | null>(null);
+  useEffect(() => {
+    const title = takeRequestedBook();
+    if (title) setSearchQuery(title);
+  }, []);
   /* 首屏：上次在线存下来的真书目优先，没有才用那 6 本示例。
      课程目录和公告早就这么做了，图书馆一直缺这一层（见
      services/libraryCatalogCache）。 */
@@ -667,6 +672,7 @@ const LibraryView: React.FC = () => {
               {aiResponse && (
                 <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 text-slate-800 text-sm leading-7">
                   <p className="whitespace-pre-wrap">{aiResponse}</p>
+                  <ScriptureQuotes text={aiResponse} />
                   <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 italic">
                     注：AI 生成内容仅供学术参考，请查考圣经原文。
                   </div>

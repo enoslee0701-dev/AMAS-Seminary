@@ -1,7 +1,7 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  BookOpen, ChevronDown, ChevronRight, Headphones, ListMusic, Loader2, Lock, Mic, MicOff,
+  ChevronDown, ChevronRight, Headphones, ListMusic, Loader2, Lock, Mic, MicOff,
   Minimize2, Minus, MoreHorizontal, PhoneOff, Plus as PlusIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,7 @@ import FellowshipShareWall from './FellowshipShareWall';
 import { useRoomPresence } from './useRoomPresence';
 import { useRoomVoice } from './useRoomVoice';
 import { useSharedReading } from './useSharedReading';
-import { INITIAL_BIBLE_DATA, PRAISE_SONGS, THEME_CONFIGS } from './constants';
+import { INITIAL_BIBLE_DATA, THEME_CONFIGS } from './constants';
 import type { BibleChapter, Room, RoomType } from './types';
 import BibleSelectorModal, { type BibleBook } from './modals/BibleSelectorModal';
 import PasswordSettingsModal from './modals/PasswordSettingsModal';
@@ -840,13 +840,12 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                 <SermonNotesPanel roomId={activeVoiceRoom.id} isHost fontSize={fontSize} onFontSizeChange={setFontSize} />
               )}
 
-              {/* App 里没有音频播放能力，只给清单，不显示任何播放状态。 */}
               {currentType === 'praise' && (
                 <button type="button" onClick={() => setModal('playlist')} className="w-full flex items-center gap-3 rounded-2xl bg-white/10 p-4 text-left">
                   <ListMusic size={22} className="text-amber-200 shrink-0" aria-hidden="true" />
                   <span className="flex-1 min-w-0">
                     <span className="block text-[15px] font-bold">推荐诗歌</span>
-                    <span className="block text-xs text-amber-200/80 mt-0.5">共 {PRAISE_SONGS.length} 首</span>
+                    <span className="block text-xs text-amber-200/80 mt-0.5">看歌词、播放录音</span>
                   </span>
                   <ChevronRight size={18} className="text-white/50 shrink-0" aria-hidden="true" />
                 </button>

@@ -4,7 +4,6 @@ export type { VoiceRoomOverlayProps } from './VoiceRoomOverlay';
 export { default as UserProfileModal } from './modals/UserProfileModal';
 export {
   THEME_CONFIGS,
-  PRAISE_SONGS,
   INITIAL_BIBLE_DATA,
   BIBLE_STRUCTURE,
 } from './constants';
@@ -12,7 +11,6 @@ export type {
   Room,
   RoomType,
   BibleChapter,
-  Song,
 } from './types';
 export {
   SAMPLE_RATE,

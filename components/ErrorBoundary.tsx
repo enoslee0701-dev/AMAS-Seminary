@@ -2,6 +2,7 @@ import React from 'react';
 import { SCHOOL } from '../content/school';
 import { AlertTriangle, RefreshCw, Mail, ChevronDown, ChevronUp } from 'lucide-react';
 import i18n from '../i18n';
+import { reportError } from '../services/reportError';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
@@ -34,7 +35,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo): void {
-    // Log to console so devs / Sentry hooks can capture it.
+    reportError(error, info.componentStack);
     console.error('[ErrorBoundary] Caught render error:', error);
     console.error('[ErrorBoundary] Component stack:', info.componentStack);
     this.setState({ componentStack: info.componentStack ?? null });

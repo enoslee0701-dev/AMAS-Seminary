@@ -24,13 +24,6 @@ export interface Room {
   locked?: boolean;
 }
 
-export interface Song {
-  id: string;
-  title: string;
-  artist: string;
-  duration: string;
-}
-
 export interface BibleChapter {
   book: string;
   chapter: number;

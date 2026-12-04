@@ -106,6 +106,7 @@ describe('上课', () => {
     await click(button(/^学完了$/));                         // 丙课还没内容，回到课程页
     expect(progress).toHaveBeenLastCalledWith('c_demo', 67, 2);
     expect(document.querySelector('[role=dialog]')).toBeNull();
+    expect(text(), '测验成绩留在课节列表里').toContain('测验答对 1/1');
   });
 
   it('★ 中途离开，下次从上次那一节接着学', async () => {

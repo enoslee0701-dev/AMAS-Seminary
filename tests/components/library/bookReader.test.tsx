@@ -18,7 +18,7 @@ vi.mock('../../../services/libraryContent', async () => {
   const { parseBook } = await import('../../../services/libraryContent/parse');
   const real = await vi.importActual<typeof import('../../../services/libraryContent')>('../../../services/libraryContent');
   return {
-    shelve: real.shelve,
+    ...real,
     loadAppBooks: async () => [
       parseBook('b_small', '书名：小册子\n作者：学院编写\n\n# 第一章 开端\n第一章的正文。\n\n# 第二章 扩展\n第二章的正文。\n').book,
       parseBook('b_pdf', '书名：认识神\n文件：https://files.example.org/a.pdf\n').book,

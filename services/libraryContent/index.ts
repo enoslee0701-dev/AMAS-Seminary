@@ -24,3 +24,8 @@ export function shelve<T extends { id: string | number; title: string }>(catalog
   for (const b of extra) contents.set(b.id, b);
   return { extra, contents };
 }
+
+let requested = '';
+/** 搜索里点了一本书：下次打开图书馆时直接找到它。 */
+export const requestBook = (title: string): void => { requested = title; };
+export const takeRequestedBook = (): string => { const t = requested; requested = ''; return t; };
