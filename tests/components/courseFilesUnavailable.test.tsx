@@ -81,7 +81,10 @@ describe('学习资料：没问到就别说「这门课没有」', () => {
 
     expect(statusText(), '没问到却说成这门课没有资料').not.toContain('暂无可下载资料');
     expect(statusText()).toContain('没有配置后端地址');
-    expect(statusText(), '要说清现在看到的是什么').toContain('示例');
+    /* 2026-12-04 起这里不再摆一列「示例」资料（方案 S0-03）：原来要说清「下面是示例」，
+       现在要保证根本没有那一列。 */
+    expect(text(), '不许再摆示例资料').not.toContain('• 示例');
+    expect(text()).not.toContain('.pdf');
   });
 
   it('★ 503：说数据服务不可用，并给重试', async () => {

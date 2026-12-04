@@ -62,7 +62,7 @@ import { writeCourseProgressMap, readCourseProgress } from '../../services/cours
 
 const catalog = [
   { id: 'c_old', title: '很久以前那门', instructor: '讲师甲', category: '圣经研究', level: '学士', thumbnail: '', totalLessons: 10, progress: 0, completedLessons: 0 },
-  { id: 'c_now', title: '现在要学那门', instructor: '讲师乙', category: '圣经研究', level: '学士', thumbnail: '', totalLessons: 10, progress: 0, completedLessons: 0 },
+  { id: 'c_hebrews', title: '现在要学那门', instructor: '讲师乙', category: '圣经研究', level: '学士', thumbnail: '', totalLessons: 10, progress: 0, completedLessons: 0 },
 ];
 const LONG_AGO = '2026-01-01T00:00:00.000Z';
 
@@ -137,7 +137,7 @@ describe('标记完成 → 落盘时刻 → 重开之后的卡片', () => {
     await click(byLabel('标记为已完成'), '标记为已完成');
 
     const after = new Date().toISOString();
-    const saved = readCourseProgress().c_now;
+    const saved = readCourseProgress().c_hebrews;
     expect(saved, '点了「标记为已完成」却没往这台设备上写').toBeTruthy();
     /* 课节表里本来就有标成 completed 的（CourseDetailView 的 seedCount 会把它们
        算进去），所以这里不钉死具体数字，只要求「这台设备上确实记下了完成节数」。
@@ -163,7 +163,7 @@ describe('标记完成 → 落盘时刻 → 重开之后的卡片', () => {
     await waitFor(() => byLabel('标记为已完成') !== null, '课程详情页没出现课节的完成按钮');
     await click(byLabel('标记为已完成'), '标记为已完成');
 
-    expect(readCourseProgress().c_now?.completedLessons, '云端失败把本机那份也带没了')
+    expect(readCourseProgress().c_hebrews?.completedLessons, '云端失败把本机那份也带没了')
       .toBeGreaterThanOrEqual(1);
   });
 });

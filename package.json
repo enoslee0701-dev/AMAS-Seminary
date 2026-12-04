@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "content:check": "vitest run tests/content",
     "test:e2e": "node tests/e2e/smoke.mjs",
     "test:regression": "node backend/node_modules/tsx/dist/cli.mjs scripts/verify-room-presence.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-room-reading-position.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-rooms-render.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-phase5.mjs && node backend/node_modules/tsx/dist/cli.mjs scripts/verify-system-room-moderator.mjs",
     "verify:local-release": "npm run test && npm run --prefix backend test:local && tsc --noEmit && tsc --noEmit -p backend/tsconfig.json && npm run build && npm run test:regression",

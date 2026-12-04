@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import CourseProgressNotice from './CourseProgressNotice';
-import { ChevronLeft, ChevronDown, ChevronUp, Video, Lock, CheckCircle, FileText, Download, Clock, Share2, MoreHorizontal, BookOpen, AlertCircle, Heart, Flag, Link as LinkIcon, ZoomIn, ZoomOut, X, Edit2, Save, Image as ImageIcon, Upload, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronDown, ChevronUp, Video, Lock, CheckCircle, FileText, Download, Clock, Share2, MoreHorizontal, BookOpen, AlertCircle, Heart, Flag, Link as LinkIcon, X, Edit2, Save, Image as ImageIcon, Upload, RefreshCw } from 'lucide-react';
 import { Course, TheologyCategory } from '../types';
-import { MOCK_COURSE_DETAILS } from '../constants';
+import { loadCourseContent, isLessonReady, type CourseContent, type Lesson } from '../services/courseContent';
+import { getCourseRecord } from '../services/lessonRecord';
+import LessonPlayer from './course/LessonPlayer';
 import { canEditCourses, canManageCourseFiles } from '../services/permissions';
 import { fetchRoles } from '../services/supabaseAuth';
 import { initialAvatar } from '../services/imageFallback';
@@ -161,101 +163,54 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   }, []);
   const canUpload = canManageCourseFiles(serverRoles);
 
-  // PDF Preview State
-  const [previewFile, setPreviewFile] = useState<{title: string, size: string} | null>(null);
-  
-  // Fallback mock details if specific course details aren't defined
-  const details = MOCK_COURSE_DETAILS[course.id] || MOCK_COURSE_DETAILS['c_1cor'];
-  const hasSyllabus = Array.isArray(details?.syllabus) && details.syllabus.length > 0;
+  /* 这门课自己的内容（content/courses/<课程编号>.md）。没有就是没有，不拿别的课顶替。
+     content: undefined = 还在读；null = 这门课还没有内容文件。 */
+  const [content, setContent] = useState<CourseContent | null | undefined>(undefined);
+  useEffect(() => {
+    let cancelled = false;
+    setContent(undefined);
+    void loadCourseContent(course.id).then(
+      c => { if (!cancelled) setContent(c); },
+      () => { if (!cancelled) setContent(null); },
+    );
+    return () => { cancelled = true; };
+  }, [course.id]);
+  const lessons: Lesson[] = content?.lessons ?? [];
 
-  // Initialize with the first lesson or the first 'in-progress' one (null-safe if syllabus empty)
-  const initialLesson = hasSyllabus
-    ? (details.syllabus.find((l: any) => l.status === 'in-progress') || details.syllabus[0])
-    : null;
-  const [currentLesson, setCurrentLesson] = useState<any>(initialLesson);
-
-  // Helper for Syllabus Icons
-  const getLessonIcon = (status: string) => {
-    if (status === 'locked') return <Lock size={16} className="text-slate-300" />;
-    if (status === 'completed') return <CheckCircle size={16} className="text-emerald-500" />;
-    return <BookOpen size={16} className="text-blue-600" />;   // 不是「可播放」，是「可以学」
-  };
-
-  // --- Per-user lesson completion -----------------------------------------
-  const syllabus: any[] = hasSyllabus ? details.syllabus : [];
-  const totalLessons = syllabus.length || course.totalLessons || 0;
-  // Seed from whichever is larger: the static "completed" markers, or the
-  // user's persisted completed-count (reconstructed as the first N lessons,
-  // which matches the sequential-unlock model below).
-  const seedCount = Math.max(
-    syllabus.filter((l) => l.status === 'completed').length,
-    course.completedLessons || 0,
-  );
-  const [completedIds, setCompletedIds] = useState<Set<string>>(
-    () => new Set(syllabus.slice(0, seedCount).map((l) => l.id)),
-  );
-  // A lesson is open once every lesson before it is complete (the first is
-  // always open). Completion drives unlocking, so progress is actually reachable.
-  const isUnlocked = (idx: number) => idx === 0 || syllabus.slice(0, idx).every((l) => completedIds.has(l.id));
-  const statusOf = (lesson: any, idx: number) =>
-    completedIds.has(lesson.id) ? 'completed' : (isUnlocked(idx) ? 'in-progress' : 'locked');
-
-  const completedCount = completedIds.size;
+  /* 学完几节：账号里存的是一个数字，课节按顺序解锁，所以「学完」就是前 N 节。 */
+  const [done, setDone] = useState(course.completedLessons || 0);
+  useEffect(() => { setDone(course.completedLessons || 0); }, [course.id, course.completedLessons]);
+  const totalLessons = lessons.length || course.totalLessons || 0;
+  const completedCount = Math.min(done, lessons.length);
   const progressPct = totalLessons ? Math.round((completedCount / totalLessons) * 100) : 0;
+  const statusOf = (lesson: Lesson) =>
+    lesson.no <= completedCount ? 'completed' : lesson.no === completedCount + 1 ? 'in-progress' : 'locked';
 
-  const toggleComplete = (lesson: any, idx: number, e: React.MouseEvent) => {
-    e.stopPropagation(); // don't trigger play
-    if (statusOf(lesson, idx) === 'locked') return;
-    /* onProgressChange 原本写在 setCompletedIds 的 updater 里面。
-       updater 是在渲染/协调阶段跑的，在那里调用父组件的 setState 会触发
-       React 的「Cannot update a component while rendering a different
-       component」警告 —— 实测确实报了。而且 updater 在并发渲染下可能被
-       调用多次，进度就会被重复上报。
-       改为在事件处理里先算出下一份集合，再分别 setState 和上报。 */
-    const next = new Set(completedIds);
-    if (next.has(lesson.id)) next.delete(lesson.id); else next.add(lesson.id);
-    setCompletedIds(next);
-    const count = next.size;
-    const pct = totalLessons ? Math.round((count / totalLessons) * 100) : 0;
-    onProgressChange?.(course.id, pct, count);
+  const setCompleted = (count: number) => {
+    setDone(count);
+    onProgressChange?.(course.id, totalLessons ? Math.round((count / totalLessons) * 100) : 0, count);
   };
 
-  const handleLessonClick = (lesson: any, idx: number) => {
-    if (statusOf(lesson, idx) === 'locked') {
-      alert("请先完成上一节课程的学习。");
-      return;
-    }
-    setCurrentLesson(lesson);   // 只是选中这一节；没有播放这回事
+  const toggleComplete = (lesson: Lesson, e: React.MouseEvent) => {
+    e.stopPropagation(); // 不要顺带打开这一节
+    setCompleted(statusOf(lesson) === 'completed' ? lesson.no - 1 : lesson.no);
   };
 
+  const [openLesson, setOpenLesson] = useState<number | null>(null);
+  const playing = openLesson === null ? undefined : lessons[openLesson - 1];
+  /** 「继续学习」去的那一节：上次学到的优先，其次是第一节还没学完的。 */
+  const resumeLesson = (() => {
+    const last = getCourseRecord(course.id).lastLesson;
+    const open = lessons.filter(l => isLessonReady(l) && statusOf(l) !== 'locked');
+    return open.find(l => l.no === last && statusOf(l) !== 'completed')
+      ?? open.find(l => statusOf(l) !== 'completed') ?? open[0];
+  })();
 
-
-  const handleDownload = (filename: string) => {
-    // Real browser download. The course-files backend endpoint isn't built
-    // yet, so we generate a placeholder text payload here. Once
-    // `GET /api/courses/:id/files/:fileId` exists, replace the inline blob
-    // with a fetch + signed URL. — TODO(course-files)
-    const content = `AMAS · 课程资料\n\n标题：${filename}\n时间：${new Date().toISOString()}\n\n（此为占位文件，真实内容将由后端 /api/courses/:id/files 接口在生产环境提供。）\n`;
-    try {
-      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${filename}.txt`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      // Defer revoke until after the click is fully processed.
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (err) {
-      console.warn('[CourseDetail] download failed:', err);
-    }
-    const next = new Set(downloaded); next.add(filename);
-    setDownloaded(next);
-    writeScoped('amas_downloaded_files', JSON.stringify(Array.from(next)));
-    setDownloadFileName(filename);
-    setShowDownloadToast(true);
-    setTimeout(() => setShowDownloadToast(false), 3000);
+  const flashToast = (text: string) => { setShareToast(text); setTimeout(() => setShareToast(null), 2500); };
+  const handleLessonClick = (lesson: Lesson) => {
+    if (statusOf(lesson) === 'locked') flashToast('学完上一节，这一节就会打开');
+    else if (isLessonReady(lesson)) setOpenLesson(lesson.no);
+    else flashToast('这一节还在筹备中');
   };
 
   // --- Real course materials (backend files) ------------------------------
@@ -618,86 +573,11 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
       setShowEditModal(false);
   };
 
-  // --- PDF Preview Overlay Component ---
-  const PdfPreviewOverlay = () => {
-    if (!previewFile) return null;
-
-    return (
-      <div className="fixed inset-0 z-[60] bg-slate-100 flex flex-col animate-in slide-in-from-bottom duration-300">
-        {/* Reader Header */}
-        <div className="bg-white px-4 py-3 shadow-sm flex items-center justify-between pt-safe-top border-b border-slate-200 z-10">
-           <button onClick={() => setPreviewFile(null)} className="p-2 -ml-2 rounded-full hover:bg-slate-100 transition">
-              <ChevronLeft size={24} className="text-slate-700" />
-           </button>
-           <div className="flex-1 mx-4 text-center">
-              <h3 className="text-sm font-bold text-slate-900 truncate">{previewFile.title}</h3>
-              <p className="text-[10px] text-slate-500">{previewFile.size}</p>
-           </div>
-           <button
-             onClick={() => handleDownload(previewFile.title)}
-             className="p-2 -mr-2 rounded-full hover:bg-blue-50 text-blue-600 transition relative"
-             aria-label={downloaded.has(previewFile.title) ? '已取回' : '下载'}
-           >
-              <Download size={20} />
-              {downloaded.has(previewFile.title) && <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-emerald-500 rounded-full border-2 border-white" />}
-           </button>
-        </div>
-
-        {/* Reader Content (Mock) */}
-        <div className="flex-1 overflow-y-auto p-4 flex justify-center bg-slate-200/50 relative">
-           <div className="w-full max-w-2xl bg-white shadow-lg min-h-[800px] p-8 md:p-12 space-y-6 text-slate-800 animate-fade-in">
-              <div className="border-b border-slate-100 pb-6 mb-6">
-                 <h1 className="text-2xl md:text-3xl font-serif font-bold text-center text-slate-900 leading-tight">{previewFile.title}</h1>
-                 <p className="text-center text-slate-400 text-xs mt-4 uppercase tracking-widest">AMAS Theological Seminary • Study Material</p>
-              </div>
-              
-              <div className="space-y-4">
-                 <div className="h-4 bg-slate-100 rounded w-full"></div>
-                 <div className="h-4 bg-slate-100 rounded w-11/12"></div>
-                 <div className="h-4 bg-slate-100 rounded w-full"></div>
-                 <div className="h-4 bg-slate-100 rounded w-4/5"></div>
-              </div>
-
-              <div className="py-4">
-                 <h2 className="text-lg font-bold text-slate-800 mb-3">1. Introduction</h2>
-                 <div className="space-y-3 text-slate-300">
-                    {/* Simulated Text Lines */}
-                    {Array.from({length: 8}).map((_, i) => (
-                       <div key={i} className="h-3 bg-slate-100 rounded w-full" style={{width: `${Math.random() * 20 + 80}%`}}></div>
-                    ))}
-                 </div>
-              </div>
-
-              <div className="flex justify-center py-8 opacity-50">
-                 <div className="w-16 h-16 border-4 border-slate-100 rounded-full flex items-center justify-center">
-                    <FileText size={32} className="text-slate-200" />
-                 </div>
-              </div>
-
-               <div className="space-y-3 text-slate-300">
-                  {Array.from({length: 12}).map((_, i) => (
-                     <div key={i} className="h-3 bg-slate-100 rounded w-full" style={{width: `${Math.random() * 30 + 70}%`}}></div>
-                  ))}
-               </div>
-           </div>
-
-           {/* Floating Controls */}
-           <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-slate-800/90 backdrop-blur text-white rounded-full px-6 py-2.5 flex items-center space-x-6 shadow-xl z-20">
-              <button className="hover:text-blue-300 transition"><ZoomOut size={18} /></button>
-              <span className="text-xs font-mono font-bold select-none">100%</span>
-              <button className="hover:text-blue-300 transition"><ZoomIn size={18} /></button>
-           </div>
-        </div>
-      </div>
-    );
-  };
-
   const isDean = course.instructor.includes('Dr. Kim Joy') || course.instructor.includes('HR. KIM');
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
       {/* PDF Preview Overlay */}
-      <PdfPreviewOverlay />
 
       {/* Edit Modal (Admin Only) */}
       {showEditModal && isAdmin && (
@@ -931,29 +811,32 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
         </div>
       )}
 
-      {/* 2. 课程视频区。
-           **这一版没有任何视频**：Course 与课节数据里都没有播放源，全组件也没有
-           一个 <video>。原来这里演的是「正在放课」—— 一个转圈的 spinner、一条
-           停在 1/3 的进度条、写死的「04:20 / 45:00」、能点的暂停/继续。
-           一帧都没有，却做得像在播。未实现的能力不得伪装存在，所以改成说实话。
-           课节列表与「标记完成」不动：那是用户自己点的，跟播放没关系。 */}
+      {/* 2. 封面：有课可学就直接开始，没有就照实说。 */}
       <div className="w-full aspect-video bg-slate-900 relative overflow-hidden shadow-lg">
          <img src={course.thumbnail} alt="" className="w-full h-full object-cover opacity-40" />
          <div className="absolute inset-0 flex flex-col items-center justify-center text-white p-5 text-center">
-            <Video size={28} className="opacity-70 mb-3" />
-            <p className="text-xs font-bold tracking-wide opacity-95 drop-shadow-md">
-               这门课还没有可以播放的内容
-            </p>
-            <p className="text-[11px] leading-relaxed opacity-80 mt-1.5 max-w-[18rem]">
-               学院把课程视频接进来之前，这里放不了课。讲义可以在下面的「学习资料」里看，
-               课节可以自己标记学过了。
-            </p>
-            {currentLesson?.title && (
-               <p className="text-[10px] opacity-70 mt-2">当前课节：{currentLesson.title}</p>
+            {resumeLesson ? (
+               <>
+                  <button
+                     onClick={() => setOpenLesson(resumeLesson.no)}
+                     className="min-h-[48px] px-6 rounded-full bg-white text-blue-900 text-base font-bold shadow-lg active:scale-95 transition"
+                  >
+                     {completedCount > 0 || getCourseRecord(course.id).lastLesson ? '继续学习' : '开始学习'}
+                  </button>
+                  <p className="text-sm mt-3 drop-shadow-md">第 {resumeLesson.no} 节 · {resumeLesson.title}</p>
+               </>
+            ) : content !== undefined && (
+               <>
+                  <Video size={28} className="opacity-70 mb-3" />
+                  <p className="text-sm font-bold drop-shadow-md">这门课还没有可以播放的内容</p>
+                  <p className="text-xs leading-relaxed opacity-90 mt-1.5 max-w-[18rem]">
+                     学院放上课文、音频或视频之后，就能在这里学习。已有的讲义在下面的「学习资料」里。
+                  </p>
+               </>
             )}
          </div>
 
-         {/* 自己标记出来的完成度，是真的，留着。 */}
+         {/* 自己学完的进度。 */}
          {progressPct > 0 && (
             <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20">
                <div className="h-full bg-blue-500" style={{ width: `${progressPct}%` }}></div>
@@ -976,9 +859,9 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
          </div>
          <div className="mb-4">
              <p className={`text-sm text-slate-600 leading-relaxed transition-all duration-300 ${isDescExpanded ? '' : 'line-clamp-3'}`}>
-                {details.description}
+                {content ? content.intro : content === null ? '这门课的简介还在准备中。' : ''}
              </p>
-             {details.description && details.description.length > 60 && (
+             {content && content.intro.length > 60 && (
                  <button 
                     onClick={() => setIsDescExpanded(!isDescExpanded)}
                     aria-expanded={isDescExpanded}
@@ -1044,17 +927,22 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
          {activeTab === 'syllabus' && (
             <div className="space-y-3 animate-fade-in">
                <div className="flex justify-between items-center mb-2 px-1">
-                  <span className="text-xs font-bold text-slate-500">共 {syllabus.length} 节课程</span>
-                  <span className="text-xs text-slate-400 font-semibold">已完成 {completedCount} / {syllabus.length}</span>
+                  <span className="text-xs font-bold text-slate-500">{lessons.length ? `共 ${lessons.length} 节课程` : '课程目录'}</span>
+                  {lessons.length > 0 && <span className="text-xs text-slate-500 font-semibold">已完成 {completedCount} / {lessons.length}</span>}
                </div>
-               {syllabus.map((lesson: any, idx: number) => {
-                  const isActive = currentLesson?.id === lesson.id;
-                  const status = statusOf(lesson, idx);
+               {content === null && (
+                  <p className="text-sm text-slate-600 leading-relaxed bg-white rounded-xl border border-slate-200 p-4">
+                     这门课的目录还在准备中。已有的讲义在「学习资料」里。
+                  </p>
+               )}
+               {lessons.map((lesson, idx) => {
+                  const status = statusOf(lesson);
+                  const isActive = status === 'in-progress';
                   const isDone = status === 'completed';
                   return (
                     <div
-                      key={lesson.id}
-                      onClick={() => handleLessonClick(lesson, idx)}
+                      key={lesson.no}
+                      onClick={() => handleLessonClick(lesson)}
                       className={`flex items-center p-3.5 rounded-xl border transition-all cursor-pointer ${
                          isActive
                            ? 'bg-blue-50/80 border-blue-400 ring-1 ring-blue-400/20 shadow-md'
@@ -1074,7 +962,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                              {isDone ? <CheckCircle size={12} /> : idx + 1}
                           </div>
                           {/* Connector Line */}
-                          {idx !== syllabus.length - 1 && (
+                          {idx !== lessons.length - 1 && (
                              <div className="absolute top-7 left-1/2 -translate-x-1/2 w-px h-6 bg-slate-100 -z-10"></div>
                           )}
                        </div>
@@ -1084,12 +972,13 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                              {lesson.title}
                           </h3>
                           <div className="flex items-center space-x-3 text-[10px]">
-                             <span className={`flex items-center ${isActive ? 'text-blue-600' : 'text-slate-400'}`}>
-                               <Clock size={10} className="mr-1"/> {lesson.duration}
-                             </span>
-                             {lesson.isFree && <span className="text-emerald-600 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100">免费试听</span>}
-                             {/* 原来这里写「播放中...」—— 没有任何东西在播。 */}
-                             {isActive && <span className="text-blue-600 font-bold">当前课节</span>}
+                             {lesson.minutes && (
+                                <span className={`flex items-center ${isActive ? 'text-blue-700' : 'text-slate-500'}`}>
+                                  <Clock size={10} className="mr-1"/> {lesson.minutes} 分钟
+                                </span>
+                             )}
+                             {!isLessonReady(lesson) && <span className="text-slate-500">筹备中</span>}
+                             {lesson.quiz.length > 0 && <span className="text-slate-500">有测验</span>}
                           </div>
                        </div>
 
@@ -1098,7 +987,9 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                           <div className="ml-3 shrink-0"><Lock size={16} className="text-slate-300" /></div>
                        ) : (
                           <button
-                            onClick={(e) => toggleComplete(lesson, idx, e)}
+                            onClick={(e) => toggleComplete(lesson, e)}
+                            /* 进度按顺序记，只有最后学完的那一节能撤回。 */
+                            disabled={isDone && lesson.no !== completedCount}
                             aria-label={isDone ? '标记为未完成' : '标记为已完成'}
                             /* 28×28 → 热区 46×46。左边与课时标题有 ml-3（12px）间隔，
                                扩 9px 碰不到；上下落在课时行自己的内边距里。 */
@@ -1119,6 +1010,11 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
 
          {/* --- Introduction Tab --- */}
          {activeTab === 'intro' && (
+            !content ? (
+               <p className="text-sm text-slate-600 leading-relaxed bg-white rounded-xl border border-slate-200 p-4">
+                  {content === null ? '这门课的详细介绍还在准备中。' : '正在读取…'}
+               </p>
+            ) : (
             <div className="space-y-4 animate-fade-in">
                <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
                   <h3 className="font-bold text-slate-900 text-sm mb-3 flex items-center">
@@ -1126,7 +1022,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                      课程目标
                   </h3>
                   <ul className="space-y-3">
-                     {details.objectives.map((obj: string, i: number) => (
+                     {content.objectives.map((obj, i) => (
                         <li key={i} className="flex items-start text-sm text-slate-600">
                            <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-2 mr-2.5 shrink-0"></div>
                            <span className="leading-6">{obj}</span>
@@ -1139,10 +1035,11 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                   <h3 className="font-bold text-slate-900 text-sm mb-3">适用人群</h3>
                   <div className="flex items-start text-sm text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100">
                       <BookOpen size={16} className="text-blue-500 mr-2 shrink-0 mt-0.5" />
-                      <span className="leading-6">{details.targetAudience}</span>
+                      <span className="leading-6">{content.audience}</span>
                   </div>
                </div>
             </div>
+            )
          )}
 
          {/* --- Materials Tab --- */}
@@ -1308,8 +1205,6 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                      })}
                   </>
                ) : (
-                  // No real files yet. Show the syllabus sample list (muted, not
-                  // downloadable) so the tab isn't empty, and say so plainly.
                   <>
                      {/* 「问到了、确实没有」和「根本没问到」要分开说 ——
                          后者原来也被说成「该课程暂无可下载资料」。 */}
@@ -1323,10 +1218,10 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                            {filesState.kind === 'loading'
                               ? '正在获取这门课的学习资料…'
                               : filesState.kind === 'failed'
-                                ? `${failureMessage(filesState.reason, '加载学习资料')}现在看不到这门课有没有资料；下面是资料示例，不是这门课的真实资料。`
+                                ? `${failureMessage(filesState.reason, '加载学习资料')}现在看不到这门课有没有资料。`
                                 : isAdmin
                                   ? '该课程暂无可下载资料，点击上方按钮上传。'
-                                  : '该课程暂无可下载资料。以下为资料示例。'}
+                                  : '该课程暂无可下载资料。'}
                         </p>
                      </div>
                      {filesState.kind === 'failed' && isRetryable(filesState.reason) && (
@@ -1338,18 +1233,6 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                            重试加载学习资料
                         </button>
                      )}
-                     {(details.materials || []).map((file: any, i: number) => (
-                        <div key={i} className="flex items-center p-4 bg-white rounded-xl border border-slate-100 opacity-60">
-                           <div className="w-10 h-10 bg-slate-50 rounded-lg flex items-center justify-center text-slate-300 shrink-0 mr-3">
-                              <FileText size={20} />
-                           </div>
-                           <div className="flex-1 min-w-0">
-                              <h4 className="text-sm font-bold text-slate-500 truncate">{file.title}</h4>
-                              <p className="text-[10px] text-slate-400 mt-0.5">{file.size} • 示例</p>
-                           </div>
-                           <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">示例</span>
-                        </div>
-                     ))}
                   </>
                )}
             </div>
@@ -1368,17 +1251,38 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                <div className="h-full bg-gradient-to-r from-blue-400 to-blue-600 rounded-full" style={{width: `${progressPct}%`}}></div>
             </div>
          </div>
-         {/* 原来这里是「开始学习 / 暂停学习」，点了只是切一个没有实体的播放状态。
-             没有可播的东西，就不摆播放键；给一个真的去处：讲义。
-             学过没学过仍由每节课右边那个勾自己标。 */}
-         <button
-            onClick={() => setActiveTab('materials')}
-            className="bg-blue-900 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-900/20 hover:bg-blue-800 transition active:scale-95 flex items-center"
-         >
-            <FileText size={18} className="mr-2" />
-            看学习资料
-         </button>
+         {resumeLesson ? (
+            <button
+               onClick={() => setOpenLesson(resumeLesson.no)}
+               className="bg-blue-900 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-900/20 hover:bg-blue-800 transition active:scale-95 flex items-center"
+            >
+               <BookOpen size={18} className="mr-2" />
+               去上课
+            </button>
+         ) : (
+            <button
+               onClick={() => setActiveTab('materials')}
+               className="bg-blue-900 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-900/20 hover:bg-blue-800 transition active:scale-95 flex items-center"
+            >
+               <FileText size={18} className="mr-2" />
+               看学习资料
+            </button>
+         )}
       </div>
+
+      {playing && (
+         <LessonPlayer
+            key={playing.no}
+            courseId={course.id}
+            courseTitle={course.title}
+            lesson={playing}
+            isDone={statusOf(playing) === 'completed'}
+            hasNext={Boolean(lessons[playing.no] && isLessonReady(lessons[playing.no]))}
+            onComplete={() => setCompleted(playing.no)}
+            onNext={() => setOpenLesson(playing.no + 1)}
+            onClose={() => setOpenLesson(null)}
+         />
+      )}
     </div>
   );
 };
