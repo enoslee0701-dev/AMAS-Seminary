@@ -81,7 +81,7 @@ const MapView: React.FC = () => {
       <div
         className="relative"
         style={{
-          backgroundImage: "url('/life-tree-bg.png')",
+          backgroundImage: "url('/life-tree-bg.jpg')",
           backgroundSize: 'cover',
           backgroundPosition: 'center top',
           backgroundRepeat: 'no-repeat',

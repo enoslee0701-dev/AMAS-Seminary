@@ -69,7 +69,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
         <div
           className="amas-splash-bg absolute inset-0 pointer-events-none"
           style={{
-            backgroundImage: "url('/splash-bg.png')",
+            backgroundImage: "url('/splash-bg.jpg')",
             backgroundSize: 'cover',
             backgroundPosition: 'center',
           }}

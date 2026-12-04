@@ -109,7 +109,7 @@ type HeroSlide =
 const heroSlides: HeroSlide[] = [
   {
     type: 'image',
-    src: '/hero-header.png',
+    src: '/hero-header.jpg',
     alt: 'AMAS 亚洲宣教神学院',
   },
   {
