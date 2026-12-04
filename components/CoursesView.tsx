@@ -304,13 +304,13 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
    * 不是学院书目」），这里补齐，措辞与判据都对齐那一处：
    *
    *   原因要准   没配后端说没配，503 说数据服务不可用，连不上才说连不上
-   *   来源要分   从来没拿到过 → 内置示例；拿到过 → 上次存下的学院目录（可能过期）
+   *   来源要分   从来没拿到过 → 随 App 附带的官方目录（services/catalog.ts）；拿到过 → 上次存下的学院目录（可能过期）
    *   可以重试   重试有意义的那几种才给按钮（isRetryable）
    *   真拿到了   什么都不显示，别没事吓唬人
    */
   const catalogText = (): string | null => {
     if (catalog.source === 'fallback') {
-      return `以下是 App 内置的示例课程，不是学院课程目录。${failureMessage(catalog.reason, '加载课程目录')}`;
+      return `以下是随 App 附带的课程目录，不一定是学院最新的。${failureMessage(catalog.reason, '加载课程目录')}`;
     }
     if (catalog.source === 'cache') {
       const day = cacheDateText(catalog.fetchedAt ?? '');
@@ -324,7 +324,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
          连一句提示都没有（监督 d901 代码审查指出）。 */
       const day = cacheDateText(catalog.fetchedAt ?? '');
       return `学院服务器这次给出的课程目录是空的（不是加载失败）。下面这些是这台设备上原来那份${
-        catalog.fetchedAt ? `（上次在线存下的学院目录${day ? ` ${day}` : ''}）` : '（App 内置的示例课程）'
+        catalog.fetchedAt ? `（上次在线存下的学院目录${day ? ` ${day}` : ''}）` : '（随 App 附带的课程目录）'
       }，不是学院当前的课程目录。`;
     }
     return null;

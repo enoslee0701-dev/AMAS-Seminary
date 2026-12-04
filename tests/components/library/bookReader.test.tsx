@@ -100,4 +100,16 @@ describe('正式版不出现示例书', () => {
     expect(banner).not.toContain('示例');
     expect(banner).toContain('数据服务暂时不可用');
   });
+
+  it('还在加载时不先说「暂无资源」', async () => {
+    listBooksMock.mockReturnValue(new Promise(() => {}));
+    await mount();
+    const search = document.querySelector('input[aria-label="搜索图书馆资源"]') as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, '没有这本书');
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(text()).toContain('正在加载书目');
+    expect(text()).not.toContain('暂无资源');
+  });
 });

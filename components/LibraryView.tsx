@@ -416,7 +416,7 @@ const LibraryView: React.FC = () => {
     <div className="pb-24 min-h-screen bg-slate-50 relative">
       {/* Search Header - Deep Blue Gradient */}
       <div className="bg-gradient-to-br from-blue-900 to-blue-700 pt-safe-top px-6 pb-6 rounded-b-2xl text-white shadow-lg sticky top-0 z-20">
-        <h2 className="text-lg font-bold mb-1">AMAS 电子图书馆</h2>
+        <h2 className="text-lg font-bold pt-4 mb-1">AMAS 电子图书馆</h2>
         {/* 原来这里写「访问超过 5,000 份神学学术资源」—— 写死的，这个 App 里
             没有 5,000 份东西，也没有任何地方数得出这个数。而且书目拿不到时，
             下面那条横幅正说着「以下是示例条目，不是学院书目」，同一屏自己打自己。
@@ -532,7 +532,7 @@ const LibraryView: React.FC = () => {
           {filteredBooks.length === 0 ? (
             <div className="bg-white rounded-xl border border-slate-100 py-12 flex flex-col items-center justify-center text-slate-500">
               <BookOpen size={32} className="opacity-40" />
-              <p className="text-xs mt-3">{searchQuery ? '未找到匹配的资源' : '暂无资源'}</p>
+              <p className="text-xs mt-3">{catalog.source === 'loading' ? '正在加载书目…' : searchQuery ? '未找到匹配的资源' : '暂无资源'}</p>
             </div>
           ) : filteredBooks.map(book => {
             const favKey = String(book.id);

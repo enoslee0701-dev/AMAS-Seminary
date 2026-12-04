@@ -84,7 +84,7 @@ describe('全局搜索 · 课程来源', () => {
 
     expect(text(), '搜到了课程却没列出来').toContain('马太福音');
     expect(note(), '一个字不提这些课是从哪来的').not.toBeNull();
-    expect(note()!.textContent).toContain('内置的示例课程');
+    expect(note()!.textContent).toContain('随 App 附带的课程目录');
   });
 
   it('★ 一条都没搜到时：不许把「没问到目录」说成「没有这门课」', async () => {
@@ -93,7 +93,7 @@ describe('全局搜索 · 课程来源', () => {
 
     expect(text()).toContain('没有找到');
     expect(note(), '「没有找到」旁边没有任何交代').not.toBeNull();
-    expect(note()!.textContent).toContain('内置的示例课程');
+    expect(note()!.textContent).toContain('随 App 附带的课程目录');
     expect(note()!.textContent, '要说清搜不到可能与此有关').toContain('搜不到课程可能与此有关');
   });
 
@@ -103,7 +103,7 @@ describe('全局搜索 · 课程来源', () => {
 
     expect(note()!.textContent).toContain('上次在线时存下的学院课程目录');
     expect(note()!.textContent).toContain('2026-09-13');
-    expect(note()!.textContent).not.toContain('内置的示例课程');
+    expect(note()!.textContent).not.toContain('随 App 附带的课程目录');
   });
 
   it('☐ 真拿到了学院目录：什么都不说（护栏）', async () => {

@@ -77,7 +77,7 @@ describe('拿不到学院课程目录时，界面不许装作一切正常', () =
   it('★ 从来没拿到过（503）：明说这是 App 内置的示例课程，并说清原因', async () => {
     await mount({ source: 'fallback', reason: 'unavailable' });
     expect(banner(), '一屏示例课，界面一个字都不说').not.toBeNull();
-    expect(bannerText()).toContain('内置的示例课程');
+    expect(bannerText()).toContain('随 App 附带的课程目录');
     expect(bannerText(), '原因说得不准').toContain('暂时不可用');
     expect(bannerText()).not.toContain('连不上');
   });
@@ -93,7 +93,7 @@ describe('拿不到学院课程目录时，界面不许装作一切正常', () =
     expect(bannerText()).toContain('上次在线时存下的学院课程目录');
     expect(bannerText(), '没说可能过期').toContain('可能不是最新的');
     expect(bannerText()).toContain('2026-09-13');
-    expect(bannerText(), '把上次存下的学院目录说成了示例').not.toContain('示例课程');
+    expect(bannerText(), '把上次存下的学院目录说成了附带的那份').not.toContain('随 App 附带');
   });
 
   it('★ 连得上就能重试：点一下真的再去取一次', async () => {
@@ -115,7 +115,7 @@ describe('拿不到学院课程目录时，界面不许装作一切正常', () =
     expect(bannerText()).toContain('空的');
     expect(bannerText(), '把服务端的实情说成了加载失败').not.toContain('没有完成');
     expect(bannerText()).toContain('不是学院当前的课程目录');
-    expect(bannerText()).toContain('内置的示例课程');
+    expect(bannerText()).toContain('随 App 附带的课程目录');
     expect(retryBtn(), '再取一次是有意义的').not.toBeNull();
   });
 
@@ -123,7 +123,7 @@ describe('拿不到学院课程目录时，界面不许装作一切正常', () =
     await mount({ source: 'server-empty', fetchedAt: '2026-09-13T02:00:00.000Z' });
     expect(bannerText()).toContain('上次在线存下的学院目录');
     expect(bannerText()).toContain('2026-09-13');
-    expect(bannerText()).not.toContain('内置的示例课程');
+    expect(bannerText()).not.toContain('随 App 附带的课程目录');
   });
 
   it('☐ 真拿到了学院目录就什么都不显示（护栏：别没事吓唬人）', async () => {

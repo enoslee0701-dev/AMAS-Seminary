@@ -134,7 +134,7 @@ describe('真实 App：课程目录的来源要说得出口', () => {
     await goCourses();
 
     await waitFor(() => banner() !== null, '一屏示例课，界面一个字都不说');
-    expect(banner()!.textContent).toContain('内置的示例课程');
+    expect(banner()!.textContent).toContain('随 App 附带的课程目录');
     expect(banner()!.textContent).toContain('暂时不可用');
   });
 
@@ -146,7 +146,7 @@ describe('真实 App：课程目录的来源要说得出口', () => {
 
     await waitFor(() => banner() !== null, '拿不到目录，界面一个字都不说');
     expect(banner()!.textContent).toContain('上次在线时存下的学院课程目录');
-    expect(banner()!.textContent, '把上次存下的学院目录说成了示例').not.toContain('示例课程');
+    expect(banner()!.textContent, '把上次存下的学院目录说成了附带的那份').not.toContain('随 App 附带');
   });
 
   it('★ 真拿到了：什么都不说，并记下「拿到过」这一笔', async () => {
@@ -194,7 +194,7 @@ describe('真实 App：课程目录的来源要说得出口', () => {
     await goCourses();
 
     await waitFor(() => banner() !== null, '重开之后拿不到目录，界面却一个字都不说');
-    expect(banner()!.textContent).toContain('内置的示例课程');
+    expect(banner()!.textContent).toContain('随 App 附带的课程目录');
     expect(banner()!.textContent, '从没拿到过学院目录，却说成上次在线存下的那份')
       .not.toContain('上次在线时存下的学院课程目录');
   });

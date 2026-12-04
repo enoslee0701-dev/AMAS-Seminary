@@ -27,7 +27,7 @@ interface GlobalSearchProps {
    *
    * 跟公告同一个道理，而且更要紧：搜不到时这一屏说的是
    * 「没有找到与「x」相关的内容」—— 可拿不到学院目录时，搜的其实是
-   * App 内置的示例课程 / 上次存下的那份。**读不到不等于没有。**
+   * 随 App 附带的目录 / 上次存下的那份。**读不到不等于没有。**
    * 不传就什么都不声张（老调用方不变）。
    */
   catalog?: CourseCatalogState;
@@ -199,7 +199,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
      这里说得短一点 —— 搜索面板只需要交代「现在搜的是什么」。 */
   const catalogNotice = ((): string | null => {
     if (!catalog) return null;
-    if (catalog.source === 'fallback') return '现在搜的是 App 内置的示例课程，不是学院课程目录。';
+    if (catalog.source === 'fallback') return '现在搜的是随 App 附带的课程目录，不一定是学院最新的。';
     if (catalog.source === 'cache') {
       const day = cacheDateText(catalog.fetchedAt ?? '');
       return `现在搜的是这台设备上次在线时存下的学院课程目录${day ? `（${day}）` : ''}，可能不是最新的。`;
