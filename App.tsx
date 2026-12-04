@@ -72,6 +72,7 @@ import {
   setCourseProgress as apiSetCourseProgress,
 } from './services/coursesService';
 import { failed, failureMessage, type FailureReason } from './services/apiResult';
+import { features } from './services/features';
 import { createPost as apiCreatePost } from './services/postsService';
 import { closeRoom } from './services/roomService';
 import { didNotHappen } from './services/writeOutcome';
@@ -339,7 +340,7 @@ const App: React.FC = () => {
       saveMyRoom(null);
     }
   }, [myRoom]);
-  const [posts, setPosts] = useState<CommunityPost[]>(INITIAL_POSTS);
+  const [posts, setPosts] = useState<CommunityPost[]>(() => (features.samples ? INITIAL_POSTS : []));
   const { message: toast, showToast } = useToast();
 
   // Chat Navigation State
@@ -350,7 +351,7 @@ const App: React.FC = () => {
      挡不住「合法 JSON 但不是数组」（把键写成 '"x"' 会被摊成一堆单字符，
      会话列表直接打不开）。 */
   const [conversations, setConversations] = useState<Conversation[]>(() => {
-    const combined = [...INITIAL_CONVERSATIONS, ...loadCustomGroups(currentUser?.id)];
+    const combined = [...(features.samples ? INITIAL_CONVERSATIONS : []), ...loadCustomGroups(currentUser?.id)];
     return Array.from(new Map(combined.map(item => [item.id, item])).values());
   });
 
@@ -375,7 +376,7 @@ const App: React.FC = () => {
     setScopedIdentity(currentUserId);
   }, [currentUserId]);
   useEffect(() => {
-    const combined = [...INITIAL_CONVERSATIONS, ...loadCustomGroups(currentUserId)];
+    const combined = [...(features.samples ? INITIAL_CONVERSATIONS : []), ...loadCustomGroups(currentUserId)];
     setConversations(Array.from(new Map(combined.map(item => [item.id, item])).values()));
   }, [currentUserId]);
 
@@ -990,6 +991,8 @@ const App: React.FC = () => {
                         setMyRoom={setMyRoom}
                         posts={posts}
                         setPosts={setPosts}
+                        courses={allCourses}
+                        onCourseClick={handleCourseClick}
                         onChatClick={handleChatClick}
                         initialTab={communityTab}
                         unreadCount={unreadCount}

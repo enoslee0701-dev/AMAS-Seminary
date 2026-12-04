@@ -1,22 +1,17 @@
 import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { 
-  Heart, MessageCircle, Share2, MoreHorizontal, Image as ImageIcon, 
-  HandHeart, Music, Globe, BookOpen, UserPlus, Check, Sparkles, Mic, 
-  MicOff, X, Hand, Volume2, PhoneOff, Smile, Plus, Filter, ArrowRight,
-  Clock, Phone, Mail, MapPin, Search, PenTool, Send, ChevronDown, Users,
-  Bell, Radio, Gift, MessageSquare, ChevronUp, CheckCircle, MonitorPlay,
-  Play, Pause, SkipForward, Info, Flame, XCircle, Minimize2, ListMusic,
-  Settings2, UserPlus2, LogOut, VolumeX, Sliders, Loader2, Wifi,
-  PlusCircle, Coffee, LayoutGrid, Palette, Edit2, Shield, UserMinus, UserCheck, 
-  ChevronLeft, Type, Mic2, FileText, HelpCircle, StopCircle, Save, Square, CheckSquare,
-  Lock, Unlock, KeyRound, Quote, ChevronRight, Signal, ThumbsUp, Briefcase, ShieldCheck,
-  Minus, Plus as PlusIcon, Megaphone, Edit3, Trash2, Link as LinkIcon, ExternalLink,
-  Camera, AtSign, Map, ZoomIn, ZoomOut, GraduationCap, AlertCircle, Crown
+import {
+  AlertCircle, Bell, BookOpen, Camera, Check, ChevronLeft, ChevronRight, Edit3,
+  ExternalLink, Globe, Heart, LayoutGrid, MessageCircle, MessageSquare, Plus, Search,
+  UserMinus, UserPlus, Users, X, Link as LinkIcon,
 } from 'lucide-react';
-import { MOCK_COURSES } from '../constants';
-import { UserProfileModal, THEME_CONFIGS, fromSharedRoom } from './VoiceRoom';
-import SharedRoomCard from './community/SharedRoomCard';
+import type { Course } from '../types';
+import { features } from '../services/features';
+import { Toast, useToast } from './ui/Toast';
+import { UserProfileModal, THEME_CONFIGS } from './VoiceRoom';
+import PostCard, { type PersonRef } from './community/PostCard';
+import RoomsTab from './community/RoomsTab';
+import UserFeed from './community/UserFeed';
 import type { Room, RoomType } from './VoiceRoom';
 import { registerRoom, validateRoomPassword, isBackendConfigured } from '../services/roomService';
 import { initialAvatar } from '../services/imageFallback';
@@ -199,8 +194,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [];
                       if (navigator.share) {
                           navigator.share({
                               title: `AMAS 校友圈 - ${post.userName}的动态`,
-                              text: post.content,
-                              url: window.location.href
+                              text: `${post.userName}：${post.content}`,
                           }).catch(console.error);
                       } else {
                           onShare('copy');
@@ -215,7 +209,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [];
                 </button>
              </div>
   
-             <div>
+             {features.chat && <div>
                 <h4 className="text-xs font-bold text-slate-500 uppercase mb-3 px-1">发送给好友或群组</h4>
                 <div className="max-h-48 overflow-y-auto custom-scrollbar border border-slate-200 rounded-2xl bg-slate-50">
                   {conversations.map(conv => {
@@ -249,7 +243,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [];
                 <p id="share-chat-scope" className="text-[11px] text-slate-400 leading-relaxed mt-2">
                   只会保存在这台设备的会话记录里，不会发送给对方。
                 </p>
-             </div>
+             </div>}
           </div>
         </div>
       </div>
@@ -304,112 +298,6 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [];
           </div>
       );
   };
-
-// Fix: Change UserProfileFeed to a named export to avoid multiple default exports
-export const UserProfileFeed: React.FC<{
-    user: { id: string; name: string; avatar: string; role: string };
-    posts: CommunityPost[];
-    onBack: () => void;
-    onLike: (id: string) => void;
-    onCommentClick: (id: string) => void;
-    onShareClick: (post: CommunityPost) => void;
-    onPreviewImage: (src: string) => void;
-    onViewProfile: (user: any) => void;
-    onDeletePost: (id: string) => void;
-}> = ({ user, posts, onBack, onLike, onCommentClick, onShareClick, onPreviewImage, onViewProfile, onDeletePost }) => {
-    const userPosts = posts.filter(p => p.userId === user.id);
-    const coverImage = STOCK_PHOTOS.campusCommunity;
-
-    return (
-        <div className="fixed inset-0 z-[20000] bg-white flex flex-col animate-slide-in-right overflow-hidden">
-            <div className="absolute top-safe-top left-4 z-50">
-                <button onClick={onBack} className="p-2 bg-black/30 backdrop-blur-md text-white rounded-full hover:bg-black/50 transition">
-                    <ChevronLeft size={24} />
-                </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto scrollbar-hide pb-20">
-                <div className="relative mb-14">
-                    <div className="h-44 w-full bg-slate-800 overflow-hidden">
-                        <img src={coverImage} className="w-full h-full object-cover opacity-80" alt="Cover"/>
-                    </div>
-                    <div className="absolute -bottom-10 right-5 flex items-end">
-                        <span className="text-white font-bold text-shadow-lg mb-10 mr-4">{user.name}</span>
-                        <div className="w-20 h-20 p-0.5 bg-white shadow-xl overflow-hidden cursor-pointer rounded-squircle" onClick={() => onViewProfile(user)}>
-                            <img src={user.avatar} className="w-full h-full object-cover rounded-squircle" alt="Avatar"/>
-                        </div>
-                    </div>
-                    <div className="absolute -bottom-6 left-5">
-                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest bg-white/50 backdrop-blur-sm px-2 py-0.5 rounded-full border border-white/50">Moments</span>
-                    </div>
-                </div>
-
-                <div className="px-4 space-y-10 mt-6">
-                    {userPosts.length > 0 ? (
-                        userPosts.map(post => (
-                            <div key={post.id} className="flex items-start">
-                                <div className="w-12 shrink-0 pt-1">
-                                    <div className="text-lg font-bold text-slate-900 leading-none">今天</div>
-                                    <div className="text-[10px] text-slate-400 font-bold uppercase mt-1">11月</div>
-                                </div>
-                                <div className="flex-1 min-0 pl-3">
-                                    <p className="text-[15px] text-slate-900 mb-3 leading-relaxed whitespace-pre-wrap">{post.content}</p>
-                                    
-                                    {post.images && post.images.length > 0 && (
-                                        <div className={`mb-3 ${
-                                            post.images.length === 1 ? '' : 
-                                            (post.images.length === 4 ? 'grid grid-cols-2 gap-1 w-2/3' : 'grid grid-cols-3 gap-1')
-                                        }`}>
-                                            {post.images.map((img, i) => (
-                                                <div 
-                                                    key={i} 
-                                                    className={`relative ${post.images!.length === 1 ? 'max-w-[80%]' : 'aspect-square'}`}
-                                                    onClick={() => onPreviewImage(img)}
-                                                >
-                                                    <img src={img} className={`object-cover bg-slate-50 cursor-zoom-in ${post.images!.length === 1 ? 'rounded-lg max-h-72 w-auto border border-slate-100' : 'w-full h-full'}`} />
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-
-                                    <div className="flex items-center justify-between text-slate-400 mt-1">
-                                        <span className="text-[11px] font-medium">{post.timestamp}</span>
-                                        <div className="flex space-x-4">
-                                            <button onClick={() => onLike(post.id)} aria-pressed={post.likedByMe} aria-label={`${post.likedByMe ? '取消赞' : '赞'} ${post.userName} 的动态`} className={`transition-colors ${post.likedByMe ? 'text-rose-500' : 'hover:text-slate-600'}`}>
-                                                <Heart size={18} fill={post.likedByMe ? "currentColor" : "none"} />
-                                            </button>
-                                            <button onClick={() => onCommentClick(post.id)} aria-label={`评论 ${post.userName} 的动态`} className="hover:text-slate-600">
-                                                <MessageSquare size={18} />
-                                            </button>
-                                            {/* onShareClick 这个 prop 一直传进来、也解构出来了，
-                                                但从头到尾没被调用过 —— 个人主页里同样没有分享入口。 */}
-                                            <button
-                                              type="button"
-                                              onClick={() => onShareClick(post)}
-                                              aria-label={`分享 ${post.userName} 的动态`}
-                                              className="hover:text-slate-600 relative before:absolute before:-inset-2 before:content-['']"
-                                            >
-                                                <Share2 size={18} />
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        ))
-                    ) : (
-                        <div className="py-20 text-center flex flex-col items-center">
-                            <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4 border border-slate-100">
-                                <Camera size={32} className="text-slate-200" />
-                            </div>
-                            <p className="text-sm text-slate-400">该校友暂未分享动态任务。</p>
-                        </div>
-                    )}
-                </div>
-            </div>
-        </div>
-    );
-};
-
 
 const CreateRoomModal: React.FC<{onClose: () => void, onCreate: (name: string, type: RoomType, password?: string) => void}> = ({ onClose, onCreate }) => {
     const [roomName, setRoomName] = useState("");
@@ -467,7 +355,7 @@ const JoinGroupModal: React.FC<{onClose: () => void, onConfirm: () => void, grou
              只是在这台设备上记一笔、在会话列表插一条。没有人会收到，也没有人批准。 */}<p className="text-[11px] text-slate-500 leading-relaxed mb-5">这一步只是在这台设备上做个记号，方便你自己找到它 —— <b>不会有人收到加入请求</b>，群里也不会知道。</p><div className="flex space-x-3"><button onClick={onClose} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm">取消</button><button onClick={onConfirm} className="flex-1 py-3 bg-blue-900 text-white rounded-xl font-bold text-sm shadow-md">加入</button></div></div></div>);
 };
 
-const CreateMomentModal: React.FC<{ onClose: () => void; onPost: (content: string, images: string[], linkedCourseId?: string) => void; }> = ({ onClose, onPost }) => {
+const CreateMomentModal: React.FC<{ courses: Course[]; onClose: () => void; onPost: (content: string, images: string[], linkedCourseId?: string) => void; }> = ({ courses, onClose, onPost }) => {
     const [text, setText] = useState(""); const [images, setImages] = useState<string[]>([]); const [linkedCourseId, setLinkedCourseId] = useState<string | null>(null); const [showCourseSelector, setShowCourseSelector] = useState(false); const fileInputRef = useRef<HTMLInputElement>(null);
     /**
      * 图片没能传上去时的一句说明。
@@ -514,9 +402,21 @@ const CreateMomentModal: React.FC<{ onClose: () => void; onPost: (content: strin
     };
     const removeImage = (index: number) => { setImages(images.filter((_, i) => i !== index)); };
     const handlePost = () => { if (!text.trim() && images.length === 0) return; onPost(text, images, linkedCourseId || undefined); };
-    const selectedCourse = MOCK_COURSES.find(c => c.id === linkedCourseId);
-    return (<div className="fixed inset-0 z-[100] bg-white flex flex-col animate-slide-up"><div className="px-4 py-3 flex items-center justify-between border-b border-slate-100 pt-safe-top bg-white"><button onClick={onClose} className="text-slate-600 font-medium text-sm">取消</button><button onClick={handlePost} disabled={!text.trim() && images.length === 0} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-colors ${(!text.trim() && images.length === 0) ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm'}`}>发布</button></div><div className="flex-1 overflow-y-auto bg-white"><div className="p-5"><textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="这一刻的想法..." className="w-full min-h-[120px] text-base placeholder-slate-400 resize-none outline-none mb-4 bg-white text-slate-900" autoFocus /><div className="grid grid-cols-3 gap-2 mb-6">{images.map((img, idx) => (<div key={idx} className="relative aspect-square rounded-lg overflow-hidden bg-slate-100"><img src={img} className="w-full h-full object-cover" /><button onClick={() => removeImage(idx)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-black/70"><X size={12} /></button></div>))}{images.length < 9 && (<div onClick={() => fileInputRef.current?.click()} className="aspect-square bg-slate-100 rounded-lg flex items-center justify-center cursor-pointer hover:bg-slate-200 transition-colors"><Plus size={32} className="text-slate-400" strokeWidth={1.5} /></div>)}</div><input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleImageChange} />{imageNote && (<p role="status" className="text-[11px] text-amber-700 leading-relaxed mb-4">{imageNote}</p>)}<div className="border-t border-slate-100 pt-2"><div className="flex items-center justify-between py-4 border-b border-slate-100 cursor-pointer active:bg-slate-50" onClick={() => setShowCourseSelector(true)}><div className="flex items-center text-slate-800 text-sm"><BookOpen size={20} className="mr-3 text-slate-800" strokeWidth={1.5} />关联课程/感悟</div><div className="flex items-center">{selectedCourse ? (<span className="text-xs text-blue-600 font-bold mr-2 bg-blue-50 px-2 py-0.5 rounded truncate max-w-[120px]">{selectedCourse.title}</span>) : (<span className="text-xs text-slate-400 mr-2">可选</span>)}<ChevronRight size={16} className="text-slate-300" /></div></div></div></div></div>{showCourseSelector && (<div className="absolute inset-0 bg-white z-20 flex flex-col animate-slide-in-right"><div className="px-4 py-3 flex items-center border-b border-slate-100 pt-safe-top"><button onClick={() => setShowCourseSelector(false)} className="p-1 -ml-2 rounded-full hover:bg-slate-100"><ChevronLeft size={24} className="text-slate-800" /></button><h3 className="font-bold text-slate-900 text-base ml-2">选择关联课程</h3></div><div className="flex-1 overflow-y-auto p-4">{MOCK_COURSES.map(course => (<div key={course.id} onClick={() => { setLinkedCourseId(course.id); setShowCourseSelector(false); }} className={`flex items-center p-3 rounded-xl border mb-3 cursor-pointer transition-all ${linkedCourseId === course.id ? 'border-blue-500 bg-blue-50' : 'border-slate-100 hover:bg-slate-50'}`}><img src={course.thumbnail} className="w-12 h-12 rounded-lg object-cover mr-3 bg-slate-200" /><div className="flex-1 min-w-0"><h4 className="text-sm font-bold text-slate-900 truncate">{course.title}</h4><p className="text-xs text-slate-500">{course.instructor}</p></div>{linkedCourseId === course.id && <Check size={16} className="text-blue-600" />}</div>))}</div></div>)}</div>);
+    const selectedCourse = courses.find(c => c.id === linkedCourseId);
+    return (<div className="fixed inset-0 z-[100] bg-white flex flex-col animate-slide-up"><div className="px-4 py-3 flex items-center justify-between border-b border-slate-100 pt-safe-top bg-white"><button onClick={onClose} className="text-slate-600 font-medium text-sm">取消</button><button onClick={handlePost} disabled={!text.trim() && images.length === 0} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-colors ${(!text.trim() && images.length === 0) ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm'}`}>发布</button></div><div className="flex-1 overflow-y-auto bg-white"><div className="p-5"><textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="这一刻的想法..." className="w-full min-h-[120px] text-base placeholder-slate-400 resize-none outline-none mb-4 bg-white text-slate-900" autoFocus /><div className="grid grid-cols-3 gap-2 mb-6">{images.map((img, idx) => (<div key={idx} className="relative aspect-square rounded-lg overflow-hidden bg-slate-100"><img src={img} className="w-full h-full object-cover" /><button onClick={() => removeImage(idx)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-black/70"><X size={12} /></button></div>))}{images.length < 9 && (<div onClick={() => fileInputRef.current?.click()} className="aspect-square bg-slate-100 rounded-lg flex items-center justify-center cursor-pointer hover:bg-slate-200 transition-colors"><Plus size={32} className="text-slate-400" strokeWidth={1.5} /></div>)}</div><input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleImageChange} />{imageNote && (<p role="status" className="text-[11px] text-amber-700 leading-relaxed mb-4">{imageNote}</p>)}<div className="border-t border-slate-100 pt-2"><div className="flex items-center justify-between py-4 border-b border-slate-100 cursor-pointer active:bg-slate-50" onClick={() => setShowCourseSelector(true)}><div className="flex items-center text-slate-800 text-sm"><BookOpen size={20} className="mr-3 text-slate-800" strokeWidth={1.5} />关联课程/感悟</div><div className="flex items-center">{selectedCourse ? (<span className="text-xs text-blue-600 font-bold mr-2 bg-blue-50 px-2 py-0.5 rounded truncate max-w-[120px]">{selectedCourse.title}</span>) : (<span className="text-xs text-slate-400 mr-2">可选</span>)}<ChevronRight size={16} className="text-slate-300" /></div></div></div></div></div>{showCourseSelector && (<div className="absolute inset-0 bg-white z-20 flex flex-col animate-slide-in-right"><div className="px-4 py-3 flex items-center border-b border-slate-100 pt-safe-top"><button onClick={() => setShowCourseSelector(false)} className="p-1 -ml-2 rounded-full hover:bg-slate-100"><ChevronLeft size={24} className="text-slate-800" /></button><h3 className="font-bold text-slate-900 text-base ml-2">选择关联课程</h3></div><div className="flex-1 overflow-y-auto p-4">{courses.map(course => (<div key={course.id} onClick={() => { setLinkedCourseId(course.id); setShowCourseSelector(false); }} className={`flex items-center p-3 rounded-xl border mb-3 cursor-pointer transition-all ${linkedCourseId === course.id ? 'border-blue-500 bg-blue-50' : 'border-slate-100 hover:bg-slate-50'}`}><img src={course.thumbnail} className="w-12 h-12 rounded-lg object-cover mr-3 bg-slate-200" /><div className="flex-1 min-w-0"><h4 className="text-sm font-bold text-slate-900 truncate">{course.title}</h4><p className="text-xs text-slate-500">{course.instructor}</p></div>{linkedCourseId === course.id && <Check size={16} className="text-blue-600" />}</div>))}</div></div>)}</div>);
 };
+
+/** 服务器上的好友并进列表：已有的标成好友，没有的补上。 */
+export function mergeFriends(current: Contact[], friends: { id: string; name: string; avatar?: string; role: string }[]): Contact[] {
+  const ids = new Set(friends.map(f => f.id));
+  const known = new Set(current.map(c => c.id));
+  return [
+    ...friends.filter(f => !known.has(f.id)).map(f => ({
+      id: f.id, name: f.name, role: '', avatar: f.avatar || initialAvatar(f.id, f.name), status: 'connected' as const,
+    })),
+    ...current.map(c => (ids.has(c.id) ? { ...c, status: 'connected' as const } : c)),
+  ];
+}
 
 export interface CommunityViewProps {
   activeVoiceRoom: Room | null;
@@ -527,6 +427,9 @@ export interface CommunityViewProps {
   setMyRoom: (room: Room | null) => void;
   posts: CommunityPost[];
   setPosts: (posts: CommunityPost[]) => void;
+  /** 学院课程目录，用来显示动态关联的课程。 */
+  courses?: Course[];
+  onCourseClick?: (courseId: string) => void;
   onChatClick?: (contactId: string) => void;
   initialTab?: 'rooms' | 'feed' | 'directory' | 'prayer';
   unreadCount?: number;
@@ -550,6 +453,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   isRoomMinimized, setIsRoomMinimized,
   myRoom, setMyRoom,
   posts, setPosts,
+  courses = [],
+  onCourseClick,
   onChatClick,
   initialTab = 'rooms',
   unreadCount = 0,
@@ -563,25 +468,32 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   const meName = currentUserProfile?.name || '我';
   const meAvatar = currentUserProfile?.avatar || initialAvatar(currentUserId || 'me', meName);
   const meRole = currentUserProfile?.degree || '';
-  const staticRooms: Room[] = [
-    { id: 'prayer_room', type: 'prayer', label: '祷告室', icon: HandHeart, color: 'text-rose-500', bg: 'bg-rose-50', desc: '早晨 6:00 - 7:00 | 每日晨更祷告会', action: 'voice' },
-    { id: 'praise_room', type: 'praise', label: '赞美室', icon: Music, color: 'text-amber-500', bg: 'bg-amber-50', desc: '全天开放 | 诗歌敬拜与分享', action: 'voice' },
-    { id: 'bible_reading', type: 'bible', label: '读经室', icon: BookOpen, color: 'text-blue-500', bg: 'bg-blue-50', desc: '研读《罗马书》 | 李教授带读', action: 'voice' },
-    { id: 'preaching_room', type: 'preaching', label: '讲道室', icon: Mic2, color: 'text-purple-500', bg: 'bg-purple-50', desc: '主日信息分享 | 讲员：张院长', action: 'voice' },
-    { id: 'fellowship_room', type: 'fellowship', label: '交通室', icon: Coffee, color: 'text-emerald-500', bg: 'bg-emerald-50', desc: '肢体交通，分享生活点滴与恩典。', action: 'voice' },
-  ];
+  const staticRooms: Room[] = ([
+    ['prayer_room', 'prayer'],
+    ['praise_room', 'praise'],
+    ['bible_reading', 'bible'],
+    ['preaching_room', 'preaching'],
+    ['fellowship_room', 'fellowship'],
+  ] as [string, RoomType][]).map(([id, type]) => {
+    const { label, icon, color, bg, desc } = THEME_CONFIGS[type];
+    return { id, type, label, icon, color, bg, desc, action: 'voice' };
+  });
   
   const displayRooms = myRoom ? [myRoom, ...staticRooms] : staticRooms;
 
   const [activeTab, setActiveTab] = useState<'rooms' | 'feed' | 'directory' | 'prayer'>(initialTab);
-  const [directoryTab, setDirectoryTab] = useState<'messages' | 'groups' | 'contacts'>('messages');
-  const [contacts, setContacts] = useState(INITIAL_CONTACTS);
+  /** 聊天没接通时，通讯录只有好友这一栏。 */
+  const firstDirectoryTab = features.chat ? 'messages' : 'contacts';
+  const [directoryTab, setDirectoryTab] = useState<'messages' | 'groups' | 'contacts'>(firstDirectoryTab);
+  const [contacts, setContacts] = useState<Contact[]>(() => (features.samples ? INITIAL_CONTACTS : []));
   // Backend-backed friend-request state. These are best-effort — the UI keeps
   // its existing local-only behavior when the backend is unconfigured.
   const [incomingRequests, setIncomingRequests] = useState<FriendIncomingRequest[]>([]);
   const [outgoingRequests, setOutgoingRequests] = useState<FriendOutgoingRequest[]>([]);
   /** 好友申请这两栏是不是「没问到」。取不到时不许显示「暂无」（C-013）。 */
   const [requestsLoadFailed, setRequestsLoadFailed] = useState(false);
+  /** 好友名单这次没取到：不许说成「还没有好友」。 */
+  const [friendsLoadFailed, setFriendsLoadFailed] = useState(false);
   /** 这次没取到学院动态的原因；null = 没失败（C-016）。 */
   const [feedFailure, setFeedFailure] = useState<FailureReason | null>(null);
   /** 好友申请弹窗的分栏：收到的 / 我发出的。 */
@@ -589,7 +501,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   /** 解除好友是不可逆的，先让人确认清楚跟谁解除。 */
   const [unfriendTarget, setUnfriendTarget] = useState<Contact | null>(null);
   const [showFriendRequests, setShowFriendRequests] = useState(false);
-  const [showToastMsg, setShowToastMsg] = useState<string | null>(null);
+  const { message: toast, showToast } = useToast();
   const [showCreateRoom, setShowCreateRoom] = useState(false);
   const [showCreateGroup, setShowCreateGroup] = useState(false);
   const [joinGroupModal, setJoinGroupModal] = useState<{show: boolean, groupId: string, groupName: string}>({show: false, groupId: '', groupName: ''});
@@ -619,7 +531,6 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   const [pendingRoom, setPendingRoom] = useState<Room | null>(null);
   const [inputPassword, setInputPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [joiningRoomId, setJoiningRoomId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [showCreateMoment, setShowCreateMoment] = useState(false);
   const [activeCommentPostId, setActiveCommentPostId] = useState<string | null>(null);
@@ -631,7 +542,6 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
   const [viewingUserFeed, setViewingUserFeed] = useState<{name: string, avatar: string, role: string, id: string} | null>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [viewingUserProfile, setViewingUserProfile] = useState<{name: string, avatar: string, role: string, id: string} | null>(null);
 
   /* 封面图是自己挑的，属于私人记录，按身份分桶。 */
@@ -656,7 +566,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
     { id: '3', title: '为未得之民', content: '求庄稼的主打发工人出去，收他的庄稼。' },
   ];
 
-  useEffect(() => { setActiveTab(initialTab); if(initialTab === 'directory') setDirectoryTab('messages'); }, [initialTab]);
+  useEffect(() => { setActiveTab(initialTab); if(initialTab === 'directory') setDirectoryTab(firstDirectoryTab); }, [initialTab]);
   // Keep a ref to the latest posts list so async backend callbacks (which
   // close over the `posts` value at call time) can reconcile against the
   // current state instead of a stale snapshot.
@@ -727,10 +637,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
       if (!failed(incoming)) setIncomingRequests(incoming.data);
       if (!failed(outgoing)) setOutgoingRequests(outgoing.data);
       setRequestsLoadFailed(failed(incoming) || failed(outgoing));
-      if (!failed(friends) && friends.data.length > 0) {
-        const friendIds = new Set(friends.data.map(f => f.id));
-        setContacts(prev => prev.map(c => (friendIds.has(c.id) ? { ...c, status: 'connected' } : c)));
-      }
+      if (!failed(friends)) setContacts(prev => mergeFriends(prev, friends.data));
+      setFriendsLoadFailed(failed(friends));
     } catch (err) {
       console.warn('[CommunityView] friends reload failed:', err);
       setRequestsLoadFailed(true);
@@ -755,20 +663,14 @@ const CommunityView: React.FC<CommunityViewProps> = ({
         setRequestsLoadFailed(failed(incoming) || failed(outgoing));
         /* listFriends 现在带原因回来：拿不到就什么都不改（原来的装饰状态留着），
            不拿一个「空清单」当「没有好友」用。 */
-        if (!failed(friends) && friends.data.length > 0) {
-          const friendIds = new Set(friends.data.map(f => f.id));
-          setContacts(prev => prev.map(c =>
-            friendIds.has(c.id) ? { ...c, status: 'connected' } : c,
-          ));
-        }
+        if (!failed(friends)) setContacts(prev => mergeFriends(prev, friends.data));
+        setFriendsLoadFailed(failed(friends));
       } catch (err) {
         console.warn('[CommunityView] friends boot fetch failed:', err);
       }
     })();
     return () => { cancelled = true; };
   }, [activeTab]);
-
-  const showToast = (msg: string) => { setShowToastMsg(msg); setTimeout(() => setShowToastMsg(null), 3000); };
 
   /**
    * Send a friend request to a contact and update the local card status.
@@ -886,8 +788,6 @@ const CommunityView: React.FC<CommunityViewProps> = ({
     setUnfriendTarget(null);
   };
 
-  const toggleExpand = (id: string) => setExpandedId(expandedId === id ? null : id);
-
   const handleCreateRoom = (name: string, type: RoomType, password?: string) => {
     const config = THEME_CONFIGS[type];
     const newRoom: Room = {
@@ -928,12 +828,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
        改为留在/切到 'messages'，也就是新群真正出现的地方。 */
     if (directoryTab !== 'messages') { setDirectoryTab('messages'); } };
   const enterRoom = (room: Room) => {
-    setJoiningRoomId(room.id);
-    setTimeout(() => {
-      setActiveVoiceRoom(room);
-      setIsRoomMinimized(false);
-      setJoiningRoomId(null);
-    }, 500);
+    setActiveVoiceRoom(room);
+    setIsRoomMinimized(false);
   };
   const handleJoinRoom = (room: Room) => {
     /* 别人分享的卡片点回自己的房间：用自己那一份（带着房主身份）。 */
@@ -1181,28 +1077,40 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   };
   const handleMarkAllNotificationsAsRead = () => { setNotifications(prev => prev.map(n => ({ ...n, isRead: true }))); showToast("已全部标为已读"); };
   const unreadNotifications = notifications.some(n => !n.isRead);
-  const Equalizer = () => (<div className="flex space-x-0.5 items-end h-3"><div className="w-0.5 bg-blue-500 h-1.5 animate-pulse"></div><div className="w-0.5 bg-blue-500 h-3 animate-pulse delay-75"></div><div className="w-0.5 bg-blue-500 h-2 animate-pulse delay-150"></div></div>);
   const filteredConversations = conversations.filter(c => c.userName.toLowerCase().includes(searchQuery.toLowerCase()) || c.lastMessage.toLowerCase().includes(searchQuery.toLowerCase()));
   const filteredContacts = contacts.filter(c => c.name.toLowerCase().includes(searchQuery.toLowerCase()) || c.role.toLowerCase().includes(searchQuery.toLowerCase()));
   const filteredGroups = OFFICIAL_GROUPS.filter(g => g.name.toLowerCase().includes(searchQuery.toLowerCase()) || (g.description || '').toLowerCase().includes(searchQuery.toLowerCase()));
-  const getLinkedCourse = (id?: string) => MOCK_COURSES.find(c => c.id === id);
+
+  const openPrayerRoom = () => handleJoinRoom(staticRooms.find(r => r.type === 'prayer')!);
+  const isMine = (post: CommunityPost) => post.userId === 'me' || (Boolean(currentUserId) && post.userId === currentUserId);
+  const openPerson = (person: PersonRef) => setViewingUserProfile({
+    ...person, avatar: person.avatar || initialAvatar(person.id, person.name),
+  });
+  const postProps = (post: CommunityPost) => ({
+    post,
+    courses,
+    commenting: activeCommentPostId === post.id,
+    onLike: handleLikePost,
+    onComment: (id: string) => setActiveCommentPostId(activeCommentPostId === id ? null : id),
+    onShare: setPostToShare,
+    onDelete: isMine(post) ? handleDeletePost : undefined,
+    onPreviewImage: setPreviewImage,
+    onPerson: openPerson,
+    onCourse: onCourseClick,
+    onJoinRoom: handleJoinRoom,
+  });
 
   return (
     <div
       className="min-h-screen bg-slate-50 pb-24 relative animate-fade-in"
-      style={{ paddingTop: 'calc(var(--safe-top) + 76px)' }}
+      style={{ paddingTop: 'calc(var(--safe-top) + 56px)' }}
     >
         {/* Global UI Components */}
-        {showToastMsg && (
-          <div className="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg z-[100] animate-fade-in flex items-center">
-              <CheckCircle size={14} className="mr-2 text-emerald-400"/>
-              {showToastMsg}
-          </div>
-        )}
-        
+        <Toast message={toast} />
+
         {previewImage && <ImageViewer src={previewImage} onClose={() => setPreviewImage(null)} />}
         
-        {showCreateMoment && <CreateMomentModal onClose={() => setShowCreateMoment(false)} onPost={handleCreatePost} />}
+        {showCreateMoment && <CreateMomentModal courses={courses} onClose={() => setShowCreateMoment(false)} onPost={handleCreatePost} />}
         
         {showCreateRoom && <CreateRoomModal onClose={() => setShowCreateRoom(false)} onCreate={handleCreateRoom} />}
 
@@ -1235,13 +1143,6 @@ const CommunityView: React.FC<CommunityViewProps> = ({
           onCancel={() => setUnfriendTarget(null)}
           onConfirm={() => { if (unfriendTarget) void handleUnfriend(unfriendTarget); }}
         />
-
-        {joiningRoomId && (
-           <div className="fixed inset-0 z-[110] bg-slate-900/85 backdrop-blur-sm flex flex-col items-center justify-center animate-fade-in">
-              <div className="w-12 h-12 border-4 border-white/20 border-t-white rounded-full animate-spin mb-4"></div>
-              <p className="text-white text-sm font-bold tracking-wider">正在连接房间...</p>
-           </div>
-        )}
 
         {showPasswordPrompt && (
            <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={() => setShowPasswordPrompt(false)}>
@@ -1311,17 +1212,10 @@ const CommunityView: React.FC<CommunityViewProps> = ({
         )}
 
         {viewingUserFeed && (
-            <UserProfileFeed 
-                user={viewingUserFeed} 
-                posts={posts} 
-                onBack={() => setViewingUserFeed(null)}
-                onLike={handleLikePost}
-                onCommentClick={setActiveCommentPostId}
-                onShareClick={setPostToShare}
-                onPreviewImage={setPreviewImage}
-                onViewProfile={setViewingUserProfile}
-                onDeletePost={handleDeletePost}
-            />
+            <UserFeed user={viewingUserFeed} onBack={() => setViewingUserFeed(null)}>
+                {posts.filter(p => p.userId === viewingUserFeed.id || (viewingUserFeed.id === 'me' && isMine(p)))
+                  .map(p => <PostCard key={p.id} {...postProps(p)} onPerson={undefined} />)}
+            </UserFeed>
         )}
 
         {viewingUserProfile && (
@@ -1342,44 +1236,34 @@ const CommunityView: React.FC<CommunityViewProps> = ({
           className="bg-white fixed top-0 left-0 right-0 max-w-md mx-auto z-[50] border-b border-slate-100 shadow-sm px-4"
           style={{ paddingTop: 'var(--safe-top)' }}
         >
-            {/* Top Navigation Tabs - Icon Based and Balanced */}
-            <div className="bg-white px-2 py-2">
-                <div className="grid grid-cols-4 gap-1">
-                    <button 
-                       onClick={() => setActiveTab('rooms')}
-                       className={`flex flex-col items-center justify-center py-2 rounded-xl transition-all ${activeTab === 'rooms' ? 'text-blue-900 bg-blue-50/50 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
-                    >
-                       <Radio size={20} className={activeTab === 'rooms' ? 'text-blue-900' : 'text-slate-400'} strokeWidth={activeTab === 'rooms' ? 2.5 : 2} />
-                       <span className={`text-[10px] font-black mt-1.5 ${activeTab === 'rooms' ? 'text-blue-900' : 'text-slate-500'}`}>语音房间</span>
-                    </button>
-                    <button 
-                       onClick={() => setActiveTab('feed')}
-                       className={`flex flex-col items-center justify-center py-2 rounded-xl transition-all ${activeTab === 'feed' ? 'text-blue-900 bg-blue-50/50 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
-                    >
-                       <Globe size={20} className={activeTab === 'feed' ? 'text-blue-900' : 'text-slate-400'} strokeWidth={activeTab === 'feed' ? 2.5 : 2} />
-                       <span className={`text-[10px] font-black mt-1.5 ${activeTab === 'feed' ? 'text-blue-900' : 'text-slate-500'}`}>校友动态</span>
-                    </button>
-                    <button 
-                       onClick={() => setActiveTab('prayer')}
-                       className={`flex flex-col items-center justify-center py-2 rounded-xl transition-all ${activeTab === 'prayer' ? 'text-blue-900 bg-blue-50/50 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
-                    >
-                       <HandHeart size={20} className={activeTab === 'prayer' ? 'text-blue-900' : 'text-slate-400'} strokeWidth={activeTab === 'prayer' ? 2.5 : 2} />
-                       <span className={`text-[10px] font-black mt-1.5 ${activeTab === 'prayer' ? 'text-blue-900' : 'text-slate-500'}`}>代祷事项</span>
-                    </button>
-                    <button 
-                       onClick={() => { setActiveTab('directory'); setDirectoryTab('messages'); }}
-                       className={`flex flex-col items-center justify-center py-2 rounded-xl transition-all relative ${activeTab === 'directory' ? 'text-blue-900 bg-blue-50/50 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
-                    >
-                       <Users size={20} className={activeTab === 'directory' ? 'text-blue-900' : 'text-slate-400'} strokeWidth={activeTab === 'directory' ? 2.5 : 2} />
-                       <span className={`text-[10px] font-black mt-1.5 ${activeTab === 'directory' ? 'text-blue-900' : 'text-slate-500'}`}>通讯录</span>
-                       {unreadCount > 0 && <span className="absolute top-2 right-4 w-2 h-2 bg-rose-500 rounded-full border border-white"></span>}
-                    </button>
-                </div>
+            <div role="tablist" aria-label="校友圈" className="grid grid-cols-4">
+                {([
+                  ['rooms', '房间'],
+                  ['feed', '校友动态'],
+                  ['prayer', '代祷事项'],
+                  ['directory', '通讯录'],
+                ] as const).map(([tab, label]) => {
+                    const active = activeTab === tab;
+                    return (
+                        <button
+                            key={tab}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => { setActiveTab(tab); if (tab === 'directory') setDirectoryTab(firstDirectoryTab); }}
+                            className={`relative h-14 text-[15px] ${active ? 'font-bold text-blue-900' : 'text-slate-600'}`}
+                        >
+                            {label}
+                            {tab === 'directory' && unreadCount > 0 && <span className="absolute top-3 right-2 w-2 h-2 bg-rose-600 rounded-full" aria-label="有未读消息" />}
+                            {active && <span aria-hidden="true" className="absolute inset-x-5 bottom-0 h-[3px] rounded-full bg-blue-900" />}
+                        </button>
+                    );
+                })}
             </div>
         </div>
 
-        {/* Floating Notification Bell — bottom-right, above the global bottom nav */}
-        <button
+        {/* 通知还没有接通，正式版不放铃铛。 */}
+        {features.samples && <button
             onClick={() => setShowNotifications(true)}
             className="fixed right-4 z-[60] w-12 h-12 rounded-full bg-white shadow-lg shadow-slate-900/15 border border-slate-200 flex items-center justify-center active:scale-95 transition-all"
             style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 80px)' }}
@@ -1387,86 +1271,14 @@ const CommunityView: React.FC<CommunityViewProps> = ({
         >
             <Bell size={20} className="text-slate-700" />
             {unreadNotifications && <span className="absolute top-2 right-2 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white"></span>}
-        </button>
+        </button>}
 
         {/* --- Content Area --- */}
         <div>
             
             {/* Rooms View */}
             {activeTab === 'rooms' && (
-                <div className="p-4 space-y-4 animate-fade-in pb-24">
-                    {/* Action Cards from Screenshot - Size Reduced Further */}
-                    <div className="grid grid-cols-2 gap-3 mb-2">
-                        {/* Create Room Card */}
-                        <div 
-                          onClick={() => setShowCreateRoom(true)}
-                          className="bg-blue-900 rounded-2xl p-2.5 text-white shadow-lg shadow-blue-900/10 cursor-pointer active:scale-95 transition-all group h-[76px] flex flex-col justify-center"
-                        >
-                            <div className="w-6 h-6 rounded-full bg-white/10 flex items-center justify-center mb-1 group-hover:scale-110 transition-transform">
-                                <Plus size={16} strokeWidth={3} />
-                            </div>
-                            <h3 className="font-bold text-[11px]">创建房间</h3>
-                            <p className="text-[8px] text-blue-200 leading-tight">开始你的团契互动</p>
-                        </div>
-                        
-                        {/* Quick Join Card */}
-                        <div 
-                          onClick={() => handleJoinRoom(staticRooms[Math.floor(Math.random() * staticRooms.length)])}
-                          className="bg-white rounded-2xl p-2.5 border border-slate-100 shadow-sm cursor-pointer active:scale-95 transition-all group h-[76px] flex flex-col justify-center"
-                        >
-                            <div className="flex -space-x-1.5 mb-1">
-                                {[1,2,3].map(i => <img key={i} src={initialAvatar(`qj${i}`)} className="w-6 h-6 rounded-full border-2 border-white object-cover" />)}
-                                <div className="w-6 h-6 rounded-full bg-slate-100 border-2 border-white flex items-center justify-center text-[6px] font-black text-slate-400">+12</div>
-                            </div>
-                            <h3 className="font-bold text-[11px] text-slate-800">快速加入</h3>
-                            <p className="text-[8px] text-slate-400 leading-tight">发现活跃的讨论</p>
-                        </div>
-                    </div>
-
-                    <div className="flex items-center justify-between mt-2">
-                        <h3 className="text-sm font-bold text-slate-800">热门讨论房间</h3>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4">
-                        {displayRooms.map((room) => {
-                            const isMyOwn = room.hostId === 'me';
-                            return (
-                                <div 
-                                    key={room.id}
-                                    onClick={() => handleJoinRoom(room)}
-                                    className={`bg-white rounded-[2rem] p-5 shadow-sm border border-slate-100 hover:shadow-md transition-all active:scale-[0.98] cursor-pointer group relative overflow-hidden`}
-                                >
-                                    {isMyOwn && <div className="absolute top-0 right-0 bg-blue-600 text-white text-[8px] font-bold px-3 py-1 rounded-bl-xl uppercase tracking-widest shadow-sm z-10">我的房间</div>}
-                                    <div className="flex items-start">
-                                        <div className={`w-14 h-14 rounded-squircle flex items-center justify-center mr-4 shrink-0 shadow-sm border border-white group-hover:scale-105 transition-transform ${room.bg} ${room.color}`}>
-                                            <room.icon size={28} />
-                                        </div>
-                                        <div className="flex-1 min-w-0 pr-2">
-                                            <div className="flex items-center space-x-2 mb-1">
-                                                <h4 className="font-bold text-slate-900 text-base truncate">{room.label}</h4>
-                                                {room.password && <Lock size={12} className="text-slate-300" />}
-                                            </div>
-                                            <p className="text-xs text-slate-500 leading-relaxed line-clamp-2">{room.desc}</p>
-                                            
-                                            {/*
-                                              这里曾经显示三个凭 room.id 生成的头像、一个写死的
-                                              「12 人在听」和一个恒亮的「语音中」。三样都是编造的：
-                                              那些人不存在，数字与 room_presence 无关，语音根本还没上线。
-                                              在拿到真实的在线人数之前，这一整块不显示——
-                                              没有真实数据，就不做看起来很真实的 UI。
-                                            */}
-                                        </div>
-                                        <div className="flex flex-col items-center justify-center">
-                                            <div className="w-10 h-10 rounded-full bg-slate-50 text-blue-900 flex items-center justify-center group-hover:bg-blue-900 group-hover:text-white transition-all shadow-sm">
-                                                <ArrowRight size={20} />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
+                <RoomsTab rooms={displayRooms} onJoin={handleJoinRoom} onCreate={() => setShowCreateRoom(true)} />
             )}
 
             {/* Feed View */}
@@ -1517,10 +1329,10 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                     </div>
 
                     {/* 这次没取到（断网 / 5xx / 答复读不出）：说清是没取到，不是「还没接通」（C-016） */}
-                    {feedFailure && (
+                    {feedFailure && (feedFailure !== 'not-configured' || posts.length > 0) && (
                         <div className="px-4 mt-4">
                             <div role="status" className="text-[10px] text-amber-800 leading-relaxed bg-amber-50 border border-amber-100 rounded-2xl px-3 py-2">
-                                <p>这次没能取到学院动态。{failureMessage(feedFailure, '加载动态')}下面显示的仍是这台设备上原有的内容。</p>
+                                <p>这次没能取到学院动态。{failureMessage(feedFailure, '加载动态')}{posts.length > 0 ? '下面显示的仍是这台设备上原有的内容。' : ''}</p>
                                 {isRetryable(feedFailure) && (
                                     <button
                                         type="button"
@@ -1546,119 +1358,11 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                         </div>
                     )}
 
-                    <div className="px-4 space-y-8 mt-6 pb-10">
-                        {posts.map(post => (
-                            <div key={post.id} className="flex items-start animate-fade-in-up">
-                                <div 
-                                    className="shrink-0 w-11 h-11 cursor-pointer"
-                                    onClick={() => setViewingUserProfile({ id: post.userId, name: post.userName, avatar: post.userAvatar, role: post.userRole })}
-                                >
-                                    <img src={post.userAvatar} className="w-full h-full rounded-squircle object-cover shadow-sm border border-slate-100" alt={post.userName} />
-                                </div>
-                                <div className="flex-1 ml-3 min-w-0">
-                                    <div className="flex items-center flex-wrap gap-2 mb-1">
-                                        <span className="text-sm font-bold text-blue-900">{post.userName}</span>
-                                        <span className="text-[9px] font-black text-slate-400 border border-slate-200 px-1.5 py-0.5 rounded leading-none uppercase tracking-tighter">{post.userRole}</span>
-                                    </div>
-                                    <p className="text-[15px] text-slate-800 mb-3 leading-relaxed whitespace-pre-wrap">{post.content}</p>
-                                    
-                                    {post.linkedCourseId && getLinkedCourse(post.linkedCourseId) && (
-                                        <div 
-                                            onClick={() => onChatClick?.(post.linkedCourseId!)}
-                                            className="bg-slate-50 border border-slate-200 rounded-xl p-3 mb-3 flex items-center hover:bg-slate-100 transition cursor-pointer active:scale-[0.99]"
-                                        >
-                                            <img src={getLinkedCourse(post.linkedCourseId)?.thumbnail} className="w-10 h-10 rounded-lg object-cover mr-3 bg-slate-200" />
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-[10px] text-blue-600 font-bold uppercase mb-0.5">课程感悟</p>
-                                                <h4 className="text-xs font-bold text-slate-800 truncate">{getLinkedCourse(post.linkedCourseId)?.title}</h4>
-                                            </div>
-                                            <ChevronRight size={14} className="text-slate-300 ml-2" />
-                                        </div>
-                                    )}
-
-                                    {fromSharedRoom(post.sharedRoom) && (
-                                        <SharedRoomCard room={fromSharedRoom(post.sharedRoom)!} onJoin={handleJoinRoom} />
-                                    )}
-
-                                    {post.images && post.images.length > 0 && (
-                                        <div className={`mb-3 ${
-                                            post.images.length === 1 ? '' : 
-                                            (post.images.length === 4 ? 'grid grid-cols-2 gap-1.5 w-3/4' : 'grid grid-cols-3 gap-1.5')
-                                        }`}>
-                                            {post.images.map((img, i) => (
-                                                <div 
-                                                    key={i} 
-                                                    className={`relative group ${post.images!.length === 1 ? 'max-w-[90%]' : 'aspect-square'}`}
-                                                    onClick={() => setPreviewImage(img)}
-                                                >
-                                                    <img src={img} className={`object-cover bg-slate-50 cursor-zoom-in hover:brightness-95 transition-all shadow-sm ${post.images!.length === 1 ? 'rounded-2xl max-h-80 w-auto border border-slate-100' : 'w-full h-full rounded-lg'}`} />
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )}
-
-                                    <div className="flex items-center justify-between mt-4">
-                                        <span className="text-[11px] text-slate-400 font-medium">{post.timestamp}</span>
-                                        <div className="flex items-center space-x-6 text-slate-500">
-                                            <button
-                                              onClick={() => handleLikePost(post.id)}
-                                              aria-pressed={post.likedByMe}
-                                              aria-label={`${post.likedByMe ? '取消赞' : '赞'} ${post.userName} 的动态`}
-                                              className={`flex items-center space-x-1.5 transition-colors ${post.likedByMe ? 'text-rose-500' : 'hover:text-slate-800'}`}
-                                            >
-                                                <Heart size={18} fill={post.likedByMe ? "currentColor" : "none"} />
-                                                <span className="text-[11px] font-black">{post.likes > 0 ? post.likes : ''}</span>
-                                            </button>
-                                            <button
-                                              onClick={() => setActiveCommentPostId(activeCommentPostId === post.id ? null : post.id)}
-                                              aria-label={`评论 ${post.userName} 的动态`}
-                                              aria-expanded={activeCommentPostId === post.id}
-                                              className={`flex items-center space-x-1.5 transition-colors ${activeCommentPostId === post.id ? 'text-blue-600' : 'hover:text-slate-800'}`}
-                                            >
-                                                <MessageCircle size={18} />
-                                                <span className="text-[11px] font-black">{post.comments > 0 ? post.comments : ''}</span>
-                                            </button>
-                                            {/* 分享入口。`SharePostModal` 是完整实现的（复制内容、
-                                                系统分享、放入本机会话），但**全仓没有任何地方打开它**：
-                                                `Share2` 只出现在 import 行里从没被渲染，
-                                                `onShareClick` 也只传给了个人主页那个列表、
-                                                在里面被解构出来后一次都没调用过。
-                                                所以这个功能一直是不可达的。这里把它接上，
-                                                用的就是已有的 `setPostToShare`，不新建第二套。 */}
-                                            <button
-                                              type="button"
-                                              onClick={() => setPostToShare(post)}
-                                              aria-label={`分享 ${post.userName} 的动态`}
-                                              className="flex items-center transition-colors hover:text-slate-800 relative before:absolute before:-inset-2 before:content-['']"
-                                            >
-                                                <Share2 size={18} />
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {post.commentList && post.commentList.length > 0 && (
-                                        <div className="mt-2 space-y-1.5 px-1">
-                                            {post.commentList.slice(0, expandedId === post.id ? undefined : 3).map(comment => (
-                                                <div key={comment.id} className="text-sm leading-relaxed">
-                                                    <span className="font-bold text-blue-900 cursor-pointer hover:underline" onClick={() => setViewingUserProfile({id: comment.userId, name: comment.userName, avatar: comment.userAvatar || '', role: comment.userRole || ''})}>
-                                                        {comment.userName}: 
-                                                    </span>
-                                                    <span className="text-slate-700 ml-1.5">{comment.content}</span>
-                                                </div>
-                                            ))}
-                                            {post.commentList.length > 3 && (
-                                                <button 
-                                                    onClick={() => toggleExpand(post.id)}
-                                                    className="text-[10px] font-bold text-slate-400 hover:text-blue-600 transition-colors mt-1"
-                                                >
-                                                    {expandedId === post.id ? '收起评论' : `查看全部 ${post.commentList.length} 条评论...`}
-                                                </button>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        ))}
+                    <div className="px-4 mt-4 pb-10">
+                        {posts.length === 0 && (!feedFailure || feedFailure === 'not-configured') && (
+                            <p className="py-14 text-center text-[15px] text-slate-600">还没有动态，来发第一条吧</p>
+                        )}
+                        {posts.map(post => <PostCard key={post.id} {...postProps(post)} />)}
                     </div>
                 </div>
             )}
@@ -1666,16 +1370,24 @@ const CommunityView: React.FC<CommunityViewProps> = ({
             {/* Prayer View */}
             {activeTab === 'prayer' && (
                 <div className="p-4 space-y-4 animate-fade-in pb-24">
-                    <div className="bg-gradient-to-br from-rose-900 to-rose-700 rounded-[2.5rem] p-8 text-white shadow-xl shadow-rose-900/20 relative overflow-hidden mb-6">
-                        <div className="absolute top-0 right-0 opacity-10"><HandHeart size={160} /></div>
-                        <div className="relative z-10">
-                            <h2 className="text-2xl font-black mb-2 tracking-tight">国度代祷墙</h2>
-                            <p className="text-xs text-rose-100 leading-relaxed font-medium opacity-90 text-justify">
-                               “我也告诉你们：若是你们中间有两个人在地上同心合意地求什么事，我在天上的父必为他们成全。” (太 18:19)
-                            </p>
-                        </div>
+                    <div className="px-1 pt-2">
+                        <h2 className="text-2xl font-bold text-slate-900">国度代祷墙</h2>
+                        <p className="mt-2 text-[15px] text-slate-600 leading-relaxed">
+                            若是你们中间有两个人在地上同心合意地求什么事，我在天上的父必为他们成全。（太 18:19）
+                        </p>
                     </div>
+                    {!features.samples && (
+                        <div>
+                            <p className="px-1 text-[15px] text-slate-700 leading-relaxed">
+                                代祷墙在祷告室里。进去可以写下代祷事项（可以匿名），也可以为别人代祷。
+                            </p>
+                            <button type="button" onClick={openPrayerRoom} className="w-full mt-4 h-12 rounded-full bg-blue-900 text-white font-bold">
+                                进入祷告室
+                            </button>
+                        </div>
+                    )}
 
+                    {features.samples && <>
                     {/* 这三条是写死的示例。说清楚它是什么、这里没有发布通道、
                         真的代祷墙在哪儿 —— 不编人数、不摆凭空生成的头像、
                         不给一个谁也收不到的「加入代祷」。 */}
@@ -1691,7 +1403,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                         </p>
                         <button
                             type="button"
-                            onClick={() => setActiveTab('rooms')}
+                            onClick={openPrayerRoom}
                             className="mt-2 inline-flex items-center px-4 rounded-full bg-rose-600 text-white text-[11px] font-bold"
                             style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
                         >
@@ -1707,13 +1419,14 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                             </div>
                         ))}
                     </div>
+                    </>}
                 </div>
             )}
 
             {/* Directory View */}
             {activeTab === 'directory' && (
                 <div className="animate-fade-in flex flex-col h-[calc(100vh-140px)]">
-                    <div className="bg-white px-4 py-2 flex items-center border-b border-slate-50">
+                    {features.chat && <div className="bg-white px-4 py-2 flex items-center border-b border-slate-50">
                         <div className="flex bg-slate-100 p-1 rounded-2xl w-full">
                             <button 
                                 onClick={() => setDirectoryTab('messages')}
@@ -1737,9 +1450,9 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                 通讯录
                             </button>
                         </div>
-                    </div>
+                    </div>}
 
-                    <div className="px-4 py-3 bg-white">
+                    {(features.chat || contacts.length > 0) && <div className="px-4 py-3 bg-white">
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={16} />
                             <input 
@@ -1750,7 +1463,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                 className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs focus:bg-white outline-none transition-all"
                             />
                         </div>
-                    </div>
+                    </div>}
 
                     <div className="flex-1 overflow-y-auto px-4 pb-24 scrollbar-hide">
                         {/* 发起群聊入口。CreateGroupModal 与 handleCreateGroupChat 都是完整
@@ -1862,8 +1575,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                         {/* 这五位是源码里的示例校友。后端接上之后也只是把匹配到的 id
                             标成好友，列表本身还是这五条 —— 说清楚它是什么，
                             免得被当成学院给的名录。 */}
-                        {directoryTab === 'contacts' && (
-                            <p className="text-[10px] text-slate-500 leading-relaxed bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2 mb-2">
+                        {features.samples && directoryTab === 'contacts' && (
+                            <p className="text-xs text-slate-600 leading-relaxed px-1 py-2 mb-2">
                                 以下是 App 内置的示例校友，<b>不是学院的真实名录</b>；加好友要等学院后端接通后才有人收得到。
                             </p>
                         )}
@@ -1871,7 +1584,11 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                             filteredContacts.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-16 text-slate-400">
                                     <UserPlus size={32} className="mb-3 opacity-40" />
-                                    <p className="text-xs font-bold">{searchQuery ? '未找到匹配的联系人' : '暂无联系人'}</p>
+                                    <p className="px-6 text-[15px] leading-relaxed text-slate-600 text-center">
+                                        {searchQuery ? '没有找到这个人'
+                                          : friendsLoadFailed ? '这次没能取到好友名单，请检查网络后再试'
+                                            : '还没有好友。在动态或房间里点对方的头像，就可以发送好友申请。'}
+                                    </p>
                                 </div>
                             ) : (
                             <div className="space-y-1 mt-1">
@@ -1906,7 +1623,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                                 <UserMinus size={15} />
                                               </button>
                                             )}
-                                            <button
+                                            {(contact.status === 'none' || features.chat) && <button
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     if(contact.status === 'none') {
@@ -1918,7 +1635,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                                 className={`w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm ${contact.status === 'none' ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-400'}`}
                                             >
                                                 {contact.status === 'none' ? <UserPlus size={16} /> : <MessageSquare size={16} />}
-                                            </button>
+                                            </button>}
                                         </div>
                                     </div>
                                 ))}
