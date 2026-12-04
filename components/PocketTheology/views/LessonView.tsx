@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { LESSONS, GLOSSARY, LEVELS, TRADITIONS } from '../constants';
 import type { PTStep, PTJournalEntry } from '../types';
 import { Lock, X, Heart, Lightbulb, BookOpen, Target, Check, Brain, Activity, Layers, HandHeart, Compass, ChevronRight, ChevronLeft } from 'lucide-react';
@@ -10,6 +10,9 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
   const { state, setState, setRoute, completeLesson } = usePT();
   const lesson = LESSONS.find(l => l.id === lessonId);
   const [stepIdx, setStepIdx] = useState(0);
+  /** 每道有对错的题，第一次作答对不对。回头重选不改分。 */
+  const firstTry = useRef<Map<number, boolean>>(new Map());
+  const grade = (correct: boolean) => { if (!firstTry.current.has(stepIdx)) firstTry.current.set(stepIdx, correct); };
   const [favToast, setFavToast] = useState<string | null>(null);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -194,7 +197,10 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
       };
       setState(s => ({ ...s, journal: [entry, ...s.journal] }));
     }
-    if (stepIdx + 1 >= total) { completeLesson(lessonId); }
+    if (stepIdx + 1 >= total) {
+      const graded = [...firstTry.current.values()];
+      completeLesson(lessonId, { correct: graded.filter(Boolean).length, total: graded.length });
+    }
     else {
       setStepIdx(stepIdx + 1);
       setSelectedOption(null); setRevealed(false); setReflectionInput('');
@@ -397,7 +403,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
 
               {/* Submit button (inline, only for verse_fill) */}
               {!vfRevealed && verseAllFilled && (
-                <button onClick={() => setVfRevealed(true)} className="mt-4 w-full py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm active:scale-[0.99]">
+                <button onClick={() => { grade(vfFilled.every((v, i) => v !== null && wordBank[v] === verseStep.blanks[i])); setVfRevealed(true); }} className="mt-4 w-full py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm active:scale-[0.99]">
                   提交答案
                 </button>
               )}
@@ -483,13 +489,11 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
               {gospelSubmitted && (
                 <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: score === total ? '#ECFDF5' : '#FFFBEB', border: `1px solid ${score === total ? '#A7F3D0' : '#FCD34D'}` }}>
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: score === total ? '#065F46' : '#92400E' }}>福音完整度</p>
+                    <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: score === total ? '#065F46' : '#92400E' }}>提到的要点</p>
                     <p className="text-[20px] font-black" style={{ color: score === total ? '#10B981' : '#D97706' }}>{score} / {total}</p>
                   </div>
                   <p className="text-[12px] leading-relaxed" style={{ color: score === total ? '#064E3B' : '#78350F' }}>
-                    {score === total
-                      ? '太棒了——你触到了福音的全部 5 个核心要素。这就是「能讲清楚的福音」。'
-                      : `你已经讲了 ${score} 个核心要素。下次试着补上未触到的部分，福音表达就会更完整。`}
+                    这里只核对文字里有没有出现这些要点，不评价讲得好不好。可以讲给一位弟兄姊妹听，请对方说说听懂了什么。
                   </p>
                 </div>
               )}
@@ -605,7 +609,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
 
               {/* Submit / explanation */}
               {!orderRevealed && orderAllPlaced && (
-                <button onClick={() => setOrderRevealed(true)} className="mt-4 w-full py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm active:scale-[0.99]">提交排序</button>
+                <button onClick={() => { grade(orderPicks.every((bIdx, slot) => orderBank[bIdx] === slot)); setOrderRevealed(true); }} className="mt-4 w-full py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm active:scale-[0.99]">提交排序</button>
               )}
               {orderRevealed && (
                 <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: allCorrect ? '#ECFDF5' : '#FFFBEB', border: `1px solid ${allCorrect ? '#A7F3D0' : '#FCD34D'}` }}>
@@ -626,7 +630,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
             <div className="flex items-center mb-3"><Heart size={18} className="mr-2 text-rose-500" /><p className="text-[10px] font-black tracking-widest text-rose-600 uppercase">想一想 · 生活应用</p></div>
             <h2 className="text-[18px] font-bold text-slate-900 leading-snug mb-4">{linkifyTerms(step.prompt)}</h2>
             <textarea value={reflectionInput} onChange={(e) => setReflectionInput(e.target.value)} placeholder="（可选）写下你的想法..." className="w-full bg-white border border-slate-200 rounded-2xl p-4 text-[14px] min-h-[120px] outline-none focus:ring-2 focus:ring-[#04285F]/20 resize-none" />
-            <p className="text-[10px] text-slate-400 mt-2">这是给你自己的反思，内容仅本设备可见。</p>
+            <p className="text-[10px] text-slate-400 mt-2">写给自己的，只保存在这台设备上，不会上传。</p>
           </div>
         )}
         {step.type === 'prayer' && (
@@ -699,7 +703,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
           <button onClick={() => { setStepIdx(stepIdx - 1); setSelectedOption(null); setRevealed(false); setMatched(new Set()); setSelLeft(null); setSelRight(null); setVfFilled([]); setVfRevealed(false); setGospelText(''); setGospelSubmitted(false); setGospelStartedAt(null); setOrderPicks([]); setOrderRevealed(false); }} className="px-4 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm flex items-center justify-center"><ChevronLeft size={16} /></button>
         )}
         {isQuiz && !revealed ? (
-          <button onClick={() => setRevealed(true)} disabled={selectedOption === null} className="flex-1 py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm disabled:opacity-50 transition active:scale-[0.99]">提交答案</button>
+          <button onClick={() => { if (step.type === 'quiz_single' || step.type === 'quiz_life') grade(selectedOption === step.correctIndex); setRevealed(true); }} disabled={selectedOption === null} className="flex-1 py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm disabled:opacity-50 transition active:scale-[0.99]">提交答案</button>
         ) : (
           <button onClick={handleNext} disabled={!canAdvance} className="flex-1 py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm disabled:opacity-50 transition active:scale-[0.99] flex items-center justify-center">{stepIdx + 1 >= total ? '完成本关' : '下一步'} <ChevronRight size={16} className="ml-1" /></button>
         )}

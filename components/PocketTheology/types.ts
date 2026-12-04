@@ -63,7 +63,9 @@ export interface PTLesson {
 }
 
 export interface PTBadge { id: string; title: string; description: string; icon: any; }
-export interface PTProgressEntry { status: 'completed'; score: number; completedAt: string; }
+/** score：第一次作答的正确率（0–100）。这一关没有对错题就没有分数。 */
+export interface PTProgressEntry { status: 'completed'; score?: number; completedAt: string; }
+export interface PTQuizResult { correct: number; total: number }
 export interface PTStreak { current: number; longest: number; lastDate: string; }
 export interface PTJournalEntry {
   id: string;
@@ -86,6 +88,8 @@ export interface PTUserState {
   dailyGoalMinutes?: number;   // 3 default
   lastWeeklyReportSeen?: string; // Monday-anchored week key user has acknowledged
   favorites: string[];         // lesson ids the user has bookmarked
+  /** 以前传上服务器的反思已经取回本机。 */
+  notesImported?: boolean;
   lastGospelExpression?: { text: string; savedAt: string; score: number; total: number };
 }
 
@@ -102,7 +106,7 @@ export type PTRoute =
   | { name: 'topics' }
   | { name: 'topicDetail'; topicId: string }
   | { name: 'lesson'; lessonId: string }
-  | { name: 'complete'; lessonId: string; gained: { xp: number; streakDelta: number; newBadges: string[] } }
+  | { name: 'complete'; lessonId: string; gained: { xp: number; streakDelta: number; newBadges: string[] }; result?: PTQuizResult }
   | { name: 'review' }
   | { name: 'badges' }
   | { name: 'glossary'; expandTerm?: string }

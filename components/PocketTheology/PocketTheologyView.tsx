@@ -11,7 +11,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchServerPtState, mergePtState, schedulePtStatePush, isPtSyncAvailable, ptSyncIdentity } from '../../services/ptSyncService';
-import type { PTLesson, PTRoute, PTStreak, PTUserState } from './types';
+import type { PTLesson, PTQuizResult, PTRoute, PTStreak, PTUserState } from './types';
 import { LEVELS, LESSONS } from './constants';
 import { todayStr, yesterdayStr, loadState, saveState, xpTierFor, lessonsOfLevel, isLevelUnlocked, checkBadges } from './helpers';
 import { PTContext } from './ptContext';
@@ -72,11 +72,17 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
     schedulePtStatePush(state);
   }, [state]);
 
-  const completeLesson = (lessonId: string) => {
+  const completeLesson = (lessonId: string, result?: PTQuizResult) => {
     const lesson = LESSONS.find(l => l.id === lessonId);
     if (!lesson) return;
-    if (state.progress[lessonId]) {
-      setRoute({ name: 'complete', lessonId, gained: { xp: 0, streakDelta: 0, newBadges: [] } });
+    const score = result && result.total > 0 ? Math.round((result.correct / result.total) * 100) : undefined;
+    const done = state.progress[lessonId];
+    if (done) {
+      /* 重做：只在答得更好时更新分数。 */
+      if (score !== undefined && score > (done.score ?? -1)) {
+        setState(s => ({ ...s, progress: { ...s.progress, [lessonId]: { ...done, score } } }));
+      }
+      setRoute({ name: 'complete', lessonId, gained: { xp: 0, streakDelta: 0, newBadges: [] }, result });
       return;
     }
     const today = todayStr();
@@ -88,7 +94,7 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
       ...state,
       xp: state.xp + lesson.xpReward,
       streak: nextStreak,
-      progress: { ...state.progress, [lessonId]: { status: 'completed', score: 100, completedAt: new Date().toISOString() } },
+      progress: { ...state.progress, [lessonId]: { status: 'completed', ...(score === undefined ? {} : { score }), completedAt: new Date().toISOString() } },
       badges: state.badges,
       journal: state.journal ?? [],
       favorites: state.favorites ?? [],
@@ -98,7 +104,7 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
     /* 札记与收藏取最新的：最后一步是「想一想」时，反思与完成在同一次点击里写入，
        直接用 next 会把刚写的那条盖掉。 */
     setState(s => ({ ...next, journal: s.journal ?? [], favorites: s.favorites ?? [] }));
-    setRoute({ name: 'complete', lessonId, gained: { xp: lesson.xpReward, streakDelta, newBadges } });
+    setRoute({ name: 'complete', lessonId, gained: { xp: lesson.xpReward, streakDelta, newBadges }, result });
   };
 
   // Derived
@@ -170,7 +176,7 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
         {route.name === 'topics' && <TopicsView />}
         {route.name === 'topicDetail' && <TopicDetailView topicId={route.topicId} />}
         {route.name === 'lesson' && <LessonView key={route.lessonId} lessonId={route.lessonId} />}
-        {route.name === 'complete' && <CompleteView lessonId={route.lessonId} gained={route.gained} />}
+        {route.name === 'complete' && <CompleteView lessonId={route.lessonId} gained={route.gained} result={route.result} />}
         {route.name === 'review' && <ReviewView />}
         {route.name === 'badges' && <BadgesView />}
         {route.name === 'glossary' && <GlossaryView expandTerm={route.expandTerm} />}

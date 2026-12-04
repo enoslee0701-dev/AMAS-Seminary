@@ -3,8 +3,9 @@ import { LESSONS, LEVELS, TRADITIONS, BADGES } from '../constants';
 import { copyText } from '../../../services/clipboard';
 import { Check, Zap, Flame, Sparkles } from 'lucide-react';
 import { usePT } from '../ptContext';
+import type { PTQuizResult } from '../types';
 
-const CompleteView: React.FC<{ lessonId: string; gained: { xp: number; streakDelta: number; newBadges: string[] } }> = ({ lessonId, gained }) => {
+const CompleteView: React.FC<{ lessonId: string; gained: { xp: number; streakDelta: number; newBadges: string[] }; result?: PTQuizResult }> = ({ lessonId, gained, result }) => {
   const { state, setRoute } = usePT();
   const lesson = LESSONS.find(l => l.id === lessonId);
   const sameSet = lesson?.levelId
@@ -56,7 +57,11 @@ const CompleteView: React.FC<{ lessonId: string; gained: { xp: number; streakDel
         <Check size={42} className="text-[#04285F]" strokeWidth={3.5} />
       </div>
       <h2 className="text-[24px] font-black mb-1 tracking-tight">{isReplay ? '回顾完成' : '今日 3 分钟 · 完成'}</h2>
-      <p className="text-white/70 text-[13px] mb-8 max-w-xs">{lesson?.title}</p>
+      <p className="text-white/80 text-sm max-w-xs">{lesson?.title}</p>
+      <p className="text-white/80 text-sm mt-2 mb-8 max-w-xs">
+        {result && result.total > 0 && `答对 ${result.correct} / ${result.total} 题`}
+        {result && result.correct < result.total && '，答错的可以在复习中心再做一遍'}
+      </p>
       {!isReplay && (
         <div className="bg-white/10 backdrop-blur-md rounded-2xl px-5 py-4 mb-8 w-full max-w-xs space-y-3 border border-white/10">
           <div className="flex items-center justify-between">

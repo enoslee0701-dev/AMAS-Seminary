@@ -1,5 +1,5 @@
 import { createContext, useContext, type Dispatch, type SetStateAction } from 'react';
-import type { PTLesson, PTRoute, PTUserState } from './types';
+import type { PTLesson, PTQuizResult, PTRoute, PTUserState } from './types';
 import type { xpTierFor } from './helpers';
 
 /** 口袋神学各子页面共享的状态与动作。 */
@@ -8,7 +8,7 @@ export interface PTContextValue {
   setState: Dispatch<SetStateAction<PTUserState>>;
   setRoute: Dispatch<SetStateAction<PTRoute>>;
   onBack: () => void;
-  completeLesson: (lessonId: string) => void;
+  completeLesson: (lessonId: string, result?: PTQuizResult) => void;
   recommendedLesson: PTLesson | null;
   currentTier: ReturnType<typeof xpTierFor>;
   lifeTreeGuideOpen: boolean;

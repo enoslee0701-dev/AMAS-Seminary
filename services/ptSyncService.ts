@@ -51,7 +51,8 @@ export async function fetchServerPtState(): Promise<PTUserState | null> {
  *   longest is always the overall max
  * - progress / badges / favorites: union (per-lesson: earliest completion
  *   kept, best score kept)
- * - journal: union by entry id, newest first
+ * - journal: 只留在本机。以前已经传上去的取回来一次（`notesImported`），之后不再看服务器那份，
+ *   否则本机删掉的反思会从服务器回来
  * - scalar preferences (onboarded, dailyGoalMinutes, ...): local wins,
  *   server fills gaps
  */
@@ -69,13 +70,14 @@ export function mergePtState(local: PTUserState, server: PTUserState): PTUserSta
     if (!other) { progress[lessonId] = entry; continue; }
     progress[lessonId] = {
       status: 'completed',
-      score: Math.max(entry.score ?? 0, other.score ?? 0),
+      ...(entry.score === undefined && other.score === undefined ? {} : { score: Math.max(entry.score ?? 0, other.score ?? 0) }),
       completedAt: entry.completedAt < other.completedAt ? entry.completedAt : other.completedAt,
     };
   }
 
+  const oldNotes = local.notesImported ? [] : server.journal ?? [];
   const journalById = new Map<string, PTJournalEntry>();
-  for (const e of [...(server.journal ?? []), ...(local.journal ?? [])]) journalById.set(e.id, e);
+  for (const e of [...oldNotes, ...(local.journal ?? [])]) journalById.set(e.id, e);
   const journal = [...journalById.values()].sort((a, b) => (a.savedAt < b.savedAt ? 1 : -1));
 
   return {
@@ -90,7 +92,15 @@ export function mergePtState(local: PTUserState, server: PTUserState): PTUserSta
     badges: [...new Set([...(server.badges ?? []), ...(local.badges ?? [])])],
     favorites: [...new Set([...(server.favorites ?? []), ...(local.favorites ?? [])])],
     journal,
+    lastGospelExpression: local.lastGospelExpression ?? (local.notesImported ? undefined : server.lastGospelExpression),
+    notesImported: true,
   };
+}
+
+/** 能离开这台设备的部分。反思日志和福音练习的原文不在其中。 */
+export function syncablePtState(state: PTUserState): Partial<PTUserState> {
+  const { journal: _journal, lastGospelExpression: _gospel, notesImported: _imported, ...rest } = state;
+  return rest;
 }
 
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
@@ -109,7 +119,7 @@ async function flushPush(): Promise<void> {
     await fetchAuthed(`${apiBase()}/api/pt/state`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ state }),
+      body: JSON.stringify({ state: syncablePtState(state) }),
     });
   } catch {
     // Best-effort: next state change retries; localStorage still has it.

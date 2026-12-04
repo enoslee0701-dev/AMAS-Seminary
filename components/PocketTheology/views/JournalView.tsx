@@ -54,7 +54,7 @@ const JournalView: React.FC = () => {
             <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm mb-4 flex items-center justify-between">
               <div>
                 <p className="text-[16px] font-black text-slate-900">{state.journal.length} 条反思</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">仅本设备可见 · 不上传任何服务器</p>
+                <p className="text-[10px] text-slate-400 mt-0.5">只保存在这台设备上，不会上传</p>
               </div>
               <button onClick={handleExport} className="bg-slate-100 text-slate-700 rounded-full px-3.5 py-2 text-[11px] font-bold flex items-center active:scale-95"><Sparkles size={12} className="mr-1" />导出</button>
             </div>

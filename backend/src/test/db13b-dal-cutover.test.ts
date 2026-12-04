@@ -388,6 +388,20 @@ describe('DB-13B · LEARNING', () => {
     assert.equal(sqliteCount('pt_state'), 0);
   });
 
+  test('pt：新的反思一律不收，以前存下的原样保留', async () => {
+    const row = () => sb.tableRows('app_practice_training_state')
+      .find(x => x.user_id === bob.supabaseUserId) as any;
+    const put = (state: object) => request('PUT', '/api/pt/state', { state }, bearer(bob));
+    assert.equal((await put({ xp: 1, journal: [{ id: 'n', text: '新的' }], lastGospelExpression: { text: '原文' } })).status, 200);
+    assert.equal(row().state.journal, undefined);
+    assert.equal(row().state.lastGospelExpression, undefined);
+
+    row().state.journal = [{ id: 'old', text: '以前传的' }];
+    assert.equal((await put({ xp: 2 })).status, 200);
+    assert.equal(row().state.xp, 2);
+    assert.deepEqual(row().state.journal, [{ id: 'old', text: '以前传的' }]);
+  });
+
   test('图书馆书目与收藏落 Postgres；收藏切换幂等', async () => {
     const created = await request('POST', '/api/library/books',
       { title: '认识神', author: '巴刻', category: '灵修' }, bearer(admin));

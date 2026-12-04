@@ -7,7 +7,9 @@ import Header from './Header';
 const ReviewView: React.FC = () => {
   const { state, setRoute } = usePT();
   const [tab, setTab] = useState<'all' | 'fav'>('all');
-  const allReviewable = LESSONS.filter(l => state.progress[l.id] && l.steps);
+  /* 答错过的排在前面。 */
+  const allReviewable = LESSONS.filter(l => state.progress[l.id] && l.steps)
+    .sort((a, b) => (state.progress[a.id].score ?? 100) - (state.progress[b.id].score ?? 100));
   const favReviewable = LESSONS.filter(l => state.favorites.includes(l.id) && l.steps);
   const list = tab === 'all' ? allReviewable : favReviewable;
   return (
@@ -63,7 +65,7 @@ const ReviewView: React.FC = () => {
                       <p className="text-[13px] font-bold text-slate-900 truncate">{l.title}</p>
                       {isFav && <Heart size={11} className="text-rose-500 flex-shrink-0" fill="currentColor" />}
                     </div>
-                    <p className="text-[10px] text-slate-400 mt-0.5">{where} {!isCompleted && '· 未学'}</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">{where}{!isCompleted && ' · 未学'}{isCompleted && (state.progress[l.id].score ?? 100) < 100 && ` · 答对 ${state.progress[l.id].score}%`}</p>
                   </div>
                   <ChevronRight size={14} className="text-slate-300 flex-shrink-0" />
                 </button>

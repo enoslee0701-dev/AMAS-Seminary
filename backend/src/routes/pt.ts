@@ -30,6 +30,23 @@ import { getUserState, putUserState } from '../staging/userStateStore.js';
 // realistic state while still bounding a hostile payload.
 const MAX_STATE_BYTES = 512 * 1024;
 
+/**
+ * 反思日志与福音练习的原文只留在学员自己的设备上（界面上就是这么承诺的）。
+ * 旧版 App 仍会把它们发上来，一律不收；以前已经存下的原样保留，不在这里删 ——
+ * 清除线上数据要 Enos 批准。
+ */
+const DEVICE_ONLY_FIELDS = ['journal', 'lastGospelExpression'] as const;
+
+function withoutNewNotes(incoming: object, stored: unknown): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...incoming };
+  const old = stored && typeof stored === 'object' ? stored as Record<string, unknown> : {};
+  for (const field of DEVICE_ONLY_FIELDS) {
+    delete next[field];
+    if (field in old) next[field] = old[field];
+  }
+  return next;
+}
+
 export function registerPtRoutes(app: Express): void {
   app.get('/api/pt/state', requireAuth, async (req: Request, res: Response) => {
     const uid = activeUserUuid(req);
@@ -66,7 +83,8 @@ export function registerPtRoutes(app: Express): void {
     }
     const updatedAt = Date.now();
     try {
-      await putUserState('pt', uid, state, updatedAt);
+      const stored = await getUserState('pt', uid);
+      await putUserState('pt', uid, withoutNewNotes(state, stored?.state), updatedAt);
       res.status(200).json({ ok: true, updatedAt });
     } catch (e) {
       console.error('[pt] write failed:', (e as Error).message);
