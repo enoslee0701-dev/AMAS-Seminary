@@ -1,0 +1,753 @@
+import React, { useState, useEffect, useMemo } from 'react';
+import { LESSONS, GLOSSARY, LEVELS, TRADITIONS } from '../constants';
+import type { PTStep, PTJournalEntry } from '../types';
+import { Lock, X, Heart, Lightbulb, BookOpen, Target, Check, Brain, Activity, Layers, HandHeart, Compass, ChevronRight, ChevronLeft } from 'lucide-react';
+import { DEEP_DIVES, getRelatedLessons } from '../helpers';
+import { usePT } from '../ptContext';
+import DeepDiveBlock from './DeepDiveBlock';
+
+const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
+  const { state, setState, setRoute, completeLesson } = usePT();
+  const lesson = LESSONS.find(l => l.id === lessonId);
+  const [stepIdx, setStepIdx] = useState(0);
+  const [favToast, setFavToast] = useState<string | null>(null);
+  const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [revealed, setRevealed] = useState(false);
+  // Display order for quiz options, reshuffled per step — otherwise the
+  // correct answer sits at the same position on every retake.
+  const [quizOrder, setQuizOrder] = useState<number[]>([]);
+  useEffect(() => {
+    const s = lesson?.steps?.[stepIdx];
+    if (s && (s.type === 'quiz_single' || s.type === 'quiz_life')) {
+      const order = s.options.map((_, i) => i);
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      setQuizOrder(order);
+    } else {
+      setQuizOrder([]);
+    }
+  }, [lessonId, stepIdx]);
+  const [reflectionInput, setReflectionInput] = useState('');
+  const [matched, setMatched] = useState<Set<number>>(new Set());
+  const [selLeft, setSelLeft] = useState<number | null>(null);
+  const [selRight, setSelRight] = useState<number | null>(null);
+  const [wrongPair, setWrongPair] = useState<{ left: number; right: number } | null>(null);
+  const [activeGlossaryTerm, setActiveGlossaryTerm] = useState<string | null>(null);
+  const [vfFilled, setVfFilled] = useState<Array<number | null>>([]);
+  const [vfRevealed, setVfRevealed] = useState(false);
+  const [gospelText, setGospelText] = useState('');
+  const [gospelSubmitted, setGospelSubmitted] = useState(false);
+  const [gospelStartedAt, setGospelStartedAt] = useState<number | null>(null);
+  const [gospelTick, setGospelTick] = useState(0);
+  const [orderPicks, setOrderPicks] = useState<number[]>([]);
+  const [orderRevealed, setOrderRevealed] = useState(false);
+
+  // Build a regex matching any glossary term (sorted longest first so longer terms win)
+  const termRegex = useMemo(() => {
+    const terms = Object.keys(GLOSSARY).sort((a, b) => b.length - a.length);
+    if (terms.length === 0) return null;
+    return new RegExp(`(${terms.join('|')})`, 'g');
+  }, []);
+
+  // Wrap glossary terms in tappable spans
+  const linkifyTerms = (text: string): React.ReactNode => {
+    if (!termRegex || !text) return text;
+    const parts = text.split(termRegex);
+    return parts.map((part, i) => {
+      if (GLOSSARY[part]) {
+        return (
+          <span
+            key={i}
+            role="button"
+            onClick={(e) => { e.stopPropagation(); setActiveGlossaryTerm(part); }}
+            className="font-bold cursor-pointer"
+            style={{ color: '#04285F', textDecoration: 'underline', textDecorationStyle: 'dotted', textUnderlineOffset: 3 }}
+          >{part}</span>
+        );
+      }
+      return <React.Fragment key={i}>{part}</React.Fragment>;
+    });
+  };
+
+  const matchStep = lesson?.steps?.[stepIdx]?.type === 'match' ? lesson.steps[stepIdx] as Extract<PTStep, { type: 'match' }> : null;
+  const rightOrder = useMemo(() => {
+    if (!matchStep) return [];
+    const n = matchStep.pairs.length;
+    const arr = Array.from({ length: n }, (_, i) => i);
+    let seed = (lessonId.length * 31 + stepIdx) >>> 0;
+    const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    if (arr.every((v, i) => v === i) && n > 1) [arr[0], arr[1]] = [arr[1], arr[0]];
+    return arr;
+  }, [matchStep, stepIdx, lessonId]);
+
+  // Verse fill: build deterministic shuffled word bank from blanks + distractors
+  const verseStep = lesson?.steps?.[stepIdx]?.type === 'verse_fill' ? lesson.steps[stepIdx] as Extract<PTStep, { type: 'verse_fill' }> : null;
+  const wordBank = useMemo(() => {
+    if (!verseStep) return [] as string[];
+    const arr = [...verseStep.blanks, ...(verseStep.distractors || [])];
+    let seed = (lessonId.length * 47 + stepIdx * 13) >>> 0;
+    const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    return arr;
+  }, [verseStep, stepIdx, lessonId]);
+
+  // Initialize verse-fill state when entering a verse_fill step
+  useEffect(() => {
+    if (verseStep) {
+      setVfFilled(new Array(verseStep.blanks.length).fill(null));
+      setVfRevealed(false);
+    }
+  }, [stepIdx, verseStep]);
+
+  // Gospel-express step
+  const gospelStep = lesson?.steps?.[stepIdx]?.type === 'gospel_express' ? lesson.steps[stepIdx] as Extract<PTStep, { type: 'gospel_express' }> : null;
+
+  // Init gospel state on entering a gospel_express step (load last attempt as default)
+  useEffect(() => {
+    if (gospelStep) {
+      setGospelText(state.lastGospelExpression?.text || '');
+      setGospelSubmitted(!!state.lastGospelExpression);
+      setGospelStartedAt(null);
+    }
+  }, [stepIdx, gospelStep]);
+
+  // Gospel timer tick
+  useEffect(() => {
+    if (!gospelStep || gospelStartedAt === null || gospelSubmitted) return;
+    const id = setInterval(() => setGospelTick(t => t + 1), 500);
+    return () => clearInterval(id);
+  }, [gospelStep, gospelStartedAt, gospelSubmitted]);
+
+  // Order sequence step
+  const orderStep = lesson?.steps?.[stepIdx]?.type === 'order_seq' ? lesson.steps[stepIdx] as Extract<PTStep, { type: 'order_seq' }> : null;
+  const orderBank = useMemo(() => {
+    if (!orderStep) return [] as number[];
+    const arr = Array.from({ length: orderStep.items.length }, (_, i) => i);
+    let seed = (lessonId.length * 53 + stepIdx * 17) >>> 0;
+    const rand = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+    // ensure shuffled (avoid identity)
+    if (arr.every((v, i) => v === i) && arr.length > 1) [arr[0], arr[arr.length - 1]] = [arr[arr.length - 1], arr[0]];
+    return arr;
+  }, [orderStep, stepIdx, lessonId]);
+
+  // Init order state on step change
+  useEffect(() => {
+    if (orderStep) {
+      setOrderPicks([]);
+      setOrderRevealed(false);
+    }
+  }, [stepIdx, orderStep]);
+
+  useEffect(() => {
+    if (selLeft === null || selRight === null || !matchStep) return;
+    const right = rightOrder[selRight];
+    if (right === selLeft) {
+      const next = new Set(matched); next.add(selLeft); setMatched(next);
+      setSelLeft(null); setSelRight(null);
+    } else {
+      setWrongPair({ left: selLeft, right: selRight });
+      const tid = setTimeout(() => { setWrongPair(null); setSelLeft(null); setSelRight(null); }, 700);
+      return () => clearTimeout(tid);
+    }
+  }, [selLeft, selRight]);
+
+  if (!lesson || !lesson.steps) {
+    return (
+      <div className="fixed inset-0 z-[80] bg-white flex flex-col items-center justify-center p-6 text-center">
+        <Lock size={32} className="text-slate-300 mb-3" />
+        <p className="text-sm font-bold text-slate-600">该课程敬请期待</p>
+        <button onClick={() => setRoute({ name: 'home' })} className="mt-6 px-6 py-2.5 bg-[#04285F] text-white rounded-xl font-bold text-sm">返回</button>
+      </div>
+    );
+  }
+  const total = lesson.steps.length;
+  const step = lesson.steps[stepIdx];
+  const stepLabels: Record<PTStep['type'], string> = { truth: '看一句', scripture: '读一节', quiz_single: '选一选', quiz_life: '生活选择', match: '配一配', verse_fill: '填一填', gospel_express: '讲一讲', order_seq: '排一排', reflect: '想一想', prayer: '祷一祷' };
+  const isQuiz = step.type === 'quiz_single' || step.type === 'quiz_life';
+  const isMatch = step.type === 'match';
+  const isVerse = step.type === 'verse_fill';
+  const isGospel = step.type === 'gospel_express';
+  const isOrder = step.type === 'order_seq';
+  const matchDone = matchStep ? matched.size === matchStep.pairs.length : false;
+  const verseAllFilled = verseStep ? vfFilled.length === verseStep.blanks.length && vfFilled.every(v => v !== null) : false;
+  const orderAllPlaced = orderStep ? orderPicks.length === orderStep.items.length : false;
+  const canAdvance = isQuiz ? revealed : isMatch ? matchDone : isVerse ? vfRevealed : isGospel ? gospelSubmitted : isOrder ? orderRevealed : true;
+
+  const handleNext = () => {
+    // Persist reflection to journal if applicable
+    if (step.type === 'reflect' && reflectionInput.trim() && lesson) {
+      const lvl = lesson.levelId ? LEVELS.find(l => l.id === lesson.levelId) : null;
+      const trad = lesson.traditionId ? TRADITIONS.find(t => t.id === lesson.traditionId) : null;
+      const context = lvl ? `${lvl.id} · ${lvl.title}` : trad ? trad.name : '';
+      const entry: PTJournalEntry = {
+        id: `j_${Date.now()}`,
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
+        context,
+        prompt: step.prompt,
+        text: reflectionInput.trim(),
+        savedAt: new Date().toISOString(),
+      };
+      setState(s => ({ ...s, journal: [entry, ...s.journal] }));
+    }
+    if (stepIdx + 1 >= total) { completeLesson(lessonId); }
+    else {
+      setStepIdx(stepIdx + 1);
+      setSelectedOption(null); setRevealed(false); setReflectionInput('');
+      setMatched(new Set()); setSelLeft(null); setSelRight(null); setWrongPair(null);
+      setVfFilled([]); setVfRevealed(false);
+      setGospelText(''); setGospelSubmitted(false); setGospelStartedAt(null);
+      setOrderPicks([]); setOrderRevealed(false);
+    }
+  };
+
+  const isFav = state.favorites.includes(lessonId);
+  const toggleFav = () => {
+    const next = isFav ? state.favorites.filter(id => id !== lessonId) : [...state.favorites, lessonId];
+    setState(s => ({ ...s, favorites: next }));
+    setFavToast(isFav ? '已取消收藏' : '已加入收藏');
+    setTimeout(() => setFavToast(null), 1500);
+  };
+  return (
+    <div className="fixed inset-0 z-[80] bg-slate-50 flex flex-col animate-fade-in">
+      <div className="bg-white border-b border-slate-100 px-4 flex items-center" style={{ paddingTop: 'var(--safe-top)', height: 'calc(var(--safe-top) + 56px)' }}>
+        <button onClick={() => setRoute({ name: 'home' })} className="p-1 -ml-1 rounded-full text-slate-500"><X size={22} /></button>
+        <div className="flex-1 mx-3">
+          <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div className="h-full bg-[#04285F] rounded-full transition-all" style={{ width: `${((stepIdx + 1) / total) * 100}%` }} />
+          </div>
+        </div>
+        <button onClick={toggleFav} className="p-2 rounded-full active:scale-90 transition" aria-label={isFav ? '取消收藏' : '收藏此关'}>
+          <Heart size={18} className={isFav ? 'text-rose-500' : 'text-slate-300'} fill={isFav ? 'currentColor' : 'none'} />
+        </button>
+        <span className="text-[11px] font-black text-slate-400 tracking-widest ml-1">{stepIdx + 1}/{total}</span>
+      </div>
+
+      <div className="flex-1 overflow-y-auto px-4 py-6 scrollbar-hide">
+        <p className="text-[10px] font-black tracking-widest text-slate-400 uppercase mb-2">{lesson.title} · {stepLabels[step.type]}</p>
+
+        {step.type === 'truth' && (
+          <div className="animate-fade-in">
+            <div className="flex items-center mb-3"><Lightbulb size={18} className="mr-2 text-amber-500" /><p className="text-[10px] font-black tracking-widest text-amber-600 uppercase">看一句 · 今日核心真理</p></div>
+            <p className="text-[18px] text-slate-800 leading-relaxed font-semibold">{linkifyTerms(step.body)}</p>
+          </div>
+        )}
+        {step.type === 'scripture' && (
+          <div className="animate-fade-in">
+            <div className="flex items-center mb-3"><BookOpen size={18} className="mr-2 text-[#04285F]" /><p className="text-[10px] font-black tracking-widest text-[#04285F] uppercase">读一节 · 圣经经文</p></div>
+            <div className="rounded-2xl p-5" style={{ background: '#F8F4EB', border: '1px solid #E8D9B5' }}>
+              <p className="text-[16px] text-slate-800 leading-relaxed italic">「{step.text}」</p>
+              <p className="text-[11px] font-black text-[#7A4A0F] mt-3 tracking-wider">— {step.reference}</p>
+            </div>
+          </div>
+        )}
+        {(step.type === 'quiz_single' || step.type === 'quiz_life') && (
+          <div className="animate-fade-in">
+            <div className="flex items-center mb-3"><Target size={18} className="mr-2 text-emerald-500" /><p className="text-[10px] font-black tracking-widest text-emerald-600 uppercase">{step.type === 'quiz_life' ? '想一想真实处境' : '选一选'}</p></div>
+            {step.type === 'quiz_life' && (
+              <div className="rounded-2xl bg-white border border-slate-100 p-4 mb-3">
+                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">场景</p>
+                <p className="text-[13px] text-slate-700 leading-relaxed">{linkifyTerms(step.scenario)}</p>
+              </div>
+            )}
+            <h2 className="text-[18px] font-bold text-slate-900 leading-snug mb-4">{step.question}</h2>
+            <div className="space-y-2.5">
+              {(quizOrder.length === step.options.length ? quizOrder : step.options.map((_, i) => i)).map((i) => {
+                const opt = step.options[i];
+                const isCorrect = i === step.correctIndex;
+                const isSelected = selectedOption === i;
+                let bg = '#FFFFFF', borderColor = '#E5E7EB', textColor = '#1F2937';
+                if (revealed) {
+                  if (isCorrect) { bg = '#D1FAE5'; borderColor = '#10B981'; textColor = '#065F46'; }
+                  else if (isSelected) { bg = '#FEE2E2'; borderColor = '#EF4444'; textColor = '#991B1B'; }
+                } else if (isSelected) { bg = '#DBEAFE'; borderColor = '#04285F'; textColor = '#04285F'; }
+                return (
+                  <button key={i} onClick={() => { if (!revealed) setSelectedOption(i); }} disabled={revealed} className="w-full text-left p-3.5 rounded-2xl border-2 text-[14px] font-bold transition flex items-center justify-between active:scale-[0.99]" style={{ background: bg, borderColor, color: textColor }}>
+                    <span className="flex-1">{opt}</span>
+                    {revealed && isCorrect && <Check size={16} className="text-emerald-600 ml-2 flex-shrink-0" strokeWidth={3} />}
+                    {revealed && isSelected && !isCorrect && <X size={16} className="text-rose-600 ml-2 flex-shrink-0" strokeWidth={3} />}
+                  </button>
+                );
+              })}
+            </div>
+            {revealed && (
+              <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: selectedOption === step.correctIndex ? '#ECFDF5' : '#FFFBEB', border: `1px solid ${selectedOption === step.correctIndex ? '#A7F3D0' : '#FCD34D'}` }}>
+                <p className="text-[11px] font-black uppercase tracking-widest mb-1" style={{ color: selectedOption === step.correctIndex ? '#065F46' : '#92400E' }}>{selectedOption === step.correctIndex ? '回答正确' : '正确答案解析'}</p>
+                <p className="text-[13px] leading-relaxed" style={{ color: selectedOption === step.correctIndex ? '#064E3B' : '#78350F' }}>{linkifyTerms(step.explanation)}</p>
+              </div>
+            )}
+          </div>
+        )}
+        {step.type === 'match' && matchStep && (
+          <div className="animate-fade-in">
+            <div className="flex items-center mb-3"><Brain size={18} className="mr-2 text-purple-500" /><p className="text-[10px] font-black tracking-widest text-purple-600 uppercase">配一配 · 术语挑战</p></div>
+            <h2 className="text-[16px] font-bold text-slate-900 leading-snug mb-4">{matchStep.question}</h2>
+            <div className="grid grid-cols-2" style={{ gap: 8 }}>
+              <div className="space-y-2">
+                {matchStep.pairs.map((pair, i) => {
+                  const isMatched = matched.has(i); const isSel = selLeft === i; const isWrong = wrongPair?.left === i;
+                  let bg = '#FFFFFF', borderColor = '#E5E7EB', textColor = '#1F2937';
+                  if (isMatched) { bg = '#D1FAE5'; borderColor = '#10B981'; textColor = '#065F46'; }
+                  else if (isWrong) { bg = '#FEE2E2'; borderColor = '#EF4444'; textColor = '#991B1B'; }
+                  else if (isSel) { bg = '#E5D5F5'; borderColor = '#7C3AED'; textColor = '#3F1E70'; }
+                  return <button key={i} onClick={() => { if (!isMatched) setSelLeft(i); }} disabled={isMatched} className="w-full text-center p-3 rounded-xl border-2 text-[13px] font-bold transition active:scale-[0.99]" style={{ background: bg, borderColor, color: textColor, minHeight: 48 }}>{pair.left}</button>;
+                })}
+              </div>
+              <div className="space-y-2">
+                {rightOrder.map((origIdx, displayIdx) => {
+                  const isMatched = matched.has(origIdx); const isSel = selRight === displayIdx; const isWrong = wrongPair?.right === displayIdx;
+                  let bg = '#FFFFFF', borderColor = '#E5E7EB', textColor = '#1F2937';
+                  if (isMatched) { bg = '#D1FAE5'; borderColor = '#10B981'; textColor = '#065F46'; }
+                  else if (isWrong) { bg = '#FEE2E2'; borderColor = '#EF4444'; textColor = '#991B1B'; }
+                  else if (isSel) { bg = '#E5D5F5'; borderColor = '#7C3AED'; textColor = '#3F1E70'; }
+                  return <button key={displayIdx} onClick={() => { if (!isMatched) setSelRight(displayIdx); }} disabled={isMatched} className="w-full text-left p-3 rounded-xl border-2 text-[12px] font-semibold transition active:scale-[0.99]" style={{ background: bg, borderColor, color: textColor, minHeight: 48 }}>{matchStep.pairs[origIdx].right}</button>;
+                })}
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-400 mt-3 text-center">{matched.size}/{matchStep.pairs.length} 已配对</p>
+            {matchDone && (
+              <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: '#ECFDF5', border: '1px solid #A7F3D0' }}>
+                <p className="text-[11px] font-black uppercase tracking-widest mb-1 text-emerald-700">全部配对正确</p>
+                <p className="text-[13px] leading-relaxed text-emerald-900">{linkifyTerms(matchStep.explanation)}</p>
+              </div>
+            )}
+          </div>
+        )}
+        {step.type === 'verse_fill' && verseStep && (() => {
+          const usedSet = new Set(vfFilled.filter(v => v !== null) as number[]);
+          const handleBankTap = (bankIdx: number) => {
+            if (vfRevealed || usedSet.has(bankIdx)) return;
+            const firstEmpty = vfFilled.findIndex(v => v === null);
+            if (firstEmpty < 0) return;
+            const next = [...vfFilled]; next[firstEmpty] = bankIdx; setVfFilled(next);
+          };
+          const handleSlotTap = (slotIdx: number) => {
+            if (vfRevealed || vfFilled[slotIdx] === null) return;
+            const next = [...vfFilled]; next[slotIdx] = null; setVfFilled(next);
+          };
+          const parts = verseStep.template.split('___');
+          const allCorrect = vfRevealed && vfFilled.every((v, i) => v !== null && wordBank[v] === verseStep.blanks[i]);
+          return (
+            <div className="animate-fade-in">
+              <div className="flex items-center mb-3"><BookOpen size={18} className="mr-2 text-[#04285F]" /><p className="text-[10px] font-black tracking-widest text-[#04285F] uppercase">填一填 · 经文记忆</p></div>
+              <div className="rounded-2xl p-5 mb-4" style={{ background: '#F8F4EB', border: '1px solid #E8D9B5' }}>
+                <p className="text-[16px] text-slate-800 leading-loose font-medium">
+                  「
+                  {parts.map((text, i) => (
+                    <React.Fragment key={i}>
+                      <span>{text}</span>
+                      {i < parts.length - 1 && (() => {
+                        const slotVal = vfFilled[i];
+                        const isCorrect = vfRevealed && slotVal !== null && wordBank[slotVal] === verseStep.blanks[i];
+                        const isWrong = vfRevealed && slotVal !== null && wordBank[slotVal] !== verseStep.blanks[i];
+                        let bg = '#FFFFFF', border = '2px dashed #D6BC85', color = '#7A4A0F';
+                        if (slotVal !== null) { bg = '#FFF8E5'; border = '2px solid #C9A559'; }
+                        if (isCorrect) { bg = '#D1FAE5'; border = '2px solid #10B981'; color = '#065F46'; }
+                        if (isWrong) { bg = '#FEE2E2'; border = '2px solid #EF4444'; color = '#991B1B'; }
+                        return (
+                          <button
+                            onClick={() => handleSlotTap(i)}
+                            disabled={vfRevealed || slotVal === null}
+                            className="inline-flex items-center justify-center mx-1 rounded-md font-black active:scale-95 transition"
+                            style={{ minWidth: 48, padding: '2px 8px', background: bg, border, color, fontSize: 15, verticalAlign: 'middle' }}
+                          >
+                            {slotVal !== null ? wordBank[slotVal] : <span style={{ opacity: 0.4 }}>＿＿</span>}
+                          </button>
+                        );
+                      })()}
+                    </React.Fragment>
+                  ))}
+                  」
+                </p>
+                <p className="text-[11px] font-black text-[#7A4A0F] mt-3 tracking-wider">— {verseStep.reference}</p>
+              </div>
+
+              {/* Word bank */}
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">词库</p>
+              <div className="flex flex-wrap" style={{ gap: 6 }}>
+                {wordBank.map((w, i) => {
+                  const used = usedSet.has(i);
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => handleBankTap(i)}
+                      disabled={vfRevealed || used}
+                      className="rounded-xl border-2 font-black active:scale-95 transition"
+                      style={{
+                        padding: '8px 14px',
+                        background: used ? '#F4F5F8' : '#FFFFFF',
+                        borderColor: used ? '#E5E7EB' : '#04285F',
+                        color: used ? '#9CA3AF' : '#04285F',
+                        fontSize: 14,
+                        textDecoration: used ? 'line-through' : 'none',
+                        opacity: used ? 0.5 : 1,
+                      }}
+                    >{w}</button>
+                  );
+                })}
+              </div>
+
+              {!vfRevealed && (
+                <p className="text-[10px] text-slate-400 mt-3 text-center">点击词库填空，点已填的字可清空。</p>
+              )}
+
+              {/* Submit button (inline, only for verse_fill) */}
+              {!vfRevealed && verseAllFilled && (
+                <button onClick={() => setVfRevealed(true)} className="mt-4 w-full py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm active:scale-[0.99]">
+                  提交答案
+                </button>
+              )}
+
+              {vfRevealed && (
+                <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: allCorrect ? '#ECFDF5' : '#FFFBEB', border: `1px solid ${allCorrect ? '#A7F3D0' : '#FCD34D'}` }}>
+                  <p className="text-[11px] font-black uppercase tracking-widest mb-1" style={{ color: allCorrect ? '#065F46' : '#92400E' }}>
+                    {allCorrect ? '全部填对' : '正确答案'}
+                  </p>
+                  {!allCorrect && (
+                    <p className="text-[12px] text-amber-900 mb-2">正确填空：<span className="font-black">{verseStep.blanks.join(' / ')}</span></p>
+                  )}
+                  <p className="text-[13px] leading-relaxed" style={{ color: allCorrect ? '#064E3B' : '#78350F' }}>{linkifyTerms(verseStep.explanation)}</p>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+        {step.type === 'gospel_express' && gospelStep && (() => {
+          const elapsed = gospelStartedAt ? Math.floor((Date.now() + gospelTick * 0 - gospelStartedAt) / 1000) : 0;
+          const detected = gospelStep.elements.map(el => ({ el, hit: el.keywords.some(k => gospelText.includes(k)) }));
+          const score = detected.filter(d => d.hit).length;
+          const total = gospelStep.elements.length;
+          const handleSubmit = () => {
+            setGospelSubmitted(true);
+            setState(s => ({ ...s, lastGospelExpression: { text: gospelText, savedAt: new Date().toISOString(), score, total } }));
+          };
+          const handleRetry = () => {
+            setGospelText(''); setGospelSubmitted(false); setGospelStartedAt(null);
+          };
+          return (
+            <div className="animate-fade-in">
+              <div className="flex items-center mb-3"><Activity size={18} className="mr-2 text-rose-500" /><p className="text-[10px] font-black tracking-widest text-rose-600 uppercase">讲一讲 · 30 秒福音表达</p></div>
+              <p className="text-[14px] text-slate-700 leading-relaxed mb-4">{linkifyTerms(gospelStep.prompt)}</p>
+
+              {/* Timer indicator (suggestive, not enforced) */}
+              {gospelStartedAt !== null && !gospelSubmitted && (
+                <div className="mb-3 flex items-center justify-between bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">
+                  <span className="text-[11px] font-black text-rose-700 flex items-center" style={{ gap: 4 }}>
+                    <Activity size={12} /> 已用 {elapsed} 秒
+                  </span>
+                  <span className="text-[10px] text-rose-500">建议 30 秒内完成 · 可超时</span>
+                </div>
+              )}
+
+              <textarea
+                value={gospelText}
+                onChange={(e) => {
+                  setGospelText(e.target.value);
+                  if (gospelStartedAt === null && e.target.value.length > 0) setGospelStartedAt(Date.now());
+                }}
+                disabled={gospelSubmitted}
+                placeholder="开始打字...（基督教到底在讲什么？）"
+                className="w-full bg-white border border-slate-200 rounded-2xl p-4 text-[14px] min-h-[140px] outline-none focus:ring-2 focus:ring-[#04285F]/20 resize-none disabled:bg-slate-50"
+              />
+
+              {/* Live element detection */}
+              <div className="mt-4 grid grid-cols-1" style={{ gap: 6 }}>
+                {detected.map(({ el, hit }) => (
+                  <div
+                    key={el.id}
+                    className="flex items-center p-2.5 rounded-xl border transition-all"
+                    style={{
+                      background: hit ? '#ECFDF5' : '#FFFFFF',
+                      borderColor: hit ? '#A7F3D0' : '#E5E7EB',
+                      gap: 8,
+                    }}
+                  >
+                    <div className="flex items-center justify-center rounded-full flex-shrink-0" style={{ width: 22, height: 22, background: hit ? '#10B981' : '#F4F5F8' }}>
+                      {hit ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-[12px] font-bold ${hit ? 'text-emerald-800' : 'text-slate-600'}`}>{el.label}</p>
+                      {gospelSubmitted && !hit && (
+                        <p className="text-[10px] text-slate-500 mt-0.5">{el.tip}</p>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Score after submit */}
+              {gospelSubmitted && (
+                <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: score === total ? '#ECFDF5' : '#FFFBEB', border: `1px solid ${score === total ? '#A7F3D0' : '#FCD34D'}` }}>
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: score === total ? '#065F46' : '#92400E' }}>福音完整度</p>
+                    <p className="text-[20px] font-black" style={{ color: score === total ? '#10B981' : '#D97706' }}>{score} / {total}</p>
+                  </div>
+                  <p className="text-[12px] leading-relaxed" style={{ color: score === total ? '#064E3B' : '#78350F' }}>
+                    {score === total
+                      ? '太棒了——你触到了福音的全部 5 个核心要素。这就是「能讲清楚的福音」。'
+                      : `你已经讲了 ${score} 个核心要素。下次试着补上未触到的部分，福音表达就会更完整。`}
+                  </p>
+                </div>
+              )}
+
+              {/* Action buttons */}
+              {!gospelSubmitted ? (
+                <button
+                  onClick={handleSubmit}
+                  disabled={gospelText.trim().length < 10}
+                  className="mt-4 w-full py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm disabled:opacity-50 transition active:scale-[0.99]"
+                >
+                  {gospelText.trim().length < 10 ? '至少写 10 个字再提交' : '提交我的表达'}
+                </button>
+              ) : (
+                <button
+                  onClick={handleRetry}
+                  className="mt-4 w-full py-3 bg-white text-[#04285F] border border-slate-200 rounded-xl font-bold text-sm active:scale-[0.99]"
+                >
+                  重新表达
+                </button>
+              )}
+            </div>
+          );
+        })()}
+        {step.type === 'order_seq' && orderStep && (() => {
+          const usedSet = new Set(orderPicks);
+          const handleBankTap = (bankIdx: number) => {
+            if (orderRevealed || usedSet.has(bankIdx)) return;
+            if (orderPicks.length >= orderStep.items.length) return;
+            setOrderPicks([...orderPicks, bankIdx]);
+          };
+          const handleSlotTap = (slotIdx: number) => {
+            if (orderRevealed) return;
+            const next = [...orderPicks];
+            next.splice(slotIdx, 1);
+            setOrderPicks(next);
+          };
+          const allCorrect = orderRevealed && orderPicks.every((bIdx, slot) => orderBank[bIdx] === slot);
+          return (
+            <div className="animate-fade-in">
+              <div className="flex items-center mb-3"><Layers size={18} className="mr-2 text-purple-500" /><p className="text-[10px] font-black tracking-widest text-purple-600 uppercase">排一排 · 顺序挑战</p></div>
+              <p className="text-[14px] text-slate-700 leading-relaxed mb-4">{linkifyTerms(orderStep.prompt)}</p>
+
+              {/* Sequence slots (top) */}
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">你的排序</p>
+              <div className="space-y-2 mb-4">
+                {orderStep.items.map((_, slotIdx) => {
+                  const bankIdx = orderPicks[slotIdx];
+                  const filled = bankIdx !== undefined;
+                  const item = filled ? orderStep.items[orderBank[bankIdx]] : null;
+                  const isCorrect = orderRevealed && filled && orderBank[bankIdx] === slotIdx;
+                  const isWrong = orderRevealed && filled && orderBank[bankIdx] !== slotIdx;
+                  let bg = '#FFFFFF', border = '2px dashed #CBD5E1', textColor = '#9CA3AF';
+                  if (filled && !orderRevealed) { bg = '#E5D5F5'; border = '2px solid #7C3AED'; textColor = '#3F1E70'; }
+                  if (isCorrect) { bg = '#D1FAE5'; border = '2px solid #10B981'; textColor = '#065F46'; }
+                  if (isWrong) { bg = '#FEE2E2'; border = '2px solid #EF4444'; textColor = '#991B1B'; }
+                  return (
+                    <button
+                      key={slotIdx}
+                      onClick={() => filled && handleSlotTap(slotIdx)}
+                      disabled={orderRevealed || !filled}
+                      className="w-full text-left p-3 rounded-xl flex items-center transition active:scale-[0.99]"
+                      style={{ background: bg, border, color: textColor, gap: 10, minHeight: 56 }}
+                    >
+                      <div className="flex items-center justify-center rounded-full flex-shrink-0 font-black" style={{ width: 24, height: 24, background: filled ? textColor : '#E5E7EB', color: filled ? '#FFFFFF' : '#9CA3AF', fontSize: 12 }}>
+                        {slotIdx + 1}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        {filled ? (
+                          <>
+                            <p className="text-[14px] font-black">{item!.label}</p>
+                            {item!.hint && <p className="text-[10px] mt-0.5 opacity-70">{item!.hint}</p>}
+                          </>
+                        ) : (
+                          <p className="text-[12px] font-bold italic">点下方选项填入</p>
+                        )}
+                      </div>
+                      {isCorrect && <Check size={16} className="text-emerald-600 flex-shrink-0" strokeWidth={3} />}
+                      {isWrong && <X size={16} className="text-rose-600 flex-shrink-0" strokeWidth={3} />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Word bank */}
+              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">可选项</p>
+              <div className="flex flex-wrap" style={{ gap: 6 }}>
+                {orderBank.map((origIdx, bIdx) => {
+                  const used = usedSet.has(bIdx);
+                  return (
+                    <button
+                      key={bIdx}
+                      onClick={() => handleBankTap(bIdx)}
+                      disabled={orderRevealed || used}
+                      className="rounded-xl border-2 font-black active:scale-95 transition"
+                      style={{
+                        padding: '8px 14px',
+                        background: used ? '#F4F5F8' : '#FFFFFF',
+                        borderColor: used ? '#E5E7EB' : '#7C3AED',
+                        color: used ? '#9CA3AF' : '#3F1E70',
+                        fontSize: 13,
+                        opacity: used ? 0.5 : 1,
+                        textDecoration: used ? 'line-through' : 'none',
+                      }}
+                    >{orderStep.items[origIdx].label}</button>
+                  );
+                })}
+              </div>
+
+              {!orderRevealed && (
+                <p className="text-[10px] text-slate-400 mt-3 text-center">点选项加入下一格 · 点已填的格清空</p>
+              )}
+
+              {/* Submit / explanation */}
+              {!orderRevealed && orderAllPlaced && (
+                <button onClick={() => setOrderRevealed(true)} className="mt-4 w-full py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm active:scale-[0.99]">提交排序</button>
+              )}
+              {orderRevealed && (
+                <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: allCorrect ? '#ECFDF5' : '#FFFBEB', border: `1px solid ${allCorrect ? '#A7F3D0' : '#FCD34D'}` }}>
+                  <p className="text-[11px] font-black uppercase tracking-widest mb-1" style={{ color: allCorrect ? '#065F46' : '#92400E' }}>
+                    {allCorrect ? '顺序全对' : '正确顺序'}
+                  </p>
+                  {!allCorrect && (
+                    <p className="text-[12px] mb-2 text-amber-900">{orderStep.items.map((it, i) => `${i + 1}. ${it.label}`).join(' → ')}</p>
+                  )}
+                  <p className="text-[13px] leading-relaxed" style={{ color: allCorrect ? '#064E3B' : '#78350F' }}>{linkifyTerms(orderStep.explanation)}</p>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+        {step.type === 'reflect' && (
+          <div className="animate-fade-in">
+            <div className="flex items-center mb-3"><Heart size={18} className="mr-2 text-rose-500" /><p className="text-[10px] font-black tracking-widest text-rose-600 uppercase">想一想 · 生活应用</p></div>
+            <h2 className="text-[18px] font-bold text-slate-900 leading-snug mb-4">{linkifyTerms(step.prompt)}</h2>
+            <textarea value={reflectionInput} onChange={(e) => setReflectionInput(e.target.value)} placeholder="（可选）写下你的想法..." className="w-full bg-white border border-slate-200 rounded-2xl p-4 text-[14px] min-h-[120px] outline-none focus:ring-2 focus:ring-[#04285F]/20 resize-none" />
+            <p className="text-[10px] text-slate-400 mt-2">这是给你自己的反思，内容仅本设备可见。</p>
+          </div>
+        )}
+        {step.type === 'prayer' && (
+          <div className="animate-fade-in">
+            <div className="flex items-center mb-3"><HandHeart size={18} className="mr-2 text-[#7A4A0F]" /><p className="text-[10px] font-black tracking-widest text-[#7A4A0F] uppercase">祷一祷 · 一句回应</p></div>
+            <div className="rounded-2xl p-5" style={{ background: '#F8F4EB', border: '1px solid #E8D9B5' }}>
+              <p className="text-[15px] text-slate-700 leading-relaxed">{step.text}</p>
+            </div>
+            <p className="text-[10px] text-slate-400 mt-2 text-center">读完这句，停顿默想片刻再继续。</p>
+          </div>
+        )}
+
+        {/* Deep dive: shown on the final step if lesson has one */}
+        {stepIdx === total - 1 && lesson && DEEP_DIVES[lesson.id] && (
+          <DeepDiveBlock dive={DEEP_DIVES[lesson.id]} />
+        )}
+
+        {/* Cross-references: shown on the final step */}
+        {stepIdx === total - 1 && lesson && (() => {
+          const related = getRelatedLessons(lesson.id, 3);
+          if (related.length === 0) return null;
+          return (
+            <section className="mt-8 pt-6 border-t border-slate-200 animate-fade-in">
+              <p className="text-[10px] font-black tracking-widest text-slate-400 uppercase mb-3 flex items-center" style={{ gap: 4 }}>
+                <Compass size={12} /> 本课关联 · 想继续探索？
+              </p>
+              <div className="space-y-2">
+                {related.map(r => {
+                  const lvl = r.levelId ? LEVELS.find(l => l.id === r.levelId) : null;
+                  const trad = r.traditionId ? TRADITIONS.find(t => t.id === r.traditionId) : null;
+                  const ctxLabel = lvl ? `${lvl.id} · ${lvl.title}` : trad?.name || '';
+                  const tagBg = lvl?.baseColor || trad?.baseColor || '#F4F5F8';
+                  const tagColor = lvl?.titleColor || trad?.titleColor || '#1F2937';
+                  const isDone = !!state.progress[r.id];
+                  return (
+                    <button
+                      key={r.id}
+                      onClick={() => {
+                        // Reset state for new lesson by re-routing
+                        setRoute({ name: 'lesson', lessonId: r.id });
+                        setStepIdx(0); setSelectedOption(null); setRevealed(false); setReflectionInput('');
+                        setMatched(new Set()); setSelLeft(null); setSelRight(null); setWrongPair(null);
+                      }}
+                      className="w-full bg-white rounded-xl border border-slate-100 p-3 flex items-center text-left active:scale-[0.99] transition shadow-sm"
+                      style={{ gap: 10 }}
+                    >
+                      <div className="flex items-center justify-center rounded-full flex-shrink-0" style={{ width: 32, height: 32, background: isDone ? '#10B981' : tagBg, color: isDone ? '#FFFFFF' : tagColor }}>
+                        {isDone ? <Check size={14} strokeWidth={3} /> : <BookOpen size={14} />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[13px] font-bold text-slate-900 truncate">{r.title}</p>
+                        <div className="flex items-center mt-0.5" style={{ gap: 6 }}>
+                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full" style={{ background: tagBg, color: tagColor }}>{ctxLabel}</span>
+                          {isDone && <span className="text-[9px] text-emerald-600 font-bold">已学</span>}
+                        </div>
+                      </div>
+                      <ChevronRight size={14} className="text-slate-300 flex-shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[10px] text-slate-400 mt-3 text-center">基于本课关键概念自动推荐</p>
+            </section>
+          );
+        })()}
+      </div>
+
+      <div className="bg-white border-t border-slate-100 px-4 pt-3 flex" style={{ gap: 8, paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
+        {stepIdx > 0 && (
+          <button onClick={() => { setStepIdx(stepIdx - 1); setSelectedOption(null); setRevealed(false); setMatched(new Set()); setSelLeft(null); setSelRight(null); setVfFilled([]); setVfRevealed(false); setGospelText(''); setGospelSubmitted(false); setGospelStartedAt(null); setOrderPicks([]); setOrderRevealed(false); }} className="px-4 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm flex items-center justify-center"><ChevronLeft size={16} /></button>
+        )}
+        {isQuiz && !revealed ? (
+          <button onClick={() => setRevealed(true)} disabled={selectedOption === null} className="flex-1 py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm disabled:opacity-50 transition active:scale-[0.99]">提交答案</button>
+        ) : (
+          <button onClick={handleNext} disabled={!canAdvance} className="flex-1 py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm disabled:opacity-50 transition active:scale-[0.99] flex items-center justify-center">{stepIdx + 1 >= total ? '完成本关' : '下一步'} <ChevronRight size={16} className="ml-1" /></button>
+        )}
+      </div>
+
+      {/* Glossary term popup */}
+      {activeGlossaryTerm && GLOSSARY[activeGlossaryTerm] && (
+        <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in max-w-md mx-auto" onClick={() => setActiveGlossaryTerm(null)}>
+          <div className="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-slide-up" onClick={(e) => e.stopPropagation()} style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)' }}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center" style={{ gap: 8 }}>
+                <div className="w-9 h-9 rounded-full bg-[#04285F] flex items-center justify-center flex-shrink-0">
+                  <BookOpen size={16} color="#E8C98C" />
+                </div>
+                <h3 className="text-[17px] font-extrabold text-slate-900">{activeGlossaryTerm}</h3>
+              </div>
+              <button onClick={() => setActiveGlossaryTerm(null)} className="p-1 text-slate-400"><X size={16} /></button>
+            </div>
+            <p className="text-[13px] text-slate-700 leading-relaxed mb-4">{GLOSSARY[activeGlossaryTerm].brief}</p>
+            {GLOSSARY[activeGlossaryTerm].refs && GLOSSARY[activeGlossaryTerm].refs!.length > 0 && (
+              <div className="mb-4 flex flex-wrap" style={{ gap: 6 }}>
+                {GLOSSARY[activeGlossaryTerm].refs!.map(r => <span key={r} className="text-[10px] font-bold bg-[#F8F4EB] text-[#7A4A0F] px-2 py-1 rounded-full">{r}</span>)}
+              </div>
+            )}
+            <button
+              onClick={() => {
+                const term = activeGlossaryTerm;
+                setActiveGlossaryTerm(null);
+                setRoute({ name: 'glossary', expandTerm: term });
+              }}
+              className="w-full py-3 bg-[#04285F] text-white rounded-xl font-bold text-[13px] active:scale-95 transition flex items-center justify-center"
+              style={{ gap: 6 }}
+            >
+              查看完整释义 <ChevronRight size={14} />
+            </button>
+            <p className="text-[10px] text-slate-400 text-center mt-3">点击其他位置返回继续学习</p>
+          </div>
+        </div>
+      )}
+
+      {/* Favorite toast */}
+      {favToast && (
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg z-[100] animate-fade-in flex items-center">
+          <Heart size={12} className={`mr-2 ${isFav ? 'text-rose-400' : 'text-slate-300'}`} fill={isFav ? 'currentColor' : 'none'} />{favToast}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default LessonView;
