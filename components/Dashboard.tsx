@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { SCHOOL } from '../content/school';
 import {
-  Search, Bell, ChevronRight, BookOpen, User, Users, GraduationCap, Handshake,
-  Building2, Globe2, MonitorPlay, Sparkles, ShieldCheck, Landmark, Megaphone,
-  ClipboardList, Library, FilePen, PlayCircle, BarChart3, Headset, Church
+  Search, ChevronRight, BookOpen, GraduationCap, Handshake,
+  Sparkles, Landmark, Megaphone,
+  PlayCircle, Headset, Church
 } from 'lucide-react';
 import { ViewState, NewsItem, Course, TheologyCategory, AcademicLevel } from '../types';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
@@ -11,6 +11,8 @@ import { courseThumbnail } from '../services/imageFallback';
 import { readGrowthRole, archImg, ARCHETYPES_BASE } from '../services/growthArchetypes';
 import { CATALOG_TOTAL } from '../services/catalog';
 import { describeFeed, emptyFeedText, type FeedStatus } from '../services/newsFeed';
+import { readLibraryCache } from '../services/libraryCatalogCache';
+import { features } from '../services/features';
 import type { CourseCatalogState } from '../services/courseCatalogSource';
 import type { ProgramTier } from './College/programData';
 
@@ -92,6 +94,12 @@ interface DashboardProps {
 // picsum CDNs (often slow or blocked in mainland China).
 const FEATURED_1 = STOCK_PHOTOS.bibleLight;
 const FEATURED_2 = STOCK_PHOTOS.books;
+
+const SAMPLE_PICKS = [
+  { title: '2026 春季推荐书单', sub: '教务长精选 · 12 册', tag: '书单' },
+  { title: '系统神学课程讲义', sub: '陈永信 教授 · 名师课件', tag: '讲义' },
+  { title: '早期教父著作集', sub: '神学典籍 · 中英对照', tag: '经典' },
+];
 
 type HeroSlide =
   | { type: 'image'; src: string; alt: string }
@@ -206,11 +214,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
     { level: '博士课程', tier: '博士', cn: '卓越研究', tone: '#8B2E3F', tint: '#F4DEE2' },
   ];
 
-  const libraryPicks = [
-    { title: '2026 春季推荐书单', sub: '教务长精选 · 12 册', tag: '书单' },
-    { title: '系统神学课程讲义', sub: '陈永信 教授 · 名师课件', tag: '讲义' },
-    { title: '早期教父著作集', sub: '神学典籍 · 中英对照', tag: '经典' },
-  ];
+  /* 上次打开图书馆时拿到的真书目；还没拿到过，正式版就不显示这一栏。 */
+  const libraryPicks = React.useMemo(() => {
+    const real = (readLibraryCache<{ id: string; title: string; author?: string; type?: string }>()?.books ?? [])
+      .slice(0, 3).map(b => ({ title: b.title, sub: b.author ?? '', tag: b.type ?? '图书' }));
+    return real.length || !features.samples ? real : SAMPLE_PICKS;
+  }, []);
 
   /**
    * 精选免费公开课。
@@ -230,7 +239,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
       || list.find(c => c.category === cat);
     const real = [pick(TheologyCategory.NT), pick(TheologyCategory.THEOLOGY)]
       .filter((c): c is Course => !!c);
-    if (real.length < 2) {
+    if (real.length < 2 && features.samples) {
       return [
         { id: 'f1', title: '新约导论', instructor: '张路加 教授', cover: FEATURED_1, badge: '新约书卷', real: false },
         { id: 'f2', title: '系统神学 I', instructor: '陈永信 教授', cover: FEATURED_2, badge: '神学与思想', real: false },
@@ -867,8 +876,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
         </div>
       </section>
 
-      {/* 图书馆精选 */}
-      <section className="px-4" style={{ marginTop: 22 }}>
+      {libraryPicks.length > 0 && <section className="px-4" style={{ marginTop: 22 }}>
         <SectionHeader title="图书馆精选" action="进入图书馆" onAction={() => onViewChange(ViewState.LIBRARY)} />
         <div
           className="bg-white"
@@ -933,7 +941,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
             </button>
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* === 客服咨询浮标 — fixed bottom-right, opens the chat view === */}
       <div

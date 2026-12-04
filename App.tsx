@@ -62,7 +62,7 @@ import { takeLinkedCourseId } from './services/courseLink';
 import { hasPendingDiscoverHandoff } from './services/christianProfile/discoverHandoff';
 import { listAnnouncements } from './services/announcementsService';
 import {
-  readNewsCache, writeNewsCache,
+  initialNews, writeNewsCache,
   type FeedStatus, type FeedOrigin,
 } from './services/newsFeed';
 import {
@@ -262,7 +262,7 @@ const App: React.FC = () => {
    * 首页和公告页都照着它显示，于是示例公告就成了「学院公告」。
    */
   const [newsFeed, setNewsFeed] = useState<{ items: NewsItem[]; origin: FeedOrigin }>(
-    () => readNewsCache(MOCK_NEWS),
+    () => initialNews(MOCK_NEWS, features.samples),
   );
   const newsItems = newsFeed.items;
   const setNewsItems = React.useCallback((items: NewsItem[]) => {

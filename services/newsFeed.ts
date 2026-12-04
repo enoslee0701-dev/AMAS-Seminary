@@ -34,9 +34,10 @@ import type { NewsItem } from '../types';
  * cache     上次**确实从服务端取到**、存在本机的那份 —— 可能过期，但确实是学院发的
  * sample    源码里写死的示例公告（constants.ts 的 MOCK_NEWS）—— 跟学院没关系
  * unknown   存在本机、但来源不可考 —— 旧版本写下的裸数组、或者认不出的格式
+ * none      什么都没有 —— 正式版不放示例，本机也没存过
  * ```
  *
- * 三者必须分开。原来都叫「本地那份」，于是横幅只能含糊说
+ * 前三者必须分开。原来都叫「本地那份」，于是横幅只能含糊说
  * 「可能是旧的或示例内容」—— 而这三句话的后果完全不同。
  *
  * `unknown` 不是凑数的第三种。旧版本把示例和真公告往同一个 key 里写，
@@ -44,7 +45,7 @@ import type { NewsItem } from '../types';
  * 历史数据做了一个没有依据的断言** —— 那正是这一轮要修掉的毛病本身。
  * 未知就写未知。
  */
-export type FeedOrigin = 'cache' | 'sample' | 'unknown';
+export type FeedOrigin = 'cache' | 'sample' | 'unknown' | 'none';
 
 /**
  * 公告的来源状态。
@@ -87,7 +88,7 @@ export function describeFeed(status?: FeedStatus, action = '加载公告'): Feed
   if (status.source === 'server') return null;
 
   if (status.source === 'loading') {
-    if (!status.origin) return null;
+    if (!status.origin || status.origin === 'none') return null;
     return {
       tone: 'info',
       canRetry: false,
@@ -100,7 +101,8 @@ export function describeFeed(status?: FeedStatus, action = '加载公告'): Feed
   }
 
   const head =
-    status.origin === 'sample'
+    status.origin === 'none' ? ''
+    : status.origin === 'sample'
       ? '以下公告不是刚从服务器取到的：这些是 App 内置的示例内容，不是学院发布的公告。'
       : status.origin === 'cache'
         ? '以下公告不是刚从服务器取到的，是上次从服务器取到的那份，可能已经过期。'
@@ -252,6 +254,12 @@ export function readNewsCache(sample: NewsItem[], store: MinimalStorage | null =
     /* 存坏了就当没有 */
   }
   return { items: sample, origin: 'sample' };
+}
+
+/** 启动时先摆哪一份。正式版不放示例：没取到过就是空的。 */
+export function initialNews(sample: NewsItem[], showSamples: boolean): LoadedNews {
+  const loaded = readNewsCache(sample);
+  return loaded.origin === 'sample' && !showSamples ? { items: [], origin: 'none' } : loaded;
 }
 
 /**

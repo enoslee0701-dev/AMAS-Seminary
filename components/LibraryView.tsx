@@ -5,6 +5,9 @@ import { Toast } from './ui/Toast';
 import { Search, BookOpen, Bot, Send, X, FileText, Headphones, Star } from 'lucide-react';
 import { generateTheologicalResponse, aiFailed } from '../services/geminiService';
 import BookAdminPanel from './library/BookAdminPanel';
+import BookReader, { lastChapter } from './library/BookReader';
+import { loadAppBooks, shelve, type AppBook } from '../services/libraryContent';
+import { features } from '../services/features';
 import { canManageLibraryBooks } from '../services/permissions';
 import { useServerRoles } from '../services/useServerRoles';
 import {
@@ -48,8 +51,7 @@ interface Book {
   icon: typeof FileText;
 }
 
-// Fallback mock list (formerly the hardcoded `books` array). Used when
-// the backend is unconfigured / unreachable / empty.
+// 示例书。只在开发模式出现（features.samples），正式版拿不到书目就说没拿到。
 const FALLBACK_BOOKS: Book[] = [
   { id: 1, title: "系统神学 (Grudem)", author: "韦恩·格鲁登", type: "电子书", category: '神学藏书', description: '美国神学家韦恩·格鲁登所著系统神学经典教材，涵盖圣经神学与教义全貌。', icon: FileText },
   { id: 2, title: "做门徒的代价", author: "潘霍华", type: "有声书", category: '神学藏书', description: '德国神学家潘霍华关于真门徒身分与廉价恩典之分的经典阐释。', icon: Headphones },
@@ -107,6 +109,14 @@ const LibraryView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<'全部' | '神学藏书' | '宣教资料库'>('全部');
   const [previewBook, setPreviewBook] = useState<Book | null>(null);
+  /** 随 App 一起发布的藏书（content/library），带正文，离线也能读。 */
+  const [appBooks, setAppBooks] = useState<AppBook[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    void loadAppBooks().then(list => { if (!cancelled) setAppBooks(list); });
+    return () => { cancelled = true; };
+  }, []);
+  const [reading, setReading] = useState<AppBook | null>(null);
   /* 首屏：上次在线存下来的真书目优先，没有才用那 6 本示例。
      课程目录和公告早就这么做了，图书馆一直缺这一层（见
      services/libraryCatalogCache）。 */
@@ -117,7 +127,7 @@ const LibraryView: React.FC = () => {
        回落到示例书。（跟 `??` 无关：`??` 只对 null / undefined 回退，
        `[]` 本来就不会触发它 —— 这条上一版注释写错了，监督已纠正。） */
     const cached = readLibraryCache<Book>(withIcon);
-    return cached ? cached.books : FALLBACK_BOOKS;
+    return cached ? cached.books : features.samples ? FALLBACK_BOOKS : [];
   });
   const [catalog, setCatalog] = useState<CatalogStatus>({ source: 'loading' });
 
@@ -341,9 +351,8 @@ const LibraryView: React.FC = () => {
       window.setTimeout(() => setToast(null), 3500);
       return;
     }
-    // Only call the backend for server-issued (string) ids. Numeric mock
-    // ids belong to FALLBACK_BOOKS and don't exist server-side.
-    if (typeof bookId !== 'string') { st.pending -= 1; return; }
+    /* 示例书（数字编号）和 App 自带的书，服务器上没有，只记在本机。 */
+    if (typeof bookId !== 'string' || appBooks.some(b => b.id === bookId)) { st.pending -= 1; return; }
     const result = await apiToggleFavorite(bookId);
     st.pending -= 1;
     /* 等这一趟的时候换了人：这条结果既不该动界面，也不该改任何人的落脚点。 */
@@ -381,16 +390,19 @@ const LibraryView: React.FC = () => {
     setFavoritesStore(next, owner);
   };
 
+  const { extra, contents } = React.useMemo(() => shelve(books, appBooks), [books, appBooks]);
+  const shelf: Book[] = [...extra.map(b => withIcon<Book>({ ...b, icon: FileText })), ...books];
+  const previewContent = previewBook ? contents.get(String(previewBook.id)) : undefined;
   const counts = {
-    '神学藏书': books.filter(b => b.category === '神学藏书').length,
-    '宣教资料库': books.filter(b => b.category === '宣教资料库').length,
+    '神学藏书': shelf.filter(b => b.category === '神学藏书').length,
+    '宣教资料库': shelf.filter(b => b.category === '宣教资料库').length,
   };
   /* 原来写的是 `{counts[...]}+ 册` —— 那个「+」把一个数得出来的实数说成了
      「不止这些」，一本都没有时还会显示「0+ 册」。按实数说，没有就说没有。 */
   const volumeLabel = (n: number) => (n > 0 ? `${n} 册` : '暂无');
 
   const q = searchQuery.toLowerCase();
-  const filteredBooks = books.filter(b =>
+  const filteredBooks = shelf.filter(b =>
     (activeCategory === '全部' || b.category === activeCategory)
     && (!q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q) || b.type.toLowerCase().includes(q))
   );
@@ -486,7 +498,7 @@ const LibraryView: React.FC = () => {
           >
             <p>
               {catalog.source === 'fallback'
-                ? `以下是示例条目，不是学院书目。${failureMessage(catalog.reason, '加载书目')}`
+                ? `${features.samples ? '以下是示例条目，不是学院书目。' : ''}${failureMessage(catalog.reason, '加载书目')}`
                 : catalog.source === 'cache'
                   ? `${failureMessage(catalog.reason, '加载书目')}下面是这台设备上次在线时存下的学院书目${cacheDateText(catalog.fetchedAt) ? `（${cacheDateText(catalog.fetchedAt)}）` : ''}，可能不是最新的。`
                   : `显示的是上一次加载的结果，不是这次搜索的结果。${failureMessage(catalog.reason, '搜索书目')}`}
@@ -569,9 +581,28 @@ const LibraryView: React.FC = () => {
         <Dialog title={previewBook.title} onClose={() => setPreviewBook(null)}>
           <p className="text-[13px] text-slate-600 mb-3">{previewBook.author} · {previewBook.type}</p>
           <p className="text-[15px] text-slate-800 leading-relaxed mb-4">{previewBook.description}</p>
-          <p className="text-[13px] text-slate-600 leading-relaxed">这本书还没有可以在 App 里打开的文件，目前只有简介。</p>
+          {previewContent ? (
+            <div className="flex flex-col gap-3">
+              {previewContent.chapters.length > 0 && (
+                <button type="button" onClick={() => { setReading(previewContent); setPreviewBook(null); }}
+                  className="min-h-[48px] w-full rounded-xl bg-blue-900 text-base font-bold text-white">
+                  {lastChapter(previewContent.id) ? '继续阅读' : '开始阅读'}
+                </button>
+              )}
+              {previewContent.file && (
+                <a href={previewContent.file} target="_blank" rel="noreferrer"
+                  className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-slate-300 text-base font-bold text-slate-800">
+                  打开 PDF
+                </a>
+              )}
+            </div>
+          ) : (
+            <p className="text-[13px] text-slate-600 leading-relaxed">这本书还没有可以在 App 里打开的文件，目前只有简介。</p>
+          )}
         </Dialog>
       )}
+
+      {reading && <BookReader book={reading} onClose={() => setReading(null)} />}
 
       {isAiOpen && (
         <Dialog

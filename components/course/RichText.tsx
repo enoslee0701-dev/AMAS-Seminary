@@ -10,40 +10,57 @@ const inline = (text: string): React.ReactNode[] =>
     return part;
   });
 
+const kindOf = (line: string): string =>
+  /^!\[[^\]]*\]\((\/[^)\s]+|https:\/\/[^)\s]+)\)$/.test(line) ? 'image'
+  : /^#{2,3}\s/.test(line) ? 'heading'
+  : line.startsWith('>') ? 'quote'
+  : /^[-*]\s/.test(line) ? 'ul'
+  : /^\d{1,2}(?:、|\.\s)/.test(line) ? 'ol'
+  : 'text';
+
+/** 空行分段；不同写法的行挨在一起也分开（标题下面直接写列表，不必空一行）。 */
+function toBlocks(source: string): { kind: string; lines: string[] }[] {
+  const blocks: { kind: string; lines: string[] }[] = [];
+  let open = false;
+  for (const raw of source.split('\n')) {
+    const line = raw.trim();
+    if (!line) { open = false; continue; }
+    const kind = kindOf(line);
+    const last = blocks[blocks.length - 1];
+    if (open && last.kind === kind && kind !== 'heading' && kind !== 'image') last.lines.push(line);
+    else blocks.push({ kind, lines: [line] });
+    open = true;
+  }
+  return blocks;
+}
+
 /**
  * 课文正文。只认内容同工用得到的几种写法（见 content/courses/README.md），
  * 其余一律按普通文字显示，不执行任何 HTML。
  */
 const RichText: React.FC<{ source: string }> = ({ source }) => (
   <div className="space-y-4 text-base leading-8 text-slate-700">
-    {source.split(/\n\s*\n/).map((block, i) => {
-      const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
-      if (!lines.length) return null;
-      const image = /^!\[([^\]]*)\]\((\/[^)\s]+|https:\/\/[^)\s]+)\)$/.exec(lines[0]);
-      if (image) return <img key={i} src={image[2]} alt={image[1]} className="w-full rounded-xl" />;
-      if (/^#{2,3}\s/.test(lines[0])) {
-        const rest = lines.slice(1);
-        return (
-          <React.Fragment key={i}>
-            <h3 className="pt-2 text-lg font-bold text-slate-900">{inline(lines[0].replace(/^#{2,3}\s+/, ''))}</h3>
-            {rest.length > 0 && <p>{inline(rest.join(''))}</p>}
-          </React.Fragment>
-        );
+    {toBlocks(source).map(({ kind, lines }, i) => {
+      switch (kind) {
+        case 'image': {
+          const m = /^!\[([^\]]*)\]\((.+)\)$/.exec(lines[0])!;
+          return <img key={i} src={m[2]} alt={m[1]} className="w-full rounded-xl" />;
+        }
+        case 'heading':
+          return <h3 key={i} className="pt-2 text-lg font-bold text-slate-900">{inline(lines[0].replace(/^#{2,3}\s+/, ''))}</h3>;
+        case 'quote':
+          return (
+            <blockquote key={i} className="rounded-r-xl border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-slate-800">
+              {lines.map((l, j) => <p key={j}>{inline(l.replace(/^>\s?/, ''))}</p>)}
+            </blockquote>
+          );
+        case 'ul':
+          return <ul key={i} className="list-disc space-y-1 pl-6">{lines.map((l, j) => <li key={j}>{inline(l.replace(/^[-*]\s+/, ''))}</li>)}</ul>;
+        case 'ol':
+          return <ol key={i} className="list-decimal space-y-1 pl-6">{lines.map((l, j) => <li key={j}>{inline(l.replace(/^\d+[.、]\s*/, ''))}</li>)}</ol>;
+        default:
+          return <p key={i}>{inline(lines.join(''))}</p>;
       }
-      if (lines.every(l => l.startsWith('>'))) {
-        return (
-          <blockquote key={i} className="rounded-r-xl border-l-4 border-amber-400 bg-amber-50 px-4 py-3 text-slate-800">
-            {lines.map((l, j) => <p key={j}>{inline(l.replace(/^>\s?/, ''))}</p>)}
-          </blockquote>
-        );
-      }
-      if (lines.every(l => /^[-*]\s/.test(l))) {
-        return <ul key={i} className="list-disc space-y-1 pl-6">{lines.map((l, j) => <li key={j}>{inline(l.replace(/^[-*]\s+/, ''))}</li>)}</ul>;
-      }
-      if (lines.every(l => /^\d+[.、]\s*/.test(l))) {
-        return <ol key={i} className="list-decimal space-y-1 pl-6">{lines.map((l, j) => <li key={j}>{inline(l.replace(/^\d+[.、]\s*/, ''))}</li>)}</ol>;
-      }
-      return <p key={i}>{inline(lines.join(''))}</p>;
     })}
   </div>
 );
