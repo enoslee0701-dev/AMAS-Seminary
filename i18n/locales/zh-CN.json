@@ -9,13 +9,10 @@
   "auth": {
     "title": "亚洲宣教神学院",
     "subtitle": "Asia Missionary Association Seminary",
-    "footer": "Asia Missionary Association Seminary",
-    "secureGateway": "Secure Academic Gateway",
-    "adminQuickEntry": "管理员快捷入口",
-    "adminBadge": "Admin",
+    "adminQuickEntry": "管理员快捷入口（仅开发版）",
     "tabs": {
-      "register": "快速注册",
-      "login": "登录账号"
+      "login": "登录",
+      "register": "注册"
     },
     "fields": {
       "name": "姓名",
@@ -23,9 +20,7 @@
       "email": "电子邮箱",
       "emailPlaceholder": "you@example.com",
       "password": "登录密码",
-      "passwordRegisterPlaceholder": "至少 8 位，含字母和数字",
-      "passwordLoginPlaceholder": "••••••••",
-      "identity": "身份及学位标注"
+      "passwordRule": "至少 8 位，同时有字母和数字。"
     },
     "validation": {
       "emailRequired": "请输入邮箱",
@@ -43,20 +38,14 @@
       "noConnection": "无法连接服务器，请检查网络"
     },
     "buttons": {
-      "register": "立即加入 AMAS",
-      "login": "登录神学院平台",
-      "professorApply": "我是教授，申请入驻验证",
-      "submitApplication": "提交教授资格申请",
-      "backToLogin": "返回登录"
+      "login": "登录",
+      "register": "注册",
+      "working": "请稍候…",
+      "showPassword": "显示密码",
+      "hidePassword": "隐藏密码"
     },
-    "professor": {
-      "notice": "教授账号需经教务处严格审核。提交后，后台管理将为您开通专属权限。",
-      "applicantName": "申请人姓名",
-      "contact": "联系方式",
-      "contactPlaceholder": "用于接收审核结果 (邮箱或电话)",
-      "submitted": "申请已提交",
-      "submittedDesc": "教务处将于 3-5 个工作日内审核您的资格申请。审核结果将通过您填写的联系方式通知。"
-    }
+    "forgotPassword": "忘记密码？App 里暂时不能自己重置，请联系教务处。",
+    "professorNote": "教授账号由教务处开通。请先用自己的邮箱注册，再联系教务处说明身份。"
   },
   "voiceRoom": {
     "header": {

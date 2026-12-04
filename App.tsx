@@ -147,7 +147,8 @@ const App: React.FC = () => {
           name: user.name,
           email: user.email,
           role: user.role,
-          degree: user.degree ?? currentUser?.degree ?? 'M.Div',
+          // 服务器没给学位就是没有，不替人补一个。
+          degree: user.degree ?? currentUser?.degree,
           // Final fallback uses a local SVG initial-circle so we never depend
           // on ui-avatars (often slow/blocked for mainland-China users).
           avatar: user.avatar ?? currentUser?.avatar ?? initialAvatar(user.id ?? user.name ?? 'anon', user.name),

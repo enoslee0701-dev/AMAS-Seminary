@@ -9,13 +9,10 @@
   "auth": {
     "title": "Asia Missionary Theological Seminary",
     "subtitle": "Asia Missionary Association Seminary",
-    "footer": "Asia Missionary Association Seminary",
-    "secureGateway": "Secure Academic Gateway",
-    "adminQuickEntry": "Admin Quick Entry",
-    "adminBadge": "Admin",
+    "adminQuickEntry": "Admin quick entry (dev only)",
     "tabs": {
-      "register": "Quick Register",
-      "login": "Sign In"
+      "login": "Sign In",
+      "register": "Register"
     },
     "fields": {
       "name": "Name",
@@ -23,9 +20,7 @@
       "email": "Email",
       "emailPlaceholder": "you@example.com",
       "password": "Password",
-      "passwordRegisterPlaceholder": "At least 8 chars, letters and numbers",
-      "passwordLoginPlaceholder": "••••••••",
-      "identity": "Identity & Degree"
+      "passwordRule": "At least 8 characters, with letters and numbers."
     },
     "validation": {
       "emailRequired": "Please enter your email",
@@ -43,20 +38,14 @@
       "noConnection": "Cannot reach server, please check your connection"
     },
     "buttons": {
-      "register": "Join AMAS Now",
-      "login": "Sign in to AMAS",
-      "professorApply": "I am a professor — apply for verification",
-      "submitApplication": "Submit Professor Application",
-      "backToLogin": "Back to Sign In"
+      "login": "Sign In",
+      "register": "Register",
+      "working": "Please wait…",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
     },
-    "professor": {
-      "notice": "Professor accounts require review by the Academic Office. Once approved, the admin team will enable your privileges.",
-      "applicantName": "Applicant Name",
-      "contact": "Contact",
-      "contactPlaceholder": "Used for review results (email or phone)",
-      "submitted": "Application Submitted",
-      "submittedDesc": "The Academic Office will review your application within 3-5 business days. Results will be sent to the contact you provided."
-    }
+    "forgotPassword": "Forgot your password? It cannot be reset in the app yet. Please contact the Academic Office.",
+    "professorNote": "Faculty accounts are opened by the Academic Office. Register with your own email first, then contact them."
   },
   "voiceRoom": {
     "header": {

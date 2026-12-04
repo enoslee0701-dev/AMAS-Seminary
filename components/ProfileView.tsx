@@ -299,9 +299,9 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
 
   const [editForm, setEditForm] = useState({
     name: user.name,
-    degree: user.degree || MOCK_USER.degree,
+    degree: user.degree || '',
     bio: user.bio || '',
-    avatar: user.avatar || MOCK_USER.avatar,
+    avatar: user.avatar || initialAvatar(user.id || 'me', user.name),
   });
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
@@ -342,9 +342,9 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
   const resetEditForm = () => {
     setEditForm({
       name: user.name,
-      degree: user.degree || MOCK_USER.degree,
+      degree: user.degree || '',
       bio: user.bio || '',
-      avatar: user.avatar || MOCK_USER.avatar,
+      avatar: user.avatar || initialAvatar(user.id || 'me', user.name),
     });
     setAvatarNote(null);
   };
