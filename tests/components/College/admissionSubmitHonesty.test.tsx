@@ -45,7 +45,7 @@ import { setScopedIdentity } from '../../../services/scopedLocalStore';
 let host: HTMLDivElement;
 let root: Root;
 
-const text = () => host.textContent ?? '';
+const text = () => document.body.textContent ?? '';
 const settle = async () => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
 
 const mount = async (item: string) => {
@@ -66,10 +66,10 @@ const setInput = (el: HTMLInputElement | HTMLTextAreaElement | null | undefined,
   });
 };
 const inputByPlaceholder = (part: string) =>
-  [...host.querySelectorAll('input, textarea')]
+  [...document.querySelectorAll('input, textarea')]
     .find(e => (e.getAttribute('placeholder') || '').includes(part)) as HTMLInputElement | undefined;
 const submitForm = async () => {
-  const form = host.querySelector('form');
+  const form = document.querySelector('form');
   await act(async () => { form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
   await settle();
 };
@@ -120,7 +120,7 @@ describe('开具证明 · 同一条', () => {
     setInput(inputByPlaceholder('请输入姓名'), '测试用名');
     setInput(inputByPlaceholder('联系电话'), '1234567890');
     /* 证明类型是必填的 <select> —— 不选它会卡在校验上，界面根本走不到结果那一屏。 */
-    const typeSelect = host.querySelector('select') as HTMLSelectElement | null;
+    const typeSelect = document.querySelector('select') as HTMLSelectElement | null;
     if (!typeSelect) throw new Error('找不到证明类型');
     const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')?.set;
     act(() => {

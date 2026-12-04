@@ -1,8 +1,9 @@
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useState, useRef } from 'react';
+import Dialog from './ui/Dialog';
 import { press } from './ui/press';
 import { TheologyCategory, Course, AcademicLevel } from '../types';
-import { Search, Play, FileText, ArrowUpDown, Heart, BookOpen, RefreshCw, Plus, Upload, X, Check, Image as ImageIcon, Edit3, Save, GraduationCap, Layers, Scroll, ArrowLeft, ChevronRight, ChevronDown, Lock, Sparkles, Sprout, Briefcase } from 'lucide-react';
+import { Search, FileText, Heart, BookOpen, RefreshCw, Upload, X, Check, Image as ImageIcon, GraduationCap, Scroll, ArrowLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { putImageDataURI, useImageUrl } from '../services/imageStore';
 import { courseThumbnail } from '../services/imageFallback';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
@@ -131,12 +132,9 @@ interface CoursesViewProps {
 }
 
 const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdateCourse, favoriteCourseIds = [], onToggleFavorite, onCourseClick, onOpenPocketTheology, userRole, onOpenCustomTheology, catalog = { source: 'loading' }, onReloadCatalog, progressFailed, onOpenAdmission }) => {
-  // View Mode: 'selection' (landing) or 'list' (course list)
-  const [viewMode, setViewMode] = useState<'selection' | 'list'>('selection');
-
-  /* 这六项是「用户刚刚做过的选择」。打开一门课会把整个标签页子树卸载
+  /* 这五项是「用户刚刚做过的选择」。打开一门课会把整个标签页子树卸载
      （App.tsx 用 selectedCourseId 三元切换），返回时重新挂载 ——
-     用普通 useState 的话筛选、排序、搜索词会全部被清空。
+     用普通 useState 的话筛选、搜索词会全部被清空。
      实测：筛「新约书卷」→ 进课 → 返回，选中色跳回「全部」。
      useStickyState 只在本次运行期间记住，冷启动仍回默认值。 */
   const [activeCategory, setActiveCategory] = useStickyState<string>('courses.activeCategory', '全部');
@@ -144,7 +142,6 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
   const [searchQuery, setSearchQuery] = useStickyState<string>('courses.searchQuery', '');
   const [searchExpanded, setSearchExpanded] = useStickyState<boolean>('courses.searchExpanded', false);
   const [myCoursesOnly, setMyCoursesOnly] = useStickyState<boolean>('courses.myCoursesOnly', false);
-  const [sortBy, setSortBy] = useStickyState<string>('courses.sortBy', 'default');
   /**
    * 首屏那一列默认只给前 8 门（标题「精选课程」）。
    * 点开「查看全部」之后记住，免得进一门课再回来又缩回去。
@@ -176,21 +173,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
     syllabusFile: null as File | null
   });
   
-  // --- Edit Course State ---
-  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
-  const [editForm, setEditForm] = useState({
-    title: '',
-    instructor: '',
-    category: TheologyCategory.NT,
-    // Fixed: AcademicLevel property updated from BACHELOR to BTH
-    level: AcademicLevel.BTH, // Default level
-    thumbnail: '',
-    thumbnailPreview: '' // Store Base64 string
-  });
-
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
-  const editImageInputRef = useRef<HTMLInputElement>(null);
 
   // Permission Check: Only admin, dean, or teacher can upload/edit
   const canUpload = features.courseEditing && canUploadCourses(userRole);
@@ -206,112 +190,6 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
     TheologyCategory.HISTORY,
     TheologyCategory.LANGUAGE,
   ];
-
-  // Programs Configuration for Landing Page
-  const programs = [
-    { 
-      id: '全部', 
-      label: '全部课程', 
-      sub: 'All Courses',
-      desc: '浏览所有神学资源',
-      icon: Layers, 
-      color: 'bg-slate-800', 
-      text: 'text-slate-100',
-      border: 'border-slate-700',
-      iconColor: 'text-slate-300',
-      gradient: 'from-slate-700 to-slate-900'
-    },
-    { 
-      // Fixed: AcademicLevel property updated from BACHELOR to BTH
-      id: AcademicLevel.BTH, 
-      label: '学士课程', 
-      sub: 'Bachelor Program',
-      desc: '建立神学根基',
-      icon: BookOpen, 
-      color: 'bg-emerald-600', 
-      text: 'text-emerald-50',
-      border: 'border-emerald-500',
-      iconColor: 'text-emerald-200',
-      gradient: 'from-emerald-500 to-emerald-700'
-    },
-    { 
-      // Fixed: AcademicLevel property updated from MASTER to MDIV
-      id: AcademicLevel.MDIV, 
-      label: '硕士课程', 
-      sub: 'Master Program',
-      desc: '深造牧养能力',
-      icon: GraduationCap, 
-      color: 'bg-blue-600', 
-      text: 'text-blue-50',
-      border: 'border-blue-500',
-      iconColor: 'text-blue-200',
-      gradient: 'from-blue-500 to-blue-700'
-    },
-    { 
-      // Fixed: AcademicLevel property updated from DOCTOR to DMIN
-      id: AcademicLevel.DMIN, 
-      label: '博士课程', 
-      sub: 'Doctoral Program',
-      desc: '贡献学术研究',
-      icon: Scroll, 
-      color: 'bg-purple-600', 
-      text: 'text-purple-50',
-      border: 'border-purple-500',
-      iconColor: 'text-purple-200',
-      gradient: 'from-purple-500 to-purple-700'
-    }
-  ];
-
-  // Helper to determine badge style based on level
-  const getLevelBadgeStyle = (level: AcademicLevel) => {
-    switch (level) {
-      // Fixed: Updated AcademicLevel keys to BTH, MDIV, DMIN
-      case AcademicLevel.BTH:
-        return "bg-emerald-400/90 text-emerald-950 border-emerald-500/30";
-      case AcademicLevel.MDIV:
-        return "bg-blue-400/90 text-blue-950 border-blue-500/30";
-      case AcademicLevel.DMIN:
-        return "bg-purple-400/90 text-purple-950 border-purple-500/30";
-      default:
-        return "bg-slate-400/90 text-slate-900 border-slate-500/30";
-    }
-  };
-
-  // Filter and Sort Logic
-  const displayedCourses = courses.filter(course => {
-    const matchCategory = activeCategory === '全部' || course.category === activeCategory;
-    const matchLevel = activeLevel === '全部' || course.level === activeLevel;
-    const searchLower = searchQuery.toLowerCase();
-    const matchSearch = course.title.toLowerCase().includes(searchLower) || 
-                        course.instructor.toLowerCase().includes(searchLower);
-    return matchCategory && matchLevel && matchSearch;
-  }).sort((a, b) => {
-    switch (sortBy) {
-      case 'title':
-        return a.title.localeCompare(b.title, 'zh-CN');
-      case 'instructor':
-        return a.instructor.localeCompare(b.instructor, 'zh-CN');
-      case 'progress_asc':
-        return a.progress - b.progress;
-      case 'progress_desc':
-        return b.progress - a.progress;
-      default:
-        return 0;
-    }
-  });
-
-  // --- Handlers ---
-  const handleProgramSelect = (levelId: string) => {
-      setActiveLevel(levelId);
-      setViewMode('list');
-      setSearchQuery(''); // Clear search on entry
-      // Scroll to top of window, though in some layouts main container scroll is needed
-      window.scrollTo(0, 0);
-  };
-
-  const handleBackToSelection = () => {
-      setViewMode('selection');
-  };
 
   // --- Add Handlers ---
   const handleAddSubmit = async (e: React.FormEvent) => {
@@ -387,66 +265,6 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
           }
       }
   };
-
-  // --- Edit Handlers ---
-  const handleEditClick = (course: Course) => {
-    setEditingCourse(course);
-    setEditForm({
-      title: course.title,
-      instructor: course.instructor,
-      category: course.category,
-      // Fixed: AcademicLevel property updated from BACHELOR to BTH
-      level: course.level || AcademicLevel.BTH,
-      thumbnail: course.thumbnail,
-      thumbnailPreview: ''
-    });
-  };
-
-  const handleEditImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-      if (e.target.files && e.target.files[0]) {
-          const file = e.target.files[0];
-          try {
-            const compressed = await compressImage(file);
-            setEditForm({ ...editForm, thumbnailPreview: compressed });
-          } catch (err) {
-             console.error("Compression failed", err);
-             const reader = new FileReader();
-             reader.onloadend = () => {
-                 setEditForm({ ...editForm, thumbnailPreview: reader.result as string });
-             };
-             reader.readAsDataURL(file);
-          }
-      }
-  };
-
-  const handleUpdateSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingCourse) return;
-
-    // Same IDB-or-fallback flow as add.
-    let thumbnailImageId = editingCourse.thumbnailImageId;
-    let thumbnail = editForm.thumbnail;
-    if (editForm.thumbnailPreview) {
-      if (editForm.thumbnailPreview.startsWith('data:image/')) {
-        const id = await putImageDataURI(editForm.thumbnailPreview);
-        if (id) { thumbnailImageId = id; thumbnail = ''; }
-        else thumbnail = editForm.thumbnailPreview;
-      } else {
-        thumbnail = editForm.thumbnailPreview;
-      }
-    }
-    onUpdateCourse({
-      ...editingCourse,
-      title: editForm.title,
-      instructor: editForm.instructor,
-      category: editForm.category,
-      level: editForm.level,
-      thumbnailImageId,
-      thumbnail
-    });
-    setEditingCourse(null);
-  };
-
 
   /**
    * 「申请学习」点开之后能做的，只有**把人送到真正的报名入口**。
@@ -558,45 +376,27 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
   return (
     <div data-testid="courses-view" className="pb-24 min-h-screen bg-slate-50 relative">
 
-      {/* Enroll Confirmation Modal */}
       {enrollPrompt && (
-        <div className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in max-w-md mx-auto" onClick={() => setEnrollPrompt(null)}>
-          <div className="bg-white w-full rounded-3xl p-6 shadow-2xl text-center animate-scale-in" onClick={(e) => e.stopPropagation()}>
-            <div className="w-16 h-16 bg-blue-50 text-[#04285F] rounded-full flex items-center justify-center mx-auto mb-4">
-              <GraduationCap size={28} />
-            </div>
-            <h3 className="text-[17px] font-bold text-slate-900 mb-1">这门课需要报名入学</h3>
-            <p className="text-[13px] text-slate-500 font-semibold mb-1">{enrollPrompt.title}</p>
-            <p className="text-[12px] text-slate-500 mb-3">{enrollPrompt.instructor} · {enrollPrompt.category}</p>
-            {/* 照实说：课程这边没有任何报名通道，这里不能替他提交。 */}
-            <p className="text-[12px] text-slate-500 leading-relaxed mb-5 text-left">
-              学位课程报名入学之后才开放学习。这里<b className="text-slate-700">不能</b>替你提交报名 ——
-              App 里的报名入口在「了解学校 → 入学和毕业 → <b className="text-slate-700">入学申请表</b>」。
-            </p>
-            <div className="flex" style={{ gap: 8 }}>
-              <button onClick={() => setEnrollPrompt(null)} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-[13px]">知道了</button>
-              {onOpenAdmission && (
-                <button onClick={handleGoAdmission} className="flex-1 py-3 bg-[#04285F] text-white rounded-xl font-bold text-[13px]">去填入学申请表</button>
-              )}
-            </div>
+        <Dialog title="这门课需要报名入学" onClose={() => setEnrollPrompt(null)}>
+          <p className="text-[15px] font-bold text-slate-900">{enrollPrompt.title}</p>
+          <p className="text-[13px] text-slate-600 mb-3">{enrollPrompt.instructor} · {enrollPrompt.category}</p>
+          {/* 照实说：课程这边没有任何报名通道，这里不能替他提交。 */}
+          <p className="text-[15px] text-slate-700 leading-relaxed mb-5">
+            学位课程报名入学之后才开放学习。这里<b>不能</b>替你提交报名，
+            报名入口在「了解学校 → 入学和毕业 → <b>入学申请表</b>」。
+          </p>
+          <div className="flex gap-3">
+            <button type="button" onClick={() => setEnrollPrompt(null)} className="flex-1 min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[15px]">知道了</button>
+            {onOpenAdmission && (
+              <button type="button" onClick={handleGoAdmission} className="flex-1 min-h-[48px] bg-blue-900 text-white rounded-xl font-bold text-[15px]">去填入学申请表</button>
+            )}
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Add Course Modal */}
       {showAddModal && canUpload && (
-        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-            <div className="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto">
-                <button aria-label="关闭" onClick={() => setShowAddModal(false)} className="tap absolute top-4 right-4 text-slate-500 hover:text-slate-600">
-                    <X size={20} />
-                </button>
-                <div className="flex items-center mb-6">
-                    <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mr-3">
-                        <Upload size={20} />
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900">上传新课程</h3>
-                </div>
-
+        <Dialog title="上传新课程" onClose={() => setShowAddModal(false)} keepOpenOnBackdrop>
                 <form onSubmit={handleAddSubmit} className="space-y-4">
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">课程名称 <span className="text-red-700">*</span></label>
@@ -712,107 +512,9 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                         发布课程
                     </button>
                 </form>
-            </div>
-        </div>
+        </Dialog>
       )}
 
-      {/* Edit Course Modal */}
-      {editingCourse && (
-        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-            <div className="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl relative animate-scale-in">
-                <button aria-label="关闭" onClick={() => setEditingCourse(null)} className="tap absolute top-4 right-4 text-slate-500 hover:text-slate-600">
-                    <X size={20} />
-                </button>
-                <div className="flex items-center mb-6">
-                    <div className="w-10 h-10 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center mr-3">
-                        <Edit3 size={20} />
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900">编辑课程信息</h3>
-                </div>
-
-                <form onSubmit={handleUpdateSubmit} className="space-y-4">
-                    <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1.5">课程名称</label>
-                        <input aria-label="课程名称" 
-                            type="text" 
-                            value={editForm.title}
-                            onChange={(e) => setEditForm({...editForm, title: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
-                        />
-                    </div>
-                    <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1.5">讲师姓名</label>
-                        <input aria-label="讲师姓名" 
-                            type="text" 
-                            value={editForm.instructor}
-                            onChange={(e) => setEditForm({...editForm, instructor: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
-                        />
-                    </div>
-                    
-                    <div className="grid grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-bold text-slate-600 mb-1.5">所属分类</label>
-                            <select aria-label="所属分类" 
-                                value={editForm.category}
-                                onChange={(e) => setEditForm({...editForm, category: e.target.value as TheologyCategory})}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
-                            >
-                                {Object.values(TheologyCategory).map(cat => (
-                                    <option key={cat} value={cat}>{cat}</option>
-                                ))}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-xs font-bold text-slate-600 mb-1.5">学位等级</label>
-                            <select aria-label="学位等级" 
-                                value={editForm.level}
-                                onChange={(e) => setEditForm({...editForm, level: e.target.value as AcademicLevel})}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
-                            >
-                                {Object.values(AcademicLevel).map(lvl => (
-                                    <option key={lvl} value={lvl}>{lvl}</option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1.5">课程封面图片</label>
-                        <div 
-                            {...press(() => editImageInputRef.current?.click())}
-                            className="w-full h-32 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-slate-500 hover:border-blue-400 hover:text-blue-700 hover:bg-blue-50 transition-all cursor-pointer overflow-hidden relative group"
-                        >
-                            {editForm.thumbnailPreview || editForm.thumbnail ? (
-                                <>
-                                    <img src={editForm.thumbnailPreview || editForm.thumbnail} alt="Preview" className="w-full h-full object-cover" />
-                                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <div className="bg-white/20 backdrop-blur p-2 rounded-full text-white">
-                                            <RefreshCw size={20} />
-                                        </div>
-                                    </div>
-                                </>
-                            ) : (
-                                <>
-                                    <ImageIcon size={24} className="mb-2"/>
-                                    <span className="text-[12px]">点击上传封面图片</span>
-                                </>
-                            )}
-                        </div>
-                        <input type="file" accept="image/*" ref={editImageInputRef} className="hidden" onChange={handleEditImageChange} />
-                    </div>
-
-                    <button 
-                        type="submit"
-                        className="w-full bg-blue-900 text-white font-bold py-3.5 rounded-xl shadow-lg mt-2 active:scale-95 transition-transform flex items-center justify-center"
-                    >
-                        <Save size={18} className="mr-2" strokeWidth={2} />
-                        保存修改
-                    </button>
-                </form>
-            </div>
-        </div>
-      )}
 
       {/* === REDESIGNED UI: 学习中心 === */}
       {(() => {

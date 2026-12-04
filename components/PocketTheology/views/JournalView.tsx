@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import Dialog from '../../ui/Dialog';
+import { Toast } from '../../ui/Toast';
 import { copyText, COPY_FAILED_HINT } from '../../../services/clipboard';
-import { Heart, Sparkles, X, Check } from 'lucide-react';
+import { Heart, Sparkles, X } from 'lucide-react';
 import { usePT } from '../ptContext';
 import Header from './Header';
 
@@ -40,7 +42,7 @@ const JournalView: React.FC = () => {
 
   return (
     <>
-      <Header title="我的灵修日志" subtitle="My Reflections" onBackLocal={() => setRoute({ name: 'home' })} />
+      <Header title="我的灵修日志" onBackLocal={() => setRoute({ name: 'home' })} />
       <div className="px-4 py-4">
         {state.journal.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-slate-500">
@@ -81,25 +83,16 @@ const JournalView: React.FC = () => {
         )}
 
         {confirmDelete && (
-          <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={() => setConfirmDelete(null)}>
-            <div className="bg-white w-full max-w-xs rounded-3xl p-6 shadow-2xl text-center" onClick={(e) => e.stopPropagation()}>
-              <div className="w-14 h-14 bg-rose-50 text-rose-700 rounded-full flex items-center justify-center mx-auto mb-3"><X size={28} /></div>
-              <p className="text-[14px] font-bold text-slate-900 mb-1">删除这条反思？</p>
-              <p className="text-[12px] text-slate-500 mb-5">删除后无法恢复。</p>
-              <div className="flex" style={{ gap: 8 }}>
-                <button onClick={() => setConfirmDelete(null)} className="flex-1 py-2.5 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm">取消</button>
-                <button onClick={() => handleDelete(confirmDelete)} className="flex-1 py-2.5 bg-rose-600 text-white rounded-xl font-bold text-sm">删除</button>
-              </div>
+          <Dialog title="删除这条反思？" onClose={() => setConfirmDelete(null)}>
+            <p className="text-[15px] text-slate-700 mb-5">删除后无法恢复。</p>
+            <div className="grid grid-cols-2 gap-3">
+              <button type="button" onClick={() => setConfirmDelete(null)} className="min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[15px]">取消</button>
+              <button type="button" onClick={() => handleDelete(confirmDelete)} className="min-h-[48px] bg-rose-700 text-white rounded-xl font-bold text-[15px]">删除</button>
             </div>
-          </div>
+          </Dialog>
         )}
 
-        {copyToast && (
-          <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg z-[100] animate-fade-in flex items-center">
-            <Check size={14} className="mr-2 text-emerald-400 shrink-0" />
-            <span className="leading-relaxed">{copyToast}</span>
-          </div>
-        )}
+        <Toast message={copyToast} />
       </div>
     </>
   );

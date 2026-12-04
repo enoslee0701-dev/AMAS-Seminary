@@ -8,7 +8,7 @@ const BadgesView: React.FC = () => {
   const { state, setRoute, currentTier } = usePT();
   return (
   <>
-    <Header title="我的成就" subtitle="Achievements" onBackLocal={() => setRoute({ name: 'home' })} />
+    <Header title="我的成就" onBackLocal={() => setRoute({ name: 'home' })} />
     <div className="px-4 py-4">
       <div className="bg-gradient-to-br from-[#04285F] to-[#0A3878] rounded-2xl p-4 text-white mb-4">
         <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase">{currentTier.title}</p>

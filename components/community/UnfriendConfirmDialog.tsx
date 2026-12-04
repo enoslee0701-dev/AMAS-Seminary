@@ -1,4 +1,5 @@
 import React from 'react';
+import { useDialogBehavior } from '../ui/Dialog';
 
 /**
  * 解除好友的确认弹窗。
@@ -20,34 +21,39 @@ export interface UnfriendConfirmDialogProps {
   onConfirm: () => void;
 }
 
-const UnfriendConfirmDialog: React.FC<UnfriendConfirmDialogProps> = ({
+const UnfriendConfirmDialog: React.FC<UnfriendConfirmDialogProps> = (props) =>
+  (props.target ? <Panel {...props} target={props.target} /> : null);
+
+const Panel: React.FC<UnfriendConfirmDialogProps & { target: { id: string; name: string } }> = ({
   target, busy, onCancel, onConfirm,
 }) => {
-  if (!target) return null;
+  const panelRef = useDialogBehavior(onCancel);
   return (
     <div
       className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in"
       onClick={onCancel}
     >
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="解除好友"
-        className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl"
+        className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl outline-none"
         onClick={e => e.stopPropagation()}
       >
-        <h3 className="text-base font-bold text-slate-900 mb-2">解除好友关系</h3>
-        <p className="text-[13px] text-slate-600 leading-relaxed mb-1">
+        <h3 className="text-lg font-bold text-slate-900 mb-2">解除好友关系</h3>
+        <p className="text-[15px] text-slate-700 leading-relaxed mb-1">
           确定要解除与「{target.name}」的好友关系吗？
         </p>
-        <p className="text-[12px] text-slate-500 leading-relaxed mb-5">
+        <p className="text-[13px] text-slate-600 leading-relaxed mb-5">
           解除之后需要重新发送申请并等对方同意才能加回来。已有的会话记录不会被删除。
         </p>
         <div className="flex space-x-3">
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm"
+            className="flex-1 min-h-[48px] rounded-xl bg-slate-100 text-slate-800 font-bold text-[15px]"
           >
             取消
           </button>
@@ -55,7 +61,7 @@ const UnfriendConfirmDialog: React.FC<UnfriendConfirmDialogProps> = ({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="flex-1 py-3 rounded-xl bg-rose-600 text-white font-bold text-sm disabled:opacity-50"
+            className="flex-1 min-h-[48px] rounded-xl bg-rose-700 text-white font-bold text-[15px] disabled:opacity-50"
           >
             {busy ? '解除中…' : '解除好友'}
           </button>

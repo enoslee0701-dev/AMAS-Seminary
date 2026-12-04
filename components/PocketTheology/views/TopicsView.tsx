@@ -8,7 +8,7 @@ const TopicsView: React.FC = () => {
   const { setRoute } = usePT();
   return (
   <>
-    <Header title="宗派比较专题" subtitle="Comparison Topics" onBackLocal={() => setRoute({ name: 'home' })} />
+    <Header title="宗派比较专题" onBackLocal={() => setRoute({ name: 'home' })} />
     <div className="px-4 py-4 space-y-3">
       <div className="bg-purple-50 border border-purple-100 rounded-2xl p-4 text-purple-900">
         <p className="text-[12px] font-bold tracking-widest uppercase mb-1">中性原则</p>

@@ -14,7 +14,7 @@ const ReviewView: React.FC = () => {
   const list = tab === 'all' ? allReviewable : favReviewable;
   return (
     <>
-      <Header title="复习中心" subtitle="Review" onBackLocal={() => setRoute({ name: 'home' })} />
+      <Header title="复习中心" onBackLocal={() => setRoute({ name: 'home' })} />
       <div className="px-4 py-4">
         {/* Tabs */}
         <div className="flex bg-slate-100 p-1 rounded-2xl mb-4">

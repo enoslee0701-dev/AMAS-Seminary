@@ -9,7 +9,7 @@ const TopicDetailView: React.FC<{ topicId: string }> = ({ topicId }) => {
   if (!topic) return null;
   return (
     <>
-      <Header title={topic.title} subtitle="多视角对照" onBackLocal={() => setRoute({ name: 'topics' })} />
+      <Header title={topic.title} onBackLocal={() => setRoute({ name: 'topics' })} />
       <div className="px-4 py-4">
         <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm mb-4">
           <p className="text-[12px] font-black text-slate-500 uppercase tracking-widest mb-1">主题简介</p>

@@ -46,7 +46,7 @@ let host: HTMLDivElement;
 let root: Root;
 const settle = async () => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
 const openSettings = async () => {
-  const gear = [...host.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === '设置');
+  const gear = [...document.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === '设置');
   if (!gear) throw new Error('找不到设置入口');
   await act(async () => { gear.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
   await settle();
@@ -62,14 +62,14 @@ const mount = async () => {
   await openSettings();
 };
 const pushSwitch = () =>
-  [...host.querySelectorAll('[aria-pressed]')]
+  [...document.querySelectorAll('[aria-pressed]')]
     .find(el => (el.getAttribute('aria-label') || '').includes('推送')) as HTMLElement | undefined;
 const clickPush = async () => {
   const sw = pushSwitch();
   if (!sw) throw new Error('找不到推送开关');
   await act(async () => { sw.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 };
-const text = () => host.textContent ?? '';
+const text = () => document.body.textContent ?? '';
 
 beforeEach(() => {
   localStorage.clear();

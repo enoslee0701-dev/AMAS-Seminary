@@ -19,7 +19,7 @@ const GlossaryView: React.FC<{ expandTerm?: string }> = ({ expandTerm }) => {
   }, [expandTerm]);
   return (
     <>
-      <Header title="神学词典" subtitle="Glossary" onBackLocal={() => setRoute({ name: 'home' })} />
+      <Header title="神学词典" onBackLocal={() => setRoute({ name: 'home' })} />
       <div className="px-4 py-4">
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={14} />

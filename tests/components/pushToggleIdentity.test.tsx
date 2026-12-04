@@ -54,7 +54,7 @@ const mount = async () => {
 };
 /** 顶上那个齿轮。 */
 const openSettings = async () => {
-  const gear = [...host.querySelectorAll('button')]
+  const gear = [...document.querySelectorAll('button')]
     .find(b => b.getAttribute('aria-label') === '设置');
   if (!gear) throw new Error('找不到设置入口');
   await act(async () => { gear.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
@@ -62,7 +62,7 @@ const openSettings = async () => {
 };
 /** 推送那一行的开关（aria-pressed 说明它是开还是关）。 */
 const pushSwitch = () =>
-  [...host.querySelectorAll('[aria-pressed]')]
+  [...document.querySelectorAll('[aria-pressed]')]
     .find(el => (el.getAttribute('aria-label') || '').includes('推送')) as HTMLElement | undefined;
 
 beforeEach(() => {

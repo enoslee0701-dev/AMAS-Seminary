@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Plus, Pencil, Trash2, X } from 'lucide-react';
+import Dialog from '../ui/Dialog';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import {
   createBook, updateBook, deleteBook,
   type ClientBook, type CreateBookInput,
@@ -239,51 +240,17 @@ const BookAdminPanel: React.FC<BookAdminPanelProps> = ({ books, onChanged }) => 
       </ul>
 
       {confirmDelete && (
-        <div
-          className="fixed inset-0 z-[130] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6"
-          onClick={() => setConfirmDelete(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="删除书目"
-            className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl"
-            onClick={e => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setConfirmDelete(null)}
-              aria-label="关闭"
-              className="tap absolute top-4 right-4 text-slate-500"
-            >
-              <X size={18} />
+        <Dialog title="删除书目" onClose={() => setConfirmDelete(null)}>
+          <p className="text-[15px] text-slate-700 leading-relaxed mb-5">
+            确定要删除《{confirmDelete.title}》吗？删除之后这本书会从所有人的图书馆里消失，无法撤销。
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" onClick={() => setConfirmDelete(null)} className="min-h-[48px] rounded-xl bg-slate-100 text-slate-800 font-bold text-[15px]">取消</button>
+            <button type="button" onClick={() => void doDelete(confirmDelete)} disabled={busy} className="min-h-[48px] rounded-xl bg-rose-700 text-white font-bold text-[15px] disabled:opacity-60">
+              {busy ? '删除中…' : '删除'}
             </button>
-            <h3 className="text-base font-bold text-slate-900 mb-2">删除书目</h3>
-            <p className="text-[13px] text-slate-600 leading-relaxed mb-1">
-              确定要删除《{confirmDelete.title}》吗？
-            </p>
-            <p className="text-[12px] text-slate-500 leading-relaxed mb-5">
-              删除之后这本书会从所有人的图书馆里消失，无法撤销。
-            </p>
-            <div className="flex space-x-3">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm"
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                onClick={() => void doDelete(confirmDelete)}
-                disabled={busy}
-                className="flex-1 py-3 rounded-xl bg-rose-600 text-white font-bold text-sm disabled:opacity-50"
-              >
-                {busy ? '删除中…' : '删除'}
-              </button>
-            </div>
           </div>
-        </div>
+        </Dialog>
       )}
     </section>
   );

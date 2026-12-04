@@ -70,13 +70,13 @@ const mount = async () => {
     );
   });
 };
-const byText = (re: RegExp) => [...host.querySelectorAll('button')]
+const byText = (re: RegExp) => [...document.querySelectorAll('button')]
   .find(b => re.test((b.textContent || '').trim())) || null;
 const click = async (el: Element | null, what: string) => {
   if (!el) throw new Error(`找不到「${what}」`);
   await act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 };
-const text = () => host.textContent ?? '';
+const text = () => document.body.textContent ?? '';
 
 beforeEach(() => {
   onUpdateCourse.mockReset(); onCourseClick.mockReset(); onOpenAdmission.mockReset();

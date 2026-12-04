@@ -1,0 +1,40 @@
+// @vitest-environment node
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+
+/**
+ * 弹窗只有一套外壳（docs/design/design-standard.md）。
+ *
+ * 各写各的弹窗，就会一个按 Esc 关得掉、一个关不掉；一个被底部标签栏盖住、
+ * 一个没盖住。新的弹窗用 components/ui/Dialog。
+ */
+const ROOT = path.resolve(__dirname, '../..');
+const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+  e.isDirectory() ? files(path.join(dir, e.name)) : e.name.endsWith('.tsx') ? [path.join(dir, e.name)] : []);
+
+/** 还留着自己遮罩的：都接了 useDialogBehavior，或只在开发时出现（聊天、群聊）。只许减少。 */
+const ALLOWED = [
+  'components/ChatView.tsx',
+  'components/CommunityView.tsx',
+  'components/VoiceRoom/modals/PasswordSettingsModal.tsx',
+  'components/community/FriendRequestsModal.tsx',
+  'components/community/UnfriendConfirmDialog.tsx',
+  'components/ui/Dialog.tsx',
+];
+
+describe('设计规范', () => {
+  it('没有另写的弹窗遮罩', () => {
+    const own = files(path.join(ROOT, 'components'))
+      .filter(f => /(fixed inset-0|absolute inset-0 z-\[)[^"`]*bg-(black|slate-900)\/\d/.test(fs.readFileSync(f, 'utf8')))
+      .map(f => path.relative(ROOT, f));
+    expect(own.filter(f => !ALLOWED.includes(f))).toEqual([]);
+  });
+
+  it('规范里提到的组件都在', () => {
+    const doc = fs.readFileSync(path.join(ROOT, 'docs/design/design-standard.md'), 'utf8');
+    const paths = [...doc.matchAll(/`((?:components|tests)\/[\w/.]+\.tsx?)`/g)].map(m => m[1]);
+    expect(paths.length).toBeGreaterThan(4);
+    expect(paths.filter(p => !fs.existsSync(path.join(ROOT, p)))).toEqual([]);
+  });
+});

@@ -1,8 +1,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Search, BookOpen, Bot, Send, X, FileText, Headphones, Download, Star } from 'lucide-react';
+import Dialog from './ui/Dialog';
+import { Toast } from './ui/Toast';
+import { Search, BookOpen, Bot, Send, X, FileText, Headphones, Star } from 'lucide-react';
 import { generateTheologicalResponse, aiFailed } from '../services/geminiService';
-import { MODAL_LAYER } from '../services/layers';
 import BookAdminPanel from './library/BookAdminPanel';
 import { canManageLibraryBooks } from '../services/permissions';
 import { fetchRoles } from '../services/supabaseAuth';
@@ -567,71 +568,42 @@ const LibraryView: React.FC = () => {
       </div>
 
       {/* Optimistic-toggle failure toast */}
-      {toast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] bg-slate-900/90 text-white text-xs px-4 py-2 rounded-full shadow-lg animate-fade-in">
-          {toast}
-        </div>
-      )}
+      <Toast message={toast} />
 
-      {/* Book preview modal */}
       {previewBook && (
-        <div className={`fixed inset-0 ${MODAL_LAYER} bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 animate-fade-in`} onClick={() => setPreviewBook(null)}>
-          <div className="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl animate-scale-in" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-start mb-4">
-              <div className="flex items-center flex-1 min-w-0">
-                <div className="w-12 h-16 bg-slate-100 rounded-lg border border-slate-200 flex items-center justify-center mr-3 flex-shrink-0">
-                  <BookOpen size={20} className="text-slate-500" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-bold text-slate-900 text-base truncate">{previewBook.title}</h3>
-                  <p className="text-[12px] text-slate-500">{previewBook.author}</p>
-                  <span className="text-[12px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded mt-1 inline-block font-bold">{previewBook.type}</span>
-                </div>
-              </div>
-              {/* 同上，34×34 且无名。 */}
-              <button
-                onClick={() => setPreviewBook(null)}
-                aria-label="关闭"
-                className="relative p-2 rounded-full text-slate-500 before:absolute before:-inset-[6px] before:content-['']"
-              ><X size={18} /></button>
-            </div>
-            <p className="text-[13px] text-slate-600 leading-relaxed mb-5">{previewBook.description}</p>
-            <div className="flex" style={{ gap: 8 }}>
-              <button onClick={() => setPreviewBook(null)} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm">关闭</button>
-              <button className="flex-1 py-3 bg-blue-900 text-white rounded-xl font-bold text-sm flex items-center justify-center">
-                <Download size={14} className="mr-1.5" /> {previewBook.type === '有声书' ? '收听' : '阅读'}
-              </button>
-            </div>
-          </div>
-        </div>
+        <Dialog title={previewBook.title} onClose={() => setPreviewBook(null)}>
+          <p className="text-[13px] text-slate-600 mb-3">{previewBook.author} · {previewBook.type}</p>
+          <p className="text-[15px] text-slate-800 leading-relaxed mb-4">{previewBook.description}</p>
+          <p className="text-[13px] text-slate-600 leading-relaxed">这本书还没有可以在 App 里打开的文件，目前只有简介。</p>
+        </Dialog>
       )}
 
-      {/* AI Modal Overlay */}
       {isAiOpen && (
-        /* z-50 时这个弹窗和底部标签栏同层，而标签栏在 App.tsx 里渲染得更晚 ——
-           于是标签栏盖在弹窗上面。弹窗在手机上是 items-end + h-[85vh]，
-           提问框和发送键正好落在标签栏底下，实测完全点不到、也聚焦不了。
-           抬到 z-[60]（与本页书籍预览弹窗同层）。 */
-        <div className={`fixed inset-0 ${MODAL_LAYER} bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in`}>
-          <div className="bg-white w-full sm:max-w-md h-[85vh] sm:h-[600px] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
-            <div className="bg-blue-900 p-4 flex justify-between items-center text-white">
-              <div className="flex items-center space-x-3">
-                <div className="bg-white/10 p-1.5 rounded-full">
-                    <Bot size={20} className="text-white" />
-                </div>
-                <h3 className="font-bold text-lg">神学 AI 助手</h3>
-              </div>
-              {/* 24×24 且没有可访问名称。伪元素补到 46×46，视觉不动。 */}
+        <Dialog
+          title="神学 AI 助手"
+          placement="full"
+          onClose={() => setIsAiOpen(false)}
+          footer={(
+            <form onSubmit={handleAiAsk} className="flex gap-2">
+              <input
+                value={aiQuery}
+                onChange={(e) => setAiQuery(e.target.value)}
+                type="text"
+                aria-label="向神学 AI 助手提问"
+                className="flex-1 min-w-0 min-h-[48px] rounded-xl border border-slate-300 px-4 text-base text-slate-900 placeholder-slate-500"
+                placeholder="输入你的神学问题…"
+              />
               <button
-                onClick={() => setIsAiOpen(false)}
-                aria-label="关闭"
-                className="relative text-blue-200 hover:text-white transition before:absolute before:-inset-[11px] before:content-['']"
+                type="submit"
+                disabled={loading || !aiQuery.trim()}
+                aria-label="发送"
+                className="w-12 h-12 shrink-0 rounded-xl bg-blue-900 text-white flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600"
               >
-                <X size={24} />
+                <Send size={20} aria-hidden="true" />
               </button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 bg-slate-50">
+            </form>
+          )}
+        >
               {aiError && !loading && (
                 <div
                   role="alert"
@@ -674,28 +646,7 @@ const LibraryView: React.FC = () => {
                   </div>
                 </div>
               )}
-            </div>
-
-            <form onSubmit={handleAiAsk} className="p-4 bg-white border-t border-slate-200 flex gap-2 pb-safe-area">
-              <input
-                value={aiQuery}
-                onChange={(e) => setAiQuery(e.target.value)}
-                type="text"
-                aria-label="向神学 AI 助手提问"
-                className="flex-1 bg-slate-100 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-900 focus:bg-white transition border border-slate-200"
-                placeholder="输入你的神学问题..."
-              />
-              <button
-                type="submit"
-                disabled={loading || !aiQuery.trim()}
-                aria-label="发送"
-                className="tap bg-blue-900 text-white p-2.5 rounded-lg disabled:opacity-50 shadow-sm hover:bg-blue-800 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
-              >
-                <Send size={20} />
-              </button>
-            </form>
-          </div>
-        </div>
+        </Dialog>
       )}
     </div>
   );

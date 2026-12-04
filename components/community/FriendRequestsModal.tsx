@@ -1,4 +1,5 @@
 import React from 'react';
+import { useDialogBehavior } from '../ui/Dialog';
 import { X, UserPlus } from 'lucide-react';
 import { initialAvatar } from '../../services/imageFallback';
 import type { IncomingRequest, OutgoingRequest } from '../../services/friendsService';
@@ -34,11 +35,13 @@ export interface FriendRequestsModalProps {
   onRetry?: () => void;
 }
 
-const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
-  open, incoming, outgoing, tab, onTabChange, busyIds,
+const FriendRequestsModal: React.FC<FriendRequestsModalProps> = (props) => (props.open ? <Panel {...props} /> : null);
+
+const Panel: React.FC<FriendRequestsModalProps> = ({
+  incoming, outgoing, tab, onTabChange, busyIds,
   onClose, onAccept, onReject, onCancel, loadFailed, onRetry,
 }) => {
-  if (!open) return null;
+  const panelRef = useDialogBehavior(onClose);
 
   /* 取不到时两栏共用同一句话 —— 服务端没答复，说不出「暂无」也说不出「有几条」 */
   const failure = (
@@ -67,21 +70,22 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
   return (
     <div className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6 animate-fade-in" onClick={onClose}>
       <div
+        ref={panelRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="好友申请"
-        className="bg-white w-full max-sm rounded-t-3xl sm:rounded-3xl p-6 animate-slide-up sm:animate-scale-in relative shadow-2xl flex flex-col max-h-[80vh]"
+        className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 outline-none animate-slide-up sm:animate-scale-in relative shadow-2xl flex flex-col max-h-[80vh]"
         onClick={e => e.stopPropagation()}
       >
-        <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
         <button
           onClick={onClose}
           aria-label="关闭"
-          className="absolute top-4 right-4 text-slate-500 hover:text-slate-600 before:absolute before:-inset-3 before:content-['']"
+          className="absolute top-2 right-2 w-11 h-11 flex items-center justify-center rounded-full text-slate-600 active:bg-slate-100"
         >
           <X size={20} />
         </button>
-        <h3 className="text-lg font-bold text-slate-900 mb-5 text-center">好友申请</h3>
+        <h3 className="text-lg font-bold text-slate-900 mb-4">好友申请</h3>
 
         <div role="tablist" aria-label="好友申请分栏" className="flex bg-slate-100 rounded-xl p-1 mb-4">
           {tabs.map(([key, label]) => (
@@ -91,7 +95,7 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
               role="tab"
               aria-selected={tab === key}
               onClick={() => onTabChange(key)}
-              className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${tab === key ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500'}`}
+              className={`flex-1 min-h-[44px] text-[15px] font-bold rounded-lg transition-all ${tab === key ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500'}`}
             >
               {label}
             </button>
@@ -118,7 +122,7 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
                       type="button"
                       onClick={() => onReject(req)}
                       aria-label={`拒绝 ${req.fromUserName} 的好友申请`}
-                      className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 text-[12px] font-bold"
+                      className="min-h-[44px] px-4 rounded-xl border border-slate-300 text-slate-800 text-[13px] font-bold"
                     >
                       拒绝
                     </button>
@@ -126,7 +130,7 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
                       type="button"
                       onClick={() => onAccept(req)}
                       aria-label={`接受 ${req.fromUserName} 的好友申请`}
-                      className="px-3 py-1.5 rounded-full bg-blue-600 text-white text-[12px] font-bold"
+                      className="min-h-[44px] px-4 rounded-xl bg-blue-900 text-white text-[13px] font-bold"
                     >
                       接受
                     </button>
@@ -155,7 +159,7 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
                     onClick={() => onCancel(req)}
                     disabled={busyIds.has(req.id)}
                     aria-label={`撤回发给 ${req.toUserName} 的好友申请`}
-                    className="ml-3 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 text-xs font-bold disabled:opacity-50"
+                    className="ml-3 min-h-[44px] px-4 rounded-xl border border-slate-300 text-slate-800 text-[13px] font-bold disabled:opacity-50"
                   >
                     {busyIds.has(req.id) ? '撤回中…' : '撤回'}
                   </button>

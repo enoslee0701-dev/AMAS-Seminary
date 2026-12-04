@@ -49,7 +49,7 @@ const setClipboard = (impl: unknown) =>
   Object.defineProperty(navigator, 'clipboard', { value: impl, configurable: true, writable: true });
 
 const settle = async () => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
-const toast = () => host.querySelector('[data-testid="share-toast"]');
+const toast = () => document.querySelector('[data-testid="share-toast"]');
 const byLabel = (l: string) => host.querySelector(`button[aria-label="${l}"]`);
 const btn = (re: RegExp) => [...host.querySelectorAll('button')]
   .find(b => re.test((b.textContent || '').trim())) || null;

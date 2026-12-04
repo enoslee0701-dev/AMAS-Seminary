@@ -68,10 +68,10 @@ const course = {
 let host: HTMLDivElement;
 let root: Root;
 
-const text = () => host.textContent ?? '';
-const alertBox = () => host.querySelector('[role="alert"]');
+const text = () => document.body.textContent ?? '';
+const alertBox = () => document.querySelector('[role="alert"]');
 const btnByText = (re: RegExp) =>
-  [...host.querySelectorAll('button')].find(b => re.test((b.textContent || '').trim())) || null;
+  [...document.querySelectorAll('button')].find(b => re.test((b.textContent || '').trim())) || null;
 const click = (el: Element | null) => {
   act(() => { el?.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 };
@@ -101,7 +101,7 @@ const mount = async (roles: string[]) => {
     页签写的是「学习资料」，不是我第一版按的「课程资料」—— 那条是我猜的，
     找不到按钮于是隐藏的 file input 根本没渲染出来。按产品实际文案来。 */
 const openMaterials = () => {
-  const tab = [...host.querySelectorAll('button')]
+  const tab = [...document.querySelectorAll('button')]
     .find(b => (b.textContent || '').trim() === '学习资料');
   if (!tab) throw new Error('找不到「学习资料」页签');
   click(tab);
@@ -109,7 +109,7 @@ const openMaterials = () => {
 
 /** 走真实的隐藏 picker：造一个 File，触发 change。 */
 const pick = async (name = '讲义.pdf') => {
-  const input = host.querySelector('input[type="file"]') as HTMLInputElement;
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
   const file = new File(['x'], name, { type: 'application/pdf' });
   Object.defineProperty(input, 'files', { value: [file], configurable: true });
   await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -322,7 +322,7 @@ describe('★ 课件下载失败：跟上传同一套口径', () => {
   };
 
   const clickDownload = async () => {
-    const btn = [...host.querySelectorAll('button')]
+    const btn = [...document.querySelectorAll('button')]
       .find(b => /下载 讲义\.pdf/.test(b.getAttribute('aria-label') || ''));
     if (!btn) throw new Error('找不到下载按钮');
     click(btn);
@@ -354,7 +354,7 @@ describe('★ 课件下载失败：跟上传同一套口径', () => {
 
   /** 文件行上那枚标记（说明文字里也有「已取回」三个字，所以只能按元素找）。 */
   const retrievedBadge = () =>
-    [...host.querySelectorAll('span')].find(el => (el.textContent || '').trim() === '已取回') || null;
+    [...document.querySelectorAll('span')].find(el => (el.textContent || '').trim() === '已取回') || null;
 
   it('★ 失败不记「已取回」—— 那个标记是说「我拿到过这份资料」', async () => {
     downloadMock.mockResolvedValue(FAIL_503);
@@ -367,7 +367,7 @@ describe('★ 课件下载失败：跟上传同一套口径', () => {
     downloadMock.mockResolvedValue(FAIL_503);
     await mountWithFile();
     await clickDownload();
-    const retry = [...host.querySelectorAll('button')]
+    const retry = [...document.querySelectorAll('button')]
       .find(b => /重试下载/.test((b.textContent || '').trim()));
     expect(retry).not.toBeUndefined();
     click(retry!);
@@ -380,7 +380,7 @@ describe('★ 课件下载失败：跟上传同一套口径', () => {
     downloadMock.mockResolvedValue(failWith('forbidden', 403));
     await mountWithFile();
     await clickDownload();
-    expect([...host.querySelectorAll('button')]
+    expect([...document.querySelectorAll('button')]
       .find(b => /重试下载/.test((b.textContent || '').trim()))).toBeUndefined();
   });
 
@@ -427,7 +427,7 @@ describe('成功路径没有被改坏', () => {
   it('没选文件就什么都不发', async () => {
     await mount(['registrar']);
     openMaterials();
-    const input = host.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
     Object.defineProperty(input, 'files', { value: [], configurable: true });
     await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); });
     expect(uploadMock).not.toHaveBeenCalled();

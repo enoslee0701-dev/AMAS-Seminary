@@ -22,7 +22,7 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
 
   return (
     <>
-      <Header title={lvl.friendlyTitle} subtitle={`${lvl.id} · ${lvl.title}`} onBackLocal={() => setRoute({ name: 'map' })} />
+      <Header title={lvl.friendlyTitle} onBackLocal={() => setRoute({ name: 'map' })} />
       <div className="px-4 py-4">
         {/* Intro card with progress */}
         <div className="rounded-2xl p-4 mb-4" style={{ background: lvl.baseColor }}>

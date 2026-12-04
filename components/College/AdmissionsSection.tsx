@@ -1,10 +1,11 @@
 
 import React from 'react';
+import Dialog from '../ui/Dialog';
 import PageHeader from '../ui/PageHeader';
 import { SCHOOL } from '../../content/school';
 import {
   Info, BookOpen, Calendar, Scroll, FileSignature,
-  ChevronLeft, ClipboardList,
+  ClipboardList,
   User, Globe2,
   AlertCircle, RefreshCw, UserPlus, CheckCircle, XCircle,
   Clock, AlertTriangle, FileCheck, Send, Camera, Check,
@@ -457,31 +458,19 @@ export const AdmissionApplicationView = ({
        <div className="p-4 max-w-lg mx-auto pt-content-safe">
          {/* Success Message Overlay */}
          {formSubmitted && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[2px] p-4 animate-fade-in">
-               <div className="bg-white p-6 rounded-2xl shadow-2xl flex flex-col items-center animate-scale-in max-w-xs w-full">
-                  {/* 原来这里写「申请提交成功 · 教务处将于 3 个工作日内联系您」。
-                      可这一步只往本机 localStorage 写了一份 —— 全仓没有入学申请的
-                      服务，后端也没有对应路由。**没有任何人会收到这份申请**，
-                      而报考的人会照着这句话一直等下去。照实说，并给真能送达的办法。 */}
-                  <div className="w-16 h-16 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mb-4">
-                     <AlertCircle size={32} />
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900 mb-2">这份申请还没有送到学院</h3>
-                  <p className="text-xs text-slate-600 text-center leading-relaxed mb-3">
-                     {/* 「只有这个账号看得到」是一句安全保证，本机留档给不了：
-                         那一层（services/scopedLocalStore）做的是**按账号分桶**——
-                         键名带账号 id、App 只读当前账号那一桶；它不加密，
-                         也拦不住能打开这台设备或浏览器存储的人。照实说到这一步为止。 */}
-                     这一版 App 还没有接通入学申请的提交通道：{formSaved ? '内容留在这台设备上，按账号分开存放（换个账号在 App 里看不到这一份；但这只是分开存放，不是加密，能打开这台设备的人仍可能看到）' : '而且这台设备也没能把内容保存下来'}，
-                     教务处收不到，也不会有人因此联系您。
-                  </p>
-                  <p className="text-xs text-slate-600 text-center leading-relaxed mb-4">
-                     要真正报名，请把同样的内容发到教务处邮箱
-                     <span className="font-bold"> {SCHOOL.email}</span>，或联系当地分校同工。
-                  </p>
-                  <button onClick={resetAdmissionForm} className="w-full bg-blue-900 text-white py-2.5 rounded-xl text-xs font-bold">知道了</button>
-               </div>
-            </div>
+            /* 这一步只往本机存了一份，没有任何人会收到，所以不能说「提交成功」。 */
+            <Dialog title="这份申请还没有送到学院" onClose={resetAdmissionForm}>
+               <p className="text-[15px] text-slate-700 leading-relaxed mb-3">
+                  {/* 本机留档是按账号分开存放，不是加密，照实说到这一步为止。 */}
+                  这一版 App 还没有接通入学申请的提交通道：{formSaved ? '内容留在这台设备上，按账号分开存放（换个账号在 App 里看不到这一份；但这只是分开存放，不是加密，能打开这台设备的人仍可能看到）' : '而且这台设备也没能把内容保存下来'}，
+                  教务处收不到，也不会有人因此联系您。
+               </p>
+               <p className="text-[15px] text-slate-700 leading-relaxed mb-5">
+                  要真正报名，请把同样的内容发到教务处邮箱
+                  <span className="font-bold"> {SCHOOL.email}</span>，或联系当地分校同工。
+               </p>
+               <button type="button" onClick={resetAdmissionForm} className="w-full min-h-[48px] bg-blue-900 text-white rounded-xl text-[15px] font-bold">知道了</button>
+            </Dialog>
          )}
          {formError && (
             <div className="bg-rose-50 border border-rose-100 rounded-xl px-4 py-2.5 flex items-center text-rose-700 text-xs font-bold mb-3 animate-fade-in">

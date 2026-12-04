@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import Dialog from '../../ui/Dialog';
+import { Toast } from '../../ui/Toast';
 import { LESSONS, GLOSSARY, LEVELS, TRADITIONS } from '../constants';
 import type { PTStep, PTJournalEntry } from '../types';
 import { Lock, X, Heart, Lightbulb, BookOpen, Target, Check, Brain, Activity, Layers, HandHeart, Compass, ChevronRight, ChevronLeft } from 'lucide-react';
@@ -709,47 +711,27 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
         )}
       </div>
 
-      {/* Glossary term popup */}
       {activeGlossaryTerm && GLOSSARY[activeGlossaryTerm] && (
-        <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in max-w-md mx-auto" onClick={() => setActiveGlossaryTerm(null)}>
-          <div className="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl animate-slide-up" onClick={(e) => e.stopPropagation()} style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)' }}>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center" style={{ gap: 8 }}>
-                <div className="w-9 h-9 rounded-full bg-[#04285F] flex items-center justify-center flex-shrink-0">
-                  <BookOpen size={16} color="#E8C98C" />
-                </div>
-                <h3 className="text-[17px] font-extrabold text-slate-900">{activeGlossaryTerm}</h3>
-              </div>
-              <button aria-label="关闭" onClick={() => setActiveGlossaryTerm(null)} className="tap p-1 text-slate-500"><X size={16} /></button>
-            </div>
-            <p className="text-[13px] text-slate-700 leading-relaxed mb-4">{GLOSSARY[activeGlossaryTerm].brief}</p>
-            {GLOSSARY[activeGlossaryTerm].refs && GLOSSARY[activeGlossaryTerm].refs!.length > 0 && (
-              <div className="mb-4 flex flex-wrap" style={{ gap: 6 }}>
-                {GLOSSARY[activeGlossaryTerm].refs!.map(r => <span key={r} className="text-[12px] font-bold bg-[#F8F4EB] text-[#7A4A0F] px-2 py-1 rounded-full">{r}</span>)}
-              </div>
-            )}
-            <button
-              onClick={() => {
-                const term = activeGlossaryTerm;
-                setActiveGlossaryTerm(null);
-                setRoute({ name: 'glossary', expandTerm: term });
-              }}
-              className="w-full py-3 bg-[#04285F] text-white rounded-xl font-bold text-[13px] active:scale-95 transition flex items-center justify-center"
-              style={{ gap: 6 }}
-            >
-              查看完整释义 <ChevronRight size={14} />
-            </button>
-            <p className="text-[12px] text-slate-500 text-center mt-3">点击其他位置返回继续学习</p>
-          </div>
-        </div>
+        <Dialog title={activeGlossaryTerm} placement="sheet" onClose={() => setActiveGlossaryTerm(null)}>
+          <p className="text-[15px] text-slate-800 leading-relaxed mb-4">{GLOSSARY[activeGlossaryTerm].brief}</p>
+          {!!GLOSSARY[activeGlossaryTerm].refs?.length && (
+            <p className="text-[13px] text-slate-600 mb-4">{GLOSSARY[activeGlossaryTerm].refs!.join('、')}</p>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              const term = activeGlossaryTerm;
+              setActiveGlossaryTerm(null);
+              setRoute({ name: 'glossary', expandTerm: term });
+            }}
+            className="w-full min-h-[48px] bg-blue-900 text-white rounded-xl font-bold text-[15px]"
+          >
+            查看完整释义
+          </button>
+        </Dialog>
       )}
 
-      {/* Favorite toast */}
-      {favToast && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg z-[100] animate-fade-in flex items-center">
-          <Heart size={12} className={`mr-2 ${isFav ? 'text-rose-400' : 'text-slate-300'}`} fill={isFav ? 'currentColor' : 'none'} />{favToast}
-        </div>
-      )}
+      <Toast message={favToast} />
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ChevronLeft, Building2, Handshake, BookOpen, Users, ArrowRight, MessageSquare, ShieldCheck, Globe, Send, CheckCircle } from 'lucide-react';
+import PageHeader, { PageHeaderSpacer } from './ui/PageHeader';
+import { Building2, Handshake, BookOpen, Users, MessageSquare, ShieldCheck, Globe, Send, CheckCircle } from 'lucide-react';
 import { submitCooperation, isBackendConfigured } from '../services/cooperationService';
 import { appendScopedItem, readScoped, getScopedIdentity } from '../services/scopedLocalStore';
 
@@ -203,14 +204,9 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
   }
 
   return (
-    <div className="flex-1 bg-slate-50 flex flex-col pt-safe-top h-screen overflow-hidden animate-fade-in">
-      {/* Header */}
-      <div className="bg-white border-b border-slate-100 px-4 py-3 flex items-center shrink-0">
-        <button aria-label="返回" onClick={onBack} className="tap p-1 -ml-1 rounded-full hover:bg-slate-100 text-slate-800 transition">
-          <ChevronLeft size={24} />
-        </button>
-        <h2 className="ml-2 font-bold text-lg text-slate-900">机构合作</h2>
-      </div>
+    <div className="flex-1 bg-slate-50 flex flex-col h-screen overflow-hidden">
+      <PageHeader title="机构合作" onBack={onBack} />
+      <PageHeaderSpacer />
 
       <div className="flex-1 overflow-y-auto scrollbar-hide pb-24">
         {/* Hero Section */}

@@ -11,6 +11,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchServerPtState, mergePtState, schedulePtStatePush, isPtSyncAvailable, ptSyncIdentity } from '../../services/ptSyncService';
+import { scrollToTop } from '../../services/scrollToTop';
 import type { PTLesson, PTQuizResult, PTRoute, PTStreak, PTUserState } from './types';
 import { LEVELS, LESSONS } from './constants';
 import { todayStr, yesterdayStr, loadState, saveState, xpTierFor, lessonsOfLevel, isLevelUnlocked, checkBadges } from './helpers';
@@ -36,6 +37,7 @@ interface Props { onBack: () => void; }
 const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
   const [state, setState] = useState<PTUserState>(() => loadState());
   const [route, setRoute] = useState<PTRoute>({ name: 'home' });
+  useEffect(scrollToTop, [route]);
   const [lifeTreeGuideOpen, setLifeTreeGuideOpen] = useState(false);
 
   // Cross-device sync: pull the server backup once on mount and merge it

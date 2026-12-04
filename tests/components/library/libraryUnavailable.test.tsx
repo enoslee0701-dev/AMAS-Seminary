@@ -60,10 +60,10 @@ const failWith = (reason: string, status?: number) => ({ ok: false, reason, stat
 let host: HTMLDivElement;
 let root: Root;
 
-const text = () => host.textContent ?? '';
-const banner = () => host.querySelector('[data-testid="catalog-status"]');
+const text = () => document.body.textContent ?? '';
+const banner = () => document.querySelector('[data-testid="catalog-status"]');
 const btnByText = (re: RegExp) =>
-  [...host.querySelectorAll('button')].find(b => re.test((b.textContent || '').trim())) || null;
+  [...document.querySelectorAll('button')].find(b => re.test((b.textContent || '').trim())) || null;
 const click = (el: Element | null) => {
   act(() => { el?.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 };
@@ -256,7 +256,7 @@ describe('★ 搜索：结果是这次搜出来的，还是上一次剩下的', 
    * ```
    */
   const searchBox = () =>
-    host.querySelector('input[type="text"], input:not([type])') as HTMLInputElement | null;
+    document.querySelector('input[type="text"], input:not([type])') as HTMLInputElement | null;
 
   const typeSearch = async (v: string) => {
     const el = searchBox()!;
@@ -322,7 +322,7 @@ describe('★ 收藏失败：也要说清是哪一种', () => {
      能解决的，503 也不是。另外失败必须把乐观翻转撤回去 ——
      留着一个其实没存下的收藏，比不收藏更糟。 */
   const favButton = () =>
-    [...host.querySelectorAll('button')]
+    [...document.querySelectorAll('button')]
       .find(b => /收藏/.test(b.getAttribute('aria-label') || '')) || null;
 
   const toggleWith = async (result: unknown) => {

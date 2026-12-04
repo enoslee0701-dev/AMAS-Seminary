@@ -64,9 +64,9 @@ let root: Root;
 const settle = async () => {
   await act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
 };
-const text = () => host.textContent ?? '';
-const byLabel = (label: string) => host.querySelector(`[aria-label="${label}"]`);
-const btn = (re: RegExp) => [...host.querySelectorAll('button')]
+const text = () => document.body.textContent ?? '';
+const byLabel = (label: string) => document.querySelector(`[aria-label="${label}"]`);
+const btn = (re: RegExp) => [...document.querySelectorAll('button')]
   .find(b => re.test((b.textContent || '').trim())) || null;
 const click = async (el: Element | null, what: string) => {
   if (!el) throw new Error(`找不到「${what}」`);

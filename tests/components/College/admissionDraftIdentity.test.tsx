@@ -24,7 +24,7 @@ import { setScopedIdentity } from '../../../services/scopedLocalStore';
 
 let host: HTMLDivElement;
 let root: Root;
-const text = () => host.textContent ?? '';
+const text = () => document.body.textContent ?? '';
 const settle = async () => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
 
 const mount = async (item: string) => {
@@ -44,15 +44,15 @@ const setInput = (el: HTMLInputElement | HTMLTextAreaElement | null | undefined,
   });
 };
 const byPlaceholder = (part: string) =>
-  [...host.querySelectorAll('input, textarea')]
+  [...document.querySelectorAll('input, textarea')]
     .find(e => (e.getAttribute('placeholder') || '').includes(part)) as HTMLInputElement | undefined;
 const submit = async () => {
-  const form = host.querySelector('form');
+  const form = document.querySelector('form');
   await act(async () => { form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
   await settle();
 };
 const btn = (re: RegExp) =>
-  [...host.querySelectorAll('button')].find(b => re.test((b.textContent || '').trim()));
+  [...document.querySelectorAll('button')].find(b => re.test((b.textContent || '').trim()));
 const click = async (el: Element | undefined) => {
   if (!el) throw new Error('找不到要点的按钮');
   await act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
@@ -141,7 +141,7 @@ describe('留档归谁', () => {
     await mount('开具证明');
     setInput(byPlaceholder('请输入姓名'), '测试用名');
     setInput(byPlaceholder('联系电话'), '1234567890');
-    const sel = host.querySelector('select') as HTMLSelectElement | null;
+    const sel = document.querySelector('select') as HTMLSelectElement | null;
     if (!sel) throw new Error('找不到证明类型');
     const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')?.set;
     act(() => {
@@ -198,7 +198,7 @@ describe('存不下的时候', () => {
     await mount('开具证明');
     setInput(byPlaceholder('请输入姓名'), '测试用名');
     setInput(byPlaceholder('联系电话'), '1234567890');
-    const sel = host.querySelector('select') as HTMLSelectElement | null;
+    const sel = document.querySelector('select') as HTMLSelectElement | null;
     if (!sel) throw new Error('找不到证明类型');
     const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value')?.set;
     act(() => {

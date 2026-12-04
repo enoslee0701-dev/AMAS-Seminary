@@ -1,6 +1,8 @@
 import React, { useRef, useState, useEffect } from 'react';
+import PageHeader, { PageHeaderSpacer } from './ui/PageHeader';
+import Dialog from './ui/Dialog';
 import { press } from './ui/press';
-import { ChevronLeft, Bell, Search, Plus, Edit2, Trash2, X, Settings, ChevronDown, ChevronUp, AlertOctagon, Info, AlertTriangle } from 'lucide-react';
+import { Bell, Search, Plus, Trash2, ChevronDown, AlertOctagon } from 'lucide-react';
 import { NewsItem } from '../types';
 import { createAnnouncement, deleteAnnouncement } from '../services/announcementsService';
 import { failed, failureMessage } from '../services/apiResult';
@@ -43,7 +45,6 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
   const [searchQuery, setSearchQuery] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
   const [isManageMode, setIsManageMode] = useState(false);
-  const [editingItem, setEditingItem] = useState<NewsItem | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   
   // Custom Delete Confirmation State
@@ -109,7 +110,6 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
    */
   const handleAddEditNews = (e: React.FormEvent) => {
     e.preventDefault();
-    if (editingItem) return;              // 没有编辑端点，不走这条路
     if (submitting) return;               // 连点：第二下忽略
 
     const title = newsForm.title.trim();
@@ -194,14 +194,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
     })();
   };
 
-  const startEdit = (item: NewsItem) => {
-    setEditingItem(item);
-    setNewsForm({ title: item.title, date: item.date, type: item.type, content: item.content || '' });
-    setShowEditModal(true);
-  };
-
   const startAdd = () => {
-    setEditingItem(null);
     setNewsForm({ title: '', date: new Date().toISOString().split('T')[0], type: 'Notice', content: '' });
     setShowEditModal(true);
   };
@@ -246,38 +239,30 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col animate-fade-in font-sans">
-      {/* Official Header */}
-      <div className="sticky top-0 z-40 bg-white border-b border-slate-200 px-4 pt-safe-top pb-3 flex items-center justify-between shadow-sm">
-        <div className="flex items-center">
-          <button aria-label="返回" onClick={onBack} className="tap p-2 -ml-2 rounded-full hover:bg-slate-100 text-slate-600 transition">
-            <ChevronLeft size={24} />
+      <PageHeader
+        title="学院公告"
+        onBack={onBack}
+        trailing={isAdmin && (
+          <button
+            type="button"
+            onClick={() => setIsManageMode(!isManageMode)}
+            aria-label={isManageMode ? '退出公告管理模式' : '进入公告管理模式'}
+            aria-pressed={isManageMode}
+            className={`min-h-[44px] px-3 text-[15px] font-bold ${isManageMode ? 'text-blue-900' : 'text-slate-700'}`}
+          >
+            {isManageMode ? '完成' : '管理'}
           </button>
-          <div className="ml-2">
-            <h1 className="font-bold text-slate-900 text-lg tracking-tight">学院通告中心</h1>
-          </div>
-        </div>
-        <div className="flex items-center space-x-1">
-          {isAdmin && (
-            <button 
-              onClick={() => setIsManageMode(!isManageMode)}
-              aria-label={isManageMode ? '退出公告管理模式' : '进入公告管理模式'}
-              aria-pressed={isManageMode}
-              className={`tap p-2 rounded-full transition-all ${isManageMode ? 'bg-blue-900 text-white shadow-md' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}
-              title="管理模式"
-            >
-              <Settings size={20} />
-            </button>
-          )}
-        </div>
-      </div>
+        )}
+      />
+      <PageHeaderSpacer />
 
       {/* Filter & Add Bar */}
       <div className="p-4 bg-white border-b border-slate-100 flex items-center space-x-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
-          <input aria-label="搜寻重要通告" 
+          <input aria-label="搜寻公告" 
             type="text" 
-            placeholder="搜寻重要通告..." 
+            placeholder="搜寻公告" 
             className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-3 text-sm font-medium text-black focus:ring-2 focus:ring-blue-900/10 focus:border-blue-900 focus:bg-white outline-none transition-all placeholder:text-slate-500"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -325,12 +310,9 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
         )}
 
         {isManageMode && isAdmin && (
-          <div className="bg-blue-50 p-4 rounded-2xl border border-blue-200 border-dashed flex items-center space-x-3 mb-2 animate-fade-in">
-            <div className="p-2 bg-white rounded-full shadow-sm text-blue-600">
-               <Info size={16} />
-            </div>
-            <p className="text-xs text-blue-900 font-bold">管理员模式：您可以点击任何通告进行编辑或删除操作。</p>
-          </div>
+          <p className="text-[13px] text-slate-700 leading-relaxed">
+            可以发布和删除公告。要修改内容，请删掉后重新发布。
+          </p>
         )}
 
         {filteredNews.length === 0 ? (
@@ -353,10 +335,11 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
               >
                 <div 
                   {...press(() => toggleExpand(item.id))}
+                  aria-expanded={isExpanded}
                   className="p-4 flex items-start cursor-pointer active:bg-slate-50 transition-colors"
                 >
                   <div className={`w-12 h-12 rounded-full flex items-center justify-center mr-4 shrink-0 transition-transform duration-300 ${isExpanded ? 'scale-105' : ''} ${styles.iconContainer}`}>
-                    {item.type === 'Urgent' ? <AlertOctagon size={24} className="animate-pulse" /> : <Bell size={24} />}
+                    {item.type === 'Urgent' ? <AlertOctagon size={24} /> : <Bell size={24} />}
                   </div>
                   
                   <div className="flex-1 min-w-0 pr-2">
@@ -391,151 +374,67 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                   </div>
                 </div>
 
-                {/* Refined Content Detail */}
-                <div 
-                  className={`transition-all duration-300 ease-in-out ${isExpanded ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'}`}
-                >
-                  <div className="px-5 pb-5 pt-2 border-t border-slate-50">
-                    <div className="bg-slate-50/50 rounded-xl p-4 border border-slate-100 mt-2">
-                       <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap font-serif">
-                          {item.content || <span className="text-slate-500 italic">管理员暂未录入通告详情。</span>}
-                       </p>
-                    </div>
-                    <div className="mt-4 flex justify-between items-center">
-                       <p className="text-[12px] text-slate-300 font-bold uppercase tracking-widest">AMAS 学院通告</p>
-                       <button 
-                         onClick={() => toggleExpand(item.id)}
-                         className="text-[12px] font-bold text-blue-900 flex items-center hover:underline"
-                       >
-                         收起 <ChevronUp size={12} className="ml-0.5" />
-                       </button>
-                    </div>
-                  </div>
-                </div>
+                {isExpanded && (
+                  <p className="mx-4 mb-4 pt-3 border-t border-slate-100 text-[15px] text-slate-800 leading-relaxed whitespace-pre-wrap">
+                    {item.content || '这条公告没有正文。'}
+                  </p>
+                )}
               </div>
             );
           })
         )}
       </div>
 
-      {/* Custom Delete Confirmation Modal */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 z-[110] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in">
-          <div className="bg-white w-full max-w-[300px] rounded-[2rem] p-6 shadow-2xl relative animate-scale-in text-center">
-            <div className="w-16 h-16 bg-rose-50 text-rose-700 rounded-full flex items-center justify-center mx-auto mb-4 border border-rose-100">
-              <AlertTriangle size={32} />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-2">删除此通告？</h3>
-            <p className="text-xs text-slate-500 mb-6 leading-relaxed">删除后该内容将无法找回，确定要继续执行吗？</p>
-            
-            <div className="flex flex-col space-y-2">
-              <button 
-                onClick={confirmDelete}
-                className="w-full py-3 bg-rose-600 text-white rounded-2xl font-bold text-sm shadow-lg shadow-rose-900/20 active:scale-95 transition-transform"
-              >
-                确认删除
-              </button>
-              <button 
-                onClick={() => { setShowDeleteConfirm(false); setDeletingItemId(null); }}
-                className="w-full py-3 bg-slate-100 text-slate-600 rounded-2xl font-bold text-sm active:scale-95 transition-transform"
-              >
-                取消
-              </button>
-            </div>
+        <Dialog title="删除这条公告？" onClose={() => { setShowDeleteConfirm(false); setDeletingItemId(null); }}>
+          <p className="text-[15px] text-slate-700 leading-relaxed mb-5">删除后无法找回。</p>
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" onClick={() => { setShowDeleteConfirm(false); setDeletingItemId(null); }} className="min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[15px]">取消</button>
+            <button type="button" onClick={confirmDelete} className="min-h-[48px] bg-rose-700 text-white rounded-xl font-bold text-[15px]">确认删除</button>
           </div>
-        </div>
+        </Dialog>
       )}
 
-      {/* Admin Post/Edit Modal */}
       {showEditModal && (
-        <div className="fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-7 shadow-2xl relative animate-scale-in flex flex-col max-h-[90vh] overflow-hidden">
-            <button aria-label="关闭" onClick={() => setShowEditModal(false)} className="tap absolute top-6 right-6 text-slate-300 hover:text-slate-900 transition-colors z-10">
-              <X size={24} />
-            </button>
-            
-            <div className="mb-8">
-              <h3 className="text-2xl font-black text-slate-900 tracking-tight">{editingItem ? '修改通告详情' : '发布官方通告'}</h3>
-              <p className="text-xs text-slate-500 mt-1 font-medium">请确保内容准确无误后再发布。</p>
+        <Dialog title="发布公告" onClose={() => setShowEditModal(false)} keepOpenOnBackdrop>
+          <form onSubmit={handleAddEditNews} className="space-y-4">
+            <div>
+              <label htmlFor="news-title" className="block text-[13px] font-bold text-slate-700 mb-1.5">标题</label>
+              <input id="news-title" aria-label="通告标题" placeholder="简短的标题" value={newsForm.title} autoFocus
+                onChange={e => setNewsForm({ ...newsForm, title: e.target.value })}
+                className="w-full min-h-[48px] border border-slate-300 rounded-xl px-4 text-base text-slate-900" />
             </div>
-
-            <form onSubmit={handleAddEditNews} className="space-y-5 flex-1 flex flex-col min-h-0">
-              <div className="flex-1 overflow-y-auto space-y-5 pr-2 custom-scrollbar">
-                <div className="group">
-                  <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1 group-focus-within:text-blue-600 transition-colors">通告标题</label>
-                  <input aria-label="通告标题" 
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-[15px] text-black focus:ring-2 focus:ring-blue-900/5 focus:border-blue-900 focus:bg-white outline-none transition-all placeholder:text-slate-300 font-bold"
-                    placeholder="请输入简洁明了的标题"
-                    value={newsForm.title}
-                    onChange={e => setNewsForm({ ...newsForm, title: e.target.value })}
-                    autoFocus
-                  />
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">发布日期</label>
-                    <input aria-label="发布日期" 
-                      type="date"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-black focus:ring-2 focus:ring-blue-900/5 focus:border-blue-900 outline-none transition-all font-bold"
-                      value={newsForm.date}
-                      onChange={e => setNewsForm({ ...newsForm, date: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">紧急程度</label>
-                    <div className="relative">
-                      <select aria-label="紧急程度" 
-                        className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-black focus:ring-2 focus:ring-blue-900/5 focus:border-blue-900 outline-none transition-all appearance-none font-bold"
-                        value={newsForm.type}
-                        onChange={e => setNewsForm({ ...newsForm, type: e.target.value as any })}
-                      >
-                        <option value="Notice">通知 (普通事项)</option>
-                        <option value="Event">活动 (学院公告)</option>
-                        <option value="Urgent">紧急 (重要通报)</option>
-                      </select>
-                      <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="group">
-                  <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1 group-focus-within:text-blue-600 transition-colors">正文内容</label>
-                  <textarea aria-label="正文内容" 
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-4 text-[15px] text-black focus:ring-2 focus:ring-blue-900/5 focus:border-blue-900 focus:bg-white outline-none transition-all placeholder:text-slate-300 font-medium h-48 resize-none leading-relaxed"
-                    placeholder="请输入通告正文，支持多行输入..."
-                    value={newsForm.content}
-                    onChange={e => setNewsForm({ ...newsForm, content: e.target.value })}
-                  />
-                </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="news-date" className="block text-[13px] font-bold text-slate-700 mb-1.5">日期</label>
+                <input id="news-date" aria-label="发布日期" type="date" value={newsForm.date}
+                  onChange={e => setNewsForm({ ...newsForm, date: e.target.value })}
+                  className="w-full min-h-[48px] border border-slate-300 rounded-xl px-3 text-[15px] text-slate-900 bg-white" />
               </div>
-
-              <div className="pt-2">
-                {/* 校验与失败原因必须看得见 —— 写了没人读的状态跟没写一样。 */}
-                {formError && (
-                  <p role="alert" className="mb-3 text-[12px] font-semibold text-rose-700 leading-relaxed">
-                    {formError}
-                  </p>
-                )}
-                <button 
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full py-4 bg-blue-900 text-white rounded-2xl font-bold text-base shadow-xl shadow-blue-900/20 hover:bg-blue-800 transition active:scale-[0.98] flex items-center justify-center mb-3"
-                >
-                  <><Plus size={20} className="mr-2" strokeWidth={3} /> {submitting ? '发布中…' : '发布通知'}</>
-                </button>
-                
-                <button 
-                  type="button"
-                  onClick={() => setShowEditModal(false)}
-                  className="w-full text-xs text-slate-500 font-black py-2 uppercase tracking-[0.2em] hover:text-slate-600 transition-colors"
-                >
-                  放弃更改
-                </button>
+              <div>
+                <label htmlFor="news-type" className="block text-[13px] font-bold text-slate-700 mb-1.5">类型</label>
+                <select id="news-type" aria-label="紧急程度" value={newsForm.type}
+                  onChange={e => setNewsForm({ ...newsForm, type: e.target.value as any })}
+                  className="w-full min-h-[48px] border border-slate-300 rounded-xl px-3 text-[15px] text-slate-900 bg-white">
+                  <option value="Notice">通知</option>
+                  <option value="Event">活动</option>
+                  <option value="Urgent">紧急</option>
+                </select>
               </div>
-            </form>
-          </div>
-        </div>
+            </div>
+            <div>
+              <label htmlFor="news-content" className="block text-[13px] font-bold text-slate-700 mb-1.5">正文</label>
+              <textarea id="news-content" aria-label="正文内容" placeholder="公告正文" value={newsForm.content}
+                onChange={e => setNewsForm({ ...newsForm, content: e.target.value })}
+                className="w-full h-48 border border-slate-300 rounded-xl px-4 py-3 text-base leading-relaxed text-slate-900 resize-none" />
+            </div>
+            {/* 校验与失败原因必须看得见。 */}
+            {formError && <p role="alert" className="text-[13px] text-rose-800 leading-relaxed">{formError}</p>}
+            <button type="submit" disabled={submitting} className="w-full min-h-[48px] bg-blue-900 text-white rounded-xl font-bold text-[15px] disabled:opacity-60">
+              {submitting ? '发布中…' : '发布通知'}
+            </button>
+          </form>
+        </Dialog>
       )}
     </div>
   );

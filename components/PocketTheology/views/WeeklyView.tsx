@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Toast } from '../../ui/Toast';
 import { getWeekKey, getWeekRange, fmtDate } from '../helpers';
 import { LESSONS, TRADITIONS, LEVELS } from '../constants';
 import type { PTLesson } from '../types';
@@ -78,7 +79,7 @@ const WeeklyView: React.FC = () => {
 
   return (
     <>
-      <Header title="本周回顾" subtitle={`${fmtDate(weekStart)} – ${fmtDate(weekEnd)}`} onBackLocal={() => setRoute({ name: 'home' })} />
+      <Header title="本周回顾" onBackLocal={() => setRoute({ name: 'home' })} />
       <div className="px-4 py-4 space-y-4">
         {weekLessons.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-slate-500">
@@ -93,7 +94,7 @@ const WeeklyView: React.FC = () => {
             <section className="relative overflow-hidden rounded-3xl text-white" style={{ background: 'linear-gradient(135deg,#04285F 0%,#0A3878 50%,#0F4690 100%)' }}>
               <div className="absolute right-0 top-0 bottom-0 w-32 opacity-15 pointer-events-none" style={{ backgroundImage: `url(${STOCK_STUDY_BG})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
               <div className="relative p-5">
-                <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-1">本周成长</p>
+                <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-1">{fmtDate(weekStart)} – {fmtDate(weekEnd)}</p>
                 <h2 className="text-[26px] font-black leading-tight">完成 {weekLessons.length} 关</h2>
                 <div className="grid grid-cols-3 gap-3 mt-5">
                   <div>
@@ -169,12 +170,7 @@ const WeeklyView: React.FC = () => {
           </>
         )}
 
-        {copyToast && (
-          <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg z-[100] animate-fade-in flex items-center">
-            <Check size={14} className="mr-2 text-emerald-400 shrink-0" />
-            <span className="leading-relaxed">{copyToast}</span>
-          </div>
-        )}
+        <Toast message={copyToast} />
       </div>
     </>
   );

@@ -67,13 +67,13 @@ const render = (props: Partial<React.ComponentProps<typeof BookAdminPanel>> = {}
   });
 };
 
-const text = () => host.textContent ?? '';
-const alert = () => host.querySelector('[role="alert"]');
+const text = () => document.body.textContent ?? '';
+const alert = () => document.querySelector('[role="alert"]');
 const btn = (label: string) =>
-  [...host.querySelectorAll('button')].find(b => (b.textContent || '').trim() === label) || null;
+  [...document.querySelectorAll('button')].find(b => (b.textContent || '').trim() === label) || null;
 const byLabel = (re: RegExp) =>
-  [...host.querySelectorAll('button')].find(b => re.test(b.getAttribute('aria-label') || '')) || null;
-const input = (id: string) => host.querySelector('#' + id) as HTMLInputElement | null;
+  [...document.querySelectorAll('button')].find(b => re.test(b.getAttribute('aria-label') || '')) || null;
+const input = (id: string) => document.querySelector('#' + id) as HTMLInputElement | null;
 const click = (el: Element | null) => {
   act(() => { el?.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 };
@@ -329,7 +329,7 @@ describe('删除：不可逆，先确认', () => {
     render();
     click(byLabel(/^删除《认识神》/));
     expect(deleteMock).not.toHaveBeenCalled();
-    expect(host.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('删除书目');
+    expect(document.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('删除书目');
     expect(text()).toContain('无法撤销');
   });
 

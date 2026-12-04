@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Toast } from './ui/Toast';
+import Dialog from './ui/Dialog';
 import { press } from './ui/press';
 import CourseProgressNotice from './CourseProgressNotice';
-import { ChevronLeft, ChevronDown, ChevronUp, Video, Lock, CheckCircle, FileText, Download, Clock, Share2, MoreHorizontal, BookOpen, AlertCircle, Heart, Flag, Link as LinkIcon, X, Edit2, Save, Image as ImageIcon, Upload, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronDown, ChevronUp, Video, Lock, CheckCircle, FileText, Download, Clock, Share2, MoreHorizontal, BookOpen, AlertCircle, Heart, Flag, Link as LinkIcon, Edit2, Save, Image as ImageIcon, Upload, RefreshCw } from 'lucide-react';
 import { Course, TheologyCategory } from '../types';
 import { loadCourseContent, isLessonReady, type CourseContent, type Lesson } from '../services/courseContent';
 import { getCourseRecord } from '../services/lessonRecord';
@@ -104,8 +106,6 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   const [showMenu, setShowMenu] = useState(false);
   /** 复制/分享之后那条提示。**内容按真实结果来**，不是一个恒定的「已复制」。 */
   const [shareToast, setShareToast] = useState<string | null>(null);
-  const [showDownloadToast, setShowDownloadToast] = useState(false);
-  const [downloadFileName, setDownloadFileName] = useState("");
   /* 「我取回过哪些课件」是**私人记录**（透露学习轨迹），不是设备状态。
      原来存在全局键上，换个人登录就看见上一个人下过什么。按身份分桶。
 
@@ -268,9 +268,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
       if (!failed(res)) {
         setUploadError(null);
         await refreshFiles();
-        setDownloadFileName(`${file.name} 已上传`);
-        setShowDownloadToast(true);
-        setTimeout(() => setShowDownloadToast(false), 2500);
+        flashToast(`${file.name} 已上传`);
         return;
       }
       /* 照实说是哪一种失败。文件没有上传，本地也没有留副本 ——
@@ -587,12 +585,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
 
       {/* Edit Modal (Admin Only) */}
       {showEditModal && isAdmin && (
-        <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-            <div className="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl relative animate-scale-in">
-                <button aria-label="关闭" onClick={() => setShowEditModal(false)} className="tap absolute top-4 right-4 text-slate-500 hover:text-slate-600"><X size={20}/></button>
-                <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center">
-                    <Edit2 size={20} className="mr-2 text-blue-600"/> 编辑课程信息
-                </h3>
+        <Dialog title="编辑课程信息" onClose={() => setShowEditModal(false)} keepOpenOnBackdrop>
                 <div className="space-y-4">
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">课程名称</label>
@@ -658,8 +651,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                         保存修改
                     </button>
                 </div>
-            </div>
-        </div>
+        </Dialog>
       )}
 
       {/* 1. Sticky Header */}
@@ -742,81 +734,41 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
          </div>
       </div>
 
-      {/* Toast Notification for Copy Link —— 文案按真实结果 */}
-      {shareToast && (
-        <div
-          data-testid="share-toast"
-          role="status"
-          className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-800/90 text-white px-4 py-2 rounded-2xl text-xs font-bold shadow-lg z-50 animate-fade-in backdrop-blur-sm flex items-center max-w-[88%]"
-        >
-           {shareToast === '链接已复制' && <CheckCircle size={14} className="mr-2 text-emerald-400 shrink-0"/>}
-           <span className="leading-relaxed">{shareToast}</span>
-        </div>
-      )}
+      <Toast message={shareToast} testId="share-toast" />
 
-      {/* Toast Notification for Download */}
-      {showDownloadToast && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 bg-blue-900/90 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg z-[70] animate-fade-in backdrop-blur-sm flex items-center w-64">
-           <div className="mr-3 relative">
-              <CheckCircle size={18} className="text-emerald-300" />
-           </div>
-           <div className="flex-1">
-              <p className="truncate mb-0.5">{downloadFileName}</p>
-              <p className="text-[12px] opacity-70">已加入离线缓存</p>
-           </div>
-        </div>
-      )}
-
-      {/* Report Modal */}
+      {/* 课程举报没有受理通道，选的原因只记在本机 —— 必须照实说，
+          否则举报有害内容的人会以为已经有人在处理。 */}
       {reportModal && (
-        <div className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 animate-fade-in max-w-md mx-auto" onClick={() => setReportModal(false)}>
-          <div className="bg-white w-full rounded-3xl p-6 shadow-2xl animate-scale-in" onClick={(e) => e.stopPropagation()}>
-            {!reportSubmitted ? (
-              <>
-                <div className="flex justify-between items-center mb-4">
-                  <h3 className="text-base font-bold text-slate-900">举报该课程</h3>
-                  <button aria-label="关闭" onClick={() => setReportModal(false)} className="tap p-1 text-slate-500"><X size={18} /></button>
-                </div>
-                <p className="text-[12px] text-slate-500 mb-4">请选择举报原因。**这个版本还没有接通受理通道**，选择只会记在本机，教务处不会收到。</p>
-                <div className="space-y-2 mb-4">
-                  {['内容不准确或错误', '不当或冒犯性内容', '版权或盗用问题', '视频/资料无法打开', '其他问题'].map(r => (
-                    <button
-                      key={r}
-                      onClick={() => setReportReason(r)}
-                      className="w-full text-left px-4 py-3 rounded-xl border text-sm font-semibold transition"
-                      style={{
-                        background: reportReason === r ? '#04285F' : '#FFFFFF',
-                        color: reportReason === r ? '#FFFFFF' : '#1F2937',
-                        borderColor: reportReason === r ? '#04285F' : '#E5E7EB',
-                      }}
-                    >{r}</button>
-                  ))}
-                </div>
-                <div className="flex" style={{ gap: 8 }}>
-                  <button onClick={() => setReportModal(false)} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm">取消</button>
-                  <button onClick={submitReport} disabled={!reportReason} className="flex-1 py-3 bg-rose-600 text-white rounded-xl font-bold text-sm disabled:opacity-50">提交举报</button>
-                </div>
-              </>
-            ) : (
-              <div className="text-center py-4">
-                <div className="w-14 h-14 bg-emerald-50 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-3"><CheckCircle size={28} /></div>
-                {/* 原来写的是「已收到您的反馈 …… 1–3 个工作日内核实并回复结果」。
-                    本应用**没有课程举报的通道**（后端只有房间内代祷分享的举报），
-                    这条记录只落在本机、没有任何人会看到。安全相关的路径上尤其
-                    不能这么说 —— 举报有害内容的人会以为已经在处理了。 */}
-                <h3 className="text-base font-bold text-slate-900 mb-1">举报还没有送出</h3>
-                <p className="text-[12px] text-slate-500 mb-2">
-                  这个版本还没有接通课程举报的受理通道，你选的原因{reportSaved ? '只记在了这台设备上' : '没能记下来'}，
-                  教务处**不会**收到。
-                </p>
-                <p className="text-[12px] text-slate-500 mb-5">
-                  如果是需要尽快处理的内容，请直接联系教务处，不要等这里。
-                </p>
-                <button onClick={() => setReportModal(false)} className="w-full bg-blue-900 text-white py-3 rounded-xl text-sm font-bold">关闭</button>
+        <Dialog title={reportSubmitted ? '举报还没有送出' : '举报该课程'} onClose={() => setReportModal(false)}>
+          {!reportSubmitted ? (
+            <>
+              <p className="text-[15px] text-slate-700 leading-relaxed mb-4">这个版本还没有接通受理通道，选择只会记在本机，教务处不会收到。</p>
+              <div className="space-y-2 mb-5">
+                {['内容不准确或错误', '不当或冒犯性内容', '版权或盗用问题', '视频/资料无法打开', '其他问题'].map(r => (
+                  <button
+                    key={r}
+                    type="button"
+                    aria-pressed={reportReason === r}
+                    onClick={() => setReportReason(r)}
+                    className={`w-full min-h-[48px] text-left px-4 rounded-xl border text-[15px] ${reportReason === r ? 'border-blue-900 bg-blue-50 font-bold text-blue-900' : 'border-slate-300 text-slate-800'}`}
+                  >{r}</button>
+                ))}
               </div>
-            )}
-          </div>
-        </div>
+              <div className="flex gap-3">
+                <button type="button" onClick={() => setReportModal(false)} className="flex-1 min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[15px]">取消</button>
+                <button type="button" onClick={submitReport} disabled={!reportReason} className="flex-1 min-h-[48px] bg-rose-700 text-white rounded-xl font-bold text-[15px] disabled:bg-slate-200 disabled:text-slate-600">提交举报</button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-[15px] text-slate-700 leading-relaxed mb-5">
+                这个版本还没有接通课程举报的受理通道，你选的原因{reportSaved ? '只记在了这台设备上' : '没能记下来'}，教务处不会收到。
+                如果需要尽快处理，请直接联系教务处，不要等这里。
+              </p>
+              <button type="button" onClick={() => setReportModal(false)} className="w-full min-h-[48px] bg-blue-900 text-white rounded-xl text-[15px] font-bold">关闭</button>
+            </>
+          )}
+        </Dialog>
       )}
 
       {/* 2. 封面：有课可学就直接开始，没有就照实说。 */}

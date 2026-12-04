@@ -96,17 +96,17 @@ const mount = async (roles: string[]) => {
   await act(async () => { await Promise.resolve(); });
 };
 
-const text = () => host.textContent ?? '';
-const alertMsg = () => host.querySelector('[role="alert"]')?.textContent ?? '';
+const text = () => document.body.textContent ?? '';
+const alertMsg = () => document.querySelector('[role="alert"]')?.textContent ?? '';
 const byLabel = (re: RegExp) =>
-  [...host.querySelectorAll('button')].find(b => re.test(b.getAttribute('aria-label') || '')) || null;
-const submitBtn = () => host.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+  [...document.querySelectorAll('button')].find(b => re.test(b.getAttribute('aria-label') || '')) || null;
+const submitBtn = () => document.querySelector('button[type="submit"]') as HTMLButtonElement | null;
 /* 标题按 placeholder 找；日期那个是 <input type="date">，**没有 placeholder** ——
    第一版按「日期」找 placeholder，直接 field not found，七条红。 */
 const field = (placeholderPart: string) =>
-  [...host.querySelectorAll('input, textarea')]
+  [...document.querySelectorAll('input, textarea')]
     .find(e => (e.getAttribute('placeholder') || '').includes(placeholderPart)) as HTMLElement | null;
-const dateField = () => host.querySelector('input[type="date"]') as HTMLInputElement | null;
+const dateField = () => document.querySelector('input[type="date"]') as HTMLInputElement | null;
 const click = (el: Element | null) => {
   act(() => { el?.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
 };
@@ -167,7 +167,7 @@ describe('★ 没有编辑端点就不给编辑入口', () => {
     await mount(['registrar']);
     click(byLabel(/进入公告管理模式/));
     expect(byLabel(/^删除公告 开学通知$/)).not.toBeNull();
-    const all = [...host.querySelectorAll('button')]
+    const all = [...document.querySelectorAll('button')]
       .map(b => (b.getAttribute('aria-label') || '') + '|' + (b.textContent || ''));
     expect(all.some(l => l.includes('修改') || l.includes('编辑'))).toBe(false);
   });
@@ -327,7 +327,7 @@ describe('删除：失败要还原', () => {
     expect(deleteMock).not.toHaveBeenCalled();        // 只是打开确认
     /* 确认键写的是「确认删除」，不是「删除」—— 第一版按「删除」找，
        匹配到了列表里那个图标钮，等于又点了一次触发。 */
-    const confirm = [...host.querySelectorAll('button')]
+    const confirm = [...document.querySelectorAll('button')]
       .find(b => (b.textContent || '').trim() === '确认删除');
     click(confirm);
     await settle();
@@ -339,7 +339,7 @@ describe('删除：失败要还原', () => {
     await mount(['registrar']);
     click(byLabel(/进入公告管理模式/));
     click(byLabel(/^删除公告 开学通知$/));
-    const confirm = [...host.querySelectorAll('button')]
+    const confirm = [...document.querySelectorAll('button')]
       .find(b => (b.textContent || '').trim() === '确认删除');
     click(confirm);
     await settle();
@@ -373,7 +373,7 @@ describe('★ 公告不是刚从服务器取到的时候，要说出来', () => 
    * 未配 staging 时 GET /api/announcements 实际回 503
    * （实测，见 work/app-event-handoff.md §7）。
    */
-  const banner = () => host.querySelector('[data-testid="feed-status"]');
+  const banner = () => document.querySelector('[data-testid="feed-status"]');
 
   it('★ 503：明说这些不是刚取到的，原因说准', async () => {
     feedStatus = { source: 'local', reason: 'unavailable' };
@@ -417,7 +417,7 @@ describe('★ 公告不是刚从服务器取到的时候，要说出来', () => 
   it('★ 503 给重新加载入口，点了真会重新拉', async () => {
     feedStatus = { source: 'local', reason: 'unavailable' };
     await mount(['student']);
-    const btn = [...host.querySelectorAll('button')]
+    const btn = [...document.querySelectorAll('button')]
       .find(b => (b.textContent || '').trim() === '重新加载公告');
     expect(btn).not.toBeUndefined();
     click(btn!);
@@ -427,7 +427,7 @@ describe('★ 公告不是刚从服务器取到的时候，要说出来', () => 
   it('★ 没配后端地址时不给重新加载 —— 点多少次都一样', async () => {
     feedStatus = { source: 'local', reason: 'not-configured' };
     await mount(['student']);
-    const btn = [...host.querySelectorAll('button')]
+    const btn = [...document.querySelectorAll('button')]
       .find(b => (b.textContent || '').trim() === '重新加载公告');
     expect(btn).toBeUndefined();
   });

@@ -70,10 +70,10 @@ const COURSE = {
 let host: HTMLDivElement;
 let root: Root;
 const settle = async () => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
-const text = () => host.textContent ?? '';
+const text = () => document.body.textContent ?? '';
 
 const byAria = (label: string) =>
-  [...host.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') || '') === label);
+  [...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') || '') === label);
 
 const mountApp = async () => {
   host = document.createElement('div');
@@ -93,7 +93,7 @@ const click = async (el: Element | null | undefined) => {
   await settle();
 };
 const btn = (re: RegExp) =>
-  [...host.querySelectorAll('button')].find(b => re.test((b.textContent || '').trim()));
+  [...document.querySelectorAll('button')].find(b => re.test((b.textContent || '').trim()));
 const setInput = (el: HTMLInputElement | null | undefined, v: string) => {
   if (!el) throw new Error('找不到输入框');
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
@@ -120,10 +120,10 @@ const logoutThroughUi = async () => {
 const loginThroughUi = async (user: { id: string; name: string }) => {
   apiLoginMock.mockResolvedValue({ id: user.id, name: user.name, email: 'b@example.invalid', role: 'student' });
   /* AuthView 默认停在「注册」那一屏 —— 先切到登录（那颗按钮不是 submit）。 */
-  const toLogin = [...host.querySelectorAll('button')]
+  const toLogin = [...document.querySelectorAll('button')]
     .find(b => b.getAttribute('type') !== 'submit' && /^(Sign In|登录)$/.test((b.textContent || '').trim()));
   if (toLogin) await click(toLogin);
-  const inputs = [...host.querySelectorAll('input')] as HTMLInputElement[];
+  const inputs = [...document.querySelectorAll('input')] as HTMLInputElement[];
   const email = inputs.find(i => i.type === 'email') ?? inputs[0];
   const pw = inputs.find(i => i.type === 'password') ?? inputs[1];
   setInput(email, 'b@example.invalid');

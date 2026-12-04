@@ -1,5 +1,6 @@
 
 import React, { useEffect, useRef, useState } from 'react';
+import { scrollToTop } from '../../services/scrollToTop';
 import { appendScopedItem, getScopedIdentity } from '../../services/scopedLocalStore';
 
 import { HeroSection } from './HeroSection';
@@ -41,12 +42,7 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
 
   // Reset scroll position whenever the subview switches (incl. deep-link mount).
   // Subviews live in this same component, so the previous scroll offset would persist.
-  useEffect(() => {
-    window.scrollTo(0, 0);
-    document.documentElement.scrollTop = 0;
-    document.body.scrollTop = 0;
-    document.querySelectorAll('main').forEach((el) => { el.scrollTop = 0; });
-  }, [selectedItem]);
+  useEffect(scrollToTop, [selectedItem]);
 
   // Form State for Admission
   const [formSubmitted, setFormSubmitted] = useState(false);

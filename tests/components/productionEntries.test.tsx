@@ -31,13 +31,13 @@ import { RestrictedAccessView } from '../../components/College/shared/SectionHea
 import { SCHOOL } from '../../content/school';
 
 let host: HTMLDivElement; let root: Root;
-const text = () => host.textContent || '';
+const text = () => document.body.textContent || '';
 const mount = async (el: React.ReactElement) => {
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
   await act(async () => { root.render(el); await Promise.resolve(); });
 };
 const click = async (sel: string) => {
-  const el = host.querySelector(sel);
+  const el = document.querySelector(sel);
   if (!el) throw new Error(`找不到 ${sel}`);
   await act(async () => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); await Promise.resolve(); });
 };
@@ -59,14 +59,14 @@ describe('正式版不留走不通的入口', () => {
     expect(text()).toContain('图书管理');
     expect(text()).not.toContain('课程管理');
     await click('button[aria-label="设置"]');
-    expect([...host.querySelectorAll('button')].some(b => b.textContent?.trim() === '修改密码')).toBe(false);
+    expect([...document.querySelectorAll('button')].some(b => b.textContent?.trim() === '修改密码')).toBe(false);
     expect(text()).toContain('要修改密码，请联系教务处');
   });
 
   it('★ 隐私设置里没有拨了不起作用的开关，有导出资料和资料说明', async () => {
     await mount(<ProfileView user={admin as any} favoriteCourseIds={[]} onLogout={() => {}} onNavigate={() => {}} />);
     await click('button[aria-label="设置"]');
-    const row = [...host.querySelectorAll('button')].find(b => b.textContent?.includes('隐私设置'))!;
+    const row = [...document.querySelectorAll('button')].find(b => b.textContent?.includes('隐私设置'))!;
     await act(async () => { row.click(); });
     expect(text()).not.toMatch(/允许私信|显示在线状态|公开学习进度/);
     expect(text()).toContain('导出我的资料');
@@ -75,7 +75,7 @@ describe('正式版不留走不通的入口', () => {
 
   it('★ 成绩与评教说明还没接通，不放假的登录框', async () => {
     await mount(<RestrictedAccessView onBack={() => {}} selectedItem="成绩确认" />);
-    expect(host.querySelector('input')).toBeNull();
+    expect(document.querySelector('input')).toBeNull();
     expect(text()).toContain('还没有接通');
     expect(text()).toContain(SCHOOL.email);
   });

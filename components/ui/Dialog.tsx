@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { pushBackHandler } from '../../services/navigation/backButton';
@@ -82,7 +82,6 @@ export interface DialogProps {
 const Dialog: React.FC<DialogProps> = ({
   title, onClose, children, placement = 'center', tone = 'light', leading, footer, keepOpenOnBackdrop,
 }) => {
-  const titleId = useId();
   const panelRef = useDialogBehavior(onClose);
   const dark = tone === 'dark';
 
@@ -105,14 +104,14 @@ const Dialog: React.FC<DialogProps> = ({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-label={title}
         tabIndex={-1}
         className={`w-full flex flex-col outline-none shadow-2xl ${panel} ${placement === 'center' ? 'animate-scale-in' : 'animate-slide-up'} ${
           dark ? 'bg-slate-900 text-white' : 'bg-white text-slate-900'}`}
       >
-        <div className={`flex items-center gap-1 pl-5 pr-2 pt-2 shrink-0 ${placement === 'full' ? 'pt-safe-top' : ''}`}>
+        <div className={`flex items-center justify-between gap-1 pl-5 pr-2 pt-2 shrink-0 ${placement === 'full' ? 'pt-safe-top' : ''}`}>
           {leading}
-          <h3 id={titleId} className="flex-1 min-w-0 text-lg font-bold py-2 truncate">{title}</h3>
+          <h3 className="flex-1 min-w-0 text-lg font-bold py-2 truncate">{title}</h3>
           <button
             type="button"
             onClick={onClose}

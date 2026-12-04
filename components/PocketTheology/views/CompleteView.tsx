@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Toast } from '../../ui/Toast';
 import { LESSONS, LEVELS, TRADITIONS, BADGES } from '../constants';
 import { copyText } from '../../../services/clipboard';
 import { Check, Zap, Flame, Sparkles } from 'lucide-react';
@@ -95,11 +96,7 @@ const CompleteView: React.FC<{ lessonId: string; gained: { xp: number; streakDel
         </button>
       </div>
 
-      {shareToast && (
-        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white px-4 py-2.5 rounded-full text-xs font-bold shadow-2xl z-[110] animate-fade-in flex items-center">
-          <Check size={14} className="mr-2 text-emerald-400" />{shareToast}
-        </div>
-      )}
+      <Toast message={shareToast} />
     </div>
   );
 };

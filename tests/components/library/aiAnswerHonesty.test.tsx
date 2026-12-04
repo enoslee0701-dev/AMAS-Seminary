@@ -46,7 +46,7 @@ import LibraryView from '../../../components/LibraryView';
 let host: HTMLDivElement;
 let root: Root;
 
-const text = () => host.textContent ?? '';
+const text = () => document.body.textContent ?? '';
 const settle = async () => { await act(async () => { await Promise.resolve(); await Promise.resolve(); }); };
 const mount = async () => {
   act(() => { root.render(<LibraryView />); });
@@ -54,10 +54,10 @@ const mount = async () => {
 };
 /** 切到「学术助手」并问一句。 */
 const ask = async (q: string) => {
-  const tab = [...host.querySelectorAll('button')].find(b => /学术助手|AI/.test(b.textContent || ''));
+  const tab = [...document.querySelectorAll('button')].find(b => /学术助手|AI/.test(b.textContent || ''));
   act(() => { tab?.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
   await settle();
-  const input = host.querySelector('input[aria-label="向神学 AI 助手提问"]') as HTMLInputElement | null;
+  const input = document.querySelector('input[aria-label="向神学 AI 助手提问"]') as HTMLInputElement | null;
   if (!input) throw new Error('找不到提问输入框');
   const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
   act(() => {

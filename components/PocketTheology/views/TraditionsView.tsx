@@ -9,7 +9,7 @@ const TraditionsView: React.FC = () => {
   const { state, setRoute } = usePT();
   return (
   <>
-    <Header title="信仰传统路线" subtitle="Traditions" onBackLocal={() => setRoute({ name: 'home' })} />
+    <Header title="信仰传统路线" onBackLocal={() => setRoute({ name: 'home' })} />
     <div className="px-4 py-4 space-y-3">
       <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-blue-900">
         <p className="text-[12px] font-bold tracking-widest uppercase mb-1">说明</p>

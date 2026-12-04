@@ -54,7 +54,7 @@ const settle = async () => {
 
 /** 某本书那一行的星星按钮（同一张卡片里找）。 */
 const cardOf = (title: string) =>
-  [...host.querySelectorAll('div')].filter(d => (d.textContent || '').includes(title)
+  [...document.querySelectorAll('div')].filter(d => (d.textContent || '').includes(title)
     && d.querySelector('button[aria-label="收藏"], button[aria-label="取消收藏"]')).pop() || null;
 const starOf = (title: string) =>
   cardOf(title)?.querySelector('button[aria-label="收藏"], button[aria-label="取消收藏"]') || null;
@@ -177,7 +177,7 @@ describe('失败之后回到哪里', () => {
     await tap('认识神');
     await settle();
     expect(litFor('认识神')).toBe(false);
-    expect((host.textContent || '')).toContain('连不上服务器');
+    expect((document.body.textContent || '')).toContain('连不上服务器');
   });
 });
 
@@ -217,7 +217,7 @@ describe('两次都在途：先回的那次成功了，后回的那次没成（�
     await act(async () => { d1.resolve({ ok: true, data: { favorited: true } }); await Promise.resolve(); });
     await act(async () => { d2.resolve({ ok: false, reason: 'unavailable', status: 503 }); await Promise.resolve(); });
 
-    const t = host.textContent || '';
+    const t = document.body.textContent || '';
     expect(t, '结果不明却替服务器断言没做').not.toContain('没有完成');
     expect(t).toContain('是否已生效还不确定');
     expect(t).toContain('暂时不可用');
@@ -233,7 +233,7 @@ describe('两次都在途：先回的那次成功了，后回的那次没成（�
     await act(async () => { d1.resolve({ ok: true, data: { favorited: true } }); await Promise.resolve(); });
     await act(async () => { d2.resolve({ ok: false, reason: 'forbidden', status: 403 }); await Promise.resolve(); });
 
-    const t = host.textContent || '';
+    const t = document.body.textContent || '';
     expect(t, '服务端明确拒了就该说没有完成').toContain('没有完成');
     expect(t, '确定没做就别说成不确定').not.toContain('是否已生效还不确定');
     expect(litFor('认识神'), '被拒之后该回到服务端确认过的已收藏').toBe(true);

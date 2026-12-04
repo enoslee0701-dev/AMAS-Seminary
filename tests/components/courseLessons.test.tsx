@@ -49,9 +49,9 @@ import { coursesWithContent } from '../../services/courseContent';
 import { setScopedIdentity } from '../../services/scopedLocalStore';
 
 let host: HTMLDivElement; let root: Root;
-const text = () => host.textContent ?? '';
+const text = () => document.body.textContent ?? '';
 const settle = async () => { for (let i = 0; i < 6; i++) await act(async () => { await new Promise(r => setTimeout(r, 0)); }); };
-const button = (re: RegExp) => [...host.querySelectorAll('button')].find(b => re.test((b.textContent || '').trim())) as HTMLButtonElement | undefined;
+const button = (re: RegExp) => [...document.querySelectorAll('button')].find(b => re.test((b.textContent || '').trim())) as HTMLButtonElement | undefined;
 const click = async (el?: Element | null) => { if (!el) throw new Error('找不到要点的东西'); await act(async () => { (el as HTMLElement).click(); }); await settle(); };
 const progress = vi.fn();
 const mount = async (id: string, extra: object = {}) => {
@@ -95,7 +95,7 @@ describe('上课', () => {
     expect(text()).toContain('甲课的正文');
 
     expect(button(/学完了/)!.disabled, '有测验的课要先做完').toBe(true);
-    await click(host.querySelectorAll('input[type=radio]')[1]);
+    await click(document.querySelectorAll('input[type=radio]')[1]);
     await click(button(/提交答案/));
     expect(text()).toContain('答对 1 / 1 题');
     expect(text()).toContain('因为它对');
@@ -105,23 +105,23 @@ describe('上课', () => {
     expect(text()).toContain('乙课的正文');
     await click(button(/^学完了$/));                         // 丙课还没内容，回到课程页
     expect(progress).toHaveBeenLastCalledWith('c_demo', 67, 2);
-    expect(host.querySelector('[role=dialog]')).toBeNull();
+    expect(document.querySelector('[role=dialog]')).toBeNull();
   });
 
   it('★ 中途离开，下次从上次那一节接着学', async () => {
     await mount('c_demo', { completedLessons: 1 });
     await click(button(/^继续学习$/));
     expect(text()).toContain('乙课的正文');
-    await click(host.querySelector('[aria-label="返回课程"]'));
+    await click(document.querySelector('[aria-label="返回课程"]'));
     await mount('c_other'); await mount('c_demo', { completedLessons: 1 });
     expect(text()).toContain('第 2 节 · 乙课');
   });
 
   it('没有正文的课节标「筹备中」，打不开', async () => {
     await mount('c_demo', { completedLessons: 2 });
-    const row = [...host.querySelectorAll('h3')].find(h => h.textContent?.includes('丙课'))!;
+    const row = [...document.querySelectorAll('h3')].find(h => h.textContent?.includes('丙课'))!;
     await click(row);
-    expect(host.querySelector('[role=dialog]')).toBeNull();
+    expect(document.querySelector('[role=dialog]')).toBeNull();
     expect(text()).toContain('这一节还在筹备中');
   });
 });

@@ -13,7 +13,7 @@ const TraditionDetailView: React.FC<{ traditionId: string }> = ({ traditionId })
   const Icon = t.icon;
   return (
     <>
-      <Header title={t.name} subtitle={t.family} onBackLocal={() => setRoute({ name: 'traditions' })} />
+      <Header title={t.name} onBackLocal={() => setRoute({ name: 'traditions' })} />
       <div className="px-4 py-4">
         <div className="rounded-2xl p-4 mb-4" style={{ background: t.baseColor }}>
           <div className="flex items-center mb-2" style={{ gap: 10 }}>

@@ -1,18 +1,20 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import Dialog from './ui/Dialog';
+import { Toast } from './ui/Toast';
 import { SCHOOL } from '../content/school';
 import { readScoped, writeScoped, getScopedIdentity } from '../services/scopedLocalStore';
 import { MOCK_USER, MOCK_COURSES } from '../constants';
 import { ViewState } from '../types';
 import type { Course } from '../types';
 import {
-  Settings, ChevronRight, Edit2, X, Save, Camera, LogOut,
+  Settings, ChevronRight, Edit2, Save, Camera, LogOut,
   GraduationCap, BookMarked, Heart, Users, Sparkles, Megaphone,
-  Building2, Handshake, BookOpen, Library as LibraryIcon,
+  Building2, Handshake, Library as LibraryIcon,
+  ChevronLeft,
 } from 'lucide-react';
 import { initialAvatar } from '../services/imageFallback';
 import { features } from '../services/features';
-import { MODAL_LAYER } from '../services/layers';
 import PrivacyPanel from './PrivacyPanel';
 import { readGrowthRole, archImg } from '../services/growthArchetypes';
 import { listFavorites as libListFavorites } from '../services/libraryService';
@@ -537,18 +539,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
   // keystroke (new function identity each render), which drops input focus.
   // As JSX values they reconcile in place, so typing keeps focus.
   const editProfileModal = (
-    <div className={`fixed inset-0 ${MODAL_LAYER} bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in`}>
-      <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl relative animate-scale-in">
-         <div className="flex justify-between items-center mb-6">
-           <h3 className="text-lg font-bold text-slate-900">编辑资料</h3>
-           {/* 34×34 图标键：`before:` 透明伪元素把热区补到 46×46，视觉与布局都不变。
-               原本还没有可访问名称 —— 读屏念到的是一个没名字的按钮。 */}
-           <button
-             onClick={closeEdit}
-             aria-label="关闭"
-             className="relative p-2 bg-slate-50 rounded-full text-slate-500 before:absolute before:-inset-[6px] before:content-['']"
-           ><X size={18}/></button>
-         </div>
+    <Dialog title="编辑资料" onClose={closeEdit} keepOpenOnBackdrop>
          {/* Avatar picker: a circular preview with a camera icon overlay.
              Tapping anywhere on the circle opens the system file picker.
              Hidden <input> is kept inside the modal so refs resolve while
@@ -629,37 +620,19 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
          >
            <Save size={18} className="mr-2" /> 保存
          </button>
-      </div>
-    </div>
+    </Dialog>
   );
 
   const settingsModal = (
-    <div className={`fixed inset-0 ${MODAL_LAYER} bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in`}>
-      <div className="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl relative animate-scale-in max-h-[85vh] overflow-y-auto">
-         <div className="flex justify-between items-center mb-6">
-           <div className="flex items-center">
-             {settingsPanel !== 'menu' && (
-               /* 28×28 且没有名称。向左扩 9px 落在弹窗自己的 p-6 内边距里。 */
-               <button
-                 onClick={() => setSettingsPanel('menu')}
-                 aria-label="返回"
-                 className="relative mr-2 p-1.5 rounded-full text-slate-600 hover:bg-slate-100 before:absolute before:-inset-[9px] before:content-['']"
-               >
-                 <ChevronRight size={16} className="rotate-180" />
-               </button>
-             )}
-             <h3 className="text-lg font-bold text-slate-900">
-               {settingsPanel === 'menu' ? '设置' : settingsPanel === 'password' ? '修改密码' : settingsPanel === 'privacy' ? '隐私设置' : '关于 AMAS'}
-             </h3>
-           </div>
-           {/* 34×34 且没有可访问名称，与编辑资料弹窗那个是同一处毛病。 */}
-           <button
-             onClick={closeSettings}
-             aria-label="关闭"
-             className="relative p-2 bg-slate-50 rounded-full text-slate-500 before:absolute before:-inset-[6px] before:content-['']"
-           ><X size={18}/></button>
-         </div>
-
+    <Dialog
+      title={settingsPanel === 'menu' ? '设置' : settingsPanel === 'password' ? '修改密码' : settingsPanel === 'privacy' ? '隐私设置' : '关于 AMAS'}
+      onClose={closeSettings}
+      leading={settingsPanel !== 'menu' && (
+        <button type="button" onClick={() => setSettingsPanel('menu')} aria-label="返回" className="w-11 h-11 -ml-3 shrink-0 flex items-center justify-center rounded-full text-slate-700 active:bg-slate-100">
+          <ChevronLeft size={22} aria-hidden="true" />
+        </button>
+      )}
+    >
          {settingsPanel === 'menu' && (
            <div className="space-y-2">
               {/* Language switcher — persists to localStorage and reloads so the
@@ -796,22 +769,14 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
              </div>
            </div>
          )}
-      </div>
-    </div>
+    </Dialog>
   );
 
   return (
     <div className="pb-24 min-h-screen bg-[#F7F9FC]">
       {isEditOpen && editProfileModal}
       {isSettingsOpen && settingsModal}
-      {/* Push toggle toast — top-center, auto-dismissed by the effect above.
-          Lives outside the modal so it's still visible if the user has the
-          settings sheet open when the toggle resolves. */}
-      {pushToast && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-lg animate-fade-in">
-          {pushToast}
-        </div>
-      )}
+      <Toast message={pushToast} />
 
       {/* Header — role-aware identity */}
       <div className="relative bg-[#0F172A] rounded-b-[2rem] overflow-hidden" style={{ paddingTop: 'var(--safe-top)', paddingBottom: 48 }}>
@@ -895,7 +860,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
 
       {/* Growth archetype — synced with 定制化神学 profile (shared engine) */}
       <div className="px-6 mt-6">
-        <div className="bg-white p-5 rounded-[2rem] shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-slate-100">
+        <div className="bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-slate-100">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center space-x-2">
               <div className="w-1 h-4 bg-blue-900 rounded-full"></div>
@@ -949,7 +914,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
 
       {/* My learning — real progress on favorited courses */}
       <div className="px-6 mt-6">
-        <div className="bg-white p-5 rounded-[2rem] shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-slate-100">
+        <div className="bg-white p-5 rounded-3xl shadow-[0_4px_20px_rgba(0,0,0,0.05)] border border-slate-100">
           <div className="flex items-center justify-between mb-1">
             <div className="flex items-center space-x-2">
               <div className="w-1 h-4 bg-blue-900 rounded-full"></div>
