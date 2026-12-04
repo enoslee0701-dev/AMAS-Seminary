@@ -52,7 +52,6 @@ function Harness() {
     <CommunityView
       activeVoiceRoom={null} setActiveVoiceRoom={() => {}}
       isRoomMinimized={false} setIsRoomMinimized={() => {}}
-      isMicOn={false} setIsMicOn={() => {}}
       myRoom={null} setMyRoom={() => {}}
       posts={posts} setPosts={setPosts as never}
       conversations={[]} setConversations={() => {}}

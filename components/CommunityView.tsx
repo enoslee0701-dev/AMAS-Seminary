@@ -15,7 +15,8 @@ import {
   Camera, AtSign, Map, ZoomIn, ZoomOut, GraduationCap, AlertCircle, Crown
 } from 'lucide-react';
 import { MOCK_COURSES } from '../constants';
-import { UserProfileModal, THEME_CONFIGS } from './VoiceRoom';
+import { UserProfileModal, THEME_CONFIGS, fromSharedRoom } from './VoiceRoom';
+import SharedRoomCard from './community/SharedRoomCard';
 import type { Room, RoomType } from './VoiceRoom';
 import { registerRoom, validateRoomPassword, isBackendConfigured } from '../services/roomService';
 import { initialAvatar } from '../services/imageFallback';
@@ -522,8 +523,6 @@ export interface CommunityViewProps {
   setActiveVoiceRoom: (room: Room | null) => void;
   isRoomMinimized: boolean;
   setIsRoomMinimized: (v: boolean) => void;
-  isMicOn: boolean;
-  setIsMicOn: (v: boolean) => void;
   myRoom: Room | null;
   setMyRoom: (room: Room | null) => void;
   posts: CommunityPost[];
@@ -549,7 +548,6 @@ export interface CommunityViewProps {
 const CommunityView: React.FC<CommunityViewProps> = ({
   activeVoiceRoom, setActiveVoiceRoom,
   isRoomMinimized, setIsRoomMinimized,
-  isMicOn, setIsMicOn,
   myRoom, setMyRoom,
   posts, setPosts,
   onChatClick,
@@ -914,7 +912,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
       showToast('房间创建成功！');
       return;
     }
-    registerRoom({ roomId: newRoom.id, hostId: 'me', password }).then(result => {
+    registerRoom({ roomId: newRoom.id, password }).then(result => {
       if (result) { showToast('房间创建成功！'); return; }
       showToast(password
         ? '房间已创建，但密码没能同步到服务器（仅本机生效）'
@@ -938,44 +936,40 @@ const CommunityView: React.FC<CommunityViewProps> = ({
     }, 500);
   };
   const handleJoinRoom = (room: Room) => {
+    /* 别人分享的卡片点回自己的房间：用自己那一份（带着房主身份）。 */
+    if (myRoom && room.id === myRoom.id) { enterRoom(myRoom); return; }
     if (room.isCustom && room.hostId === 'me') { enterRoom(room); return; }
-    if (room.password) { setPendingRoom(room); setInputPassword(""); setPasswordError(null); setShowPasswordPrompt(true); }
+    if (room.password || room.locked) { setPendingRoom(room); setInputPassword(""); setPasswordError(null); setShowPasswordPrompt(true); }
     else { enterRoom(room); }
   };
   const handleConfirmPassword = async () => {
     if (!pendingRoom) return;
     if (!inputPassword) { setPasswordError("请输入密码"); return; }
-    // Prefer backend validation (timing-safe + server-stored hash).
+    const enter = () => {
+      const room = { ...pendingRoom, password: inputPassword };
+      setShowPasswordPrompt(false); setPendingRoom(null); setPasswordError(null);
+      enterRoom(room);
+    };
+    // 服务器上有记录就以服务器为准（加盐哈希，定时安全比较）。
     if (isBackendConfigured()) {
       const result = await validateRoomPassword(pendingRoom.id, inputPassword);
-      if (result.ok) {
-        const room = pendingRoom;
-        setShowPasswordPrompt(false); setPendingRoom(null); setPasswordError(null);
-        enterRoom(room);
-        return;
-      }
-      // result.ok === false here, so .reason is present (TS narrowing dance)
+      if (result.ok) { enter(); return; }
       const reason = (result as { ok: false; reason: string }).reason;
       if (reason === 'wrong' || reason === 'required') {
         setPasswordError("密码错误，请重试");
         setInputPassword("");
         return;
       }
-      // not-registered / network: fall through to local check so the app stays
-      // usable without a backend (e.g., dev or offline mode).
+      // 没登记 / 连不上：本机存着密码的房间还可以在本机比对；别人的房间比不了，如实说。
+      if (!pendingRoom.password) {
+        setPasswordError(reason === 'not-registered' ? '这间房间已经结束了' : '连不上服务器，暂时没法核对密码');
+        return;
+      }
     }
-    if (inputPassword === pendingRoom.password) {
-      const room = pendingRoom;
-      setShowPasswordPrompt(false); setPendingRoom(null); setPasswordError(null);
-      enterRoom(room);
-    } else {
-      setPasswordError("密码错误，请重试");
-      setInputPassword("");
-    }
+    if (inputPassword === pendingRoom.password) { enter(); return; }
+    setPasswordError("密码错误，请重试");
+    setInputPassword("");
   };
-  const handleShareToFeed = (room: Room, comment: string) => { const newPost: CommunityPost = { id: `share-${Date.now()}`, userId: 'me', userName: meName, userAvatar: meAvatar, userRole: meRole, content: comment || `邀请大家来【${room.label}】一起交通！`, timestamp: '刚刚', likes: 0, comments: 0, likedByMe: false, likedByUsers: [], category: 'share', connectionStatus: 'none', sharedRoom: room }; setPosts([newPost, ...posts]); showToast("已分享到校友圈"); };
-  const handleUpdateRoom = (updatedRoom: Room) => { if(myRoom && updatedRoom.id === myRoom.id) { setMyRoom(updatedRoom); } setActiveVoiceRoom(updatedRoom); };
-  const handleEndRoom = () => { setMyRoom(null); setActiveVoiceRoom(null); showToast("房间已结束"); };
   const handleCreatePost = (content: string, images: string[], linkedCourseId?: string) => {
     const optimisticId = `post-${Date.now()}`;
     const newPost: CommunityPost = { id: optimisticId, userId: 'me', userName: meName, userAvatar: meAvatar, userRole: meRole, content: content, images: images, timestamp: '刚刚', likes: 0, comments: 0, likedByMe: false, likedByUsers: [], category: 'general', connectionStatus: 'none', linkedCourseId: linkedCourseId };
@@ -1334,10 +1328,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
             <UserProfileModal 
                 user={viewingUserProfile} 
                 onClose={() => setViewingUserProfile(null)} 
-                onChat={(id) => {
-                    setViewingUserProfile(null);
-                    onChatClick?.(id);
-                }}
+                meId={currentUserId}
+                onChat={onChatClick}
                 onViewFeed={(id) => {
                     setViewingUserProfile(null);
                     setViewingUserFeed(viewingUserProfile);
@@ -1584,28 +1576,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                         </div>
                                     )}
 
-                                    {post.sharedRoom && (
-                                        <div 
-                                            onClick={() => handleJoinRoom(post.sharedRoom!)}
-                                            className="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-[1.5rem] p-4 mb-3 flex items-center hover:shadow-sm transition cursor-pointer active:scale-[0.99] group"
-                                        >
-                                            <div className={`w-10 h-10 rounded-squircle flex items-center justify-center mr-3 shadow-sm ${post.sharedRoom.bg} ${post.sharedRoom.color}`}>
-                                                {post.sharedRoom.icon && React.createElement(post.sharedRoom.icon, { size: 20 })}
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center justify-between mb-0.5">
-                                                    <h4 className="text-sm font-bold text-slate-900 truncate">{post.sharedRoom.label}</h4>
-                                                    <div className="flex items-center text-[9px] text-emerald-500 font-black">
-                                                        <Equalizer />
-                                                        <span className="ml-1">LIVE</span>
-                                                    </div>
-                                                </div>
-                                                <p className="text-[10px] text-slate-500 truncate">{post.sharedRoom.desc}</p>
-                                            </div>
-                                            <div className="ml-3 w-8 h-8 rounded-full bg-white text-blue-900 flex items-center justify-center border border-blue-100 shadow-sm group-hover:bg-blue-900 group-hover:text-white transition-all">
-                                                <Play size={14} fill="currentColor" />
-                                            </div>
-                                        </div>
+                                    {fromSharedRoom(post.sharedRoom) && (
+                                        <SharedRoomCard room={fromSharedRoom(post.sharedRoom)!} onJoin={handleJoinRoom} />
                                     )}
 
                                     {post.images && post.images.length > 0 && (

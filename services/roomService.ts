@@ -4,6 +4,8 @@
 // resolve in a way that lets the UI fall back to local-only behavior. The
 // caller decides whether that fallback is acceptable for the action.
 
+import { fetchAuthed } from './authService';
+
 function base(): string {
   const v = ((import.meta as any).env?.VITE_API_BASE_URL ?? '').toString();
   return v.replace(/\/$/, '');
@@ -13,9 +15,9 @@ export function isBackendConfigured(): boolean {
   return base().length > 0;
 }
 
+/** 房主由服务器按登录身份判定，这里不发送 hostId（发了反而会被 403）。 */
 export interface RegisterRoomArgs {
   roomId: string;
-  hostId: string;
   password?: string;
 }
 
@@ -30,7 +32,7 @@ export async function registerRoom(args: RegisterRoomArgs): Promise<{ ok: true; 
   const b = base();
   if (!b) return null;
   try {
-    const res = await fetch(`${b}/api/rooms`, {
+    const res = await fetchAuthed(`${b}/api/rooms`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(args),
@@ -43,6 +45,19 @@ export async function registerRoom(args: RegisterRoomArgs): Promise<{ ok: true; 
   } catch (err) {
     console.warn('[roomService.registerRoom] network error:', err);
     return null;
+  }
+}
+
+/** 结束自己建的房间。没登记过（404）也算结束了。 */
+export async function closeRoom(roomId: string): Promise<boolean> {
+  const b = base();
+  if (!b) return true;
+  try {
+    const res = await fetchAuthed(`${b}/api/rooms/${encodeURIComponent(roomId)}`, { method: 'DELETE' });
+    return res.ok || res.status === 404;
+  } catch (err) {
+    console.warn('[roomService.closeRoom] network error:', err);
+    return false;
   }
 }
 

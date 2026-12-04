@@ -51,6 +51,8 @@ interface Props {
   meAvatar: string;
   fontSize: number;
   showToast: (msg: string) => void;
+  /** 设了密码的自建房间，进房要带上。 */
+  roomPassword?: string;
   onViewParticipants?: () => void;
   onViewProfile?: (p: any) => void;
   onBack?: () => void;
@@ -516,7 +518,7 @@ const PrayerSessionBlock: React.FC<{
 
 const PrayerRoomPanel: React.FC<Props> = ({
   roomId, meId, meName, meAvatar, fontSize, showToast,
-  onViewParticipants, onViewProfile, onBack, onOpenInfo,
+  roomPassword, onViewParticipants, onViewProfile, onBack, onOpenInfo,
 }) => {
   const [server, setServer] = useState<PrayerRoomState>(EMPTY_STATE);
   const [loaded, setLoaded] = useState(false);
@@ -572,7 +574,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
     let poll = 0, beat = 0, alive = true;
     // SEC-2：先建立 membership，再心跳与轮询。没有 membership 时后续接口一律 403。
     void (async () => {
-      const joined = await joinRoom(roomId);
+      const joined = await joinRoom(roomId, roomPassword);
       setServerVoice(joined?.voiceCapability?.available);
       await sendHeartbeat(roomId);
       await refresh();

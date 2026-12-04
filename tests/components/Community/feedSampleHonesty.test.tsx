@@ -65,8 +65,6 @@ const mount = async () => {
         setActiveVoiceRoom={() => {}}
         isRoomMinimized={false}
         setIsRoomMinimized={() => {}}
-        isMicOn={false}
-        setIsMicOn={() => {}}
         myRoom={null}
         setMyRoom={() => {}}
         posts={INITIAL_POSTS}
@@ -126,8 +124,6 @@ describe('校友动态 · 内置示例要说清楚', () => {
           setActiveVoiceRoom={() => {}}
           isRoomMinimized={false}
           setIsRoomMinimized={() => {}}
-          isMicOn={false}
-          setIsMicOn={() => {}}
           myRoom={null}
           setMyRoom={() => {}}
           posts={real as typeof INITIAL_POSTS}

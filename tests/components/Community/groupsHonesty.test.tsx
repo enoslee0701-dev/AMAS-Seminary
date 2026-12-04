@@ -67,8 +67,6 @@ const mount = async () => {
         setActiveVoiceRoom={() => {}}
         isRoomMinimized={false}
         setIsRoomMinimized={() => {}}
-        isMicOn={false}
-        setIsMicOn={() => {}}
         myRoom={null}
         setMyRoom={() => {}}
         posts={[]}

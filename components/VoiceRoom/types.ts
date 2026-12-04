@@ -10,7 +10,6 @@ export interface Room {
   color: string;
   bg: string;
   desc: string;
-  announcement?: string;
   action: 'voice' | 'filter';
   /**
    * 曾经用于房间卡片的「N 人在听」。该显示已移除——数值是写死的，
@@ -21,6 +20,8 @@ export interface Room {
   isCustom?: boolean;
   hostId?: string;
   password?: string; // Room password
+  /** 别人分享过来的房间设了密码（密码本身不跟着分享）。 */
+  locked?: boolean;
 }
 
 export interface Song {
@@ -34,24 +35,4 @@ export interface BibleChapter {
   book: string;
   chapter: number;
   content: string[];
-}
-
-export interface Participant {
-  id: string;
-  name: string;
-  avatar: string;
-  isSpeaking: boolean;
-  role: 'host' | 'admin' | 'speaker' | 'listener' | 'member';
-  degree?: string; // 学位信息
-  isMutedByHost?: boolean;
-}
-
-export interface GiftEffect {
-  id: number;
-  icon: string;
-  type: 'float' | 'burst' | 'fly' | 'holy';
-  color: string;
-  x: number;
-  y: number;
-  scale?: number;
 }

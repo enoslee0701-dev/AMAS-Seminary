@@ -64,7 +64,7 @@ describe('roomService', () => {
       const fetchMock = mockFetch(async () => new Response('{}', { status: 200 }));
       const { registerRoom } = await import('../../services/roomService');
 
-      const result = await registerRoom({ roomId: 'r1', hostId: 'u1', password: 'x' });
+      const result = await registerRoom({ roomId: 'r1', password: 'x' });
       expect(result).toBeNull();
       expect(fetchMock).not.toHaveBeenCalled();
     });
@@ -79,8 +79,21 @@ describe('roomService', () => {
       );
       const { registerRoom } = await import('../../services/roomService');
 
-      const result = await registerRoom({ roomId: 'r1', hostId: 'u1', password: 'x' });
+      const result = await registerRoom({ roomId: 'r1', password: 'x' });
       expect(result).toEqual({ ok: true, hasPassword: true });
+    });
+
+    it('带登录凭证、不自称房主 —— 原来没带凭证，密码从来没登记成功过', async () => {
+      withBase();
+      const token = `x.${btoa(JSON.stringify({ sub: 'u1', exp: Math.floor(Date.now() / 1000) + 3600 }))}.x`;
+      localStorage.setItem('amas_access_token', JSON.stringify(token));
+      const fetchMock = mockFetch(async () => new Response(JSON.stringify({ ok: true, hasPassword: true }), { status: 200 }));
+      const { registerRoom } = await import('../../services/roomService');
+      await registerRoom({ roomId: 'r1', password: '1234' });
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(new Headers(init.headers).get('authorization')).toBe(`Bearer ${token}`);
+      expect(JSON.parse(String(init.body))).toEqual({ roomId: 'r1', password: '1234' });
+      localStorage.removeItem('amas_access_token');
     });
 
     it('returns null when backend responds non-2xx', async () => {
@@ -88,7 +101,7 @@ describe('roomService', () => {
       mockFetch(async () => new Response('bad', { status: 500 }));
       const { registerRoom } = await import('../../services/roomService');
 
-      const result = await registerRoom({ roomId: 'r1', hostId: 'u1' });
+      const result = await registerRoom({ roomId: 'r1' });
       expect(result).toBeNull();
     });
 
@@ -97,7 +110,7 @@ describe('roomService', () => {
       mockFetch(async () => { throw new TypeError('network down'); });
       const { registerRoom } = await import('../../services/roomService');
 
-      const result = await registerRoom({ roomId: 'r1', hostId: 'u1' });
+      const result = await registerRoom({ roomId: 'r1' });
       expect(result).toBeNull();
     });
   });

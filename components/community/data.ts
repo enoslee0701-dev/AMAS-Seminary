@@ -51,7 +51,8 @@ export interface CommunityPost {
    */
   isSample?: boolean;
   connectionStatus: 'none' | 'sent' | 'connected';
-  sharedRoom?: Room;
+  /** 服务器原样带回来的房间卡片，渲染前先过 fromSharedRoom()。 */
+  sharedRoom?: unknown;
   linkedCourseId?: string; // Support linking a course
 }
 

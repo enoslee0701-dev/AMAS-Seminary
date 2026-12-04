@@ -66,8 +66,6 @@ const mount = async (profile?: { name?: string; avatar?: string; degree?: string
         setActiveVoiceRoom={() => {}}
         isRoomMinimized={false}
         setIsRoomMinimized={() => {}}
-        isMicOn={false}
-        setIsMicOn={() => {}}
         myRoom={null}
         setMyRoom={() => {}}
         posts={[]}

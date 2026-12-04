@@ -55,6 +55,8 @@ export interface RoomPresence {
   /** 用户显式退出房间：解除 membership 并清 presence。 */
   leave: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** 进房时服务器说语音能不能用；undefined = 还不知道。 */
+  voiceAvailable?: boolean;
 }
 
 /**
@@ -62,12 +64,18 @@ export interface RoomPresence {
  *   祷告室走 PrayerRoomPanel 自己的一套 presence，overlay 里必须关掉本 hook，
  *   否则同一个房间会有两条心跳链路。
  */
-export function useRoomPresence(roomId: string, meId?: string, enabled = true): RoomPresence {
+export function useRoomPresence(
+  roomId: string, meId?: string, enabled = true,
+  /** 设了密码的房间，没有密码就建不了 membership。 */
+  password?: string,
+): RoomPresence {
   const backend = isRoomBackendConfigured() && enabled;
   const [status, setStatus] = useState<PresenceStatus>(backend ? 'loading' : 'unavailable');
   const [members, setMembers] = useState<RoomPresenceEntry[]>([]);
   /** 已经成功拉到过一次名单。之后的偶发失败不该把界面打回 loading。 */
   const everLoaded = useRef(false);
+  /** 进房时服务器说语音能不能用；undefined = 还不知道。 */
+  const [voiceAvailable, setVoiceAvailable] = useState<boolean | undefined>(undefined);
   const alive = useRef(true);
 
   const refresh = useCallback(async () => {
@@ -102,8 +110,9 @@ export function useRoomPresence(roomId: string, meId?: string, enabled = true): 
 
     void (async () => {
       // 顺序不能反：没有 membership 时 presence 接口一律 403。
-      await joinRoom(roomId);
+      const joined = await joinRoom(roomId, password);
       if (!alive.current) return;
+      setVoiceAvailable(joined?.voiceCapability?.available);
       await sendHeartbeat(roomId);
       if (!alive.current) return;
       await refresh();
@@ -132,7 +141,7 @@ export function useRoomPresence(roomId: string, meId?: string, enabled = true): 
       // 只清在线状态。收起房间 / 切后台 / 断网都不该丢 membership。
       void clearPresence(roomId);
     };
-  }, [backend, enabled, roomId, refresh]);
+  }, [backend, enabled, roomId, password, refresh]);
 
   const leave = useCallback(async () => {
     if (!backend) return;
@@ -147,5 +156,6 @@ export function useRoomPresence(roomId: string, meId?: string, enabled = true): 
     meJoined: Boolean(meId) && members.some(m => m.userId === meId),
     leave,
     refresh,
+    voiceAvailable,
   };
 }

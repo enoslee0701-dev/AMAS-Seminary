@@ -1,0 +1,32 @@
+/**
+ * 哪些功能对用户开放。**全 App 只在这里决定**，页面不自己读环境变量。
+ *
+ * 依据：《AMAS App 全面审查与完善方案》第七节。Enos 还没答复的项按方案推荐执行，
+ * 想改主意只要设对应的构建变量，不用改代码。
+ *
+ *   chat            好友 / 群聊天。消息只存在本机、对方收不到，接通之前正式版收起。
+ *   aiPastor        祷告室 AI 语音牧师。等学院定下 AI 政策和教义边界再开。
+ *   adminShortcut   登录页的管理员快捷入口，只给开发用。
+ *   languageSwitch  英文还没翻完，切过去会中英混排。
+ *
+ * chat / adminShortcut 在开发模式（vite dev）默认打开，便于继续开发和跑回归脚本。
+ */
+
+const env = (): Record<string, unknown> =>
+  (import.meta as unknown as { env?: Record<string, unknown> }).env ?? {};
+
+const isDev = (): boolean => env().DEV === true;
+
+function flag(name: string, fallback: boolean): boolean {
+  const raw = String(env()[name] ?? '').trim().toLowerCase();
+  if (raw === 'true' || raw === '1') return true;
+  if (raw === 'false' || raw === '0') return false;
+  return fallback;
+}
+
+export const features = {
+  get chat() { return flag('VITE_CHAT_ENABLED', isDev()); },
+  get aiPastor() { return flag('VITE_AI_PASTOR_ENABLED', false); },
+  get adminShortcut() { return isDev() && flag('VITE_ADMIN_SHORTCUT', true); },
+  get languageSwitch() { return flag('VITE_LANGUAGE_SWITCH', false); },
+};

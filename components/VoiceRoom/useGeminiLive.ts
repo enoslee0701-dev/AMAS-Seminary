@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { GoogleGenAI, LiveServerMessage, Modality } from '@google/genai';
 import {
   SAMPLE_RATE,
   arrayBufferToBase64,
@@ -12,10 +11,8 @@ interface UseGeminiLiveOptions {
   showToast: (msg: string) => void;
 }
 
-// If set, the hook routes all traffic through the AMAS backend WebSocket
-// proxy at `${VITE_API_BASE_URL}/api/gemini/live` instead of connecting the
-// browser directly to Gemini with a bundled API key. Strongly recommended for
-// production — see backend/README.md.
+// 所有流量都走后端代理 `${VITE_API_BASE_URL}/api/gemini/live`。
+// 浏览器直连模式已移除：那条路要把 API 密钥打进前端。
 const BACKEND_URL: string = (((import.meta as any).env?.VITE_API_BASE_URL) ?? '').toString().replace(/\/$/, '');
 
 /**
@@ -38,9 +35,7 @@ export function useGeminiLive({ showToast }: UseGeminiLiveOptions) {
 
   const audioContextRef = useRef<AudioContext | null>(null);
   const inputAudioContextRef = useRef<AudioContext | null>(null);
-  const aiClientRef = useRef<GoogleGenAI | null>(null);
   const nextStartTimeRef = useRef<number>(0);
-  const sessionRef = useRef<any>(null);
   const proxyWsRef = useRef<WebSocket | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
   const workletNodeRef = useRef<AudioWorkletNode | null>(null);
@@ -67,7 +62,7 @@ export function useGeminiLive({ showToast }: UseGeminiLiveOptions) {
     if (reconnectTimerRef.current) return;
     const attempt = reconnectAttemptsRef.current;
     if (attempt >= 6) {
-      showToast('AI 牧师连接失败，请退出重试');
+      showToast('连接失败，请稍后再试');
       return;
     }
     const delay = Math.min(30000, 1000 * Math.pow(2, attempt));
@@ -165,7 +160,7 @@ export function useGeminiLive({ showToast }: UseGeminiLiveOptions) {
         setIsAiConnected(true);
         setIsAiLoading(false);
         reconnectAttemptsRef.current = 0;
-        showToast('已连接到语音牧师');
+        showToast('已连接，可以说话了');
         await startMicCapture(stream, base64 => {
           if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'audio', data: base64 }));
         });
@@ -176,7 +171,7 @@ export function useGeminiLive({ showToast }: UseGeminiLiveOptions) {
         nextStartTimeRef.current = 0;
       } else if (msg?.type === 'error') {
         console.warn('[gemini-proxy] error:', msg.message);
-        showToast('AI 牧师连接异常');
+        showToast('连接出现异常');
       } else if (msg?.type === 'closed') {
         setIsAiConnected(false);
         setIsAiSpeaking(false);
@@ -190,74 +185,21 @@ export function useGeminiLive({ showToast }: UseGeminiLiveOptions) {
     });
     ws.addEventListener('error', () => {
       setIsAiLoading(false);
-      showToast('AI 牧师连接失败');
+      showToast('连接失败');
       if (!userInitiatedDisconnectRef.current) scheduleReconnect();
     });
-  };
-
-  const connectDirect = async () => {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-    aiClientRef.current = ai;
-    const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-    audioContextRef.current = new AudioContextClass({ sampleRate: SAMPLE_RATE });
-    inputAudioContextRef.current = new AudioContextClass({ sampleRate: 16000 });
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 16000 } });
-    micStreamRef.current = stream;
-    const sessionPromise = ai.live.connect({
-      model: 'gemini-2.5-flash-native-audio-preview-09-2025',
-      callbacks: {
-        onopen: async () => {
-          setIsAiConnected(true);
-          setIsAiLoading(false);
-          reconnectAttemptsRef.current = 0;
-          showToast('已连接到语音牧师');
-          await startMicCapture(stream, base64 => {
-            sessionPromise.then(session => {
-              session.sendRealtimeInput({ media: { mimeType: 'audio/pcm;rate=16000', data: base64 } } as any);
-            });
-          });
-        },
-        onmessage: async (message: LiveServerMessage) => {
-          const interrupted = message.serverContent?.interrupted;
-          if (interrupted) {
-            for (const source of sourcesRef.current.values()) { try { source.stop(); } catch {} sourcesRef.current.delete(source); }
-            nextStartTimeRef.current = 0;
-          }
-          const audioData = message.serverContent?.modelTurn?.parts?.[0]?.inlineData?.data;
-          if (audioData) playAudioChunk(audioData);
-        },
-        onclose: () => {
-          setIsAiConnected(false);
-          setIsAiSpeaking(false);
-          if (!userInitiatedDisconnectRef.current) scheduleReconnect();
-        },
-        onerror: (_e) => {
-          setIsAiConnected(false);
-          setIsAiLoading(false);
-          setIsAiSpeaking(false);
-          if (!userInitiatedDisconnectRef.current) scheduleReconnect();
-        },
-      },
-      config: {
-        responseModalities: [Modality.AUDIO],
-        systemInstruction: 'You are Pastor Li, a wise and caring pastor. Listen to students, offer biblical encouragement, and pray for them. Use Chinese language.',
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Puck' } } },
-      },
-    });
-    sessionRef.current = sessionPromise;
   };
 
   const connectToGemini = async () => {
     try {
       userInitiatedDisconnectRef.current = false;
       setIsAiLoading(true);
-      if (BACKEND_URL) {
-        await connectViaProxy();
-      } else {
-        // Direct mode: API_KEY ships to the client. Only safe for local dev or
-        // closed-distribution builds. See backend/README.md for the proxy path.
-        await connectDirect();
+      if (!BACKEND_URL) {
+        setIsAiLoading(false);
+        showToast('需要连接学院服务器才能使用');
+        return;
       }
+      await connectViaProxy();
     } catch (error) {
       setIsAiLoading(false);
       showToast('连接失败，请重试');
@@ -298,10 +240,6 @@ export function useGeminiLive({ showToast }: UseGeminiLiveOptions) {
       try { proxyWsRef.current.close(); } catch {}
       proxyWsRef.current = null;
     }
-    if (sessionRef.current) {
-      Promise.resolve(sessionRef.current).then(s => { try { s.close?.(); } catch (e) {} });
-      sessionRef.current = null;
-    }
     if (audioContextRef.current && audioContextRef.current.state !== 'closed') {
       audioContextRef.current.close().catch(() => {});
     }
@@ -310,7 +248,6 @@ export function useGeminiLive({ showToast }: UseGeminiLiveOptions) {
       inputAudioContextRef.current.close().catch(() => {});
     }
     inputAudioContextRef.current = null;
-    aiClientRef.current = null;
     setIsAiConnected(false);
     setIsAiSpeaking(false);
     setIsAiLoading(false);

@@ -8,7 +8,8 @@ import { pushBackHandler } from './services/navigation/backButton';
 import SplashView from './components/SplashView';
 import ViewLoadingFallback from './components/ViewLoadingFallback';
 import OfflineNotice from './components/OfflineNotice';
-import { UserProfileModal, THEME_CONFIGS } from './components/VoiceRoom';
+import { THEME_CONFIGS, toSharedRoom } from './components/VoiceRoom';
+import { Toast, useToast } from './components/ui/Toast';
 import type { Room, RoomType } from './components/VoiceRoom';
 
 // Community types + seed data live in a dedicated, dependency-light
@@ -17,7 +18,6 @@ import type { Room, RoomType } from './components/VoiceRoom';
 import type { CommunityPost, Conversation } from './components/community/data';
 import {
   INITIAL_POSTS,
-  INITIAL_CONTACTS,
   INITIAL_CONVERSATIONS,
 } from './components/community/data';
 
@@ -44,8 +44,8 @@ const CoursePathView = React.lazy(() => import('./components/College/CoursePathV
 const TrialCoursesView = React.lazy(() => import('./components/TrialCoursesView'));
 const CustomTheologyView = React.lazy(() => import('./components/CustomTheologyView'));
 import { ViewState, Course, NewsItem, AcademicLevel } from './types';
-import { MOCK_COURSES, MOCK_USER, MOCK_NEWS } from './constants';
-import { CheckCircle, Mic } from 'lucide-react';
+import { MOCK_COURSES, MOCK_NEWS } from './constants';
+import { Mic } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { getAccessToken, getCurrentUser, me as fetchMe, logout as apiLogout } from './services/authService';
 import { initialAvatar } from './services/imageFallback';
@@ -72,6 +72,9 @@ import {
   setCourseProgress as apiSetCourseProgress,
 } from './services/coursesService';
 import { failed, failureMessage, type FailureReason } from './services/apiResult';
+import { createPost as apiCreatePost } from './services/postsService';
+import { closeRoom } from './services/roomService';
+import { didNotHappen } from './services/writeOutcome';
 import { pushCourseProgress } from './services/courseProgressSync';
 import { recordLocalSave } from './services/courseProgressLocalSave';
 import {
@@ -317,7 +320,6 @@ const App: React.FC = () => {
   // --- Persistent Voice Room State ---
   const [activeVoiceRoom, setActiveVoiceRoom] = useState<Room | null>(null);
   const [isRoomMinimized, setIsRoomMinimized] = useState(false);
-  const [isMicOn, setIsMicOn] = useState(false);
   const [myRoom, setMyRoom] = useState<Room | null>(() => {
     try {
       /* 原来这里直接读写全局键 `amas_my_room`，而 Room 里有 password（私密房口令）——
@@ -338,7 +340,7 @@ const App: React.FC = () => {
     }
   }, [myRoom]);
   const [posts, setPosts] = useState<CommunityPost[]>(INITIAL_POSTS);
-  const [showToastMsg, setShowToastMsg] = useState<string | null>(null);
+  const { message: toast, showToast } = useToast();
 
   // Chat Navigation State
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
@@ -403,7 +405,6 @@ const App: React.FC = () => {
   }, [currentUserId]);
 
   // --- User Profile Modal State ---
-  const [viewingUserProfile, setViewingUserProfile] = useState<{name: string; avatar: string; role: string; id: string} | null>(null);
 
   // --- Course State ---
   /* 首屏：目录来自缓存（拿不到 / 坏了 / 读的时候抛，都退回内置那份），
@@ -568,11 +569,6 @@ const App: React.FC = () => {
 
   const unreadCount = conversations.reduce((acc, curr) => acc + (curr.unread || 0), 0);
 
-  const showToast = (msg: string) => {
-    setShowToastMsg(msg);
-    setTimeout(() => setShowToastMsg(null), 3000);
-  };
-
   const handleLogin = (userData: any) => {
     try {
       localStorage.setItem('amas_current_user', JSON.stringify(userData));
@@ -599,27 +595,21 @@ const App: React.FC = () => {
     showToast(t('toast.logoutSuccess'));
   };
 
-  const handleShareToFeed = (room: Room, comment: string) => {
-    const newPost: CommunityPost = {
-        id: `share-${Date.now()}`,
-        userId: 'me',
-        /* 没有身份信息时用「我」—— 原来兜底到 MOCK_USER（「张神学生」），
-           于是这条分享会署一个不存在的人的名字。 */
-        userName: currentUser?.name || '我',
-        userAvatar: currentUser?.avatar || initialAvatar(currentUser?.id || 'me', currentUser?.name || '我'),
-        userRole: currentUser?.degree || '',
-        content: comment || `邀请大家来【${room.label}】一起交通！`,
-        timestamp: '刚刚',
-        likes: 0,
-        comments: 0,
-        likedByMe: false,
-        likedByUsers: [],
-        category: 'share',
-        connectionStatus: 'none',
-        sharedRoom: room
-    };
-    setPosts([newPost, ...posts]);
-    showToast("已分享到校友圈");
+  /** 把房间发成一条真的动态。发出去了才说「已分享」，不在本机摆一条别人看不见的。 */
+  const handleShareToFeed = async (room: Room, comment: string) => {
+    const r = await apiCreatePost({
+      content: comment || `邀请大家来${room.label}`,
+      category: 'share',
+      sharedRoom: toSharedRoom(room),
+    });
+    if (failed(r)) {
+      showToast(didNotHappen(r.reason)
+        ? `${failureMessage(r.reason, '分享房间')}没有发出去。`
+        : `${failureMessage(r.reason, '分享房间')}是否已经发出去还不确定，到校友圈看一眼再决定要不要重发。`);
+      return;
+    }
+    setPosts(prev => [{ ...r.data, connectionStatus: 'none' } as unknown as CommunityPost, ...prev]);
+    showToast('已分享到校友圈');
   };
 
   // Optimistic + backend-sync + revert. We update local state synchronously
@@ -799,13 +789,12 @@ const App: React.FC = () => {
     const action = resolveBack({
       view: currentView,
       courseDetailOpen: selectedCourseId !== null,
-      userProfileOpen: viewingUserProfile !== null,
+      userProfileOpen: false,
       voiceRoomOpen: activeVoiceRoom !== null,
       voiceRoomMinimized: isRoomMinimized,
     });
     switch (action.type) {
       case 'closeVoiceRoom': setActiveVoiceRoom(null); return true;
-      case 'closeUserProfile': setViewingUserProfile(null); return true;
       case 'closeCourseDetail': setSelectedCourseId(null); return true;
       case 'goView':
         if (action.communityTab) setCommunityTab(action.communityTab);
@@ -816,7 +805,7 @@ const App: React.FC = () => {
         // 不消费 —— 交回 Capacitor 默认处理（在首页按返回本就该能退出）。
         return false;
     }
-  }), [currentView, selectedCourseId, viewingUserProfile, activeVoiceRoom, isRoomMinimized]);
+  }), [currentView, selectedCourseId, activeVoiceRoom, isRoomMinimized]);
 
   // Splash on cold start
   if (showSplash) {
@@ -827,12 +816,7 @@ const App: React.FC = () => {
   if (!isLoggedIn) {
     return (
        <div className="bg-slate-50 min-h-screen relative max-w-md mx-auto shadow-2xl overflow-hidden flex flex-col">
-          {showToastMsg && (
-            <div className="fixed top-10 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg z-[100] animate-fade-in flex items-center">
-                <CheckCircle size={14} className="mr-2 text-emerald-400"/>
-                {showToastMsg}
-            </div>
-          )}
+          <Toast message={toast} />
           <AuthView onLogin={handleLogin} />
        </div>
     );
@@ -849,53 +833,26 @@ const App: React.FC = () => {
             isRoomMinimized={isRoomMinimized}
             setIsRoomMinimized={setIsRoomMinimized}
             setActiveVoiceRoom={setActiveVoiceRoom}
-            isMicOn={isMicOn}
-            setIsMicOn={setIsMicOn}
             showToast={showToast}
-            contacts={INITIAL_CONTACTS}
-            conversations={conversations}
-            initialChats={[]}
             onUpdateRoom={(updatedRoom) => {
                if (myRoom && updatedRoom.id === myRoom.id) setMyRoom(updatedRoom);
                setActiveVoiceRoom(updatedRoom);
             }}
             onShareToFeed={handleShareToFeed}
             onEndRoom={() => {
+               const roomId = activeVoiceRoom.id;
                setMyRoom(null);
                setActiveVoiceRoom(null);
-               showToast(t('toast.roomEnded'));
+               void closeRoom(roomId).then(closed => showToast(closed
+                 ? t('toast.roomEnded')
+                 : '房间已从这台设备上移除，但没能通知服务器，里面的人暂时还能看到它'));
             }}
-            onViewProfile={(u) => setViewingUserProfile(u)}
             onChat={(id) => handleChatClick(id)}
           />
         </Suspense>
       )}
 
-      {/* Global User Profile Modal */}
-      {viewingUserProfile && (
-        <UserProfileModal 
-          user={viewingUserProfile}
-          onClose={() => setViewingUserProfile(null)}
-          onChat={(id) => {
-             setViewingUserProfile(null);
-             handleChatClick(id);
-          }}
-          onViewFeed={() => {
-             // The global modal has no per-user feed overlay (that lives in
-             // CommunityView), so route to the community tab instead.
-             setViewingUserProfile(null);
-             setCurrentView(ViewState.COMMUNITY);
-          }}
-        />
-      )}
-
-      {/* Global Toast */}
-      {showToastMsg && (
-         <div className="fixed top-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg z-[100] animate-fade-in flex items-center">
-            <CheckCircle size={14} className="mr-2 text-emerald-400"/>
-            {showToastMsg}
-         </div>
-      )}
+      <Toast message={toast} />
 
       {/* Local-mode notice — self-gating; only shows when no backend is configured. */}
       <OfflineNotice />
@@ -1029,8 +986,6 @@ const App: React.FC = () => {
                         setActiveVoiceRoom={setActiveVoiceRoom}
                         isRoomMinimized={isRoomMinimized}
                         setIsRoomMinimized={setIsRoomMinimized}
-                        isMicOn={isMicOn}
-                        setIsMicOn={setIsMicOn}
                         myRoom={myRoom}
                         setMyRoom={setMyRoom}
                         posts={posts}

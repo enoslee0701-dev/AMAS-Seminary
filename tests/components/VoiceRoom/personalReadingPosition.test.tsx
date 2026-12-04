@@ -117,12 +117,7 @@ const mount = async (userId: string | null, opts: { roomId?: string; strict?: bo
         isRoomMinimized={false}
         setIsRoomMinimized={() => {}}
         setActiveVoiceRoom={() => {}}
-        isMicOn={false}
-        setIsMicOn={() => {}}
         showToast={() => {}}
-        contacts={[]}
-        conversations={[]}
-        initialChats={[]}
         onUpdateRoom={() => {}}
         onShareToFeed={() => {}}
         onEndRoom={() => {}}
@@ -147,12 +142,7 @@ const rerender = async (userId: string | null, roomId: string) => {
         isRoomMinimized={false}
         setIsRoomMinimized={() => {}}
         setActiveVoiceRoom={() => {}}
-        isMicOn={false}
-        setIsMicOn={() => {}}
         showToast={() => {}}
-        contacts={[]}
-        conversations={[]}
-        initialChats={[]}
         onUpdateRoom={() => {}}
         onShareToFeed={() => {}}
         onEndRoom={() => {}}

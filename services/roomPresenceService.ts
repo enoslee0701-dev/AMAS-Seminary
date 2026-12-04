@@ -60,9 +60,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
  * 建立 membership。没有它，后续 presence 接口一律 403。
  * 身份完全来自 JWT —— 这里不发送任何 userId / role / name / avatar。
  */
-export const joinRoom = (roomId: string) =>
-  call<{ ok: boolean; roomId: string; memberCount: number }>(
-    `/api/rooms/${enc(roomId)}/join`, { method: 'POST' },
+export const joinRoom = (roomId: string, password?: string) =>
+  call<{ ok: boolean; roomId: string; memberCount: number; voiceCapability?: { available: boolean } }>(
+    `/api/rooms/${enc(roomId)}/join`,
+    password ? { method: 'POST', body: JSON.stringify({ password }) } : { method: 'POST' },
   );
 
 /**

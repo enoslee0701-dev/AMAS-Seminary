@@ -58,12 +58,7 @@ const mount = async (type: string) => {
         isRoomMinimized={false}
         setIsRoomMinimized={() => {}}
         setActiveVoiceRoom={() => {}}
-        isMicOn={false}
-        setIsMicOn={() => {}}
         showToast={() => {}}
-        contacts={[]}
-        conversations={[]}
-        initialChats={[]}
         onUpdateRoom={() => {}}
         onShareToFeed={() => {}}
         onEndRoom={() => {}}
