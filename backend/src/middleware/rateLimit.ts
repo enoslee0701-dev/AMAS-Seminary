@@ -169,3 +169,22 @@ export const aiDailyLimiter = rateLimit({
   keyGenerator: byUser('ai'),
   message: { error: 'Daily AI limit reached.', code: 'AI_QUOTA' },
 });
+
+/** 发内容、传文件、试密码：每人每 10 分钟的上限。正常使用碰不到，刷屏和撞密码会被挡。 */
+const perUser = (action: string, max: number, message: string, failuresOnly = false) => rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: process.env.NODE_ENV === 'test' ? 10_000 : max,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: byUser(action),
+  skipSuccessfulRequests: failuresOnly,
+  message: { error: message, code: 'RATE_LIMITED' },
+});
+
+export const postLimiter = perUser('post', 10, 'Too many posts, please slow down.');
+export const commentLimiter = perUser('comment', 30, 'Too many comments, please slow down.');
+export const friendRequestLimiter = perUser('friend_request', 20, 'Too many friend requests, please slow down.');
+/** 一条动态最多 9 张图，所以比发帖的上限宽。 */
+export const uploadLimiter = perUser('upload', 100, 'Too many uploads, please slow down.');
+/** 只数输错的，输对了不占次数。 */
+export const roomPasswordLimiter = perUser('room_password', 10, 'Too many password attempts, please try again later.', true);

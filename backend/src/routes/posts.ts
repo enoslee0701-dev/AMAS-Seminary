@@ -1,7 +1,7 @@
 import type { Express, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { requireAuth, attachPrincipalIfPresent } from '../middleware/auth.js';
-import { broadcastToAllUsers } from './push.js';
+import { commentLimiter, postLimiter } from '../middleware/rateLimit.js';
 import { activeUserUuid } from '../middleware/roomAuth.js';
 import { stagingConfigured } from '../staging/pgData.js';
 import { getCourse } from '../staging/courseStore.js';
@@ -107,7 +107,7 @@ export function registerPostRoutes(app: Express): void {
    * Body: { content, images?, category, sharedRoom?, linkedCourseId? }
    * Author identity is taken from the JWT — clients cannot spoof userId.
    */
-  app.post('/api/posts', requireAuth, async (req: Request, res: Response) => {
+  app.post('/api/posts', requireAuth, postLimiter, async (req: Request, res: Response) => {
     const principal = req.principal;
     const uid = activeUserUuid(req);
     if (!uid || !principal || principal.kind !== 'user') {
@@ -153,16 +153,6 @@ export function registerPostRoutes(app: Express): void {
         linkedCourseId: linked,
       });
       res.status(200).json(toWire(rec, { count: 0, likedByMe: false }, []));
-
-      // Fan-out push notification to every registered iOS device.
-      // Fire-and-forget: must NEVER block or fail the post-creation response.
-      // When APNs is unconfigured (dev / test) this is a silent no-op.
-      const preview = rec.content.length > 60 ? `${rec.content.slice(0, 60)}…` : rec.content;
-      void broadcastToAllUsers({
-        title: '新动态',
-        body: `${rec.userName}: ${preview}`,
-        data: { postId: rec.id },
-      }).catch(() => { /* swallow — push failure must not surface to clients */ });
     } catch (e) {
       console.error('[posts] create failed:', (e as Error).message);
       res.status(502).json({ error: 'Failed to create post.' });
@@ -222,7 +212,7 @@ export function registerPostRoutes(app: Express): void {
    * POST /api/posts/:id/comments — auth required.
    * Body: { content }. Appends and returns the new comment.
    */
-  app.post('/api/posts/:id/comments', requireAuth, async (req: Request, res: Response) => {
+  app.post('/api/posts/:id/comments', requireAuth, commentLimiter, async (req: Request, res: Response) => {
     const principal = req.principal;
     const uid = activeUserUuid(req);
     if (!uid || !principal || principal.kind !== 'user') {

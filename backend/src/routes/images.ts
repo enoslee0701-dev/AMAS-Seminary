@@ -4,6 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { activeUserUuid } from '../middleware/roomAuth.js';
+import { uploadLimiter } from '../middleware/rateLimit.js';
+import { sniffImage } from '../middleware/imageType.js';
 import { stagingConfigured } from '../staging/pgData.js';
 import {
   insertImage, getImage, deleteImage, type ImagePurpose,
@@ -56,21 +58,24 @@ export function registerImageRoutes(app: Express): void {
 
   /**
    * POST /api/images
-   * Headers: Content-Type: image/jpeg|png|webp (required),
+   * Headers: Content-Type: image/*（真正的类型按内容认）,
    *          X-Purpose: avatar|post (optional)
    * Body: raw image bytes
    * Returns: { id, url, sizeBytes, mime }
    *
    * Auth required (enforced at the app level in server.ts).
    */
-  app.post('/api/images', rawImage, async (req: Request, res: Response) => {
-    const mime = (req.header('content-type') ?? '').toLowerCase();
-    if (!mime.startsWith('image/')) {
+  app.post('/api/images', uploadLimiter, rawImage, async (req: Request, res: Response) => {
+    if (!(req.header('content-type') ?? '').toLowerCase().startsWith('image/')) {
       return res.status(400).json({ error: 'Content-Type must be image/*.' });
     }
     const body = req.body as Buffer | undefined;
     if (!body || !Buffer.isBuffer(body) || body.length === 0) {
       return res.status(400).json({ error: 'Empty body.' });
+    }
+    const mime = sniffImage(body);
+    if (!mime) {
+      return res.status(415).json({ error: 'Only JPEG, PNG, WebP and GIF images are accepted.', code: 'IMAGE_TYPE' });
     }
     if (!guardConfigured(res)) return;
 
@@ -123,8 +128,12 @@ export function registerImageRoutes(app: Express): void {
     if (!meta) return res.status(404).json({ error: 'Not found.' });
     try {
       const data = await fs.readFile(path.join(DIR, meta.filename));
-      res.setHeader('Content-Type', meta.mime);
-      res.setHeader('Content-Length', String(meta.sizeBytes));
+      /* 以前收过的 SVG 可能还在：不认得的类型一律当下载，不在学院域名下当网页打开。 */
+      const mime = sniffImage(data);
+      res.setHeader('Content-Type', mime ?? 'application/octet-stream');
+      if (!mime) res.setHeader('Content-Disposition', 'attachment');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Length', String(data.length));
       res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
       res.send(data);
     } catch {

@@ -37,6 +37,15 @@ async function ensureDir(): Promise<void> {
 }
 
 export function registerRecordingRoutes(app: Express): void {
+  /* 房间不录音（方案第七节第 14 项的默认决定）。App 里没有录音入口，接口也一并关上；
+     要恢复须先有参与者同意和归属校验，再设 RECORDINGS_ENABLED=true。 */
+  if (process.env.RECORDINGS_ENABLED !== 'true') {
+    app.all(['/api/recordings', '/api/recordings/:id'], (_req: Request, res: Response) => {
+      res.status(410).json({ error: 'Room recording is turned off.', code: 'RECORDING_DISABLED' });
+    });
+    return;
+  }
+
   // Accept raw audio bodies (webm/opus/m4a). 50MB cap is fine for ~1h voice.
   const rawAudio = express.raw({ type: 'audio/*', limit: '50mb' });
 

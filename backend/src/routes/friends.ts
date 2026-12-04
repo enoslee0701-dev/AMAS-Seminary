@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from 'express';
 import crypto from 'node:crypto';
 import { requireAuth } from '../middleware/auth.js';
+import { friendRequestLimiter } from '../middleware/rateLimit.js';
 import { activeUserUuid } from '../middleware/roomAuth.js';
 import { stagingConfigured } from '../staging/pgData.js';
 import { resolveProfiles, profileExists } from '../staging/profileStore.js';
@@ -82,7 +83,7 @@ export function registerFriendRoutes(app: Express): void {
    *
    * `targetUserId` 现在是**目标用户的 Supabase UUID**。
    */
-  app.post('/api/friends/requests', requireAuth, async (req: Request, res: Response) => {
+  app.post('/api/friends/requests', requireAuth, friendRequestLimiter, async (req: Request, res: Response) => {
     const uid = activeUserUuid(req);
     if (!uid) return res.status(401).json({ error: 'User token required.' });
     const { targetUserId } = (req.body ?? {}) as { targetUserId?: unknown };

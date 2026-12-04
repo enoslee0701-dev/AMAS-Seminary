@@ -5,7 +5,7 @@ import { voiceCapability } from '../config.js';
 import {
   requireRoomExists, addMember, removeMember, memberCount, activeUserUuid,
 } from '../middleware/roomAuth.js';
-import { roomMembershipLimiter } from '../middleware/rateLimit.js';
+import { roomMembershipLimiter, roomPasswordLimiter } from '../middleware/rateLimit.js';
 import { evictVoiceParticipant } from '../realtime/voiceEviction.js';
 import { stagingConfigured } from '../staging/pgData.js';
 import { getRoom, upsertRoom, deleteRoom, deletePresence } from '../staging/roomStore.js';
@@ -110,7 +110,7 @@ export function registerRoomRoutes(app: Express): void {
    * 校验密码。Body: { roomId, password? }
    * 命中返回 { ok: true }；否则 401 / 404。
    */
-  app.post('/api/rooms/validate', async (req: Request, res: Response) => {
+  app.post('/api/rooms/validate', roomPasswordLimiter, async (req: Request, res: Response) => {
     const { roomId, password } = (req.body ?? {}) as { roomId?: string; password?: string };
     if (!roomId) return res.status(400).json({ error: 'roomId is required.' });
     if (!guardConfigured(res)) return;
@@ -142,7 +142,7 @@ export function registerRoomRoutes(app: Express): void {
    * 身份**只**来自认证上下文——客户端无法指定要给谁建立 membership。
    * 重复 join 幂等，且不会把既有 moderator 降级。
    */
-  app.post('/api/rooms/:roomId/join', requireAuth, requireRoomExists, roomMembershipLimiter,
+  app.post('/api/rooms/:roomId/join', requireAuth, requireRoomExists, roomMembershipLimiter, roomPasswordLimiter,
     async (req: Request, res: Response) => {
       const uid = activeUserUuid(req);
       if (!uid) return res.status(401).json({ error: 'User token required.' });
