@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { initialAvatar } from '../services/imageFallback';
 import { features } from '../services/features';
+import i18n from '../i18n';
 import PrivacyPanel from './PrivacyPanel';
 import { readGrowthRole, archImg } from '../services/growthArchetypes';
 import { listFavorites as libListFavorites } from '../services/libraryService';
@@ -132,25 +133,11 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
   // Open a specific course if the host wired it up; otherwise fall back to the
   // Courses tab so the row is never a dead end.
   const openCourse = (id: string) => (onOpenCourse ? onOpenCourse(id) : go(ViewState.COURSES));
-  // Current UI language — read once from localStorage so the toggle state is
-  // sticky across re-renders. Switching the language reloads the page so
-  // every previously-rendered component (which captured t(...) at mount)
-  // picks up the new strings without us needing live-refresh plumbing.
-  const [currentLang, setCurrentLang] = useState<'zh-CN' | 'en'>(() => {
-    try {
-      const stored = localStorage.getItem('amas_lang');
-      if (stored === 'zh-CN' || stored === 'en') return stored;
-    } catch {}
-    try {
-      return typeof navigator !== 'undefined' && navigator.language.startsWith('zh') ? 'zh-CN' : 'en';
-    } catch {
-      return 'zh-CN';
-    }
-  });
+  /* 换语言后整页重载：已经画好的组件才会全部换成新的文字。 */
+  const currentLang = i18n.language;
   const handleLanguageChange = (lang: 'zh-CN' | 'en') => {
     if (lang === currentLang) return;
     try { localStorage.setItem('amas_lang', lang); } catch {}
-    setCurrentLang(lang);
     try { window.location.reload(); } catch {}
   };
   /**
@@ -547,21 +534,31 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
   // keystroke (new function identity each render), which drops input focus.
   // As JSX values they reconcile in place, so typing keeps focus.
   const editProfileModal = (
-    <Dialog title="编辑资料" onClose={closeEdit} keepOpenOnBackdrop>
-         {/* Avatar picker: a circular preview with a camera icon overlay.
-             Tapping anywhere on the circle opens the system file picker.
-             Hidden <input> is kept inside the modal so refs resolve while
-             the modal is mounted. */}
-         <div className="flex justify-center mb-5">
+    <Dialog
+      title="编辑资料"
+      onClose={closeEdit}
+      keepOpenOnBackdrop
+      footer={(
+        <button
+          onClick={handleSaveProfile}
+          disabled={avatarBusy}
+          className="w-full min-h-[48px] bg-blue-900 text-white font-bold rounded-xl flex items-center justify-center disabled:opacity-60"
+        >
+          <Save size={18} className="mr-2" /> 保存
+        </button>
+      )}
+    >
+         {/* 头像和姓名并排：最小的手机上整张表单不用滚动就能看全。 */}
+         <div className="flex items-end gap-4">
            <button
              type="button"
              onClick={() => avatarInputRef.current?.click()}
-             className="relative w-20 h-20 rounded-full overflow-hidden bg-slate-100 active:scale-95 transition-transform"
+             className="relative w-16 h-16 shrink-0 rounded-full overflow-hidden bg-slate-100 active:scale-95 transition-transform"
              disabled={avatarBusy}
              aria-label="更换头像"
            >
              <img src={editForm.avatar} className="w-full h-full object-cover" alt="avatar preview" />
-             <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-100">
+             <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
                <Camera size={20} className="text-white drop-shadow-md" />
              </div>
              {avatarBusy && (
@@ -577,26 +574,23 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
              className="hidden"
              onChange={handleAvatarPick}
            />
-           {avatarNote && (
-             <p role="status" className="mt-2 text-[12px] text-amber-700 leading-relaxed text-center px-2">
-               {avatarNote}
-             </p>
-           )}
+           <div className="flex-1 min-w-0">
+             <label htmlFor="profile-edit-name" className="block text-xs font-bold text-slate-600 mb-1">姓名/ID</label>
+             <input
+               id="profile-edit-name"
+               type="text"
+               value={editForm.name}
+               onChange={(e) => setEditForm({...editForm, name: e.target.value})}
+               className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 outline-none"
+             />
+           </div>
          </div>
-         <div className="space-y-4">
-            <div>
-               {/* 三个字段本来就有可见 label，只是没关联 —— 读屏念到的是无名输入框。
-                   用 htmlFor/id 关联比补 aria-label 好：可见文字就是它真正的名字。
-                   py-2.5 量出来 42 高，补到 py-3（46）。 */}
-               <label htmlFor="profile-edit-name" className="block text-xs font-bold text-slate-600 mb-1">姓名/ID</label>
-               <input
-                 id="profile-edit-name"
-                 type="text"
-                 value={editForm.name}
-                 onChange={(e) => setEditForm({...editForm, name: e.target.value})}
-                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 outline-none"
-               />
-            </div>
+         {avatarNote && (
+           <p role="status" className="mt-2 text-[12px] text-amber-700 leading-relaxed">
+             {avatarNote}
+           </p>
+         )}
+         <div className="space-y-4 mt-4">
             <div>
                <label htmlFor="profile-edit-degree" className="block text-xs font-bold text-slate-600 mb-1">学位</label>
                <input
@@ -621,13 +615,6 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                <p className="text-[12px] text-slate-500 mt-1 text-right">{editForm.bio.length}/120</p>
             </div>
          </div>
-         <button
-           onClick={handleSaveProfile}
-           disabled={avatarBusy}
-           className="w-full bg-blue-900 text-white font-bold py-3 rounded-xl shadow-md mt-6 flex items-center justify-center disabled:opacity-60"
-         >
-           <Save size={18} className="mr-2" /> 保存
-         </button>
     </Dialog>
   );
 
@@ -643,9 +630,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     >
          {settingsPanel === 'menu' && (
            <div className="space-y-2">
-              {/* Language switcher — persists to localStorage and reloads so the
-                  new translations take effect across every component that
-                  pulled t(...) on first render. */}
+              {features.languageSwitch && (
               <div className="w-full px-4 py-3 rounded-xl border border-slate-100 flex items-center justify-between">
                 <span className="text-sm font-medium">语言 / Language</span>
                 <div className="flex bg-slate-100 p-0.5 rounded-lg text-[12px] font-bold">
@@ -659,6 +644,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                   >English</button>
                 </div>
               </div>
+              )}
               {/* Push notifications opt-in. On native (iOS/Android) toggling
                   on prompts for OS permission and posts the device token to
                   /api/push/register. On web it's a graceful no-op — the

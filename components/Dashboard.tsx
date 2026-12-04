@@ -13,6 +13,7 @@ import { CATALOG_TOTAL } from '../services/catalog';
 import { describeFeed, emptyFeedText, type FeedStatus } from '../services/newsFeed';
 import { readLibraryCache } from '../services/libraryCatalogCache';
 import { features } from '../services/features';
+import { prefersReducedMotion } from '../services/motion';
 import type { CourseCatalogState } from '../services/courseCatalogSource';
 import type { ProgramTier } from './College/programData';
 
@@ -148,6 +149,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
   // 定制化神学板块右侧的角色卡自动轮播（每次前进一张，三张成扇形）
   const [archIdx, setArchIdx] = useState(0);
   useEffect(() => {
+    if (prefersReducedMotion()) return;
     const t = setInterval(() => setArchIdx(i => (i + 1) % ARCHETYPES_BASE.length), 2600);
     return () => clearInterval(t);
   }, []);
@@ -164,6 +166,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
   const touchActiveRef = useRef<boolean>(false);
 
   useEffect(() => {
+    if (prefersReducedMotion()) return;
     const t = setInterval(() => {
       if (Date.now() < userPausedUntilRef.current) return;
       setSlideIdx((i) => (i + 1) % heroSlides.length);

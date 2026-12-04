@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
+import { features } from '../services/features';
 import zhCN from './locales/zh-CN.json';
 import en from './locales/en.json';
 
@@ -11,6 +12,8 @@ import en from './locales/en.json';
  * historical UI behaviour before i18n existed.
  */
 const detectInitialLanguage = (): 'zh-CN' | 'en' => {
+  /* 英文还没翻完，切过去会中英混排：开关打开之前一律中文。 */
+  if (!features.languageSwitch) return 'zh-CN';
   try {
     const stored = typeof localStorage !== 'undefined'
       ? localStorage.getItem('amas_lang')

@@ -103,11 +103,11 @@ const setInput = (el: HTMLInputElement | null | undefined, v: string) => {
   });
 };
 
-/** 走真实的退出：底栏 Profile → 齿轮 → 退出登录。 */
+/** 走真实的退出：底栏「我的」 → 齿轮 → 退出登录。 */
 const logoutThroughUi = async () => {
-  /* 底栏那几个是**文字**按钮（Home / Courses / Community / Library / Profile），
+  /* 底栏那几个是**文字**按钮，
      没有 aria-label —— 按文字找。 */
-  await click(btn(/^Profile$/));
+  await click(btn(/^我的$/));
   /* ProfileView 是懒加载的，等它真的到位。 */
   for (let i = 0; i < 40 && !byAria('设置'); i += 1) {
     await act(async () => { await new Promise(r => setTimeout(r, 5)); });

@@ -567,6 +567,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
     setUnfriendTarget(null);
   };
 
+  /* 建房弹窗没有「私密房间」开关，是故意的：进房密码在连不上服务器时会回落到本机明文比对，
+     不能对外宣称私密（docs/VOICE_ROOMS_INVENTORY.md §3.4）。 */
   const handleCreateRoom = (name: string, type: RoomType, password?: string) => {
     const config = THEME_CONFIGS[type];
     const newRoom: Room = {

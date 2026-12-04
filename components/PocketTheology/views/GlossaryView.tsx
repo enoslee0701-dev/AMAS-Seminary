@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { scrollBehavior } from '../../../services/motion';
 import { GLOSSARY } from '../constants';
 import { Search, ChevronRight } from 'lucide-react';
 import { usePT } from '../ptContext';
@@ -12,7 +13,7 @@ const GlossaryView: React.FC<{ expandTerm?: string }> = ({ expandTerm }) => {
     if (expandTerm) {
       const tid = setTimeout(() => {
         const el = document.getElementById(`gloss-${expandTerm}`);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (el) el.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
       }, 100);
       return () => clearTimeout(tid);
     }

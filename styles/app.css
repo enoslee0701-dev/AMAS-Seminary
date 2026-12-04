@@ -155,3 +155,13 @@ html.native-shell { --safe-top: max(env(safe-area-inset-top, 47px), 47px); }
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* 手机里打开了「减弱动态效果」：动画与过渡直接到终点。转圈保留，它在说明「还在加载」。 */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin), *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

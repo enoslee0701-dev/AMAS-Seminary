@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { scrollBehavior } from '../services/motion';
 import { createPortal } from 'react-dom';
 import { Headset, Send, X } from 'lucide-react';
 import { getSupportReply, QUICK_QUESTIONS } from '../services/aiSupportService';
@@ -31,7 +32,7 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    endRef.current?.scrollIntoView({ behavior: scrollBehavior() });
   }, [messages, busy]);
 
   const ask = async (raw: string) => {

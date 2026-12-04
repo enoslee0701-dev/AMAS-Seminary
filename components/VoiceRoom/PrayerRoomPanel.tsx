@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { scrollBehavior } from '../../services/motion';
 import PrayerReportsDialog from './PrayerReportsDialog';
 import {
   ClipboardList, BookMarked, Leaf, ChevronRight, Crown, Shield, Lock,
@@ -976,7 +977,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
             ]).map(c => (
               <button key={c.key}
                 onClick={() => {
-                  if (c.key === 'topics') topicsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  if (c.key === 'topics') topicsRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
                   else dispatch({ t: 'page', v: c.key });
                 }}
                 className="flex flex-col items-center py-3 rounded-2xl active:scale-95 transition"
