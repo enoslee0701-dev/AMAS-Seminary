@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import GrowthSyncNotice from './GrowthSyncNotice';
-import { readSlot, writeSlot, removeSlot, getAssessmentIdentity } from '../services/assessmentStorage';
+import { getAssessmentIdentity } from '../services/assessmentStorage';
+import { adoptServerGrowth, commitGrowthDoc, eraseGrowthDoc, readGrowthDoc } from '../services/growthDoc';
 import {
   ChevronLeft, ChevronRight, ChevronDown, Sparkles, Target, TrendingUp,
   ShieldCheck, RefreshCw, BookOpen, ArrowDown, AlertTriangle, Trash2, Undo2, X,
@@ -8,7 +9,7 @@ import {
 } from 'lucide-react';
 import { Course } from '../types';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
-import { fetchServerGrowth, scheduleGrowthPush } from '../services/growthSyncService';
+import { fetchServerGrowth } from '../services/growthSyncService';
 import { submitCooperation } from '../services/cooperationService';
 import {
   ARCHETYPES_BASE, ARCH_GROUPS, ARCH_DISCLAIMER, archImg, archetypeByKey,
@@ -32,7 +33,7 @@ import {
  *
  * 答题为“一页一题”卡片式，支持随时撤销上一题（历史快照栈）。
  * 档案以版本化 JSON 存 localStorage + 后端 /api/growth/state（较新者胜）。
- * 全部评分由本地结构化引擎完成；LLM 仅在配置后用于解释与追问（预留）。
+ * 全部评分由本地结构化引擎完成，不使用 AI。
  */
 
 // ============================================================
@@ -792,18 +793,18 @@ interface CTState {
   legacy?: boolean;
 }
 
-/* 原来直接读写全局键，不看是谁 —— 换个身份登录就看得见上一个人的评估结果
-   （实测复现）。现在经 services/assessmentStorage.ts 按身份分键。 */
-const STORAGE_KEY = 'amas_ct_state_v2';   // 仅供文档 / 诊断引用
-void STORAGE_KEY;
+/** 九维测评。文档里可能只有信仰成长档案，那时没有 scores，这里返回 null。 */
 const loadCT = (): CTState | null => {
-  try { const raw = readSlot('doc'); const s = raw ? JSON.parse(raw) : null; return s && s.v === 2 && s.scores ? s : null; } catch { return null; }
+  const d = readGrowthDoc();
+  return d?.scores ? (d as unknown as CTState) : null;
 };
-/* `owner` 给**在途**的调用方用：发起异步操作时先把身份记下来，回调里带着它。
-   模块级身份意味着「发起时是甲、回调触发时已是乙」会把甲的档案写进乙，
-   用可控延迟夹具复现过（tests/services/assessmentStorage.test.ts）。
-   同步调用省略即可。 */
-const saveCT = (s: CTState, owner?: string | null) => { try { writeSlot('doc', JSON.stringify(s), owner); } catch {} };
+
+const APPLY_FAILURE: Record<'offline' | 'network' | 'validation' | 'server', string> = {
+  offline: '这个版本没有连接学院的服务器，请直接联系教务。',
+  network: '网络不通，请稍后再试。',
+  validation: '姓名或邮箱不符合要求，请到「我的」里检查资料。',
+  server: '学院的服务器暂时出错，请稍后再试。',
+};
 
 const stageOf = (avg: number, tier: number, years: number): { name: string; level: number; desc: string } => {
   if (avg >= 78 && tier >= 2) return { name: '成熟装备者', level: 4, desc: '根基与经验兼备，接下来重在深化专项与培育他人。' };
@@ -891,7 +892,7 @@ const FLOW_STEPS = [
     icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M8 15a6 6 0 1 1 4 1.7L8 18z" /><path d="M17.5 14.5a5 5 0 0 1-1.6 6.1L19.5 22l-3.7-1.2" /></svg>,
   },
   {
-    n: 4, t: '生成路径', d: 'AI 生成专属成长路径', gold: true,
+    n: 4, t: '生成路径', d: '按作答生成你的装备路径', gold: true,
     icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.6" /><circle cx="12" cy="12" r="1.2" fill="currentColor" /></svg>,
   },
 ];
@@ -1170,15 +1171,13 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
     }
     const sc = SCENARIOS.find(x => x.id === S.scenario);
     if (sc) full[sc.boost] = Math.max(20, full[sc.boost] - 5);
-    const prev = ct;
+    /* 在原文档上改：成长档案、证据、实验与反思都住在同一份文档里，不能重建时丢掉。 */
     const state: CTState = {
+      ...(readGrowthDoc() as Partial<CTState> | null),
       v: 2, tier: S.tier, years: S.years, focus: S.focus, scenario: S.scenario,
       scores: full, levels: S.levels, completedAt: new Date().toISOString(),
-      gifts: prev?.gifts, service: prev?.service, applications: prev?.applications,
-      roleHistory: prev?.roleHistory,
-      christianProfile: prev?.christianProfile, profileHistory: prev?.profileHistory, legacy: prev?.legacy,
     };
-    saveCT(state); setCt(state); scheduleGrowthPush(state);
+    setCt(commitGrowthDoc(state));
     history.current = [];
     setCurrent(null);
     setMode('home');
@@ -1250,7 +1249,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
     if (!ct || !serveRole.trim()) return;
     const entry: ServiceEntry = { gift: serveGift, role: serveRole.trim().slice(0, 40), note: serveNote.trim().slice(0, 200), at: new Date().toISOString() };
     const next: CTState = { ...ct, service: [...(ct.service ?? []), entry] };
-    saveCT(next); setCt(next); scheduleGrowthPush(next);
+    setCt(commitGrowthDoc(next));
     setMode('home');
   };
 
@@ -1259,19 +1258,22 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
   const applyMinistry = async (roleName: string, pct: number) => {
     if (!ct) return;
     if (ct.applications?.some(a => a.role === roleName)) return;
+    if (!user?.name || !user.email) { window.alert('请先登录，再提交事奉申请。'); return; }
     if (!window.confirm(`向教务提交「${roleName}」的事奉申请意向吗？同工会与你联系确认。`)) return;
     setApplyBusy(roleName);
     try {
       const r = await submitCooperation({
-        name: user?.name || '学员',
-        email: user?.email || 'app@amas.local',
+        name: user.name,
+        email: user.email,
         organization: 'AMAS App · 定制化神学',
         type: '事奉申请',
         message: `【成长档案·事奉申请】角色：${roleName}（匹配度 ${pct}%）。来自信仰成长档案的事奉倾向匹配。`,
       });
+      /* 送到了才记「已申请」。没送到还记上，学员会一直等一个不会来的联系。 */
+      if (r.ok === false) { window.alert(`申请没有提交成功：${APPLY_FAILURE[r.error]}`); return; }
       const next: CTState = { ...ct, applications: [...(ct.applications ?? []), { role: roleName, at: new Date().toISOString() }] };
-      saveCT(next); setCt(next); scheduleGrowthPush(next);
-      window.alert(r.ok ? '申请已提交，教务同工会与你联系。' : '已记录申请意向（当前离线，联网后请与教务确认）。');
+      setCt(commitGrowthDoc(next));
+      window.alert('申请已提交，教务同工会与你联系。');
     } finally {
       setApplyBusy(null);
     }
@@ -1279,9 +1281,9 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
 
   // ---- 撤销评估 / 时间 ----
   const clearDiagnosis = () => {
-    if (!window.confirm('确定撤销本次评估吗？成长画像与装备路径将被清除，页面恢复到初始状态。')) return;
-    try { removeSlot('doc'); } catch {}
-    setCt(null);
+    if (!window.confirm('确定撤销评估吗？九维测评、信仰成长档案、服事记录与反思会从这台设备和你的账号里一起清除，不能恢复。')) return;
+    eraseGrowthDoc();
+    setCt(null); setCp(null);
   };
   const fmtTime = (iso: string) => {
     const d = new Date(iso);
@@ -1296,16 +1298,9 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
        会让这个视图卸载），那时这份档案属于**发起时的那个身份**，
        不能写进现在登录的这一位。带着 owner 走，身份变了就自动放弃。 */
     const owner = getAssessmentIdentity();
-    void fetchServerGrowth<CTState>().then(server => {
-      if (cancelled || !server || server.v !== 2) return;
-      if (getAssessmentIdentity() !== owner) return;   // 换人了，这份不是他的
-      setCt(local => {
-        if (!local) { saveCT(server, owner); return server; }
-        const lt = Date.parse(local.christianProfile?.completedAt ?? local.gifts?.completedAt ?? local.completedAt);
-        const stt = Date.parse(server.christianProfile?.completedAt ?? server.gifts?.completedAt ?? server.completedAt);
-        if (stt > lt) { saveCT(server, owner); return server; }
-        return local;
-      });
+    void fetchServerGrowth<unknown>().then(server => {
+      if (cancelled || adoptServerGrowth(server, owner) !== 'adopted') return;
+      setCt(loadCT()); setCp(readChristianProfile());
     });
     return () => { cancelled = true; };
   }, []);
@@ -1321,7 +1316,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
     const hist = ct.roleHistory ?? [];
     if (hist.length && hist[hist.length - 1].combined === combined) return;
     const next: CTState = { ...ct, roleHistory: [...hist, { combined, at: cp.completedAt }] };
-    saveCT(next); setCt(next); scheduleGrowthPush(next);
+    setCt(commitGrowthDoc(next, { touch: false }));
   }, [cp, ct]);
 
   // ---- 画像派生（含学习反哺） ----
@@ -1726,7 +1721,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
             borderRadius: 999, padding: '3px 9px',
           }}
         >
-          AI · PERSONALIZED
+          PERSONALIZED
         </span>
       </div>
 
@@ -1755,7 +1750,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
           />
           <div className="relative z-10" style={{ padding: '18px 16px 16px' }}>
             <p style={{ margin: '0 0 6px', fontSize: 9.5, fontWeight: 800, letterSpacing: '2.2px', color: 'rgba(232,201,140,.9)' }}>
-              AI PERSONALIZED THEOLOGY
+              PERSONALIZED THEOLOGY
             </p>
             <h1
               style={{
@@ -2121,7 +2116,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                     ))}
                   </div>
                   <p style={{ margin: '10px 0 0', fontSize: 10.5, color: '#98A2B3', lineHeight: '16px' }}>
-                    完成学习后，可与导师或同工进行一次模拟对话来检验（AI 模拟训练将在智能模式开启后提供）。
+                    完成学习后，可与导师或同工进行一次模拟对话来检验。
                   </p>
                 </div>
               </section>

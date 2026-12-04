@@ -5,7 +5,7 @@
 //   旧的九维/恩赐数据保留并标记 legacy。
 // - 历史快照只追加，不重算（题库/评分版本变化时旧结果保持原样，规范 §45/§87）。
 
-import { scheduleGrowthPush } from '../growthSyncService';
+import { commitGrowthDoc, readGrowthDoc } from '../growthDoc';
 import { readSlot, writeSlot, removeSlot } from '../assessmentStorage';
 import type { Answer, ChristianProfile } from './scoring';
 import type { AssessmentLevel } from './items';
@@ -71,14 +71,7 @@ interface GrowthDoc {
   [k: string]: unknown;
 }
 
-function readDoc(): GrowthDoc {
-  try {
-    const raw = readSlot('doc');
-    const d = raw ? JSON.parse(raw) : null;
-    if (d && d.v === 2) return d as GrowthDoc;
-  } catch {}
-  return { v: 2 };
-}
+const readDoc = (): GrowthDoc => (readGrowthDoc() as GrowthDoc | null) ?? { v: 2 };
 
 export function readChristianProfile(): ChristianProfile | null {
   const d = readDoc();
@@ -119,8 +112,7 @@ export function saveChristianProfile(profile: ChristianProfile): void {
     // 旧的九维/恩赐字段若存在，标记为 legacy（保留可读，不再驱动角色）
     legacy: Boolean((d as { gifts?: unknown }).gifts),
   };
-  try { writeSlot('doc', JSON.stringify(next)); } catch {}
-  scheduleGrowthPush(next);
+  commitGrowthDoc(next);
   clearSession();
 }
 
@@ -128,8 +120,7 @@ export function saveChristianProfile(profile: ChristianProfile): void {
 export function clearChristianProfile(): void {
   const d = readDoc();
   delete d.christianProfile;
-  try { writeSlot('doc', JSON.stringify(d)); } catch {}
-  scheduleGrowthPush(d);
+  commitGrowthDoc(d);
 }
 
 // ---------- 证据日志 ----------
@@ -150,8 +141,7 @@ export function appendEvidence(e: ChristianProfileEvidence): void {
   const log = d.profileEvidence ?? [];
   if (log.some(x => x.id === e.id)) return;
   const next: GrowthDoc = { ...d, profileEvidence: [...log, e].slice(-200) };
-  try { writeSlot('doc', JSON.stringify(next)); } catch {}
-  scheduleGrowthPush(next);
+  commitGrowthDoc(next);
 }
 
 // ---------- 验证实验（P2-A） ----------
@@ -188,8 +178,7 @@ export function readExperiments(): ValidationExperiment[] {
 function writeExperiments(next: ValidationExperiment[]): void {
   const d = readDoc();
   const doc: GrowthDoc = { ...d, experiments: next.filter(e => !e.id.startsWith('mig_')).slice(-100) };
-  try { writeSlot('doc', JSON.stringify(doc)); } catch {}
-  scheduleGrowthPush(doc);
+  commitGrowthDoc(doc);
 }
 
 /** 登记一个验证实验（「我愿意尝试」）。同标题不重复登记。 */
@@ -250,7 +239,7 @@ export function saveReflection(experimentId: string, input: {
   };
   const d = readDoc();
   const doc: GrowthDoc = { ...d, reflections: [...(d.reflections ?? []), r].slice(-200) };
-  try { writeSlot('doc', JSON.stringify(doc)); } catch {}
+  commitGrowthDoc(doc);
   writeExperiments(list.map(e => (e.id === experimentId
     ? { ...e, status: 'completed' as const, completedAt: e.completedAt ?? now, selfReflectionId: r.id, updatedAt: now }
     : e)));
@@ -277,7 +266,7 @@ export function saveMentorObservation(experimentId: string, input: {
   };
   const d = readDoc();
   const doc: GrowthDoc = { ...d, observations: [...(d.observations ?? []), o].slice(-200) };
-  try { writeSlot('doc', JSON.stringify(doc)); } catch {}
+  commitGrowthDoc(doc);
   writeExperiments(list.map(e => (e.id === experimentId ? { ...e, mentorObservationId: o.id, updatedAt: now } : e)));
   return o;
 }
