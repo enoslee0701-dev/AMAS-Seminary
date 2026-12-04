@@ -4,10 +4,12 @@
 // 学员可以只做其中一样，所以**有文档不等于有九维测评**，读的一方要自己判断。
 //
 // 写入一律整份写（保留自己不认识的字段）、盖上 updatedAt、排队同步。
+// 这些是关于信仰的资料，**本人选了「存到账号」才会离开这台设备**（services/faithSync.ts）。
 // 撤销不是删掉本机那份，而是写一份只有 clearedAt 的空文档：它会覆盖服务器上的副本，
 // 也让「没推成功、服务器还留着旧档案」的情况在下次打开时不会把旧档案带回来。
 
 import { getAssessmentIdentity, readSlot, writeSlot } from './assessmentStorage';
+import { readFaithChoice } from './faithChoice';
 import { scheduleGrowthPush } from './growthSyncService';
 
 export interface GrowthDocument {
@@ -39,6 +41,14 @@ export function growthDocTime(d: GrowthDocument): number {
   return times.length ? Math.max(...times) : 0;
 }
 
+/** 撤销之后留下的空文档。删除总要传到账号，不看有没有同意上传。 */
+const isErased = (d: GrowthDocument): boolean =>
+  Boolean(d.clearedAt) && Object.keys(d).every(k => k === 'v' || k === 'clearedAt' || k === 'updatedAt');
+
+const syncIfAllowed = (doc: unknown): void => {
+  if (readFaithChoice() === 'account') scheduleGrowthPush(doc);
+};
+
 /**
  * 写入并排队同步，返回写下的那份。
  * `touch: false` 用于由已有内容推导出来的字段：不算学员的改动，不该盖过别的设备上更新的文档。
@@ -46,13 +56,16 @@ export function growthDocTime(d: GrowthDocument): number {
 export function commitGrowthDoc<T extends object>(doc: T, opts: { touch?: boolean } = {}): T {
   const next = opts.touch === false ? doc : { ...doc, updatedAt: new Date().toISOString() };
   try { writeSlot('doc', JSON.stringify(next)); } catch { /* 存不下时内存里那份仍可用，同步照常 */ }
-  scheduleGrowthPush(next);
+  syncIfAllowed(next);
   return next;
 }
 
-/** 撤销：清空本机，并用空文档覆盖服务器上的副本。 */
+/** 撤销：清空本机，并用空文档覆盖服务器上的副本。删除不需要先同意上传。 */
 export function eraseGrowthDoc(): void {
-  commitGrowthDoc({ v: 2, clearedAt: new Date().toISOString() });
+  const now = new Date().toISOString();
+  const empty = { v: 2, clearedAt: now, updatedAt: now };
+  try { writeSlot('doc', JSON.stringify(empty)); } catch { /* 下面照样清服务器那份 */ }
+  scheduleGrowthPush(empty);
 }
 
 /**
@@ -64,7 +77,7 @@ export function adoptServerGrowth(server: unknown, owner: string | null): 'adopt
   const local = readGrowthDoc();
   if (local) {
     const diff = growthDocTime(server) - growthDocTime(local);
-    if (diff < 0) scheduleGrowthPush(local);
+    if (diff < 0) (isErased(local) ? scheduleGrowthPush : syncIfAllowed)(local);
     if (diff <= 0) return 'kept';
   }
   return writeSlot('doc', JSON.stringify(server), owner) ? 'adopted' : 'kept';

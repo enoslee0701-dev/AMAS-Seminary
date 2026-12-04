@@ -107,6 +107,18 @@ describe('登录页', () => {
     expect(onLogin.mock.calls[0][0].degree).toBeUndefined();
   });
 
+  it('★ 没有确认资料说明就不注册；登录不受影响', async () => {
+    registerMock.mockResolvedValue({ id: 'u1', name: '林安', email: 'a@example.test', role: 'student' });
+    await mount();
+    await click(button(/^注册|快速注册/));
+    await fill('input[autocomplete="name"]', '林安');
+    await fill('input[type="email"]', 'a@example.test');
+    await fill('input[type="password"]', 'abcd1234');
+    await submit();
+    expect(registerMock).not.toHaveBeenCalled();
+    expect(text()).toContain('再勾选确认');
+  });
+
   it('★ 登录后服务器没给学位，也不会写成 M.Div', async () => {
     loginMock.mockResolvedValue({ id: 'u1', name: '林安', email: 'a@example.test', role: 'student' });
     await mount();

@@ -9,7 +9,9 @@ import {
 } from 'lucide-react';
 import { Course } from '../types';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
-import { fetchServerGrowth } from '../services/growthSyncService';
+import { fetchServerGrowth, isGrowthSyncAvailable } from '../services/growthSyncService';
+import { readFaithChoice } from '../services/faithChoice';
+import FaithSyncSetting from './FaithSyncSetting';
 import { submitCooperation } from '../services/cooperationService';
 import {
   ARCHETYPES_BASE, ARCH_GROUPS, ARCH_DISCLAIMER, archImg, archetypeByKey,
@@ -1293,6 +1295,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
 
   // ---- 跨设备同步 ----
   useEffect(() => {
+    if (readFaithChoice() === 'device') return;
     let cancelled = false;
     /* 发起那一刻把身份记下来。请求在途期间可能换了人（登出再登录不一定
        会让这个视图卸载），那时这份档案属于**发起时的那个身份**，
@@ -1304,6 +1307,8 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
     });
     return () => { cancelled = true; };
   }, []);
+
+  const askWhere = Boolean(ct || cp) && isGrowthSyncAvailable() && readFaithChoice() === null;
 
   // ---- 倾向组合演变历史：Christian Profile 的 Top 组合变化时追加一条 ----
   const [showAllRoles, setShowAllRoles] = useState(false);
@@ -1780,6 +1785,13 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
         {/* 档案没能同步到账号时的一行说明与重试。成功 / 从没同步过都不显示。
             措辞硬规矩见 components/GrowthSyncNotice.tsx：不许说「本机丢了」。 */}
         <GrowthSyncNotice />
+
+        {/* 有了资料、还没问过存在哪里，才问一次。之后在「设置 → 隐私设置」里改。 */}
+        {askWhere && (
+          <div className="mx-4 mt-4 rounded-2xl border border-slate-200 bg-white p-4">
+            <FaithSyncSetting onChanged={() => { setCt(loadCT()); setCp(readChristianProfile()); }} />
+          </div>
+        )}
 
         {/* ===== Christian Profile：12 项事奉倾向（由确定性评分引擎驱动） ===== */}
         <section style={{ marginTop: 22 }}>

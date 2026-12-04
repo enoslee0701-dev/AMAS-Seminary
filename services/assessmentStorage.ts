@@ -47,16 +47,18 @@
  * 宁可这次存不上，也不把数据写进一个没有归属的地方。
  */
 
-type Slot = 'doc' | 'session';
+type Slot = 'doc' | 'session' | 'choice';
 
 const BASE_KEY: Record<Slot, string> = {
   doc: 'amas_ct_state_v2',
   session: 'amas_cp_session_v1',
+  choice: 'amas_faith_sync_v1',
 };
 
 const UNCLAIMED_KEY: Record<Slot, string> = {
   doc: 'amas_ct_state_v2:unclaimed:v1',
   session: 'amas_cp_session_v1:unclaimed:v1',
+  choice: 'amas_faith_sync_v1:unclaimed:v1',
 };
 
 let currentIdentity: string | null = null;
@@ -167,9 +169,9 @@ export function getUnclaimedAssessmentState(slot: Slot): UnclaimedAssessmentStat
   return raw === null ? { present: false, bytes: 0 } : { present: true, bytes: raw.length };
 }
 
-/** 测试用：清掉某个身份的两格（不碰别人的，也不碰隔离位）。 */
+/** 测试用：清掉某个身份的几格（不碰别人的，也不碰隔离位）。 */
 export function clearAssessmentFor(userId: string): void {
-  for (const slot of ['doc', 'session'] as Slot[]) {
+  for (const slot of ['doc', 'session', 'choice'] as Slot[]) {
     try { localStorage.removeItem(keyFor(slot, userId)); } catch { /* ignore */ }
   }
 }

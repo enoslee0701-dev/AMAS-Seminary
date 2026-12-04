@@ -35,6 +35,7 @@ import CustomTheologyView from '../../components/CustomTheologyView';
 import { setAssessmentIdentity, readSlot, writeSlot } from '../../services/assessmentStorage';
 import { buildStages } from '../../services/christianProfile/items';
 import { scoreAssessment } from '../../services/christianProfile/scoring';
+import { writeFaithChoice } from '../../services/faithChoice';
 import { adoptServerGrowth, commitGrowthDoc, readGrowthDoc } from '../../services/growthDoc';
 
 const profile = (at: string) => scoreAssessment('quick', buildStages('quick').flatMap(s => s.items).map((it, i) => ({
@@ -58,6 +59,7 @@ const mount = async () => {
 beforeEach(() => {
   localStorage.clear(); server.doc = null; server.pushed = [];
   setAssessmentIdentity('u1');
+  writeFaithChoice('account');   // 本文件测的是同步之后的取舍；「没同意就不上传」在 faithSyncConsent 里
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host);
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); setAssessmentIdentity(null); localStorage.clear(); vi.restoreAllMocks(); });

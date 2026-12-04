@@ -14,7 +14,7 @@ import '../../i18n';
 vi.mock('../../services/features', () => ({
   features: {
     chat: false, samples: false, aiPastor: false, adminShortcut: false,
-    languageSwitch: false, passwordChange: false, courseEditing: false,
+    languageSwitch: false, passwordChange: false, courseEditing: false, privacyToggles: false,
   },
 }));
 vi.mock('../../services/coursesService', () => ({
@@ -61,6 +61,16 @@ describe('正式版不留走不通的入口', () => {
     await click('button[aria-label="设置"]');
     expect([...host.querySelectorAll('button')].some(b => b.textContent?.trim() === '修改密码')).toBe(false);
     expect(text()).toContain('要修改密码，请联系教务处');
+  });
+
+  it('★ 隐私设置里没有拨了不起作用的开关，有导出资料和资料说明', async () => {
+    await mount(<ProfileView user={admin as any} favoriteCourseIds={[]} onLogout={() => {}} onNavigate={() => {}} />);
+    await click('button[aria-label="设置"]');
+    const row = [...host.querySelectorAll('button')].find(b => b.textContent?.includes('隐私设置'))!;
+    await act(async () => { row.click(); });
+    expect(text()).not.toMatch(/允许私信|显示在线状态|公开学习进度/);
+    expect(text()).toContain('导出我的资料');
+    expect(text()).toContain('App 会保存哪些资料');
   });
 
   it('★ 成绩与评教说明还没接通，不放假的登录框', async () => {

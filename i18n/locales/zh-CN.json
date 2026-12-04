@@ -45,7 +45,18 @@
       "hidePassword": "隐藏密码"
     },
     "forgotPassword": "忘记密码？App 里暂时不能自己重置，请联系教务处。",
-    "professorNote": "教授账号由教务处开通。请先用自己的邮箱注册，再联系教务处说明身份。"
+    "professorNote": "教授账号由教务处开通。请先用自己的邮箱注册，再联系教务处说明身份。",
+    "consent": {
+      "terms": "我已阅读并同意用户协议和隐私政策",
+      "data": "我已了解 App 会保存我的哪些资料",
+      "requiredTerms": "请先阅读并同意用户协议和隐私政策",
+      "requiredData": "请先看一下 App 会保存哪些资料，再勾选确认",
+      "read": {
+        "terms": "用户协议",
+        "privacy": "隐私政策",
+        "data": "看看会保存哪些资料"
+      }
+    }
   },
   "voiceRoom": {
     "header": {

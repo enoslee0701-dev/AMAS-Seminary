@@ -13,6 +13,7 @@ import {
 import { initialAvatar } from '../services/imageFallback';
 import { features } from '../services/features';
 import { MODAL_LAYER } from '../services/layers';
+import PrivacyPanel from './PrivacyPanel';
 import { readGrowthRole, archImg } from '../services/growthArchetypes';
 import { listFavorites as libListFavorites } from '../services/libraryService';
 import { useLibraryFavorites, seedFromServer as seedLibraryFavorites } from '../services/libraryFavorites';
@@ -746,6 +747,8 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
 
          {settingsPanel === 'privacy' && (
            <div className="space-y-2">
+             <PrivacyPanel user={user} />
+             {features.privacyToggles && (<>
              {[
                { key: 'showProfile', label: '公开我的资料', desc: '其他校友可查看你的姓名、学位与简介' },
                { key: 'showProgress', label: '公开学习进度', desc: '我的进度在校友圈可见' },
@@ -772,6 +775,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
              <p className="mt-3 text-[10px] text-slate-400 leading-relaxed px-1">
                这些选项保存在本机，按登录身份分开存放；本版尚未接通服务端的隐私策略。
              </p>
+             </>)}
            </div>
          )}
 

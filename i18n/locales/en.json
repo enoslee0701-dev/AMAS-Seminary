@@ -45,7 +45,18 @@
       "hidePassword": "Hide password"
     },
     "forgotPassword": "Forgot your password? It cannot be reset in the app yet. Please contact the Academic Office.",
-    "professorNote": "Faculty accounts are opened by the Academic Office. Register with your own email first, then contact them."
+    "professorNote": "Faculty accounts are opened by the Academic Office. Register with your own email first, then contact them.",
+    "consent": {
+      "terms": "I have read and agree to the Terms of Use and Privacy Policy",
+      "data": "I understand what information the app keeps about me",
+      "requiredTerms": "Please read and agree to the Terms of Use and Privacy Policy first",
+      "requiredData": "Please review what the app keeps about you, then tick the box",
+      "read": {
+        "terms": "Terms of Use",
+        "privacy": "Privacy Policy",
+        "data": "See what the app keeps"
+      }
+    }
   },
   "voiceRoom": {
     "header": {

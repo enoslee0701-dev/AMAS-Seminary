@@ -19,16 +19,21 @@ export function isGrowthSyncAvailable(): boolean {
   return apiBase().length > 0 && Boolean(getAccessToken());
 }
 
-export async function fetchServerGrowth<T>(): Promise<T | null> {
-  if (!isGrowthSyncAvailable()) return null;
+/** 账号里那份。`ok: false` 是没读到（断网 / 服务器出错），和「账号里没有」不是一回事。 */
+export async function readServerGrowth(): Promise<{ ok: boolean; state: unknown }> {
+  if (!isGrowthSyncAvailable()) return { ok: false, state: null };
   try {
     const res = await fetchAuthed(`${apiBase()}/api/growth/state`);
-    if (!res.ok) return null;
-    const body = (await res.json()) as { state?: T | null };
-    return body.state ?? null;
+    if (!res.ok) return { ok: false, state: null };
+    const body = (await res.json()) as { state?: unknown };
+    return { ok: true, state: body.state ?? null };
   } catch {
-    return null;
+    return { ok: false, state: null };
   }
+}
+
+export async function fetchServerGrowth<T>(): Promise<T | null> {
+  return (await readServerGrowth()).state as T | null;
 }
 
 /**
@@ -109,4 +114,14 @@ export function scheduleGrowthPush(state: unknown, debounceMs = 1500): void {
   pendingOwner = getAssessmentIdentity();
   if (pushTimer) clearTimeout(pushTimer);
   pushTimer = setTimeout(() => { pushTimer = null; void flush(); }, debounceMs);
+}
+
+/** 马上写，并等结果。还在排队的那份作废，免得它晚到又盖回来。 */
+export async function pushGrowthNow(state: unknown): Promise<boolean> {
+  if (!isGrowthSyncAvailable()) return false;
+  if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+  pending = null;
+  pendingOwner = null;
+  await tracker.run(state, getAssessmentIdentity());
+  return tracker.getStatus().state === 'synced';
 }

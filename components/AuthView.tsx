@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { register as apiRegister, login as apiLogin, type PublicUser } from '../services/authService';
 import { initialAvatar } from '../services/imageFallback';
 import { features } from '../services/features';
+import { legalTextReady } from '../content/legal';
+import { recordSignupConsent } from '../services/signupConsent';
+import LegalDialog, { type LegalTab } from './LegalDialog';
 
 interface AuthViewProps {
   onLogin: (userData: any) => void;
@@ -30,6 +33,8 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(false);
+  const [legal, setLegal] = useState<LegalTab | null>(null);
 
   const switchMode = (next: Mode) => { setMode(next); setAuthError(null); };
 
@@ -44,6 +49,7 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
       const n = name.trim();
       if (n.length < 1) return t('auth.validation.nameRequired');
       if (n.length > 64) return t('auth.validation.nameTooLong');
+      if (!agreed) return t(legalTextReady() ? 'auth.consent.requiredTerms' : 'auth.consent.requiredData');
     }
     return null;
   };
@@ -69,6 +75,7 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
       const user = mode === 'register'
         ? await apiRegister(email.trim(), password, name.trim())
         : await apiLogin(email.trim(), password);
+      if (mode === 'register') recordSignupConsent(user.id);
       onLogin(toAppUser(user));
     } catch (e: any) {
       const status: number | undefined = e?.status;
@@ -167,6 +174,27 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
             </p>
           </div>
 
+          {mode === 'register' && (
+            <div>
+              <label className="flex items-center gap-3 min-h-[44px] text-sm leading-relaxed text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={e => setAgreed(e.target.checked)}
+                  className="w-5 h-5 shrink-0 accent-blue-900"
+                />
+                {t(legalTextReady() ? 'auth.consent.terms' : 'auth.consent.data')}
+              </label>
+              <div className="ml-8 flex flex-wrap gap-x-5">
+                {(legalTextReady() ? (['terms', 'privacy'] as const) : (['data'] as const)).map(k => (
+                  <button key={k} type="button" onClick={() => setLegal(k)} className="h-11 text-sm font-medium text-blue-900 underline underline-offset-4">
+                    {t(`auth.consent.read.${k}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {authError && (
             <p role="alert" className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm text-rose-800">{authError}</p>
           )}
@@ -194,6 +222,7 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
           </button>
         )}
       </div>
+      {legal && <LegalDialog initial={legal} onClose={() => setLegal(null)} />}
     </main>
   );
 };
