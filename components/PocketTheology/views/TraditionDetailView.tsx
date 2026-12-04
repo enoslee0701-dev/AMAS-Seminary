@@ -22,15 +22,15 @@ const TraditionDetailView: React.FC<{ traditionId: string }> = ({ traditionId })
             </div>
             <p className="font-extrabold text-[14px]" style={{ color: t.titleColor }}>{t.shortIntro}</p>
           </div>
-          <p className="text-[10px] font-bold uppercase tracking-widest mb-1.5" style={{ color: t.titleColor }}>核心强调</p>
+          <p className="text-[12px] font-bold uppercase tracking-widest mb-1.5" style={{ color: t.titleColor }}>核心强调</p>
           <div className="flex flex-wrap" style={{ gap: 4 }}>
             {t.coreEmphases.map(e => (
-              <span key={e} className="text-[10px] font-bold px-2 py-1 rounded-full" style={{ background: '#FFFFFF', color: t.titleColor }}>{e}</span>
+              <span key={e} className="text-[12px] font-bold px-2 py-1 rounded-full" style={{ background: '#FFFFFF', color: t.titleColor }}>{e}</span>
             ))}
           </div>
         </div>
         {t.family !== '共同核心' && (
-          <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 mb-3 text-amber-900 text-[11px] leading-relaxed">
+          <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 mb-3 text-amber-900 text-[12px] leading-relaxed">
             <p className="font-bold mb-0.5">视角说明</p>
             本路线介绍该传统的历史、神学与敬拜实践，不代表平台要求用户接受全部立场。
           </div>
@@ -46,7 +46,7 @@ const TraditionDetailView: React.FC<{ traditionId: string }> = ({ traditionId })
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-[13px] font-bold text-slate-900 truncate">{l.title}</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">{l.estimatedMinutes} 分钟 · +{l.xpReward} XP {!isPlayable && '· 敬请期待'}</p>
+                  <p className="text-[12px] text-slate-500 mt-0.5">{l.estimatedMinutes} 分钟 · +{l.xpReward} XP {!isPlayable && '· 敬请期待'}</p>
                 </div>
                 {isPlayable && <ChevronRight size={14} className="text-slate-300 flex-shrink-0" />}
               </button>

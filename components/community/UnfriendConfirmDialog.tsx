@@ -40,7 +40,7 @@ const UnfriendConfirmDialog: React.FC<UnfriendConfirmDialogProps> = ({
         <p className="text-[13px] text-slate-600 leading-relaxed mb-1">
           确定要解除与「{target.name}」的好友关系吗？
         </p>
-        <p className="text-[11px] text-slate-400 leading-relaxed mb-5">
+        <p className="text-[12px] text-slate-500 leading-relaxed mb-5">
           解除之后需要重新发送申请并等对方同意才能加回来。已有的会话记录不会被删除。
         </p>
         <div className="flex space-x-3">

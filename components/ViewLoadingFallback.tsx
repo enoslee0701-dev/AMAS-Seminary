@@ -14,7 +14,7 @@ import { Loader2 } from 'lucide-react';
  */
 const ViewLoadingFallback: React.FC = () => (
   <div className="flex-1 flex flex-col items-center justify-center bg-slate-50 text-slate-500 py-20">
-    <Loader2 size={28} className="animate-spin mb-3 text-slate-400" />
+    <Loader2 size={28} className="animate-spin mb-3 text-slate-500" />
     <p className="text-sm font-medium">加载中…</p>
   </div>
 );

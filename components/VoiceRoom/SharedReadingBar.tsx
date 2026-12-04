@@ -54,7 +54,7 @@ const SharedReadingBar: React.FC<Props> = ({
   if (status === 'unavailable') {
     return (
       <Shell>
-        <span className="text-[11px] text-white/45">共同读经需要连接服务器</span>
+        <span className="text-[12px] text-white/45">共同读经需要连接服务器</span>
       </Shell>
     );
   }
@@ -77,15 +77,15 @@ const SharedReadingBar: React.FC<Props> = ({
       <div className="flex items-center gap-2 min-w-0">
         <BookOpen size={13} className="text-blue-300/70 shrink-0" />
         {status === 'loading' && !position ? (
-          <span className="text-[11px] text-white/45">正在获取房间阅读进度…</span>
+          <span className="text-[12px] text-white/45">正在获取房间阅读进度…</span>
         ) : roomLabel ? (
           <>
-            <span className="text-[11px] text-white/45 shrink-0">房间正在阅读</span>
+            <span className="text-[12px] text-white/45 shrink-0">房间正在阅读</span>
             <span className="text-[12px] font-bold text-white truncate">{roomLabel}</span>
           </>
         ) : (
           // 没有共享位置是合法状态，如实说明，不编一个默认章节出来
-          <span className="text-[11px] text-white/45">尚未设置共同阅读位置</span>
+          <span className="text-[12px] text-white/45">尚未设置共同阅读位置</span>
         )}
       </div>
 
@@ -93,7 +93,7 @@ const SharedReadingBar: React.FC<Props> = ({
       {status === 'error' && (
         <div className="flex items-center gap-1.5 mt-1.5">
           <AlertTriangle size={11} className="text-amber-400/80 shrink-0" />
-          <span className="text-[10.5px] text-amber-200/70">
+          <span className="text-[12px] text-amber-200/70">
             {error === 'FORBIDDEN' ? '没有权限查看房间阅读进度' : '房间阅读进度暂时无法同步'}
           </span>
         </div>
@@ -102,13 +102,13 @@ const SharedReadingBar: React.FC<Props> = ({
       {/* 暂停跟随时必须让用户知道自己在哪、房间在哪 */}
       {position && !following && (
         <div className="mt-2 rounded-lg bg-black/25 border border-white/10 px-2.5 py-2">
-          <p className="text-[10.5px] text-white/60 leading-relaxed">
+          <p className="text-[12px] text-white/60 leading-relaxed">
             你已暂停跟随房间阅读，当前自己在读 <b className="text-white/85">{localLabel}</b>
             {!atRoomPosition && <> · 房间当前：<b className="text-white/85">{roomLabel}</b></>}
           </p>
           <button
             onClick={() => { setFollowing(true); onGoToRoom(); }}
-            className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-blue-300 active:scale-95"
+            className="mt-1.5 inline-flex items-center gap-1 text-[12px] font-bold text-blue-300 active:scale-95"
           >
             <CornerUpLeft size={12} /> 回到房间进度
           </button>
@@ -119,7 +119,7 @@ const SharedReadingBar: React.FC<Props> = ({
         {position && following && (
           <button
             onClick={() => setFollowing(false)}
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold bg-white/10 text-white/70 active:scale-95"
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold bg-white/10 text-white/70 active:scale-95"
           >
             <PauseCircle size={11} /> 暂停跟随
           </button>
@@ -127,7 +127,7 @@ const SharedReadingBar: React.FC<Props> = ({
         {position && !following && (
           <button
             onClick={() => { setFollowing(true); onGoToRoom(); }}
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold bg-blue-500/25 text-blue-200 active:scale-95"
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold bg-blue-500/25 text-blue-200 active:scale-95"
           >
             <Radio size={11} /> 跟随阅读
           </button>
@@ -141,7 +141,7 @@ const SharedReadingBar: React.FC<Props> = ({
           <button
             onClick={onPublish}
             disabled={publishing || atRoomPosition}
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold bg-amber-500/25 text-amber-200 active:scale-95 disabled:opacity-40"
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold bg-amber-500/25 text-amber-200 active:scale-95 disabled:opacity-40"
           >
             <Megaphone size={11} />
             {publishing ? '同步中…' : atRoomPosition ? '房间已在此处' : `带领大家读 ${localLabel}`}
@@ -157,7 +157,7 @@ const SharedReadingBar: React.FC<Props> = ({
           <button
             onClick={onToggleAutoShare}
             aria-pressed={autoShare}
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10.5px] font-bold active:scale-95 ${
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-bold active:scale-95 ${
               autoShare ? 'bg-emerald-500/25 text-emerald-200' : 'bg-white/10 text-white/70'}`}
           >
             <Radio size={11} /> {autoShare ? '正在同步我的位置' : '同步我的位置'}
@@ -167,7 +167,7 @@ const SharedReadingBar: React.FC<Props> = ({
 
       {/* 停下来了就说清为什么。不说「已同步」，也不替服务器断言它没收到。 */}
       {autoShareNote && (
-        <p role="status" className="mt-1.5 text-[10.5px] text-amber-200/75 leading-relaxed">
+        <p role="status" className="mt-1.5 text-[12px] text-amber-200/75 leading-relaxed">
           {autoShareNote}
         </p>
       )}

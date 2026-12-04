@@ -1,4 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
+import { press } from './ui/press';
 import { ChevronLeft, Bell, Search, Plus, Edit2, Trash2, X, Settings, ChevronDown, ChevronUp, AlertOctagon, Info, AlertTriangle } from 'lucide-react';
 import { NewsItem } from '../types';
 import { createAnnouncement, deleteAnnouncement } from '../services/announcementsService';
@@ -222,21 +223,21 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
       case 'Urgent':
         return {
           container: 'border-rose-100 bg-white',
-          iconContainer: 'bg-rose-50 text-rose-500 shadow-[0_4px_12px_rgba(244,63,94,0.15)]',
-          badge: 'bg-rose-500 text-white border-rose-600',
+          iconContainer: 'bg-rose-50 text-rose-700 shadow-[0_4px_12px_rgba(244,63,94,0.15)]',
+          badge: 'bg-rose-600 text-white border-rose-600',
           title: 'text-rose-900',
         };
       case 'Event':
         return {
           container: 'border-slate-100 bg-white',
-          iconContainer: 'bg-amber-50 text-amber-500 shadow-[0_4px_12px_rgba(245,158,11,0.1)]',
-          badge: 'bg-amber-500 text-white border-amber-600',
+          iconContainer: 'bg-amber-50 text-amber-700 shadow-[0_4px_12px_rgba(245,158,11,0.1)]',
+          badge: 'bg-amber-700 text-white border-amber-600',
           title: 'text-slate-900',
         };
       default:
         return {
           container: 'border-slate-100 bg-white',
-          iconContainer: 'bg-blue-50 text-blue-500 shadow-[0_4px_12px_rgba(59,130,246,0.1)]',
+          iconContainer: 'bg-blue-50 text-blue-700 shadow-[0_4px_12px_rgba(59,130,246,0.1)]',
           badge: 'bg-blue-600 text-white border-blue-700',
           title: 'text-slate-900',
         };
@@ -248,7 +249,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
       {/* Official Header */}
       <div className="sticky top-0 z-40 bg-white border-b border-slate-200 px-4 pt-safe-top pb-3 flex items-center justify-between shadow-sm">
         <div className="flex items-center">
-          <button onClick={onBack} className="p-2 -ml-2 rounded-full hover:bg-slate-100 text-slate-600 transition">
+          <button aria-label="返回" onClick={onBack} className="tap p-2 -ml-2 rounded-full hover:bg-slate-100 text-slate-600 transition">
             <ChevronLeft size={24} />
           </button>
           <div className="ml-2">
@@ -261,7 +262,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
               onClick={() => setIsManageMode(!isManageMode)}
               aria-label={isManageMode ? '退出公告管理模式' : '进入公告管理模式'}
               aria-pressed={isManageMode}
-              className={`p-2 rounded-full transition-all ${isManageMode ? 'bg-blue-900 text-white shadow-md' : 'bg-slate-50 text-slate-400 hover:bg-slate-100'}`}
+              className={`tap p-2 rounded-full transition-all ${isManageMode ? 'bg-blue-900 text-white shadow-md' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'}`}
               title="管理模式"
             >
               <Settings size={20} />
@@ -273,11 +274,11 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
       {/* Filter & Add Bar */}
       <div className="p-4 bg-white border-b border-slate-100 flex items-center space-x-3">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-          <input 
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} />
+          <input aria-label="搜寻重要通告" 
             type="text" 
             placeholder="搜寻重要通告..." 
-            className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-2.5 text-sm font-medium text-black focus:ring-2 focus:ring-blue-900/10 focus:border-blue-900 focus:bg-white outline-none transition-all placeholder:text-slate-400"
+            className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-3 text-sm font-medium text-black focus:ring-2 focus:ring-blue-900/10 focus:border-blue-900 focus:bg-white outline-none transition-all placeholder:text-slate-500"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -305,8 +306,8 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
             data-testid="feed-status"
             role="status"
             className={feedNotice.tone === 'warn'
-              ? 'p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed'
-              : 'p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 leading-relaxed'}
+              ? 'p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[12px] text-amber-800 leading-relaxed'
+              : 'p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[12px] text-slate-600 leading-relaxed'}
           >
             <p>{feedNotice.text}</p>
             {onReload && feedNotice.canRetry && (
@@ -314,7 +315,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                 type="button"
                 onClick={onReload}
                 /* 与首页那颗同一触控标准：44 高，视觉不变（见 Dashboard 里的说明） */
-                className="mt-1 inline-flex items-center px-3.5 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+                className="mt-1 inline-flex items-center px-3.5 rounded-full bg-amber-700 text-white text-[12px] font-bold"
                 style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
               >
                 重新加载公告
@@ -351,7 +352,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                 className={`rounded-2xl border transition-all duration-300 overflow-hidden shadow-[0_2px_12px_-3px_rgba(0,0,0,0.06)] ${styles.container} ${isExpanded ? 'ring-2 ring-blue-900/5 shadow-lg scale-[1.01]' : 'hover:border-slate-200'}`}
               >
                 <div 
-                  onClick={() => toggleExpand(item.id)}
+                  {...press(() => toggleExpand(item.id))}
                   className="p-4 flex items-start cursor-pointer active:bg-slate-50 transition-colors"
                 >
                   <div className={`w-12 h-12 rounded-full flex items-center justify-center mr-4 shrink-0 transition-transform duration-300 ${isExpanded ? 'scale-105' : ''} ${styles.iconContainer}`}>
@@ -360,10 +361,10 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                   
                   <div className="flex-1 min-w-0 pr-2">
                     <div className="flex items-center space-x-2 mb-1">
-                      <span className={`text-[8px] font-black px-1.5 py-0.5 rounded border uppercase tracking-wider ${styles.badge}`}>
+                      <span className={`text-[12px] font-black px-1.5 py-0.5 rounded border uppercase tracking-wider ${styles.badge}`}>
                         {getTypeText(item.type)}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-medium flex items-center">
+                      <span className="text-[12px] text-slate-500 font-medium flex items-center">
                         {item.date}
                       </span>
                     </div>
@@ -380,10 +381,10 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                             界面看着改成功了，而公告是发给所有人看的 ——
                             别人那边一个字都没变。那是凭空假装成功。
                             要改就删掉重发；等服务端有了编辑端点再放回来。 */}
-                        <button onClick={() => initiateDelete(item.id)} aria-label={`删除公告 ${item.title}`} className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"><Trash2 size={16}/></button>
+                        <button onClick={() => initiateDelete(item.id)} aria-label={`删除公告 ${item.title}`} className="tap p-2 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-all"><Trash2 size={16}/></button>
                       </div>
                     ) : (
-                      <div className={`p-1 rounded-full transition-all duration-300 ${isExpanded ? 'bg-blue-900 text-white rotate-180' : 'bg-slate-50 text-slate-400'}`}>
+                      <div className={`p-1 rounded-full transition-all duration-300 ${isExpanded ? 'bg-blue-900 text-white rotate-180' : 'bg-slate-50 text-slate-500'}`}>
                         <ChevronDown size={14} />
                       </div>
                     )}
@@ -397,14 +398,14 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                   <div className="px-5 pb-5 pt-2 border-t border-slate-50">
                     <div className="bg-slate-50/50 rounded-xl p-4 border border-slate-100 mt-2">
                        <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap font-serif">
-                          {item.content || <span className="text-slate-400 italic">管理员暂未录入通告详情。</span>}
+                          {item.content || <span className="text-slate-500 italic">管理员暂未录入通告详情。</span>}
                        </p>
                     </div>
                     <div className="mt-4 flex justify-between items-center">
-                       <p className="text-[9px] text-slate-300 font-bold uppercase tracking-widest">AMAS 学院通告</p>
+                       <p className="text-[12px] text-slate-300 font-bold uppercase tracking-widest">AMAS 学院通告</p>
                        <button 
                          onClick={() => toggleExpand(item.id)}
-                         className="text-[10px] font-bold text-blue-900 flex items-center hover:underline"
+                         className="text-[12px] font-bold text-blue-900 flex items-center hover:underline"
                        >
                          收起 <ChevronUp size={12} className="ml-0.5" />
                        </button>
@@ -421,7 +422,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-[110] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in">
           <div className="bg-white w-full max-w-[300px] rounded-[2rem] p-6 shadow-2xl relative animate-scale-in text-center">
-            <div className="w-16 h-16 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-4 border border-rose-100">
+            <div className="w-16 h-16 bg-rose-50 text-rose-700 rounded-full flex items-center justify-center mx-auto mb-4 border border-rose-100">
               <AlertTriangle size={32} />
             </div>
             <h3 className="text-lg font-bold text-slate-900 mb-2">删除此通告？</h3>
@@ -449,20 +450,20 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
       {showEditModal && (
         <div className="fixed inset-0 z-[100] bg-slate-900/70 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-7 shadow-2xl relative animate-scale-in flex flex-col max-h-[90vh] overflow-hidden">
-            <button onClick={() => setShowEditModal(false)} className="absolute top-6 right-6 text-slate-300 hover:text-slate-900 transition-colors z-10">
+            <button aria-label="关闭" onClick={() => setShowEditModal(false)} className="tap absolute top-6 right-6 text-slate-300 hover:text-slate-900 transition-colors z-10">
               <X size={24} />
             </button>
             
             <div className="mb-8">
               <h3 className="text-2xl font-black text-slate-900 tracking-tight">{editingItem ? '修改通告详情' : '发布官方通告'}</h3>
-              <p className="text-xs text-slate-400 mt-1 font-medium">请确保内容准确无误后再发布。</p>
+              <p className="text-xs text-slate-500 mt-1 font-medium">请确保内容准确无误后再发布。</p>
             </div>
 
             <form onSubmit={handleAddEditNews} className="space-y-5 flex-1 flex flex-col min-h-0">
               <div className="flex-1 overflow-y-auto space-y-5 pr-2 custom-scrollbar">
                 <div className="group">
-                  <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1 group-focus-within:text-blue-600 transition-colors">通告标题</label>
-                  <input 
+                  <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1 group-focus-within:text-blue-600 transition-colors">通告标题</label>
+                  <input aria-label="通告标题" 
                     className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3.5 text-[15px] text-black focus:ring-2 focus:ring-blue-900/5 focus:border-blue-900 focus:bg-white outline-none transition-all placeholder:text-slate-300 font-bold"
                     placeholder="请输入简洁明了的标题"
                     value={newsForm.title}
@@ -473,8 +474,8 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">发布日期</label>
-                    <input 
+                    <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">发布日期</label>
+                    <input aria-label="发布日期" 
                       type="date"
                       className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-black focus:ring-2 focus:ring-blue-900/5 focus:border-blue-900 outline-none transition-all font-bold"
                       value={newsForm.date}
@@ -482,9 +483,9 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">紧急程度</label>
+                    <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1">紧急程度</label>
                     <div className="relative">
-                      <select 
+                      <select aria-label="紧急程度" 
                         className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 text-sm text-black focus:ring-2 focus:ring-blue-900/5 focus:border-blue-900 outline-none transition-all appearance-none font-bold"
                         value={newsForm.type}
                         onChange={e => setNewsForm({ ...newsForm, type: e.target.value as any })}
@@ -493,14 +494,14 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                         <option value="Event">活动 (学院公告)</option>
                         <option value="Urgent">紧急 (重要通报)</option>
                       </select>
-                      <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                      <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
                     </div>
                   </div>
                 </div>
 
                 <div className="group">
-                  <label className="block text-[11px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1 group-focus-within:text-blue-600 transition-colors">正文内容</label>
-                  <textarea 
+                  <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2 ml-1 group-focus-within:text-blue-600 transition-colors">正文内容</label>
+                  <textarea aria-label="正文内容" 
                     className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-4 text-[15px] text-black focus:ring-2 focus:ring-blue-900/5 focus:border-blue-900 focus:bg-white outline-none transition-all placeholder:text-slate-300 font-medium h-48 resize-none leading-relaxed"
                     placeholder="请输入通告正文，支持多行输入..."
                     value={newsForm.content}
@@ -512,7 +513,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
               <div className="pt-2">
                 {/* 校验与失败原因必须看得见 —— 写了没人读的状态跟没写一样。 */}
                 {formError && (
-                  <p role="alert" className="mb-3 text-[12px] font-semibold text-rose-600 leading-relaxed">
+                  <p role="alert" className="mb-3 text-[12px] font-semibold text-rose-700 leading-relaxed">
                     {formError}
                   </p>
                 )}
@@ -527,7 +528,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                 <button 
                   type="button"
                   onClick={() => setShowEditModal(false)}
-                  className="w-full text-xs text-slate-400 font-black py-2 uppercase tracking-[0.2em] hover:text-slate-600 transition-colors"
+                  className="w-full text-xs text-slate-500 font-black py-2 uppercase tracking-[0.2em] hover:text-slate-600 transition-colors"
                 >
                   放弃更改
                 </button>

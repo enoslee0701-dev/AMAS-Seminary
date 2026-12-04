@@ -42,7 +42,7 @@ const GrowthSyncNotice: React.FC = () => {
     <div
       data-testid="growth-sync-notice"
       role="status"
-      className="mx-4 mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+      className="mx-4 mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[12px] text-amber-800 leading-relaxed"
     >
       <p>{head}</p>
       {status.retryable && (
@@ -53,7 +53,7 @@ const GrowthSyncNotice: React.FC = () => {
             setRetrying(true);
             try { await retryGrowthPush(); } finally { setRetrying(false); }
           }}
-          className="mt-2 inline-flex items-center px-3.5 rounded-full bg-amber-600 text-white text-[11px] font-bold disabled:opacity-60"
+          className="mt-2 inline-flex items-center px-3.5 rounded-full bg-amber-700 text-white text-[12px] font-bold disabled:opacity-60"
           style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
         >
           {retrying ? '正在重试…' : '重试同步'}

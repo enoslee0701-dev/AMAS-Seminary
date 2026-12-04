@@ -82,7 +82,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
 
           <button
             onClick={this.toggleDetails}
-            className="w-full flex items-center justify-center text-xs text-slate-400 hover:text-slate-200 transition-colors mb-2"
+            className="w-full min-h-[44px] flex items-center justify-center text-sm text-slate-300 hover:text-slate-200 transition-colors mb-2"
           >
             {t('errorBoundary.viewDetails')}
             {showDetails ? <ChevronUp size={14} className="ml-1" /> : <ChevronDown size={14} className="ml-1" />}
@@ -94,7 +94,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
                 {message}
               </pre>
               {componentStack && (
-                <pre className="mt-2 text-[10px] text-slate-500 whitespace-pre-wrap break-all font-mono">
+                <pre className="mt-2 text-[12px] text-slate-500 whitespace-pre-wrap break-all font-mono">
                   {componentStack.trim()}
                 </pre>
               )}
@@ -104,14 +104,14 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
           <div className="grid grid-cols-2 gap-2 mt-2">
             <button
               onClick={this.handleReload}
-              className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 transition-colors text-sm font-semibold"
+              className="flex items-center justify-center px-3 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 transition-colors text-sm font-semibold"
             >
               <RefreshCw size={14} className="mr-1.5" />
               {t('errorBoundary.reload')}
             </button>
             <button
               onClick={this.handleContact}
-              className="flex items-center justify-center px-3 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 active:bg-slate-800 transition-colors text-sm font-semibold"
+              className="flex items-center justify-center px-3 min-h-[44px] rounded-xl bg-slate-700 hover:bg-slate-600 active:bg-slate-800 transition-colors text-sm font-semibold"
             >
               <Mail size={14} className="mr-1.5" />
               {t('errorBoundary.contactSupport')}

@@ -36,10 +36,10 @@ const PrivacyPanel: React.FC<{ user: UserProfile }> = ({ user }) => {
 
       <div className="space-y-2">
         <button type="button" onClick={() => setLegalOpen(true)} className={ROW}>
-          App 会保存哪些资料<ChevronRight size={18} className="text-slate-400" aria-hidden="true" />
+          App 会保存哪些资料<ChevronRight size={18} className="text-slate-500" aria-hidden="true" />
         </button>
         <button type="button" onClick={() => { void exportData(); }} disabled={busy} className={ROW}>
-          {busy ? '正在整理…' : '导出我的资料'}<ChevronRight size={18} className="text-slate-400" aria-hidden="true" />
+          {busy ? '正在整理…' : '导出我的资料'}<ChevronRight size={18} className="text-slate-500" aria-hidden="true" />
         </button>
         {note && <p role="status" className="px-1 text-sm text-slate-700">{note}</p>}
       </div>

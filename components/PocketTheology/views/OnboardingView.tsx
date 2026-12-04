@@ -66,11 +66,11 @@ const OnboardingView: React.FC = () => {
       {/* Progress bar */}
       <div className="px-4 flex items-center" style={{ gap: 6 }}>
         {/* 实测 30×32。引导页右上角的「跳过」是这一屏的出口之一，补到 44。 */}
-        <button onClick={skipOnboarding} className="text-[11px] text-white/60 font-bold py-2 pr-2 min-w-[44px] min-h-[44px] flex items-center justify-end">跳过</button>
+        <button onClick={skipOnboarding} className="text-[12px] text-white/60 font-bold py-2 pr-2 min-w-[44px] min-h-[44px] flex items-center justify-end">跳过</button>
         <div className="flex-1 h-1 bg-white/10 rounded-full overflow-hidden">
           <div className="h-full bg-[#E8C98C] rounded-full transition-all" style={{ width: `${(step / 4) * 100}%` }} />
         </div>
-        <span className="text-[11px] font-black text-white/60 tracking-widest">{step}/4</span>
+        <span className="text-[12px] font-black text-white/60 tracking-widest">{step}/4</span>
       </div>
 
       <div className="flex-1 px-6 py-8 overflow-y-auto">
@@ -85,13 +85,13 @@ const OnboardingView: React.FC = () => {
               开始 <ChevronRight size={16} strokeWidth={3} />
             </button>
             {/* 实测 55×17，纯文字。padding 撑到 44 再用等量负 margin 还原布局。 */}
-            <button onClick={skipOnboarding} className="block mx-auto mt-4 text-[11px] text-white/50 font-bold min-h-[44px] -my-3.5 py-3.5">先到处看看</button>
+            <button onClick={skipOnboarding} className="block mx-auto mt-4 text-[12px] text-white/50 font-bold min-h-[44px] -my-3.5 py-3.5">先到处看看</button>
           </div>
         )}
 
         {step === 1 && (
           <div className="animate-fade-in">
-            <p className="text-[10px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">问题 1 / 3</p>
+            <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">问题 1 / 3</p>
             <h2 className="text-[22px] font-black mb-2 leading-tight">你目前的信仰状态是？</h2>
             <p className="text-[12px] text-white/60 mb-6">诚实选择最贴近你的，没有对错。</p>
             <div className="space-y-2.5">
@@ -107,7 +107,7 @@ const OnboardingView: React.FC = () => {
                   }}
                 >
                   <p className="text-[14px] font-black leading-tight">{opt.label}</p>
-                  <p className="text-[11px] mt-0.5 opacity-80">{opt.desc}</p>
+                  <p className="text-[12px] mt-0.5 opacity-80">{opt.desc}</p>
                 </button>
               ))}
             </div>
@@ -116,7 +116,7 @@ const OnboardingView: React.FC = () => {
 
         {step === 2 && (
           <div className="animate-fade-in">
-            <p className="text-[10px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">问题 2 / 3</p>
+            <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">问题 2 / 3</p>
             <h2 className="text-[22px] font-black mb-2 leading-tight">你愿意每天投入多少时间？</h2>
             <p className="text-[12px] text-white/60 mb-6">小而稳，胜过大而稀。</p>
             <div className="space-y-2.5">
@@ -132,7 +132,7 @@ const OnboardingView: React.FC = () => {
                   }}
                 >
                   <p className="text-[14px] font-black leading-tight">{opt.label}</p>
-                  <p className="text-[11px] mt-0.5 opacity-80">{opt.desc}</p>
+                  <p className="text-[12px] mt-0.5 opacity-80">{opt.desc}</p>
                 </button>
               ))}
             </div>
@@ -142,7 +142,7 @@ const OnboardingView: React.FC = () => {
 
         {step === 3 && (
           <div className="animate-fade-in">
-            <p className="text-[10px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">问题 3 / 3</p>
+            <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">问题 3 / 3</p>
             <h2 className="text-[22px] font-black mb-2 leading-tight">你的教会背景？</h2>
             <p className="text-[12px] text-white/60 mb-6">用于推荐适合你的传统路线。可以选「不确定」。</p>
             <div className="space-y-2">
@@ -158,7 +158,7 @@ const OnboardingView: React.FC = () => {
                   }}
                 >
                   <p className="text-[13px] font-black leading-tight">{opt.label}</p>
-                  <p className="text-[10px] mt-0.5 opacity-80">{opt.desc}</p>
+                  <p className="text-[12px] mt-0.5 opacity-80">{opt.desc}</p>
                 </button>
               ))}
             </div>
@@ -171,23 +171,23 @@ const OnboardingView: React.FC = () => {
             <div className="w-20 h-20 rounded-full bg-[#E8C98C] flex items-center justify-center mx-auto mb-5 shadow-2xl animate-scale-in">
               <Check size={42} className="text-[#04285F]" strokeWidth={3.5} />
             </div>
-            <p className="text-[10px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">为你推荐</p>
+            <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">为你推荐</p>
             <h2 className="text-[26px] font-black mb-2 leading-tight">{recLevel?.id} · {recLevel?.title}</h2>
             <p className="text-[13px] text-white/70 mb-1">「{recLevel?.friendlyTitle}」</p>
             <p className="text-[12px] text-white/60 mb-6 max-w-xs mx-auto leading-relaxed">{recLevel?.description}</p>
 
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 mb-6 max-w-xs mx-auto border border-white/10">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] text-white/70">每日目标</span>
+                <span className="text-[12px] text-white/70">每日目标</span>
                 <span className="text-[13px] font-black text-[#E8C98C]">{time} 分钟</span>
               </div>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[11px] text-white/70">起始等级</span>
+                <span className="text-[12px] text-white/70">起始等级</span>
                 <span className="text-[13px] font-black">{recLevel?.id}</span>
               </div>
               {recTrad && (
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] text-white/70">关注传统</span>
+                  <span className="text-[12px] text-white/70">关注传统</span>
                   <span className="text-[13px] font-black">{recTrad.name}</span>
                 </div>
               )}

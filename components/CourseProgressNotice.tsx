@@ -96,7 +96,7 @@ const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
       <div
         data-testid="course-progress-notice"
         role="status"
-        className="mx-4 mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+        className="mx-4 mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[12px] text-amber-800 leading-relaxed"
       >
         {/* 只说这台设备这一件事：云端那条没跑，就不替它说任何话。 */}
         <p>{justSaved
@@ -106,7 +106,7 @@ const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
           <button
             type="button"
             onClick={doRetryLocal}
-            className="mt-2 inline-flex items-center px-3.5 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+            className="mt-2 inline-flex items-center px-3.5 rounded-full bg-amber-700 text-white text-[12px] font-bold"
             style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
           >
             再试一次保存到这台设备
@@ -163,7 +163,7 @@ const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
     <div
       data-testid="course-progress-notice"
       role="status"
-      className="mx-4 mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+      className="mx-4 mb-3 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[12px] text-amber-800 leading-relaxed"
     >
       <p>{head}</p>
       {/* 本机那份也补得回来时，给一条**只管这台设备**的路：
@@ -172,7 +172,7 @@ const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
         <button
           type="button"
           onClick={doRetryLocal}
-          className="mt-2 mr-2 inline-flex items-center px-3.5 rounded-full bg-white border border-amber-300 text-amber-800 text-[11px] font-bold"
+          className="mt-2 mr-2 inline-flex items-center px-3.5 rounded-full bg-white border border-amber-300 text-amber-800 text-[12px] font-bold"
           style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
         >
           再试一次保存到这台设备
@@ -188,7 +188,7 @@ const CourseProgressNotice: React.FC<{ courseId: string }> = ({ courseId }) => {
             setRetrying(true);
             try { await retryCourseProgress(courseId); } finally { setRetrying(false); }
           }}
-          className="mt-2 inline-flex items-center px-3.5 rounded-full bg-amber-600 text-white text-[11px] font-bold disabled:opacity-60"
+          className="mt-2 inline-flex items-center px-3.5 rounded-full bg-amber-700 text-white text-[12px] font-bold disabled:opacity-60"
           style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
         >
           {retrying ? '正在重试…' : '重试保存进度'}

@@ -509,17 +509,17 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     { icon: Users, tint: 'blue', value: friendCount, label: '我的好友', to: ViewState.COMMUNITY },
   ] as const;
   const tintMap: Record<string, string> = {
-    emerald: 'bg-emerald-50 text-emerald-500',
-    rose: 'bg-rose-50 text-rose-500',
-    blue: 'bg-blue-50 text-blue-500',
+    emerald: 'bg-emerald-50 text-emerald-700',
+    rose: 'bg-rose-50 text-rose-700',
+    blue: 'bg-blue-50 text-blue-700',
   };
 
   // Quick links to real feature views (everyone).
   const quickLinks = [
     { icon: Sparkles, label: '口袋神学', desc: '每天几分钟的神学微课', to: ViewState.POCKET_THEOLOGY, tint: 'text-violet-600 bg-violet-50' },
-    { icon: Megaphone, label: '校园公告', desc: '最新通知与活动', to: ViewState.ALL_ANNOUNCEMENTS, tint: 'text-amber-600 bg-amber-50' },
-    { icon: Building2, label: '学院介绍', desc: '关于 AMAS 与院系', to: ViewState.COLLEGE_OVERVIEW, tint: 'text-sky-600 bg-sky-50' },
-    { icon: Handshake, label: '招生合作', desc: '教会与机构合作', to: ViewState.COOPERATION, tint: 'text-teal-600 bg-teal-50' },
+    { icon: Megaphone, label: '校园公告', desc: '最新通知与活动', to: ViewState.ALL_ANNOUNCEMENTS, tint: 'text-amber-700 bg-amber-50' },
+    { icon: Building2, label: '学院介绍', desc: '关于 AMAS 与院系', to: ViewState.COLLEGE_OVERVIEW, tint: 'text-sky-700 bg-sky-50' },
+    { icon: Handshake, label: '招生合作', desc: '教会与机构合作', to: ViewState.COOPERATION, tint: 'text-teal-700 bg-teal-50' },
   ];
 
   // Admin/dean-only management entries (reuse the real views, which expose
@@ -529,7 +529,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
       ? [{ icon: GraduationCap, label: '课程管理', desc: '新增 / 编辑课程与章节', to: ViewState.COURSES, tint: 'text-indigo-600 bg-indigo-50' }]
       : []),
     { icon: LibraryIcon, label: '图书管理', desc: '维护图书馆藏书', to: ViewState.LIBRARY, tint: 'text-cyan-600 bg-cyan-50' },
-    { icon: Megaphone, label: '公告管理', desc: '发布与管理校园公告', to: ViewState.ALL_ANNOUNCEMENTS, tint: 'text-amber-600 bg-amber-50' },
+    { icon: Megaphone, label: '公告管理', desc: '发布与管理校园公告', to: ViewState.ALL_ANNOUNCEMENTS, tint: 'text-amber-700 bg-amber-50' },
   ];
 
   // NOTE: these modals are plain JSX values (not `() => (...)` components).
@@ -546,7 +546,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
            <button
              onClick={closeEdit}
              aria-label="关闭"
-             className="relative p-2 bg-slate-50 rounded-full text-slate-400 before:absolute before:-inset-[6px] before:content-['']"
+             className="relative p-2 bg-slate-50 rounded-full text-slate-500 before:absolute before:-inset-[6px] before:content-['']"
            ><X size={18}/></button>
          </div>
          {/* Avatar picker: a circular preview with a camera icon overlay.
@@ -566,7 +566,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                <Camera size={20} className="text-white drop-shadow-md" />
              </div>
              {avatarBusy && (
-               <div className="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-[10px] font-bold">
+               <div className="absolute inset-0 bg-black/50 flex items-center justify-center text-white text-[12px] font-bold">
                  上传中…
                </div>
              )}
@@ -579,7 +579,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
              onChange={handleAvatarPick}
            />
            {avatarNote && (
-             <p role="status" className="mt-2 text-[11px] text-amber-700 leading-relaxed text-center px-2">
+             <p role="status" className="mt-2 text-[12px] text-amber-700 leading-relaxed text-center px-2">
                {avatarNote}
              </p>
            )}
@@ -619,7 +619,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                  placeholder="一句话介绍自己，例如人生经文或服事方向"
                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 outline-none resize-none"
                />
-               <p className="text-[10px] text-slate-400 mt-1 text-right">{editForm.bio.length}/120</p>
+               <p className="text-[12px] text-slate-500 mt-1 text-right">{editForm.bio.length}/120</p>
             </div>
          </div>
          <button
@@ -643,7 +643,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                <button
                  onClick={() => setSettingsPanel('menu')}
                  aria-label="返回"
-                 className="relative mr-2 p-1.5 rounded-full text-slate-500 hover:bg-slate-100 before:absolute before:-inset-[9px] before:content-['']"
+                 className="relative mr-2 p-1.5 rounded-full text-slate-600 hover:bg-slate-100 before:absolute before:-inset-[9px] before:content-['']"
                >
                  <ChevronRight size={16} className="rotate-180" />
                </button>
@@ -656,7 +656,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
            <button
              onClick={closeSettings}
              aria-label="关闭"
-             className="relative p-2 bg-slate-50 rounded-full text-slate-400 before:absolute before:-inset-[6px] before:content-['']"
+             className="relative p-2 bg-slate-50 rounded-full text-slate-500 before:absolute before:-inset-[6px] before:content-['']"
            ><X size={18}/></button>
          </div>
 
@@ -667,14 +667,14 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                   pulled t(...) on first render. */}
               <div className="w-full px-4 py-3 rounded-xl border border-slate-100 flex items-center justify-between">
                 <span className="text-sm font-medium">语言 / Language</span>
-                <div className="flex bg-slate-100 p-0.5 rounded-lg text-[11px] font-bold">
+                <div className="flex bg-slate-100 p-0.5 rounded-lg text-[12px] font-bold">
                   <button
                     onClick={() => handleLanguageChange('zh-CN')}
-                    className={`px-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md transition-colors ${currentLang === 'zh-CN' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500'}`}
+                    className={`px-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md transition-colors ${currentLang === 'zh-CN' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-600'}`}
                   >中文</button>
                   <button
                     onClick={() => handleLanguageChange('en')}
-                    className={`px-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md transition-colors ${currentLang === 'en' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500'}`}
+                    className={`px-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md transition-colors ${currentLang === 'en' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-600'}`}
                   >English</button>
                 </div>
               </div>
@@ -686,7 +686,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
               <div className="w-full px-4 py-3 rounded-xl border border-slate-100 flex items-center justify-between">
                 <div className="flex-1 mr-3">
                   <p className="text-sm font-medium">推送通知</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">课程更新、公告与好友消息提醒</p>
+                  <p className="text-[12px] text-slate-500 mt-0.5">课程更新、公告与好友消息提醒</p>
                 </div>
                 <button
                   onClick={() => handleTogglePush(!pushEnabled)}
@@ -705,12 +705,12 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                   ① 开关这个选择没能存到本机（注册本身是成了的）
                   ② 关掉之后，学院那边的注册记录撤没撤掉 */}
               {pushSaveFailed && (
-                <p role="status" className="px-1 text-[11px] font-semibold text-rose-600 leading-relaxed">
+                <p role="status" className="px-1 text-[12px] font-semibold text-rose-700 leading-relaxed">
                   这个开关没能存到这台设备上（浏览器存储可能已满或处于隐私模式），重开 App 会回到上一次保存的状态。
                 </p>
               )}
               {pushRevokeNote && (
-                <p role="status" className="px-1 text-[11px] font-semibold text-amber-700 leading-relaxed">
+                <p role="status" className="px-1 text-[12px] font-semibold text-amber-700 leading-relaxed">
                   {pushRevokeNote}
                 </p>
               )}
@@ -727,7 +727,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
               <button onClick={() => setSettingsPanel('about')} className="w-full text-left px-4 py-3 rounded-xl hover:bg-slate-50 text-sm font-medium border border-slate-100 transition-colors flex items-center justify-between">
                 <span>关于 AMAS</span><ChevronRight size={14} className="text-slate-300" />
               </button>
-              <button onClick={onLogout} className="w-full text-left px-4 py-3 rounded-xl hover:bg-rose-50 text-sm font-medium border border-rose-100 text-rose-600 transition-colors mt-4">退出登录</button>
+              <button onClick={onLogout} className="w-full text-left px-4 py-3 rounded-xl hover:bg-rose-50 text-sm font-medium border border-rose-100 text-rose-700 transition-colors mt-4">退出登录</button>
            </div>
          )}
 
@@ -739,8 +739,8 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
              <input type="password" value={pwForm.current} onChange={(e) => setPwForm({...pwForm, current: e.target.value})} aria-label="当前密码" placeholder="当前密码" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900" />
              <input type="password" value={pwForm.next} onChange={(e) => setPwForm({...pwForm, next: e.target.value})} aria-label="新密码（至少 8 位）" placeholder="新密码（至少 8 位）" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900" />
              <input type="password" value={pwForm.confirm} onChange={(e) => setPwForm({...pwForm, confirm: e.target.value})} aria-label="确认新密码" placeholder="确认新密码" className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900" />
-             {pwError && <p className="text-xs text-rose-600 font-semibold">{pwError}</p>}
-             {pwSaved && <p className="text-xs text-emerald-600 font-semibold">密码已更新</p>}
+             {pwError && <p className="text-xs text-rose-700 font-semibold">{pwError}</p>}
+             {pwSaved && <p className="text-xs text-emerald-700 font-semibold">密码已更新</p>}
              <button onClick={handleChangePassword} disabled={pwBusy} className="w-full bg-blue-900 text-white font-bold py-3 rounded-xl mt-2 disabled:opacity-60">{pwBusy ? '保存中…' : '保存'}</button>
            </div>
          )}
@@ -758,21 +758,21 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                <div key={opt.key} className="flex items-center justify-between px-4 py-3 rounded-xl border border-slate-100">
                  <div className="flex-1 mr-3">
                    <p className="text-sm font-semibold text-slate-800">{opt.label}</p>
-                   <p className="text-[10px] text-slate-400 mt-0.5">{opt.desc}</p>
+                   <p className="text-[12px] text-slate-500 mt-0.5">{opt.desc}</p>
                  </div>
-                 <button onClick={() => togglePrivacy(opt.key)} className="relative w-10 h-6 rounded-full transition-colors" style={{ background: privacy[opt.key] ? '#04285F' : '#E5E7EB' }}>
+                 <button aria-label={opt.label} onClick={() => togglePrivacy(opt.key)} className="tap relative w-10 h-6 rounded-full transition-colors" style={{ background: privacy[opt.key] ? '#04285F' : '#E5E7EB' }}>
                    <span className="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all" style={{ left: privacy[opt.key] ? '18px' : '2px' }} />
                  </button>
                </div>
              ))}
              {/* 设了却没存上、用户还以为关掉了，是这一类设置最坏的失败方式。 */}
              {privacySaveFailed && (
-               <p role="status" className="mt-3 text-[11px] font-semibold text-rose-600 leading-relaxed px-1">
+               <p role="status" className="mt-3 text-[12px] font-semibold text-rose-700 leading-relaxed px-1">
                  这项设置没能保存到这台设备（浏览器存储可能已满或处于隐私模式），下次打开会回到原来的状态。
                </p>
              )}
              {/* 这几个开关只影响这台设备上的界面，本版还没有服务端的隐私策略。 */}
-             <p className="mt-3 text-[10px] text-slate-400 leading-relaxed px-1">
+             <p className="mt-3 text-[12px] text-slate-500 leading-relaxed px-1">
                这些选项保存在本机，按登录身份分开存放；本版尚未接通服务端的隐私策略。
              </p>
              </>)}
@@ -790,9 +790,9 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
              </div>
              <p className="text-[12px] leading-relaxed">装备亚洲教会的下一代宣教士与牧者，提供圣经神学、宣教学、实践神学等全面课程。</p>
              <div className="border-t border-slate-100 pt-3 space-y-1.5 text-[12px]">
-               <div className="flex justify-between"><span className="text-slate-400">版本</span><span className="font-semibold">1.0.0 Beta</span></div>
-               <div className="flex justify-between"><span className="text-slate-400">联系邮箱</span><span className="font-semibold">{SCHOOL.email}</span></div>
-               {SCHOOL.website && <div className="flex justify-between"><span className="text-slate-400">官方网站</span><span className="font-semibold">{SCHOOL.website}</span></div>}
+               <div className="flex justify-between"><span className="text-slate-500">版本</span><span className="font-semibold">1.0.0 Beta</span></div>
+               <div className="flex justify-between"><span className="text-slate-500">联系邮箱</span><span className="font-semibold">{SCHOOL.email}</span></div>
+               {SCHOOL.website && <div className="flex justify-between"><span className="text-slate-500">官方网站</span><span className="font-semibold">{SCHOOL.website}</span></div>}
              </div>
            </div>
          )}
@@ -844,12 +844,12 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
           <div className="text-white min-w-0">
             <h2 className="text-2xl font-bold tracking-tight truncate">{user.name}</h2>
             <div className="mt-1.5 flex items-center flex-wrap gap-1.5">
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[10px] font-bold ${role.accent}`}>{role.label}</span>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[12px] font-bold ${role.accent}`}>{role.label}</span>
               {user.degree && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-[10px] font-bold text-white/80">{user.degree}</span>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-[12px] font-bold text-white/80">{user.degree}</span>
               )}
             </div>
-            {user.studentId && <p className="text-[11px] text-white/50 mt-1.5">学号 {user.studentId}</p>}
+            {user.studentId && <p className="text-[12px] text-white/50 mt-1.5">学号 {user.studentId}</p>}
           </div>
         </div>
         {user.bio && (
@@ -886,7 +886,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                 ) : (
                   <span className="text-lg font-black text-slate-800"><AnimatedCounter end={s.value} /></span>
                 )}
-                <span className="text-[10px] text-slate-400 font-bold mt-0.5">{s.label}</span>
+                <span className="text-[12px] text-slate-500 font-bold mt-0.5">{s.label}</span>
               </button>
             );
           })}
@@ -905,12 +905,12 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                 把布局高度还原 —— 视觉一模一样，热区变成 56×45。
                 向上吃的是卡片自己的 p-5 内边距，向下只吃 8px（这一行 mb-3 有 12px），
                 所以扩出来的热区碰不到下面任何一个可点元素。 */}
-            <button onClick={() => go(ViewState.CUSTOM_THEOLOGY)} className="min-h-[44px] -mt-5 pt-5 -mb-2 pb-2 text-[11px] font-bold text-blue-900 flex items-center active:opacity-60">
+            <button onClick={() => go(ViewState.CUSTOM_THEOLOGY)} className="min-h-[44px] -mt-5 pt-5 -mb-2 pb-2 text-[12px] font-bold text-blue-900 flex items-center active:opacity-60">
               {growthRole ? '查看档案' : '开始评估'}<ChevronRight size={12} />
             </button>
           </div>
           {growthRole ? (
-            <button onClick={() => go(ViewState.CUSTOM_THEOLOGY)} className="w-full text-left flex items-center gap-3 active:opacity-70 transition-opacity">
+            <button onClick={() => go(ViewState.CUSTOM_THEOLOGY)} className="w-full min-h-[44px] text-left flex items-center gap-3 active:opacity-70 transition-opacity">
               <img
                 src={archImg(growthRole.primary.key)}
                 alt={growthRole.primary.label}
@@ -921,7 +921,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <span className="text-base font-black text-slate-800">{growthRole.combined}</span>
                   <span
-                    className="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
+                    className="text-[12px] font-bold px-1.5 py-0.5 rounded-full"
                     style={{
                       color: growthRole.prelim ? '#B45309' : '#8A6519',
                       background: growthRole.prelim ? '#FFFBEB' : '#FBF6EA',
@@ -931,17 +931,17 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                     {growthRole.prelim ? '精简版' : '完整版'}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-0.5 leading-relaxed">{growthRole.primary.core}</p>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[12px] text-slate-500 mt-0.5 leading-relaxed">{growthRole.primary.core}</p>
+                <p className="text-[12px] text-slate-500 mt-1">
                   主要倾向 {growthRole.primary.label} {growthRole.primaryScore} · 次要 {growthRole.secondary.label}
                   {growthRole.prelim && ' · 完成完整版后更新'}
                 </p>
               </div>
             </button>
           ) : (
-            <button onClick={() => go(ViewState.CUSTOM_THEOLOGY)} className="w-full text-left flex items-center gap-3 active:opacity-70">
+            <button onClick={() => go(ViewState.CUSTOM_THEOLOGY)} className="w-full min-h-[44px] text-left flex items-center gap-3 active:opacity-70">
               <div className="w-10 h-10 rounded-xl bg-blue-900 text-amber-200 flex items-center justify-center shrink-0"><Sparkles size={18} /></div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">完成事奉倾向画像（精简版 · 30 题），看看你在 12 项事奉倾向中的组合。</p>
+              <p className="text-[12px] text-slate-500 leading-relaxed">完成事奉倾向画像（精简版 · 30 题），看看你在 12 项事奉倾向中的组合。</p>
             </button>
           )}
         </div>
@@ -957,12 +957,12 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
             </div>
             {/* 同上。这一行 mb-1 只有 4px，向下扩出来的 8px 落在下面那行统计文字上，
                 那是纯文本、不可点，因此仍然不会抢走任何控件的热区。 */}
-            <button onClick={() => go(ViewState.COURSES)} className="min-h-[44px] -mt-5 pt-5 -mb-2 pb-2 text-[11px] font-bold text-blue-900 flex items-center active:opacity-60">
+            <button onClick={() => go(ViewState.COURSES)} className="min-h-[44px] -mt-5 pt-5 -mb-2 pb-2 text-[12px] font-bold text-blue-900 flex items-center active:opacity-60">
               全部课程<ChevronRight size={12} />
             </button>
           </div>
           {favCourses.length > 0 && (
-            <p className="text-[11px] text-slate-400 font-medium mb-4">
+            <p className="text-[12px] text-slate-500 font-medium mb-4">
               收藏 {favCourses.length} 门 · 进行中 {inProgressCount} · 已完成 {completedCount}
             </p>
           )}
@@ -972,7 +972,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                 <button key={c.id} onClick={() => openCourse(c.id)} className="w-full text-left block active:opacity-70 transition-opacity">
                   <div className="flex items-center justify-between mb-1.5">
                     <span className="text-sm font-semibold text-slate-700 truncate pr-2">{c.title}</span>
-                    <span className="text-[11px] font-bold text-slate-400 shrink-0">{Math.round(c.progress)}%</span>
+                    <span className="text-[12px] font-bold text-slate-500 shrink-0">{Math.round(c.progress)}%</span>
                   </div>
                   <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
                     <div
@@ -989,8 +989,8 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                 <BookMarked size={22} className="text-slate-300" />
               </div>
               <p className="text-sm font-semibold text-slate-500">还没有收藏课程</p>
-              <p className="text-[11px] text-slate-400 mt-1 mb-4">在课程页收藏后，学习进度会显示在这里</p>
-              <button onClick={() => go(ViewState.COURSES)} className="px-4 py-2 bg-blue-900 text-white text-xs font-bold rounded-xl active:scale-95 transition-transform">
+              <p className="text-[12px] text-slate-500 mt-1 mb-4">在课程页收藏后，学习进度会显示在这里</p>
+              <button onClick={() => go(ViewState.COURSES)} className="px-5 min-h-[44px] bg-blue-900 text-white text-sm font-bold rounded-xl active:scale-95 transition-transform">
                 去逛课程
               </button>
             </div>
@@ -1018,7 +1018,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${item.tint}`}><Icon size={18} /></div>
                     <div className="text-left">
                       <p className="text-sm font-bold text-slate-700">{item.label}</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">{item.desc}</p>
+                      <p className="text-[12px] text-slate-500 mt-0.5">{item.desc}</p>
                     </div>
                   </div>
                   <ChevronRight size={16} className="text-slate-300" />
@@ -1048,7 +1048,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                   <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${item.tint}`}><Icon size={18} /></div>
                   <div className="text-left">
                     <p className="text-sm font-bold text-slate-700">{item.label}</p>
-                    <p className="text-[11px] text-slate-400 mt-0.5">{item.desc}</p>
+                    <p className="text-[12px] text-slate-500 mt-0.5">{item.desc}</p>
                   </div>
                 </div>
                 <ChevronRight size={16} className="text-slate-300" />
@@ -1061,7 +1061,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
       <div className="px-6 mt-8">
         <button
           onClick={onLogout}
-          className="w-full bg-rose-50 text-rose-500 py-4 rounded-2xl font-bold text-sm border border-rose-100 hover:bg-rose-100 transition-colors active:scale-[0.98] flex items-center justify-center space-x-2"
+          className="w-full bg-rose-50 text-rose-700 py-4 rounded-2xl font-bold text-sm border border-rose-100 hover:bg-rose-100 transition-colors active:scale-[0.98] flex items-center justify-center space-x-2"
         >
           <LogOut size={18} />
           <span>退出神学院平台</span>

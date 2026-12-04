@@ -33,8 +33,8 @@ export function voiceDebugEnabled(): boolean {
 
 const Row: React.FC<{ k: string; v: React.ReactNode; warn?: boolean }> = ({ k, v, warn }) => (
   <div className="flex items-start gap-2 py-[3px]">
-    <span className="text-[10.5px] shrink-0" style={{ color: PT.muted, width: 132 }}>{k}</span>
-    <span className="text-[10.5px] font-mono break-all" style={{ color: warn ? '#9B2C2C' : PT.navy }}>{v}</span>
+    <span className="text-[12px] shrink-0" style={{ color: PT.muted, width: 132 }}>{k}</span>
+    <span className="text-[12px] font-mono break-all" style={{ color: warn ? '#9B2C2C' : PT.navy }}>{v}</span>
   </div>
 );
 
@@ -58,11 +58,11 @@ const VoiceDiagnostics: React.FC<Props> = ({ diag, peers, onClose }) => {
       <div className="shrink-0 flex items-center px-4"
         style={{ paddingTop: 'calc(var(--safe-top, 0px) + 10px)', paddingBottom: 12, background: PT.card, borderBottom: `1px solid ${PT.divider}` }}>
         <h2 className="font-bold text-[15px]" style={{ color: PT.navy }}>Voice Diagnostics</h2>
-        <span className="ml-2 text-[10px] px-2 py-0.5 rounded-full" style={{ color: PT.gold, background: PT.goldWash }}>验收工具</span>
-        <button onClick={copy} aria-label="复制" className="ml-auto p-1.5 active:scale-90" style={{ color: PT.muted }}>
+        <span className="ml-2 text-[12px] px-2 py-0.5 rounded-full" style={{ color: PT.gold, background: PT.goldWash }}>验收工具</span>
+        <button onClick={copy} aria-label="复制" className="tap ml-auto p-1.5 active:scale-90" style={{ color: PT.muted }}>
           <Copy size={16} />
         </button>
-        <button onClick={onClose} aria-label="关闭" className="p-1.5 active:scale-90" style={{ color: PT.muted }}>
+        <button onClick={onClose} aria-label="关闭" className="tap p-1.5 active:scale-90" style={{ color: PT.muted }}>
           <X size={18} />
         </button>
       </div>
@@ -99,7 +99,7 @@ const VoiceDiagnostics: React.FC<Props> = ({ diag, peers, onClose }) => {
         <Section title="Cleanup">
           <Row k="cleanupCalls" v={diag.cleanupCalls} />
           <Row k="lastCleanupAt" v={diag.lastCleanupAt ? new Date(diag.lastCleanupAt).toLocaleTimeString() : '—'} />
-          <p className="text-[10px] leading-relaxed mt-2" style={{ color: '#9B2C2C' }}>
+          <p className="text-[12px] leading-relaxed mt-2" style={{ color: '#9B2C2C' }}>
             这里只能证明 cleanup 被调用过。P0 验收仍必须**在真机上肉眼确认系统麦克风指示灯熄灭**，
             代码日志不能替代设备观察。
           </p>
@@ -107,29 +107,29 @@ const VoiceDiagnostics: React.FC<Props> = ({ diag, peers, onClose }) => {
 
         {/* §7 只列判断连通性所需的最小字段，不做成用户管理后台 */}
         <Section title={`Participants (${peers.length})`}>
-          {peers.length === 0 && <p className="text-[10.5px]" style={{ color: PT.faint }}>无</p>}
+          {peers.length === 0 && <p className="text-[12px]" style={{ color: PT.faint }}>无</p>}
           {peers.map(p => (
             <div key={p.userId} className="flex items-center gap-2 py-[3px]">
-              <span className="text-[10px] font-mono truncate" style={{ color: PT.navy, width: 150 }}>{p.userId}</span>
-              <span className="text-[10px]" style={{ color: PT.muted }}>{p.isLocal ? 'local' : 'remote'}</span>
-              <span className="text-[10px]" style={{ color: p.isSpeaking ? PT.gold : PT.faint }}>
+              <span className="text-[12px] font-mono truncate" style={{ color: PT.navy, width: 150 }}>{p.userId}</span>
+              <span className="text-[12px]" style={{ color: PT.muted }}>{p.isLocal ? 'local' : 'remote'}</span>
+              <span className="text-[12px]" style={{ color: p.isSpeaking ? PT.gold : PT.faint }}>
                 {p.isSpeaking ? 'speaking' : 'silent'}
               </span>
-              <span className="text-[10px]" style={{ color: PT.faint }}>sub={bool(p.audioSubscribed)}</span>
+              <span className="text-[12px]" style={{ color: PT.faint }}>sub={bool(p.audioSubscribed)}</span>
             </div>
           ))}
         </Section>
 
         <Section title="Acceptance">
           <Row k="acceptanceRunId" v={diag.acceptanceRunId} />
-          <p className="text-[10px] leading-relaxed mt-2" style={{ color: PT.faint }}>
+          <p className="text-[12px] leading-relaxed mt-2" style={{ color: PT.faint }}>
             把两台设备上的 acceptanceRunId 一并记进
             <b> docs/PRAYER_VOICE_DEVICE_ACCEPTANCE.md</b>，用于关联同一次验收。
             此 id 仅用于测试记录，不含也不上传任何音频内容。
           </p>
         </Section>
 
-        <p className="text-[10px] leading-relaxed mt-5 text-center" style={{ color: PT.faint }}>
+        <p className="text-[12px] leading-relaxed mt-5 text-center" style={{ color: PT.faint }}>
           本面板不显示任何密钥、JWT、邮箱、代祷正文或匿名作者身份。
         </p>
       </div>
@@ -139,7 +139,7 @@ const VoiceDiagnostics: React.FC<Props> = ({ diag, peers, onClose }) => {
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <div className="mb-4 rounded-2xl p-3" style={{ background: PT.card }}>
-    <p className="text-[11px] font-bold mb-1.5" style={{ color: PT.navy }}>{title}</p>
+    <p className="text-[12px] font-bold mb-1.5" style={{ color: PT.navy }}>{title}</p>
     {children}
   </div>
 );

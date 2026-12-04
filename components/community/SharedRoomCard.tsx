@@ -17,7 +17,7 @@ const SharedRoomCard: React.FC<{ room: Room; onJoin: (room: Room) => void }> = (
       <span className="block text-xs text-slate-600 truncate mt-0.5">{room.desc}</span>
     </span>
     <span className="text-sm font-bold text-blue-900">进入</span>
-    <ChevronRight size={16} className="text-slate-400" aria-hidden="true" />
+    <ChevronRight size={16} className="text-slate-500" aria-hidden="true" />
   </button>
 );
 

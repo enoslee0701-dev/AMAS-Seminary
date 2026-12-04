@@ -822,10 +822,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                             aria-pressed={picked}
                             /* 不设 aria-label —— 那会把正文顶掉，读屏只念得到「第 N 节」。
                                节号用 aria-hidden 藏起来另行朗读，正文本身就是可访问名称。 */
-                            className={`w-full text-left font-serif rounded-xl px-2 py-1 transition-colors ${picked ? 'bg-blue-500/15 text-white' : 'text-white/80 hover:bg-white/5'}`}
+                            className={`w-full min-h-[44px] text-left font-serif rounded-xl px-2 py-1.5 transition-colors ${picked ? 'bg-blue-500/15 text-white' : 'text-white/80 hover:bg-white/5'}`}
                             style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}
                           >
-                            <span aria-hidden="true" className="text-[0.7em] text-blue-400 align-top mr-1.5 font-sans font-black opacity-80">{num}</span>
+                            <span aria-hidden="true" className="text-[12px] text-blue-300 align-top mr-1.5 font-sans font-black opacity-80">{num}</span>
                             <span className="sr-only">{`第 ${num} 节：`}</span>
                             {verse.replace(/^\d+\s?/, '')}
                           </button>

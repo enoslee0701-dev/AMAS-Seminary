@@ -138,7 +138,7 @@ export interface TierMeta {
 // (Dashboard.tsx) + the Courses enrollment wizard, so this page stays
 // consistent with what users already see on the home screen.
 export const TIER_META: TierMeta[] = [
-  { tier: '证书', label: '证书课程', en: 'Certificate / Diploma', tagline: '扎实装备', duration: '6-12 个月', tone: '#C99A45', tint: '#F6EBD3' },
+  { tier: '证书', label: '证书课程', en: 'Certificate / Diploma', tagline: '扎实装备', duration: '6-12 个月', tone: '#8A6116', tint: '#F6EBD3' },
   { tier: '学士', label: '学士课程', en: 'AB.Th. | B.Th.', tagline: '系统学习', duration: '3-4 年', tone: '#04285F', tint: '#DCE4F4' },
   { tier: '硕士', label: '硕士课程', en: 'M.Div. | M.Pth.', tagline: '深化装备', duration: '3 年', tone: '#6B4F9B', tint: '#EBE3F3' },
   { tier: '博士', label: '博士课程', en: 'D.Min. | D.Miss.', tagline: '卓越研究', duration: '3-5 年', tone: '#8B2E3F', tint: '#F4DEE2' },

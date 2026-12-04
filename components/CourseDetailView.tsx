@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { press } from './ui/press';
 import CourseProgressNotice from './CourseProgressNotice';
 import { ChevronLeft, ChevronDown, ChevronUp, Video, Lock, CheckCircle, FileText, Download, Clock, Share2, MoreHorizontal, BookOpen, AlertCircle, Heart, Flag, Link as LinkIcon, X, Edit2, Save, Image as ImageIcon, Upload, RefreshCw } from 'lucide-react';
 import { Course, TheologyCategory } from '../types';
@@ -588,36 +589,36 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
       {showEditModal && isAdmin && (
         <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
             <div className="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl relative animate-scale-in">
-                <button onClick={() => setShowEditModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600"><X size={20}/></button>
+                <button aria-label="关闭" onClick={() => setShowEditModal(false)} className="tap absolute top-4 right-4 text-slate-500 hover:text-slate-600"><X size={20}/></button>
                 <h3 className="text-xl font-bold text-slate-900 mb-6 flex items-center">
                     <Edit2 size={20} className="mr-2 text-blue-600"/> 编辑课程信息
                 </h3>
                 <div className="space-y-4">
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">课程名称</label>
-                        <input 
+                        <input aria-label="课程名称" 
                             type="text" 
                             value={editForm.title}
                             onChange={(e) => setEditForm({...editForm, title: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-900"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
                         />
                     </div>
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">讲师姓名</label>
-                        <input 
+                        <input aria-label="讲师姓名" 
                             type="text" 
                             value={editForm.instructor}
                             onChange={(e) => setEditForm({...editForm, instructor: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-900"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
                         />
                     </div>
                     
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">所属分类</label>
-                        <select 
+                        <select aria-label="所属分类" 
                             value={editForm.category}
                             onChange={(e) => setEditForm({...editForm, category: e.target.value as TheologyCategory})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
                         >
                             {Object.values(TheologyCategory).map(cat => (
                                 <option key={cat} value={cat}>{cat}</option>
@@ -628,8 +629,8 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">课程封面</label>
                         <div 
-                            onClick={() => imageInputRef.current?.click()}
-                            className="w-full h-32 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-slate-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50 transition-all cursor-pointer overflow-hidden relative group"
+                            {...press(() => imageInputRef.current?.click())}
+                            className="w-full h-32 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-slate-500 hover:border-blue-400 hover:text-blue-700 hover:bg-blue-50 transition-all cursor-pointer overflow-hidden relative group"
                         >
                             {editForm.thumbnailPreview || editForm.thumbnail ? (
                                 <>
@@ -643,7 +644,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                             ) : (
                                 <>
                                     <ImageIcon size={24} className="mb-2"/>
-                                    <span className="text-[10px]">点击更换图片</span>
+                                    <span className="text-[12px]">点击更换图片</span>
                                 </>
                             )}
                         </div>
@@ -670,7 +671,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
             <button
                onClick={onBack}
                aria-label="返回"
-               className="p-3 -ml-3 rounded-full hover:bg-slate-100 text-slate-600 transition"
+               className="tap p-3 -ml-3 rounded-full hover:bg-slate-100 text-slate-600 transition"
             >
                <ChevronLeft size={24} />
             </button>
@@ -680,7 +681,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
             <button 
                onClick={handleShare}
                aria-label="分享课程"
-               className="p-3 rounded-full hover:bg-slate-100 text-slate-500 active:bg-slate-200 transition"
+               className="tap p-3 rounded-full hover:bg-slate-100 text-slate-600 active:bg-slate-200 transition"
             >
                <Share2 size={20} />
             </button>
@@ -688,7 +689,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                onClick={() => setShowMenu(!showMenu)}
                aria-label="更多操作"
                aria-expanded={showMenu}
-               className={`p-3 -mr-1 rounded-full transition ${showMenu ? 'bg-blue-50 text-blue-600' : 'hover:bg-slate-100 text-slate-500'}`}
+               className={`tap p-3 -mr-1 rounded-full transition ${showMenu ? 'bg-blue-50 text-blue-600' : 'hover:bg-slate-100 text-slate-600'}`}
             >
                <MoreHorizontal size={20} />
             </button>
@@ -705,7 +706,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                          onClick={() => { setShowEditModal(true); setShowMenu(false); }}
                          className="flex items-center w-full px-4 py-3 text-sm font-bold text-blue-700 hover:bg-blue-50 transition active:bg-blue-100"
                        >
-                          <Edit2 size={16} className="mr-3 text-blue-500" />
+                          <Edit2 size={16} className="mr-3 text-blue-700" />
                           编辑课程
                        </button>
                    )}
@@ -715,7 +716,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                      onClick={toggleFavorite}
                      className="flex items-center w-full px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition active:bg-slate-100"
                    >
-                      <Heart size={16} className={`mr-3 ${isFavorite ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}`} />
+                      <Heart size={16} className={`mr-3 ${isFavorite ? 'fill-rose-500 text-rose-700' : 'text-slate-500'}`} />
                       {isFavorite ? '取消收藏' : '收藏课程'}
                    </button>
                    {courseLink(course.id) && (
@@ -723,7 +724,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                      onClick={handleCopyLink}
                      className="flex items-center w-full px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition active:bg-slate-100"
                    >
-                      <LinkIcon size={16} className="mr-3 text-slate-400" />
+                      <LinkIcon size={16} className="mr-3 text-slate-500" />
                       复制链接
                    </button>
                    )}
@@ -732,7 +733,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                      onClick={handleReport}
                      className="flex items-center w-full px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition active:bg-slate-100"
                    >
-                      <Flag size={16} className="mr-3 text-slate-400" />
+                      <Flag size={16} className="mr-3 text-slate-500" />
                       报告问题
                    </button>
                 </div>
@@ -761,7 +762,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
            </div>
            <div className="flex-1">
               <p className="truncate mb-0.5">{downloadFileName}</p>
-              <p className="text-[10px] opacity-70">已加入离线缓存</p>
+              <p className="text-[12px] opacity-70">已加入离线缓存</p>
            </div>
         </div>
       )}
@@ -774,7 +775,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
               <>
                 <div className="flex justify-between items-center mb-4">
                   <h3 className="text-base font-bold text-slate-900">举报该课程</h3>
-                  <button onClick={() => setReportModal(false)} className="p-1 text-slate-400"><X size={18} /></button>
+                  <button aria-label="关闭" onClick={() => setReportModal(false)} className="tap p-1 text-slate-500"><X size={18} /></button>
                 </div>
                 <p className="text-[12px] text-slate-500 mb-4">请选择举报原因。**这个版本还没有接通受理通道**，选择只会记在本机，教务处不会收到。</p>
                 <div className="space-y-2 mb-4">
@@ -798,7 +799,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
               </>
             ) : (
               <div className="text-center py-4">
-                <div className="w-14 h-14 bg-emerald-50 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3"><CheckCircle size={28} /></div>
+                <div className="w-14 h-14 bg-emerald-50 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-3"><CheckCircle size={28} /></div>
                 {/* 原来写的是「已收到您的反馈 …… 1–3 个工作日内核实并回复结果」。
                     本应用**没有课程举报的通道**（后端只有房间内代祷分享的举报），
                     这条记录只落在本机、没有任何人会看到。安全相关的路径上尤其
@@ -808,7 +809,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                   这个版本还没有接通课程举报的受理通道，你选的原因{reportSaved ? '只记在了这台设备上' : '没能记下来'}，
                   教务处**不会**收到。
                 </p>
-                <p className="text-[11px] text-slate-400 mb-5">
+                <p className="text-[12px] text-slate-500 mb-5">
                   如果是需要尽快处理的内容，请直接联系教务处，不要等这里。
                 </p>
                 <button onClick={() => setReportModal(false)} className="w-full bg-blue-900 text-white py-3 rounded-xl text-sm font-bold">关闭</button>
@@ -857,7 +858,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
             {/* Updated Title Layout: Title then Badge */}
             <div className="flex items-center flex-wrap gap-2">
                <h2 className="text-xl font-bold text-slate-900 leading-tight">{course.title}</h2>
-               <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100 whitespace-nowrap align-middle">{course.category}</span>
+               <span className="text-[12px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100 whitespace-nowrap align-middle">{course.category}</span>
             </div>
          </div>
          
@@ -887,11 +888,11 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                <img src={initialAvatar(`instructor-${course.instructor}`, course.instructor)} className="w-9 h-9 rounded-full border-2 border-white shadow-sm" alt="Instructor"/>
                <div>
                   <p className="text-xs font-bold text-slate-900">{course.instructor}</p>
-                  <p className="text-[10px] text-slate-500">{isDean ? 'AMAS 院长' : 'AMAS 特约讲师'}</p>
+                  <p className="text-[12px] text-slate-500">{isDean ? 'AMAS 院长' : 'AMAS 特约讲师'}</p>
                </div>
             </div>
             <div className="text-right pl-4 border-l border-slate-200">
-               <p className="text-[10px] text-slate-400">学习进度</p>
+               <p className="text-[12px] text-slate-500">学习进度</p>
                <p className="text-sm font-bold text-blue-600">{completedCount}/{totalLessons} 课时</p>
             </div>
          </div>
@@ -949,7 +950,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                   return (
                     <div
                       key={lesson.no}
-                      onClick={() => handleLessonClick(lesson)}
+                      {...press(() => handleLessonClick(lesson))}
                       className={`flex items-center p-3.5 rounded-xl border transition-all cursor-pointer ${
                          isActive
                            ? 'bg-blue-50/80 border-blue-400 ring-1 ring-blue-400/20 shadow-md'
@@ -959,12 +960,12 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                       }`}
                     >
                        <div className="mr-3 shrink-0 relative">
-                          <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-bold border shadow-sm transition-colors ${
+                          <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold border shadow-sm transition-colors ${
                              isActive
                                ? 'bg-blue-600 text-white border-blue-600'
                                : isDone
-                                 ? 'bg-emerald-100 text-emerald-600 border-emerald-200'
-                                 : 'bg-white text-slate-400 border-slate-200'
+                                 ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                                 : 'bg-white text-slate-500 border-slate-200'
                           }`}>
                              {isDone ? <CheckCircle size={12} /> : idx + 1}
                           </div>
@@ -975,10 +976,10 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                        </div>
 
                        <div className="flex-1">
-                          <h3 className={`text-sm font-bold mb-1 leading-tight ${isActive ? 'text-blue-900' : (status === 'locked' ? 'text-slate-400' : 'text-slate-800')}`}>
+                          <h3 className={`text-sm font-bold mb-1 leading-tight ${isActive ? 'text-blue-900' : (status === 'locked' ? 'text-slate-500' : 'text-slate-800')}`}>
                              {lesson.title}
                           </h3>
-                          <div className="flex items-center space-x-3 text-[10px]">
+                          <div className="flex items-center space-x-3 text-[12px]">
                              {lesson.minutes && (
                                 <span className={`flex items-center ${isActive ? 'text-blue-700' : 'text-slate-500'}`}>
                                   <Clock size={10} className="mr-1"/> {lesson.minutes} 分钟
@@ -1002,8 +1003,8 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                                扩 9px 碰不到；上下落在课时行自己的内边距里。 */
                             className={`relative ml-3 shrink-0 w-7 h-7 rounded-full flex items-center justify-center border transition-all active:scale-90 before:absolute before:-inset-[9px] before:content-[''] ${
                                isDone
-                                 ? 'bg-emerald-500 text-white border-emerald-500 shadow-sm'
-                                 : 'bg-white text-slate-300 border-slate-200 hover:border-emerald-400 hover:text-emerald-500'
+                                 ? 'bg-emerald-700 text-white border-emerald-500 shadow-sm'
+                                 : 'bg-white text-slate-300 border-slate-200 hover:border-emerald-400 hover:text-emerald-700'
                             }`}
                           >
                              <CheckCircle size={16} />
@@ -1025,7 +1026,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
             <div className="space-y-4 animate-fade-in">
                <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
                   <h3 className="font-bold text-slate-900 text-sm mb-3 flex items-center">
-                     <CheckCircle size={16} className="mr-2 text-emerald-600"/>
+                     <CheckCircle size={16} className="mr-2 text-emerald-700"/>
                      课程目标
                   </h3>
                   <ul className="space-y-3">
@@ -1041,7 +1042,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
                   <h3 className="font-bold text-slate-900 text-sm mb-3">适用人群</h3>
                   <div className="flex items-start text-sm text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100">
-                      <BookOpen size={16} className="text-blue-500 mr-2 shrink-0 mt-0.5" />
+                      <BookOpen size={16} className="text-blue-700 mr-2 shrink-0 mt-0.5" />
                       <span className="leading-6">{content.audience}</span>
                   </div>
                </div>
@@ -1116,24 +1117,24 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                */}
                {offlineSaved.filter(m => !serverFiles.some(f => f.id === m.fileId)).length > 0 && (
                   <div className="mb-2">
-                     <p className="text-[11px] font-black text-slate-500 mb-1.5">已离线保存在这台设备上</p>
+                     <p className="text-[12px] font-black text-slate-500 mb-1.5">已离线保存在这台设备上</p>
                      {offlineSaved.filter(m => !serverFiles.some(f => f.id === m.fileId)).map(m => (
                         <div key={m.fileId} className="flex items-center p-3 bg-white rounded-xl border border-emerald-100 shadow-sm mb-1.5">
-                           <div className="w-9 h-9 bg-emerald-50 rounded-lg flex items-center justify-center text-emerald-600 shrink-0 mr-3">
+                           <div className="w-9 h-9 bg-emerald-50 rounded-lg flex items-center justify-center text-emerald-700 shrink-0 mr-3">
                               <FileText size={18} />
                            </div>
                            <div className="flex-1 min-w-0">
                               <div className="flex items-center" style={{ gap: 6 }}>
                                  <h4 className="text-sm font-bold text-slate-800 truncate">{m.filename}</h4>
-                                 <span className="text-[9px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full whitespace-nowrap">已离线保存</span>
+                                 <span className="text-[12px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full whitespace-nowrap">已离线保存</span>
                               </div>
-                              <p className="text-[10px] text-slate-400 mt-0.5">{formatSize(m.sizeBytes)} • {m.mime}</p>
+                              <p className="text-[12px] text-slate-500 mt-0.5">{formatSize(m.sizeBytes)} • {m.mime}</p>
                               <div className="flex items-center mt-1.5" style={{ gap: 8 }}>
-                                 <button onClick={() => handleOpenOffline(m)} className="text-[11px] font-bold text-emerald-700 underline underline-offset-2">离线打开</button>
-                                 <button onClick={() => handleDeleteOffline(m)} className="text-[11px] font-bold text-slate-400 hover:text-rose-600">删除离线文件</button>
+                                 <button onClick={() => handleOpenOffline(m)} className="text-[12px] font-bold text-emerald-700 underline underline-offset-2">离线打开</button>
+                                 <button onClick={() => handleDeleteOffline(m)} className="text-[12px] font-bold text-slate-500 hover:text-rose-700">删除离线文件</button>
                               </div>
                               {offlineNote?.fileId === m.fileId && (
-                                 <p role="status" className="text-[10.5px] text-amber-700 mt-1 leading-relaxed">{offlineNote.msg}</p>
+                                 <p role="status" className="text-[12px] text-amber-700 mt-1 leading-relaxed">{offlineNote.msg}</p>
                               )}
                            </div>
                         </div>
@@ -1157,30 +1158,30 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                         const saved = savedMeta(f.id);
                         return (
                            <div key={f.id} className="flex items-center p-4 bg-white rounded-xl border border-slate-200 shadow-sm hover:border-blue-300 hover:shadow-md transition-all group">
-                              <div className="w-10 h-10 bg-rose-50 rounded-lg flex items-center justify-center text-rose-500 shrink-0 mr-3">
+                              <div className="w-10 h-10 bg-rose-50 rounded-lg flex items-center justify-center text-rose-700 shrink-0 mr-3">
                                  <FileText size={20} />
                               </div>
                               <div className="flex-1 min-w-0">
                                  <div className="flex items-center" style={{ gap: 6 }}>
                                     <h4 className="text-sm font-bold text-slate-800 truncate">{f.filename}</h4>
-                                    {isDownloaded && <span className="text-[9px] font-black text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap">已取回</span>}
+                                    {isDownloaded && <span className="text-[12px] font-black text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap">已取回</span>}
                                     {/* 「已离线保存」只在字节写进本机并读回来比对通过之后才出现 */}
-                                    {saved && <span className="text-[9px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full whitespace-nowrap">已离线保存</span>}
+                                    {saved && <span className="text-[12px] font-black text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-full whitespace-nowrap">已离线保存</span>}
                                  </div>
-                                 <p className="text-[10px] text-slate-400 mt-0.5">{formatSize(f.sizeBytes)} • {f.mime}</p>
+                                 <p className="text-[12px] text-slate-500 mt-0.5">{formatSize(f.sizeBytes)} • {f.mime}</p>
                                  {/* 离线留存：成功不吹，失败才说，且说得出是哪一种失败 */}
                                  <div className="flex items-center flex-wrap mt-1.5" style={{ gap: 8 }}>
                                     {saved ? (
                                        <>
                                           <button
                                              onClick={() => handleOpenOffline(saved)}
-                                             className="text-[11px] font-bold text-emerald-700 underline underline-offset-2"
+                                             className="text-[12px] font-bold text-emerald-700 underline underline-offset-2"
                                           >
                                              离线打开
                                           </button>
                                           <button
                                              onClick={() => handleDeleteOffline(saved)}
-                                             className="text-[11px] font-bold text-slate-400 hover:text-rose-600"
+                                             className="text-[12px] font-bold text-slate-500 hover:text-rose-700"
                                           >
                                              删除离线文件
                                           </button>
@@ -1189,21 +1190,21 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                                        <button
                                           onClick={() => handleSaveOffline(f)}
                                           disabled={offlineBusy === f.id}
-                                          className="text-[11px] font-bold text-blue-700 underline underline-offset-2 disabled:opacity-50"
+                                          className="text-[12px] font-bold text-blue-700 underline underline-offset-2 disabled:opacity-50"
                                        >
                                           {offlineBusy === f.id ? '保存中…' : '离线保存到这台设备'}
                                        </button>
                                     )}
                                  </div>
                                  {offlineNote?.fileId === f.id && (
-                                    <p role="status" className="text-[10.5px] text-amber-700 mt-1 leading-relaxed">{offlineNote.msg}</p>
+                                    <p role="status" className="text-[12px] text-amber-700 mt-1 leading-relaxed">{offlineNote.msg}</p>
                                  )}
                               </div>
                               <button
                                  onClick={() => handleRealDownload(f)}
                                  disabled={filesBusy}
                                  aria-label={`下载 ${f.filename}`}
-                                 className="p-2 bg-slate-50 text-slate-400 rounded-full hover:bg-blue-100 hover:text-blue-600 transition disabled:opacity-50"
+                                 className="tap p-2 bg-slate-50 text-slate-500 rounded-full hover:bg-blue-100 hover:text-blue-600 transition disabled:opacity-50"
                               >
                                  <Download size={18} />
                               </button>
@@ -1220,7 +1221,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                         role="status"
                         className="bg-slate-50 p-3 rounded-lg flex items-start mb-1 border border-slate-100"
                      >
-                        <AlertCircle size={16} className="text-slate-400 shrink-0 mt-0.5 mr-2" />
+                        <AlertCircle size={16} className="text-slate-500 shrink-0 mt-0.5 mr-2" />
                         <p className="text-xs text-slate-500 leading-relaxed">
                            {filesState.kind === 'loading'
                               ? '正在获取这门课的学习资料…'
@@ -1235,7 +1236,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                         <button
                            type="button"
                            onClick={() => { void refreshFiles(); }}
-                           className="mb-2 px-3 py-1.5 rounded-full bg-slate-700 text-white text-[11px] font-bold"
+                           className="mb-2 px-3 py-1.5 rounded-full bg-slate-700 text-white text-[12px] font-bold"
                         >
                            重试加载学习资料
                         </button>
@@ -1250,7 +1251,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
       {/* 6. Bottom Action Bar */}
       <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 pb-safe-area shadow-[0_-4px_10px_rgba(0,0,0,0.03)] z-50 flex items-center space-x-4">
          <div className="flex-1">
-            <p className="text-[10px] text-slate-400 mb-1 flex justify-between">
+            <p className="text-[12px] text-slate-500 mb-1 flex justify-between">
                <span>当前进度</span>
                <span className="font-bold text-slate-700">{progressPct}%</span>
             </p>

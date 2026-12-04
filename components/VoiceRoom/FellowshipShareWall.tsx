@@ -170,7 +170,7 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
             />
             <div className="flex items-center justify-between mt-1.5">
               <button onClick={() => setAnonymous(a => !a)} aria-pressed={anonymous}
-                className={`min-h-[44px] inline-flex items-center gap-1.5 text-[11px] font-bold ${anonymous ? 'text-emerald-300' : 'text-white/45'}`}>
+                className={`min-h-[44px] inline-flex items-center gap-1.5 text-[12px] font-bold ${anonymous ? 'text-emerald-300' : 'text-white/45'}`}>
                 <EyeOff size={12} /> 匿名发布
               </button>
               <button onClick={() => { void publish(); }} disabled={!draft.trim() || posting || !ready}
@@ -182,7 +182,7 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
 
           {loadFailed && shares.length > 0 && (
             <div className="mt-2">
-              <p className="text-[11px] text-white/45">分享墙刷新失败，下面是上次取到的内容。</p>
+              <p className="text-[12px] text-white/45">分享墙刷新失败，下面是上次取到的内容。</p>
               {retry}
             </div>
           )}
@@ -205,7 +205,7 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
                   <div className="flex items-center gap-2">
                     <bdi dir="auto" className="text-[12px] font-bold text-white truncate">{authorOf(s)}</bdi>
                     {s.isAnonymous && <EyeOff size={10} className="text-white/35 shrink-0" />}
-                    <span className="text-[10px] text-white/35 shrink-0">{relativeTime(s.createdAt, serverTime)}</span>
+                    <span className="text-[12px] text-white/35 shrink-0">{relativeTime(s.createdAt, serverTime)}</span>
                     <div className="ml-auto flex items-center">
                       {s.isMine && (
                         <button onClick={() => { void remove(s); }} aria-label="删除"
@@ -233,20 +233,20 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
                   </bdi>
                   <div className="flex items-center gap-3 mt-2">
                     <button onClick={() => { void toggleIntercede(s); }} aria-pressed={s.didIntercede} aria-label="为此代祷"
-                      className={`min-h-[44px] -my-2 inline-flex items-center gap-1.5 rounded-full px-3 text-[11px] font-bold active:scale-95 ${s.didIntercede ? 'text-amber-300' : 'text-white/60'}`}>
+                      className={`min-h-[44px] -my-2 inline-flex items-center gap-1.5 rounded-full px-3 text-[12px] font-bold active:scale-95 ${s.didIntercede ? 'text-amber-300' : 'text-white/60'}`}>
                       <span aria-hidden>🙏</span>{s.didIntercede ? '已为此代祷' : '为此代祷'}{s.didIntercede && <Check size={11} />}
                     </button>
                     {s.intercessions > 0 && (
-                      <span className="text-[11px] tabular-nums text-white/45">{s.intercessions} 人代祷</span>
+                      <span className="text-[12px] tabular-nums text-white/45">{s.intercessions} 人代祷</span>
                     )}
                   </div>
                   {reportFor === s.id && (
                     <div className="mt-2 rounded-xl p-2.5 bg-black/25">
-                      <p className="text-[10.5px] mb-2 text-white/45">举报原因（管理员会看到内容摘要，不会看到匿名作者身份）</p>
+                      <p className="text-[12px] mb-2 text-white/45">举报原因（管理员会看到内容摘要，不会看到匿名作者身份）</p>
                       <div className="flex flex-wrap gap-1.5">
                         {(Object.keys(REPORT_REASON_LABEL) as ReportReason[]).map(rr => (
                           <button key={rr} onClick={() => { void report(s, rr); }}
-                            className="min-h-[44px] text-[11px] rounded-full px-3 bg-white/10 text-white/80 active:scale-95">
+                            className="min-h-[44px] text-[12px] rounded-full px-3 bg-white/10 text-white/80 active:scale-95">
                             {REPORT_REASON_LABEL[rr]}
                           </button>
                         ))}
@@ -258,7 +258,7 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
             </ul>
           )}
 
-          <p className="text-[10px] leading-relaxed mt-2 text-center text-white/35">
+          <p className="text-[12px] leading-relaxed mt-2 text-center text-white/35">
             分享仅本房间成员可见，发布者可随时删除。请勿填写他人的病历、住址等敏感信息。
           </p>
         </>

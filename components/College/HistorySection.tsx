@@ -2,6 +2,7 @@
 import { copyText, COPY_FAILED_HINT } from '../../services/clipboard';
 import { SCHOOL } from '../../content/school';
 import React from 'react';
+import PageHeader from '../ui/PageHeader';
 import {
   Info, BookOpen, GraduationCap,
   Target, Heart, Users,
@@ -49,14 +50,14 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
             <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: '#0B2450', letterSpacing: '1px' }}>
               ATA 国际认证
             </h3>
-            <p style={{ margin: 0, fontSize: 9.5, fontWeight: 600, color: '#9A7A2E', letterSpacing: '1px', textTransform: 'uppercase' }}>
+            <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#9A7A2E', letterSpacing: '1px', textTransform: 'uppercase' }}>
               Asia Theological Association · Accredited
             </p>
           </div>
         </div>
         <p
           className="text-center"
-          style={{ margin: '10px 0 4px', fontSize: 11.5, lineHeight: '18px', color: '#5C4A1E' }}
+          style={{ margin: '10px 0 4px', fontSize: 12, lineHeight: '18px', color: '#5C4A1E' }}
         >
           AMAS 的以下学位课程已通过 Asia Theological Association（ATA）的认证评估。
         </p>
@@ -82,12 +83,12 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
               </div>
               <div className="flex-1 min-w-0">
                 <p style={{ margin: 0, fontSize: 13, fontWeight: 800, color: '#1F2A37' }}>{cn}</p>
-                <p className="truncate" style={{ margin: 0, fontSize: 10, color: '#8A7648' }}>{en}</p>
+                <p className="truncate" style={{ margin: 0, fontSize: 12, color: '#8A7648' }}>{en}</p>
               </div>
               <span
                 className="shrink-0"
                 style={{
-                  fontSize: 9.5, fontWeight: 700, color: '#0B2450',
+                  fontSize: 12, fontWeight: 700, color: '#0B2450',
                   border: '1px solid #C99A45', borderRadius: 6,
                   padding: '3px 8px', background: '#FDF8EC',
                   letterSpacing: '0.3px', whiteSpace: 'nowrap',
@@ -100,7 +101,7 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
         </div>
         <p
           className="text-center"
-          style={{ margin: '6px 0 0', paddingTop: 8, borderTop: '1px solid rgba(201,154,69,0.30)', fontSize: 9.5, lineHeight: '15px', color: '#9A7A2E' }}
+          style={{ margin: '6px 0 0', paddingTop: 8, borderTop: '1px solid rgba(201,154,69,0.30)', fontSize: 12, lineHeight: '15px', color: '#9A7A2E' }}
         >
           ✦ ATA 认证适用于上述列明的学位项目；认证范围与有效期以 ATA 出具的认证文件为准。✦
         </p>
@@ -110,12 +111,7 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
-      <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-        <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-          <ChevronLeft size={24} className="text-slate-900" />
-        </button>
-        <h2 className="ml-2 font-bold text-lg text-slate-900">国际认证</h2>
-      </div>
+      <PageHeader title="国际认证" onBack={onBack} />
       <div className="p-4 pt-content-safe space-y-4">
         {ataPanel}
 
@@ -123,7 +119,7 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
           <div className="flex items-center mb-3">
             <div className="p-2 bg-amber-50 rounded-lg mr-3">
-              <Globe size={18} className="text-amber-600" />
+              <Globe size={18} className="text-amber-700" />
             </div>
             <h3 className="font-bold text-base text-slate-800">关于 ATA</h3>
           </div>
@@ -150,7 +146,7 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
               { t: '与全球教育接轨', d: '借助 ATA 与 ICETE 的国际网络，学院持续对标全球福音派神学教育标准。' },
             ].map((item, i) => (
               <div key={i} className="flex items-start">
-                <div className="w-5 h-5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5 mr-3">
+                <div className="w-5 h-5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center text-[12px] font-bold shrink-0 mt-0.5 mr-3">
                   {i + 1}
                 </div>
                 <div>
@@ -162,7 +158,7 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
           </div>
         </div>
 
-        <p className="text-center text-[10.5px] text-slate-400 leading-4 px-4">
+        <p className="text-center text-[12px] text-slate-500 leading-4 px-4">
           如需认证证书文件或更多信息，请联系学院教务处查询。
         </p>
       </div>
@@ -173,12 +169,7 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
 // 1. 院长致辞 (Dean's Message)
 export const DeanMessageView = ({ onBack }: SubViewProps) => (
   <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
-    <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-      <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-        <ChevronLeft size={24} className="text-slate-900" />
-      </button>
-      <h2 className="ml-2 font-bold text-lg text-slate-900">院长致辞</h2>
-    </div>
+    <PageHeader title="院长致辞" onBack={onBack} />
 
     <div className="p-4 pt-content-safe">
        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 mb-4 relative overflow-hidden">
@@ -232,7 +223,7 @@ export const DeanMessageView = ({ onBack }: SubViewProps) => (
                 >
                   HR. Kim
                 </div>
-                <p className="text-[10px] text-slate-400 font-medium">院长签字</p>
+                <p className="text-[12px] text-slate-500 font-medium">院长签字</p>
              </div>
           </div>
        </div>
@@ -243,18 +234,13 @@ export const DeanMessageView = ({ onBack }: SubViewProps) => (
 // 2. 目的异象 (Purpose & Vision)
 export const PurposeVisionView = ({ onBack }: SubViewProps) => (
   <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
-    <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-      <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-        <ChevronLeft size={24} className="text-slate-900" />
-      </button>
-      <h2 className="ml-2 font-bold text-lg text-slate-900">异象与事工</h2>
-    </div>
+    <PageHeader title="异象与事工" onBack={onBack} />
 
     <div className="p-4 space-y-4 pt-content-safe">
        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center mb-5">
             <div className="p-2 bg-amber-50 rounded-lg mr-3">
-               <Target size={20} className="text-amber-600" />
+               <Target size={20} className="text-amber-700" />
             </div>
             <h3 className="font-bold text-lg text-slate-800">三大异象</h3>
           </div>
@@ -285,7 +271,7 @@ export const PurposeVisionView = ({ onBack }: SubViewProps) => (
        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center mb-5">
             <div className="p-2 bg-amber-50 rounded-lg mr-3">
-               <Cross size={20} className="text-amber-600" />
+               <Cross size={20} className="text-amber-700" />
             </div>
             <h3 className="font-bold text-lg text-slate-800">三大事工</h3>
           </div>
@@ -340,8 +326,8 @@ export const PurposeVisionView = ({ onBack }: SubViewProps) => (
                     <p
                       style={{
                         fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                        fontSize: 10, fontWeight: 400, lineHeight: '14px',
-                        color: '#98A2B3', margin: 0, marginTop: 4,
+                        fontSize: 12, fontWeight: 400, lineHeight: '14px',
+                        color: '#667085', margin: 0, marginTop: 4,
                       }}
                     >
                       {v.sub}
@@ -358,12 +344,7 @@ export const PurposeVisionView = ({ onBack }: SubViewProps) => (
 // 3. 信仰告白 (Statement of Faith)
 export const StatementOfFaithView = ({ onBack }: SubViewProps) => (
   <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
-    <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-      <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-        <ChevronLeft size={24} className="text-slate-900" />
-      </button>
-      <h2 className="ml-2 font-bold text-lg text-slate-900">信仰告白</h2>
-    </div>
+    <PageHeader title="信仰告白" onBack={onBack} />
 
     <div className="p-4 space-y-6 pt-content-safe">
        {/* Intro Card */}
@@ -378,7 +359,7 @@ export const StatementOfFaithView = ({ onBack }: SubViewProps) => (
                  </div>
                  <div>
                     <h3 className="font-bold text-lg leading-tight">福音主义立场</h3>
-                    <p className="text-[10px] text-blue-200 font-medium uppercase tracking-wider opacity-80">Evangelical Faith</p>
+                    <p className="text-[12px] text-blue-200 font-medium uppercase tracking-wider opacity-80">Evangelical Faith</p>
                  </div>
               </div>
               <div className="text-sm text-blue-50 leading-relaxed space-y-4 text-justify opacity-95 font-medium">
@@ -429,7 +410,7 @@ export const StatementOfFaithView = ({ onBack }: SubViewProps) => (
        {/* Conclusion Card */}
        <div className="bg-slate-100 p-5 rounded-2xl border border-slate-200 mb-6">
           <h4 className="font-bold text-slate-800 text-sm mb-3 flex items-center">
-             <Quote size={16} className="mr-2 text-slate-400" fill="currentColor"/>
+             <Quote size={16} className="mr-2 text-slate-500" fill="currentColor"/>
              办学方针与使命
           </h4>
           <div className="space-y-3 text-xs text-slate-600 leading-relaxed text-justify">
@@ -447,12 +428,7 @@ export const StatementOfFaithView = ({ onBack }: SubViewProps) => (
 // 4. 教育方向 (Educational Direction)
 export const EducationDirectionView = ({ onBack }: SubViewProps) => (
   <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
-     <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-      <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-        <ChevronLeft size={24} className="text-slate-900" />
-      </button>
-      <h2 className="ml-2 font-bold text-lg text-slate-900">教育方向</h2>
-    </div>
+     <PageHeader title="教育方向" onBack={onBack} />
     <div className="p-4 grid gap-5 pt-content-safe">
        {[
           {
@@ -487,7 +463,7 @@ export const EducationDirectionView = ({ onBack }: SubViewProps) => (
                 </div>
                 <div>
                    <h3 className="font-bold text-slate-900 text-base leading-tight">{item.title}</h3>
-                   <p className="text-[10px] font-bold text-blue-500 uppercase tracking-wider mt-1">{item.subtitle}</p>
+                   <p className="text-[12px] font-bold text-blue-700 uppercase tracking-wider mt-1">{item.subtitle}</p>
                 </div>
              </div>
              <div className="p-5">
@@ -504,12 +480,7 @@ export const EducationDirectionView = ({ onBack }: SubViewProps) => (
 // 5. 学校组织 (Organization Chart)
 export const OrganizationView = ({ onBack }: SubViewProps) => (
   <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
-    <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-      <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-        <ChevronLeft size={24} className="text-slate-900" />
-      </button>
-      <h2 className="ml-2 font-bold text-lg text-slate-900">组织架构</h2>
-    </div>
+    <PageHeader title="组织架构" onBack={onBack} />
 
     <div className="p-6 pt-content-safe">
        <div className="text-center mb-8">
@@ -524,7 +495,7 @@ export const OrganizationView = ({ onBack }: SubViewProps) => (
           <div className="relative z-10 w-full max-w-[280px]">
              <div className="bg-slate-800 text-white py-4 px-6 rounded-xl shadow-lg text-center border-b-4 border-slate-600 relative">
                 <h4 className="font-bold text-lg">理事会</h4>
-                <p className="text-[10px] text-slate-400 uppercase">Board of Directors</p>
+                <p className="text-[12px] text-slate-500 uppercase">Board of Directors</p>
                 {/* Connector to Left (Supporters) */}
                 <div className="hidden md:block absolute top-1/2 right-full w-8 h-0.5 bg-slate-300"></div>
              </div>
@@ -536,7 +507,7 @@ export const OrganizationView = ({ onBack }: SubViewProps) => (
           <div className="relative z-10 w-full max-w-[280px] md:absolute md:right-[calc(50%+160px)] md:top-0">
               <div className="bg-slate-100 text-slate-700 py-3 px-5 rounded-xl shadow-sm text-center border border-slate-200">
                 <h4 className="font-bold text-sm">后援会</h4>
-                <p className="text-[10px] text-slate-400 uppercase">Supporters Association</p>
+                <p className="text-[12px] text-slate-500 uppercase">Supporters Association</p>
              </div>
           </div>
 
@@ -547,7 +518,7 @@ export const OrganizationView = ({ onBack }: SubViewProps) => (
           <div className="relative z-10 w-full max-w-[280px]">
              <div className="bg-blue-900 text-white py-4 px-6 rounded-xl shadow-lg text-center border-b-4 border-blue-700">
                 <h4 className="font-bold text-lg">校长</h4>
-                <p className="text-[10px] text-blue-200 uppercase">Principal</p>
+                <p className="text-[12px] text-blue-200 uppercase">Principal</p>
              </div>
           </div>
 
@@ -576,7 +547,7 @@ export const OrganizationView = ({ onBack }: SubViewProps) => (
                       <dept.icon size={16} />
                    </div>
                    <h5 className="font-bold text-slate-800 text-sm">{dept.name}</h5>
-                   <p className="text-[9px] text-slate-400">{dept.en}</p>
+                   <p className="text-[12px] text-slate-500">{dept.en}</p>
                 </div>
              ))}
           </div>
@@ -614,18 +585,13 @@ export const FacultyView = ({ onBack }: SubViewProps) => {
 
    return (
     <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
-       <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-        <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-          <ChevronLeft size={24} className="text-slate-900" />
-        </button>
-        <h2 className="ml-2 font-bold text-lg text-slate-900">师资团队</h2>
-      </div>
+       <PageHeader title="师资团队" onBack={onBack} />
 
       <div className="p-4 pt-content-safe">
          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {faculty.map((prof) => (
                <div key={prof.id} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center group hover:shadow-md transition-all">
-                  <div className="w-12 h-12 rounded-full bg-slate-100 border-2 border-white shadow-sm flex items-center justify-center text-slate-500 font-bold text-sm shrink-0 mr-4 overflow-hidden">
+                  <div className="w-12 h-12 rounded-full bg-slate-100 border-2 border-white shadow-sm flex items-center justify-center text-slate-600 font-bold text-sm shrink-0 mr-4 overflow-hidden">
                       <img
                         src={initialAvatar(`faculty-${prof.id}`, prof.name)}
                         alt={prof.name}
@@ -635,9 +601,9 @@ export const FacultyView = ({ onBack }: SubViewProps) => {
                   <div className="flex-1 min-w-0">
                      <div className="flex items-center justify-between mb-1">
                         <h3 className="font-bold text-slate-900 text-sm truncate">{prof.name}</h3>
-                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        <span className={`text-[12px] font-bold px-2 py-0.5 rounded-full ${
                            prof.degree.includes('Ph.D') ? 'bg-blue-50 text-blue-700 border border-blue-100' :
-                           (prof.degree.includes('Candidate') ? 'bg-slate-100 text-slate-500 border border-slate-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-100')
+                           (prof.degree.includes('Candidate') ? 'bg-slate-100 text-slate-600 border border-slate-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-100')
                         }`}>
                            {prof.degree}
                         </span>
@@ -650,7 +616,7 @@ export const FacultyView = ({ onBack }: SubViewProps) => {
                </div>
             ))}
          </div>
-         <div className="mt-6 text-center text-slate-400 text-[10px]">
+         <div className="mt-6 text-center text-slate-500 text-[12px]">
             * 教授名单按序号排列
          </div>
       </div>
@@ -675,12 +641,12 @@ async function copyAndTell(value: string, what = ''): Promise<void> {
 export const SupportSchoolView = ({ onBack }: SubViewProps) => {
    const InfoRow = ({ label, value }: { label: string, value: string }) => (
       <div className="flex flex-col border-b border-slate-50 pb-2 last:border-0 last:pb-0">
-         <span className="text-[10px] text-slate-400 mb-0.5 uppercase tracking-wider">{label}</span>
+         <span className="text-[12px] text-slate-500 mb-0.5 uppercase tracking-wider">{label}</span>
          <div className="flex justify-between items-start">
             <span className="text-xs text-slate-800 font-medium select-all break-words pr-2">{value}</span>
-            <button
+            <button aria-label="复制"
               onClick={() => { void copyAndTell(value); }}
-              className="text-blue-300 hover:text-blue-600 transition p-0.5"
+              className="tap text-blue-300 hover:text-blue-600 transition p-0.5"
             >
               <Copy size={12} />
             </button>
@@ -690,12 +656,7 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
 
    return (
     <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
-       <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-        <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-          <ChevronLeft size={24} className="text-slate-900" />
-        </button>
-        <h2 className="ml-2 font-bold text-lg text-slate-900">支持学校</h2>
-      </div>
+       <PageHeader title="支持学校" onBack={onBack} />
 
       <div className="p-4 space-y-5 pt-content-safe">
          {/* Intro / Email Card */}
@@ -706,22 +667,22 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
                </div>
                <div>
                   <h3 className="font-bold text-slate-800 text-sm">支持 AMAS 指南</h3>
-                  <p className="text-[10px] text-slate-500">如有疑问请联系负责人</p>
+                  <p className="text-[12px] text-slate-500">如有疑问请联系负责人</p>
                </div>
             </div>
 
             <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex justify-between items-center mb-3">
                <div>
-                  <p className="text-[10px] text-slate-400 mb-0.5">负责人邮箱</p>
+                  <p className="text-[12px] text-slate-500 mb-0.5">负责人邮箱</p>
                   <span className="text-sm font-bold text-slate-700 select-all">{SCHOOL.email}</span>
                </div>
-               <button onClick={() => { void copyAndTell(SCHOOL.email, '邮箱'); }} className="text-blue-600 bg-white p-2 rounded-full border border-slate-200 shadow-sm hover:bg-blue-50">
+               <button aria-label="复制" onClick={() => { void copyAndTell(SCHOOL.email, '邮箱'); }} className="tap text-blue-600 bg-white p-2 rounded-full border border-slate-200 shadow-sm hover:bg-blue-50">
                   <Copy size={16} />
                </button>
             </div>
 
             <div className="flex items-start bg-amber-50 p-3 rounded-xl border border-amber-100 text-amber-800">
-               <Info size={16} className="mr-2 mt-0.5 shrink-0 text-amber-600" />
+               <Info size={16} className="mr-2 mt-0.5 shrink-0 text-amber-700" />
                <p className="text-xs leading-relaxed text-justify">
                   支持学校的奉献款可以开具收据（香港收据）。汇款后请将凭证发送至上述邮箱。
                </p>
@@ -737,19 +698,19 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
                <div className="flex justify-between items-start mb-6">
                   <div>
                      <h3 className="font-bold text-lg">汇款账户</h3>
-                     <p className="text-blue-300 text-[10px] uppercase tracking-widest">Donation Account</p>
+                     <p className="text-blue-300 text-[12px] uppercase tracking-widest">Donation Account</p>
                   </div>
-                  <div className="bg-white/10 backdrop-blur-md px-2 py-1 rounded text-[10px] font-bold border border-white/20">
+                  <div className="bg-white/10 backdrop-blur-md px-2 py-1 rounded text-[12px] font-bold border border-white/20">
                      HSBC 香港
                   </div>
                </div>
 
                <div className="space-y-5">
                   <div className="bg-black/20 p-4 rounded-xl border border-white/5 backdrop-blur-sm">
-                     <p className="text-[10px] text-blue-300 mb-1 uppercase">Account Number</p>
+                     <p className="text-[12px] text-blue-300 mb-1 uppercase">Account Number</p>
                      <div className="flex justify-between items-center">
                         <p className="font-mono font-bold text-2xl tracking-wider text-shadow-sm select-all">8485 3907 8838</p>
-                        <button onClick={() => { void copyAndTell('848539078838', '账号'); }} className="text-white/70 hover:text-white bg-white/10 p-1.5 rounded hover:bg-white/20 transition">
+                        <button aria-label="复制" onClick={() => { void copyAndTell('848539078838', '账号'); }} className="tap text-white/70 hover:text-white bg-white/10 p-1.5 rounded hover:bg-white/20 transition">
                            <Copy size={14} />
                         </button>
                      </div>
@@ -757,11 +718,11 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
 
                   <div className="grid grid-cols-2 gap-4">
                      <div>
-                        <p className="text-[10px] text-blue-300 mb-1 uppercase">Beneficiary</p>
+                        <p className="text-[12px] text-blue-300 mb-1 uppercase">Beneficiary</p>
                         <p className="font-bold text-sm truncate select-all">AMASEMINARY</p>
                      </div>
                      <div>
-                         <p className="text-[10px] text-blue-300 mb-1 uppercase">Bank Code</p>
+                         <p className="text-[12px] text-blue-300 mb-1 uppercase">Bank Code</p>
                          <p className="font-bold text-sm select-all">004</p>
                      </div>
                   </div>
@@ -772,7 +733,7 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
          {/* Details Sections */}
          <div className="space-y-3">
             <h3 className="font-bold text-slate-800 text-sm px-1 flex items-center">
-               <Globe2 size={16} className="mr-2 text-slate-400"/>
+               <Globe2 size={16} className="mr-2 text-slate-500"/>
                详细汇款信息参考
             </h3>
 
@@ -783,7 +744,7 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
                      <div className="w-1.5 h-4 bg-red-500 rounded-full mr-2"></div>
                      <h4 className="font-bold text-slate-700 text-sm">中国向香港汇款</h4>
                   </div>
-                  <span className="text-[10px] bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-400">CNY &rarr; HKD</span>
+                  <span className="text-[12px] bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-500">CNY &rarr; HKD</span>
                </div>
                <div className="p-5 space-y-3">
                   <InfoRow label="收款人" value="AMASEMINARY" />
@@ -802,7 +763,7 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
                      <div className="w-1.5 h-4 bg-blue-500 rounded-full mr-2"></div>
                      <h4 className="font-bold text-slate-700 text-sm">International Transfer</h4>
                   </div>
-                  <span className="text-[10px] bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-400">Global &rarr; HKD</span>
+                  <span className="text-[12px] bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-500">Global &rarr; HKD</span>
                </div>
                <div className="p-5 space-y-3">
                   <InfoRow label="Beneficiary Name" value="AMASEMINARY" />
@@ -815,7 +776,7 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
             </div>
          </div>
 
-         <div className="text-center text-[10px] text-slate-400 pt-4 pb-8 leading-relaxed px-4">
+         <div className="text-center text-[12px] text-slate-500 pt-4 pb-8 leading-relaxed px-4">
             * 您的奉献将用于神学院的建设与福音事工。<br/>愿神纪念您的爱心与付出！
          </div>
       </div>

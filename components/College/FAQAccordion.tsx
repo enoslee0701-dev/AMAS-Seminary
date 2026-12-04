@@ -28,7 +28,7 @@ export const FAQAccordion = ({ faqs }: { faqs: FAQItem[] }) => {
                          <span className={`text-sm font-bold leading-relaxed ${isOpen ? 'text-blue-900' : 'text-slate-800'}`}>{faq.q}</span>
                       </div>
                       <div className={`shrink-0 mt-1 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
-                         {isOpen ? <ChevronUp size={18} className="text-blue-500" /> : <ChevronDown size={18} className="text-slate-400" />}
+                         {isOpen ? <ChevronUp size={18} className="text-blue-700" /> : <ChevronDown size={18} className="text-slate-500" />}
                       </div>
                    </button>
 

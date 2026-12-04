@@ -36,14 +36,14 @@ const RoomMembers: React.FC<Props> = ({ presence, meId, dark = true, onViewAll }
   const { status, members, onlineCount } = presence;
 
   const textMain = dark ? 'text-white' : 'text-[#0D2A52]';
-  const textSub = dark ? 'text-white/45' : 'text-[#8A93A3]';
+  const textSub = dark ? 'text-white/60' : 'text-[#5F6B7C]';
   const surface = dark ? 'bg-white/5 border-white/10' : 'bg-white border-[#EFE8DB]';
 
   return (
     <div className={`rounded-2xl border px-3.5 py-3 ${surface}`}>
       <div className="flex items-center gap-2">
         <Users size={13} className={textSub} />
-        <span className={`text-[11px] font-bold tracking-wide ${textSub}`}>
+        <span className={`text-[12px] font-bold tracking-wide ${textSub}`}>
           {status === 'ready'
             // Presence 只证明在线。不写「正在听」「正在敬拜」——那需要语音能力。
             ? `${onlineCount} 人在线`
@@ -55,7 +55,7 @@ const RoomMembers: React.FC<Props> = ({ presence, meId, dark = true, onViewAll }
           <button
             onClick={onViewAll}
             aria-label="查看全部房间成员"
-            className={`ml-auto -my-2 -mr-2 px-2 min-h-[44px] text-[11px] font-bold ${textSub} active:opacity-60`}
+            className={`ml-auto -my-2 -mr-2 px-2 min-h-[44px] text-[12px] font-bold ${textSub} active:opacity-60`}
           >
             查看全部
           </button>
@@ -72,7 +72,7 @@ const RoomMembers: React.FC<Props> = ({ presence, meId, dark = true, onViewAll }
                 alt={m.name}
                 className={`w-9 h-9 rounded-squircle object-cover border ${dark ? 'border-white/10' : 'border-[#EFE8DB]'}`}
               />
-              <span className={`text-[10px] mt-1 w-full text-center truncate ${textMain}`}>
+              <span className={`text-[12px] mt-1 w-full text-center truncate ${textMain}`}>
                 <bdi dir="auto">{m.userId === meId ? '我' : m.name}</bdi>
               </span>
             </div>
@@ -81,7 +81,7 @@ const RoomMembers: React.FC<Props> = ({ presence, meId, dark = true, onViewAll }
       )}
 
       {status === 'ready' && members.length === 0 && (
-        <p className={`text-[11px] mt-2 ${textSub}`}>房间里还没有人。</p>
+        <p className={`text-[12px] mt-2 ${textSub}`}>房间里还没有人。</p>
       )}
     </div>
   );

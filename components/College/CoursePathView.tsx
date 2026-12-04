@@ -1,4 +1,5 @@
 import React from 'react';
+import PageHeader from '../ui/PageHeader';
 import { ChevronLeft, GraduationCap, Clock } from 'lucide-react';
 import { ACADEMIC_PROGRAMS, TIER_META, type AcademicProgram, type ProgramTier } from './programData';
 
@@ -24,11 +25,11 @@ const ProgramCard: React.FC<{ prog: AcademicProgram }> = ({ prog }) => (
         {prog.badges.map((badge, i) => (
           <span
             key={i}
-            className={`text-[10px] font-bold px-2 py-0.5 rounded border ${
+            className={`text-[12px] font-bold px-2 py-0.5 rounded border ${
               badge.includes('学分')
                 ? 'bg-blue-50 text-blue-600 border-blue-100'
                 : badge.includes('年')
-                ? 'bg-amber-50 text-amber-600 border-amber-100'
+                ? 'bg-amber-50 text-amber-700 border-amber-100'
                 : 'bg-slate-100 text-slate-600 border-slate-200'
             }`}
           >
@@ -42,7 +43,7 @@ const ProgramCard: React.FC<{ prog: AcademicProgram }> = ({ prog }) => (
       {prog.credits && (
         <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 grid grid-cols-2 gap-2 mb-2">
           {prog.credits.map((c, i) => (
-            <div key={i} className="flex justify-between items-center text-[11px]">
+            <div key={i} className="flex justify-between items-center text-[12px]">
               <span className="text-slate-500">{c.name}</span>
               <span className="font-bold text-slate-800">{c.val}</span>
             </div>
@@ -53,7 +54,7 @@ const ProgramCard: React.FC<{ prog: AcademicProgram }> = ({ prog }) => (
       {prog.details && (
         <div className="bg-slate-50 rounded-xl p-3 border border-slate-100 space-y-1.5">
           {prog.details.map((detail, i) => (
-            <div key={i} className="flex items-start text-[11px] text-slate-600">
+            <div key={i} className="flex items-start text-[12px] text-slate-600">
               <span className="mr-1.5 mt-1 w-1 h-1 bg-blue-400 rounded-full shrink-0"></span>
               <span className="leading-relaxed">{detail}</span>
             </div>
@@ -106,12 +107,7 @@ export const CoursePathView = ({ onBack, focusTier }: CoursePathViewProps) => {
     const programs = ACADEMIC_PROGRAMS.filter((p) => p.tier === meta.tier);
     return (
       <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
-        <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-          <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-            <ChevronLeft size={24} className="text-slate-900" />
-          </button>
-          <h2 className="ml-2 font-bold text-lg text-slate-900">{meta.label}</h2>
-        </div>
+        <PageHeader title={meta.label} onBack={onBack} />
 
         <div className="p-4 pt-content-safe">
           {/* Tier hero */}
@@ -157,12 +153,7 @@ export const CoursePathView = ({ onBack, focusTier }: CoursePathViewProps) => {
   // ---- Full four-tier overview ----
   return (
     <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
-      <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-        <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-          <ChevronLeft size={24} className="text-slate-900" />
-        </button>
-        <h2 className="ml-2 font-bold text-lg text-slate-900">课程路径</h2>
-      </div>
+      <PageHeader title="课程路径" onBack={onBack} />
 
       <div className="p-4 pt-content-safe">
         <p className="text-[13px] text-slate-500 leading-relaxed mb-4 px-1">
@@ -186,11 +177,11 @@ export const CoursePathView = ({ onBack, focusTier }: CoursePathViewProps) => {
                   >
                     <GraduationCap size={17} strokeWidth={2} color={t.tone} />
                   </div>
-                  <span className="text-[10px] font-bold text-slate-400">{count} 个课程</span>
+                  <span className="text-[12px] font-bold text-slate-500">{count} 个课程</span>
                 </div>
                 <p className="text-sm font-bold text-slate-900 leading-tight">{t.label}</p>
-                <p className="text-[10px] text-slate-400 font-medium mt-0.5">{t.en}</p>
-                <div className="flex items-center mt-2 text-[11px]" style={{ color: t.tone }}>
+                <p className="text-[12px] text-slate-500 font-medium mt-0.5">{t.en}</p>
+                <div className="flex items-center mt-2 text-[12px]" style={{ color: t.tone }}>
                   <span className="font-bold">{t.tagline}</span>
                   <span className="mx-1 text-slate-300">·</span>
                   <span className="text-slate-500">{t.duration}</span>
@@ -211,11 +202,11 @@ export const CoursePathView = ({ onBack, focusTier }: CoursePathViewProps) => {
                   <div className="flex-1">
                     <div className="flex items-baseline">
                       <h3 className="font-bold text-slate-900 text-base">{t.label}</h3>
-                      <span className="ml-2 text-[11px] text-slate-400 font-medium">{t.en}</span>
+                      <span className="ml-2 text-[12px] text-slate-500 font-medium">{t.en}</span>
                     </div>
                   </div>
                   <span
-                    className="flex items-center text-[11px] font-bold px-2 py-0.5 rounded-full"
+                    className="flex items-center text-[12px] font-bold px-2 py-0.5 rounded-full"
                     style={{ backgroundColor: t.tint, color: t.tone }}
                   >
                     <Clock size={11} className="mr-1" />

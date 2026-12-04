@@ -15,7 +15,7 @@ const RoomsTab: React.FC<Props> = ({ rooms, onJoin, onCreate }) => (
       {rooms.map(room => (
         /* 整行可点；里面是真的 button，键盘和读屏都进得来。 */
         <li key={room.id} className="border-b border-slate-100 last:border-0">
-          <div className="cursor-pointer" onClick={() => onJoin(room)}>
+          <div className="cursor-pointer" role="presentation" onClick={() => onJoin(room)}>
             <button type="button" className="w-full flex items-center gap-4 px-4 py-4 text-left active:bg-slate-50">
               <room.icon size={24} className={`${room.color} shrink-0`} aria-hidden="true" />
               <span className="flex-1 min-w-0">
@@ -27,7 +27,7 @@ const RoomsTab: React.FC<Props> = ({ rooms, onJoin, onCreate }) => (
                   {room.hostId === 'me' ? '你创建的房间' : room.desc}
                 </span>
               </span>
-              <ChevronRight size={18} className="text-slate-400 shrink-0" aria-hidden="true" />
+              <ChevronRight size={18} className="text-slate-500 shrink-0" aria-hidden="true" />
             </button>
           </div>
         </li>

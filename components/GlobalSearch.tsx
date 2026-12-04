@@ -197,7 +197,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
   })();
 
   const GroupTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <p style={{ margin: '14px 2px 6px', fontSize: 11, fontWeight: 700, color: '#98A2B3', letterSpacing: '1px' }}>
+    <p style={{ margin: '14px 2px 6px', fontSize: 12, fontWeight: 700, color: '#667085', letterSpacing: '1px' }}>
       {children}
     </p>
   );
@@ -217,7 +217,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
         </div>
         <div className="flex-1 min-w-0">
           <p className="truncate" style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: '#1F2A37' }}>{title}</p>
-          {sub && <p className="truncate" style={{ margin: '2px 0 0', fontSize: 11, color: '#98A2B3' }}>{sub}</p>}
+          {sub && <p className="truncate" style={{ margin: '2px 0 0', fontSize: 12, color: '#667085' }}>{sub}</p>}
         </div>
         <ChevronRight size={15} color="#C9C2B5" className="shrink-0" />
       </button>
@@ -237,8 +237,8 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
         className="flex items-center px-3 bg-white border-b border-slate-200"
         style={{ paddingTop: 'calc(var(--safe-top) + 10px)', paddingBottom: 10, gap: 10 }}
       >
-        <div className="flex items-center flex-1 bg-slate-100 rounded-full pl-3 pr-2" style={{ height: 40 }}>
-          <Search size={16} className="text-slate-400 mr-2 shrink-0" />
+        <div className="flex items-center flex-1 bg-slate-100 rounded-full pl-3 pr-2" style={{ height: 44 }}>
+          <Search size={16} className="text-slate-500 mr-2 shrink-0" />
           <input
             ref={inputRef}
             autoFocus
@@ -249,19 +249,19 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="搜索课程、公告、学校页面…"
-            className="flex-1 min-w-0 bg-transparent outline-none text-[15px] text-slate-800 placeholder:text-slate-400"
+            className="flex-1 min-w-0 h-11 bg-transparent outline-none text-[15px] text-slate-800 placeholder:text-slate-500"
           />
           {query && (
             <button
               aria-label="清空"
               onClick={() => { setQuery(''); inputRef.current?.focus(); }}
-              className="w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center shrink-0 active:scale-95 transition"
+              className="tap w-6 h-6 rounded-full bg-slate-200 flex items-center justify-center shrink-0 active:scale-95 transition"
             >
               <X size={12} className="text-slate-500" />
             </button>
           )}
         </div>
-        <button onClick={onClose} className="shrink-0 text-[15px] font-semibold text-[#04285F] active:opacity-60 transition">
+        <button onClick={onClose} className="shrink-0 h-11 min-w-[44px] text-[15px] font-semibold text-[#04285F] active:opacity-60 transition">
           取消
         </button>
       </div>
@@ -280,7 +280,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
                   style={{
                     fontSize: 13, fontWeight: 600, color: '#04285F',
                     border: '1px solid rgba(4,40,95,0.20)', borderRadius: 999,
-                    padding: '7px 14px', background: '#FFFFFF',
+                    padding: '7px 14px', minHeight: 44, background: '#FFFFFF',
                   }}
                 >
                   {h}
@@ -300,7 +300,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
         )}
 
         {q && total === 0 && (
-          <div className="flex flex-col items-center py-16 text-slate-400">
+          <div className="flex flex-col items-center py-16 text-slate-500">
             <Search size={30} className="opacity-40" />
             <p className="text-[13px] mt-3">没有找到与「{query}」相关的内容</p>
             {/* **读不到不等于没有**：拿不到学院目录时，搜的是内置示例 / 上次存下的那份，
@@ -309,13 +309,13 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
               <p
                 data-testid="search-catalog-source"
                 role="status"
-                className="text-[11px] mt-2 mx-6 text-center"
+                className="text-[12px] mt-2 mx-6 text-center"
                 style={{ color: '#92400E' }}
               >
                 {catalogNotice}搜不到课程可能与此有关。
               </p>
             )}
-            <p className="text-[11px] mt-1">试试其他关键词，如课程名、讲师或「入学」「证明」</p>
+            <p className="text-[12px] mt-1">试试其他关键词，如课程名、讲师或「入学」「证明」</p>
           </div>
         )}
 
@@ -330,7 +330,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
                 style={{
                   margin: '0 2px 7px', padding: '7px 10px', borderRadius: 12,
                   backgroundColor: '#FFFBEB', border: '1px solid #FDE68A',
-                  color: '#92400E', fontSize: 11, lineHeight: '17px',
+                  color: '#92400E', fontSize: 12, lineHeight: '17px',
                 }}
               >
                 {catalogNotice}
@@ -376,7 +376,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
                   backgroundColor: newsNotice.tone === 'warn' ? '#FFFBEB' : '#F8FAFC',
                   border: `1px solid ${newsNotice.tone === 'warn' ? '#FDE68A' : '#E2E8F0'}`,
                   color: newsNotice.tone === 'warn' ? '#92400E' : '#475569',
-                  fontSize: 11, lineHeight: '17px',
+                  fontSize: 12, lineHeight: '17px',
                 }}
               >
                 {newsNotice.text}

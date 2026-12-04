@@ -76,11 +76,11 @@ const CompleteView: React.FC<{ lessonId: string; gained: { xp: number; streakDel
           )}
           {gained.newBadges.length > 0 && (
             <div className="pt-2 border-t border-white/10">
-              <p className="text-[10px] font-black tracking-widest text-white/60 uppercase mb-2">新解锁勋章</p>
+              <p className="text-[12px] font-black tracking-widest text-white/60 uppercase mb-2">新解锁勋章</p>
               <div className="flex flex-wrap" style={{ gap: 6 }}>
                 {gained.newBadges.map(bid => {
                   const b = BADGES.find(x => x.id === bid); if (!b) return null;
-                  return <div key={bid} className="bg-[#E8C98C] text-[#04285F] rounded-full px-3 py-1 flex items-center" style={{ gap: 4 }}><b.icon size={12} strokeWidth={2.5} /><span className="text-[11px] font-black">{b.title}</span></div>;
+                  return <div key={bid} className="bg-[#E8C98C] text-[#04285F] rounded-full px-3 py-1 flex items-center" style={{ gap: 4 }}><b.icon size={12} strokeWidth={2.5} /><span className="text-[12px] font-black">{b.title}</span></div>;
                 })}
               </div>
             </div>

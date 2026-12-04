@@ -81,10 +81,10 @@ const WeeklyView: React.FC = () => {
       <Header title="本周回顾" subtitle={`${fmtDate(weekStart)} – ${fmtDate(weekEnd)}`} onBackLocal={() => setRoute({ name: 'home' })} />
       <div className="px-4 py-4 space-y-4">
         {weekLessons.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+          <div className="flex flex-col items-center justify-center py-16 text-slate-500">
             <Calendar size={32} className="opacity-40 mb-3" />
             <p className="text-xs font-bold">本周还没有学习记录</p>
-            <p className="text-[10px] mt-1 text-center max-w-[240px] leading-relaxed">下周回来时，这里会自动汇总你的成长。</p>
+            <p className="text-[12px] mt-1 text-center max-w-[240px] leading-relaxed">下周回来时，这里会自动汇总你的成长。</p>
             <button onClick={() => setRoute({ name: 'home' })} className="mt-5 px-5 py-2 bg-[#04285F] text-white rounded-full text-[12px] font-bold">现在学一关</button>
           </div>
         ) : (
@@ -93,20 +93,20 @@ const WeeklyView: React.FC = () => {
             <section className="relative overflow-hidden rounded-3xl text-white" style={{ background: 'linear-gradient(135deg,#04285F 0%,#0A3878 50%,#0F4690 100%)' }}>
               <div className="absolute right-0 top-0 bottom-0 w-32 opacity-15 pointer-events-none" style={{ backgroundImage: `url(${STOCK_STUDY_BG})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
               <div className="relative p-5">
-                <p className="text-[10px] font-black tracking-widest text-[#E8C98C] uppercase mb-1">本周成长</p>
+                <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-1">本周成长</p>
                 <h2 className="text-[26px] font-black leading-tight">完成 {weekLessons.length} 关</h2>
                 <div className="grid grid-cols-3 gap-3 mt-5">
                   <div>
                     <p className="text-[18px] font-black text-[#E8C98C]">{totalMinutes}</p>
-                    <p className="text-[10px] text-white/70 mt-0.5">分钟学习</p>
+                    <p className="text-[12px] text-white/70 mt-0.5">分钟学习</p>
                   </div>
                   <div>
                     <p className="text-[18px] font-black text-[#E8C98C]">+{totalXp}</p>
-                    <p className="text-[10px] text-white/70 mt-0.5">XP 获得</p>
+                    <p className="text-[12px] text-white/70 mt-0.5">XP 获得</p>
                   </div>
                   <div>
                     <p className="text-[18px] font-black text-[#E8C98C]">{state.streak.current}</p>
-                    <p className="text-[10px] text-white/70 mt-0.5">连续天数</p>
+                    <p className="text-[12px] text-white/70 mt-0.5">连续天数</p>
                   </div>
                 </div>
               </div>
@@ -125,14 +125,14 @@ const WeeklyView: React.FC = () => {
                     <div key={key} className="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center" style={{ gap: 6 }}>
-                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full" style={{ background: bg, color }}>{titleText}</span>
+                          <span className="text-[12px] font-black px-2 py-0.5 rounded-full" style={{ background: bg, color }}>{titleText}</span>
                         </div>
-                        <span className="text-[10px] font-black text-slate-400">{ls.length} 关</span>
+                        <span className="text-[12px] font-black text-slate-500">{ls.length} 关</span>
                       </div>
                       <div className="space-y-1.5">
                         {ls.map(l => (
                           <div key={l.id} className="flex items-center text-[12px] text-slate-700" style={{ gap: 8 }}>
-                            <Check size={12} className="text-emerald-500 flex-shrink-0" strokeWidth={3} />
+                            <Check size={12} className="text-emerald-700 flex-shrink-0" strokeWidth={3} />
                             <span className="truncate">{l.title}</span>
                           </div>
                         ))}
@@ -149,10 +149,10 @@ const WeeklyView: React.FC = () => {
                 <h3 className="text-[14px] font-bold text-slate-900 mb-2 px-1">最深的一句反思</h3>
                 <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
                   <div className="flex items-center mb-2" style={{ gap: 6 }}>
-                    <Heart size={12} className="text-rose-500" fill="currentColor" />
-                    <p className="text-[11px] font-bold text-slate-500">{topReflection.lessonTitle}</p>
+                    <Heart size={12} className="text-rose-700" fill="currentColor" />
+                    <p className="text-[12px] font-bold text-slate-500">{topReflection.lessonTitle}</p>
                   </div>
-                  <p className="text-[11px] text-slate-500 italic mb-2 leading-relaxed border-l-2 border-slate-200 pl-2.5">{topReflection.prompt}</p>
+                  <p className="text-[12px] text-slate-500 italic mb-2 leading-relaxed border-l-2 border-slate-200 pl-2.5">{topReflection.prompt}</p>
                   <p className="text-[13px] text-slate-800 leading-relaxed whitespace-pre-wrap">{topReflection.text}</p>
                 </div>
               </section>
@@ -165,7 +165,7 @@ const WeeklyView: React.FC = () => {
               </button>
               <button onClick={() => setRoute({ name: 'home' })} className="flex-1 py-3.5 bg-[#04285F] text-white rounded-2xl font-bold text-sm active:scale-95 transition">继续学习</button>
             </div>
-            <p className="text-[10px] text-slate-400 text-center pt-2">下周回来时，这张周报会自动更新。</p>
+            <p className="text-[12px] text-slate-500 text-center pt-2">下周回来时，这张周报会自动更新。</p>
           </>
         )}
 

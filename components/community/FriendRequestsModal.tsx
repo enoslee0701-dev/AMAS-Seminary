@@ -42,15 +42,15 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
 
   /* 取不到时两栏共用同一句话 —— 服务端没答复，说不出「暂无」也说不出「有几条」 */
   const failure = (
-    <div role="status" className="flex flex-col items-center justify-center py-12 text-slate-400">
+    <div role="status" className="flex flex-col items-center justify-center py-12 text-slate-500">
       <UserPlus size={32} className="mb-3 opacity-40" />
       <p className="text-xs font-bold">没能取到好友申请</p>
-      <p className="text-[11px] mt-1">这次没有连上，或服务器没有给出可用的答复。</p>
+      <p className="text-[12px] mt-1">这次没有连上，或服务器没有给出可用的答复。</p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-3 px-4 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold"
+          className="mt-3 px-4 rounded-full bg-slate-100 text-slate-700 text-[12px] font-bold"
           style={{ minHeight: 44 }}
         >
           重新加载
@@ -77,7 +77,7 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
         <button
           onClick={onClose}
           aria-label="关闭"
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 before:absolute before:-inset-3 before:content-['']"
+          className="absolute top-4 right-4 text-slate-500 hover:text-slate-600 before:absolute before:-inset-3 before:content-['']"
         >
           <X size={20} />
         </button>
@@ -100,7 +100,7 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
 
         <div className="flex-1 overflow-y-auto -mx-2 px-2 custom-scrollbar">
           {tab === 'incoming' && (loadFailed ? failure : incoming.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+            <div className="flex flex-col items-center justify-center py-12 text-slate-500">
               <UserPlus size={32} className="mb-3 opacity-40" />
               <p className="text-xs font-bold">暂无待处理的好友申请</p>
             </div>
@@ -111,14 +111,14 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
                   <img src={req.fromUserAvatar || initialAvatar(req.fromUserId, req.fromUserName)} alt="" className="w-10 h-10 rounded-squircle mr-3 object-cover" />
                   <div className="flex-1 min-w-0">
                     <h4 className="font-bold text-slate-900 text-sm truncate">{req.fromUserName}</h4>
-                    <p className="text-[10px] text-slate-500 font-bold uppercase">{req.fromUserRole}</p>
+                    <p className="text-[12px] text-slate-500 font-bold uppercase">{req.fromUserRole}</p>
                   </div>
                   <div className="flex items-center space-x-2 ml-3">
                     <button
                       type="button"
                       onClick={() => onReject(req)}
                       aria-label={`拒绝 ${req.fromUserName} 的好友申请`}
-                      className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 text-[11px] font-bold"
+                      className="px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-600 text-[12px] font-bold"
                     >
                       拒绝
                     </button>
@@ -126,7 +126,7 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
                       type="button"
                       onClick={() => onAccept(req)}
                       aria-label={`接受 ${req.fromUserName} 的好友申请`}
-                      className="px-3 py-1.5 rounded-full bg-blue-600 text-white text-[11px] font-bold"
+                      className="px-3 py-1.5 rounded-full bg-blue-600 text-white text-[12px] font-bold"
                     >
                       接受
                     </button>
@@ -137,7 +137,7 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
           ))}
 
           {tab === 'outgoing' && (loadFailed ? failure : outgoing.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-slate-400">
+            <div className="flex flex-col items-center justify-center py-12 text-slate-500">
               <UserPlus size={32} className="mb-3 opacity-40" />
               <p className="text-xs font-bold">你还没有发出过好友申请</p>
             </div>
@@ -148,7 +148,7 @@ const FriendRequestsModal: React.FC<FriendRequestsModalProps> = ({
                   <img src={req.toUserAvatar || initialAvatar(req.toUserId, req.toUserName)} alt="" className="w-10 h-10 rounded-squircle mr-3 object-cover" />
                   <div className="flex-1 min-w-0">
                     <h4 className="font-bold text-slate-900 text-sm truncate">{req.toUserName}</h4>
-                    <p className="text-[10px] text-slate-500 font-bold">等待对方回应</p>
+                    <p className="text-[12px] text-slate-500 font-bold">等待对方回应</p>
                   </div>
                   <button
                     type="button"

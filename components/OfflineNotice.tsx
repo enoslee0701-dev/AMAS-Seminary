@@ -37,7 +37,7 @@ const OfflineNotice: React.FC = () => {
     >
       <div className="flex items-center bg-slate-800/95 backdrop-blur-md text-white rounded-2xl shadow-lg px-4 py-2.5 border border-white/10">
         <CloudOff size={16} className="text-amber-300 shrink-0 mr-2.5" />
-        <p className="text-[11px] leading-snug flex-1">
+        <p className="text-[12px] leading-snug flex-1">
           当前为本地模式，云端同步未启用，上传 / 进度同步等功能暂不可用。
         </p>
         {/* 23×23 —— 这条横幅浮在每一页上，关掉它是唯一的出路，热区补到 45×45。

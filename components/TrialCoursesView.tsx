@@ -1,4 +1,5 @@
 import React from 'react';
+import PageHeader from './ui/PageHeader';
 import { ChevronLeft, BookOpen, Sparkles } from 'lucide-react';
 import { Course, AcademicLevel } from '../types';
 import { useImageUrl } from '../services/imageStore';
@@ -55,12 +56,7 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
   return (
     <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
       {/* Header */}
-      <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-        <button onClick={onBack} aria-label="返回" className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-          <ChevronLeft size={24} className="text-slate-900" />
-        </button>
-        <h2 className="ml-2 font-bold text-lg text-slate-900">课程试听</h2>
-      </div>
+      <PageHeader title="课程试听" onBack={onBack} />
 
       <div className="p-4 pt-content-safe">
         {/* Intro banner */}
@@ -120,7 +116,7 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
                 <div className="flex items-center flex-wrap" style={{ gap: 5, marginTop: 5 }}>
                   <span
                     style={{
-                      fontSize: 10, fontWeight: 600, padding: '2px 7px', borderRadius: 6,
+                      fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 6,
                       backgroundColor: '#D5F5E3', color: '#137A4F',
                     }}
                   >
@@ -128,14 +124,14 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
                   </span>
                   <span
                     style={{
-                      fontSize: 10, fontWeight: 600, padding: '2px 7px', borderRadius: 6,
+                      fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 6,
                       backgroundColor: '#F4F5F8', color: '#5C6573',
                     }}
                   >
                     {course.category}
                   </span>
                 </div>
-                <div className="flex items-center truncate" style={{ gap: 6, marginTop: 5, fontSize: 11, color: '#98A2B3' }}>
+                <div className="flex items-center truncate" style={{ gap: 6, marginTop: 5, fontSize: 12, color: '#667085' }}>
                   <span className="truncate">{course.instructor}</span>
                   <span style={{ color: '#D6DAE1' }}>·</span>
                   <span className="flex items-center shrink-0">
@@ -148,7 +144,7 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
               <span
                 className="shrink-0"
                 style={{
-                  fontSize: 11.5, fontWeight: 700, color: '#137A4F',
+                  fontSize: 12, fontWeight: 700, color: '#137A4F',
                   border: '1.5px solid #3BB17A', borderRadius: 999,
                   padding: '6px 12px', whiteSpace: 'nowrap',
                 }}
@@ -160,13 +156,13 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
         </div>
 
         {trialCourses.length === 0 && (
-          <div className="bg-white rounded-2xl border border-slate-100 py-12 flex flex-col items-center text-slate-400">
+          <div className="bg-white rounded-2xl border border-slate-100 py-12 flex flex-col items-center text-slate-500">
             <BookOpen size={32} className="opacity-40" />
             <p className="text-xs mt-3">暂无免费开放的课程</p>
           </div>
         )}
 
-        <p className="text-center" style={{ marginTop: 16, fontSize: 10.5, color: '#98A2B3', lineHeight: '16px' }}>
+        <p className="text-center" style={{ marginTop: 16, fontSize: 12, color: '#667085', lineHeight: '16px' }}>
           硕士与博士课程为学员专属，报名入学后开放学习。
         </p>
       </div>

@@ -121,7 +121,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
           style={{
             margin: '8px 0 0',
             fontFamily: '"PingFang SC", -apple-system, "Helvetica Neue", sans-serif',
-            fontSize: 'clamp(10px, 3.0vw, 12px)', fontWeight: 400, lineHeight: '19px',
+            fontSize: '12px', fontWeight: 400, lineHeight: '19px',
             color: 'rgba(255,255,255,0.85)',
             textWrap: 'balance',
           }}
@@ -150,7 +150,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
                 style={{
                   marginTop: 7,
                   fontFamily: '"PingFang SC", -apple-system, "Helvetica Neue", sans-serif',
-                  fontSize: 11, fontWeight: 600, letterSpacing: '0.5px',
+                  fontSize: 12, fontWeight: 600, letterSpacing: '0.5px',
                   color: '#E8C98C',
                   border: '1px solid rgba(232,201,140,0.45)',
                   borderRadius: 7,
@@ -176,7 +176,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
            <button
              onClick={onBack}
              aria-label="返回"
-             className="p-3 -ml-3 rounded-full hover:bg-slate-100 transition text-slate-600"
+             className="tap p-3 -ml-3 rounded-full hover:bg-slate-100 transition text-slate-600"
            >
               <ChevronLeft size={24} />
            </button>
@@ -223,7 +223,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
                       <div className="w-10 h-10 mb-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-500 group-hover/btn:bg-blue-600 group-hover/btn:text-white group-hover/btn:border-blue-600 transition-all duration-200 shadow-sm">
                          <ItemIcon size={18} strokeWidth={1.5} />
                       </div>
-                      <span className="text-[11px] font-medium text-slate-600 group-hover/btn:text-blue-900 transition-colors text-center leading-tight px-1">
+                      <span className="text-[12px] font-medium text-slate-600 group-hover/btn:text-blue-900 transition-colors text-center leading-tight px-1">
                         {item.replace('入学指南', '入学').replace('毕业要求', '毕业')}
                       </span>
                     </button>
@@ -236,7 +236,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
         ))}
       </div>
 
-      <div className="text-center pb-8 pt-4 text-slate-400 text-xs">
+      <div className="text-center pb-8 pt-4 text-slate-600 text-xs">
         © {SCHOOL.name} {SCHOOL.nameEn}
       </div>
     </div>

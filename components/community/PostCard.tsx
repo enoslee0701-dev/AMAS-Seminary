@@ -38,7 +38,7 @@ const PostCard: React.FC<PostCardProps> = ({
 
   return (
     <article className="flex items-start gap-3 py-5 border-b border-slate-200 last:border-0">
-      <button type="button" disabled={!onPerson} onClick={() => onPerson?.(author)} aria-label={`查看 ${post.userName} 的资料`} className="shrink-0">
+      <button type="button" disabled={!onPerson} onClick={() => onPerson?.(author)} aria-label={`查看 ${post.userName} 的资料`} className="tap shrink-0">
         <img src={post.userAvatar} alt="" className="w-11 h-11 rounded-squircle object-cover bg-slate-100" />
       </button>
       <div className="flex-1 min-w-0">
@@ -55,7 +55,7 @@ const PostCard: React.FC<PostCardProps> = ({
               <span className="block text-xs text-slate-600">课程感悟</span>
               <span className="block text-sm font-bold text-slate-900 truncate">{course.title}</span>
             </span>
-            <ChevronRight size={16} className="text-slate-400" aria-hidden="true" />
+            <ChevronRight size={16} className="text-slate-500" aria-hidden="true" />
           </button>
         )}
 
@@ -79,7 +79,7 @@ const PostCard: React.FC<PostCardProps> = ({
                 <Trash2 size={18} aria-hidden="true" />
               </button>
             )}
-            <button type="button" onClick={() => onLike(post.id)} aria-pressed={post.likedByMe} aria-label={`${post.likedByMe ? '取消赞' : '赞'} ${post.userName} 的动态`} className={`${action} ${post.likedByMe ? '!text-rose-600' : ''}`}>
+            <button type="button" onClick={() => onLike(post.id)} aria-pressed={post.likedByMe} aria-label={`${post.likedByMe ? '取消赞' : '赞'} ${post.userName} 的动态`} className={`${action} ${post.likedByMe ? '!text-rose-700' : ''}`}>
               <Heart size={18} fill={post.likedByMe ? 'currentColor' : 'none'} aria-hidden="true" />
               {post.likes > 0 && <span className="text-xs font-bold">{post.likes}</span>}
             </button>

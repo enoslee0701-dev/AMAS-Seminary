@@ -62,7 +62,7 @@ const PrayerBottomSheet: React.FC<Props> = ({ open, onClose, onSubmit, disabled,
         }}>
         <div className="flex items-center px-5 pt-4 pb-3">
           <h3 className="font-bold text-[16px]" style={{ color: PT.navy }}>写下代祷</h3>
-          <button onClick={onClose} aria-label="取消" className="ml-auto p-1 active:scale-90" style={{ color: PT.muted }}>
+          <button onClick={onClose} aria-label="取消" className="tap ml-auto p-1 active:scale-90" style={{ color: PT.muted }}>
             <X size={18} />
           </button>
         </div>
@@ -70,6 +70,7 @@ const PrayerBottomSheet: React.FC<Props> = ({ open, onClose, onSubmit, disabled,
 
         <div className="px-5 pt-4">
           <textarea
+            aria-label="需要代祷的事"
             value={text}
             onChange={e => setText(e.target.value.slice(0, MAX))}
             rows={4}
@@ -83,21 +84,21 @@ const PrayerBottomSheet: React.FC<Props> = ({ open, onClose, onSubmit, disabled,
             <button
               onClick={() => setAnon(v => !v)}
               disabled={disabled}
-              className="inline-flex items-center gap-1.5 text-[11.5px] rounded-full px-3 py-1.5 transition active:scale-95"
+              className="inline-flex items-center gap-1.5 text-[12px] rounded-full px-3 py-1.5 transition active:scale-95"
               style={anon
                 ? { color: PT.gold, background: PT.goldWash }
                 : { color: PT.muted, background: PT.neutralWash }}
             >
               <EyeOff size={12} /> 匿名分享{anon ? '（已开启）' : ''}
             </button>
-            <span className="ml-auto text-[10.5px]" style={{ color: PT.faint }}>{text.length}/{MAX}</span>
+            <span className="ml-auto text-[12px]" style={{ color: PT.faint }}>{text.length}/{MAX}</span>
           </div>
 
-          <p className="text-[10.5px] leading-relaxed mt-3" style={{ color: PT.faint }}>
+          <p className="text-[12px] leading-relaxed mt-3" style={{ color: PT.faint }}>
             仅本房间成员可见。涉及他人的内容请先征得对方同意，请勿填写他人的病历、住址等敏感信息。
           </p>
           {anon && (
-            <p className="text-[10.5px] leading-relaxed mt-2 rounded-xl px-3 py-2"
+            <p className="text-[12px] leading-relaxed mt-2 rounded-xl px-3 py-2"
                style={{ color: PT.body, background: PT.goldWash }}>
               匿名后，房内其他成员及房主不会看到你的身份；系统仍会保留账号关联，用于内容管理与安全保护。
             </p>

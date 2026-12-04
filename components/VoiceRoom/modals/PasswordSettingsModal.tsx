@@ -78,7 +78,7 @@ const PasswordSettingsModal: React.FC<{
             />
           </div>
           {/* 按钮为什么点不了，要说出来 —— 否则用户只看到一个灰掉的按钮。 */}
-          <p id="room-pw-hint" className={`text-[11px] mb-4 leading-relaxed ${partial ? 'text-rose-600 font-semibold' : 'text-slate-400'}`}>
+          <p id="room-pw-hint" className={`text-[12px] mb-4 leading-relaxed ${partial ? 'text-rose-600 font-semibold' : 'text-slate-400'}`}>
             {partial ? `还差 ${4 - passwordInput.length} 位 —— 密码必须是 4 位数字` : '留空并保存 = 取消密码'}
           </p>
           <button

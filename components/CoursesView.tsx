@@ -1,5 +1,6 @@
 
 import React, { useEffect, useState, useRef } from 'react';
+import { press } from './ui/press';
 import { TheologyCategory, Course, AcademicLevel } from '../types';
 import { Search, Play, FileText, ArrowUpDown, Heart, BookOpen, RefreshCw, Plus, Upload, X, Check, Image as ImageIcon, Edit3, Save, GraduationCap, Layers, Scroll, ArrowLeft, ChevronRight, ChevronDown, Lock, Sparkles, Sprout, Briefcase } from 'lucide-react';
 import { putImageDataURI, useImageUrl } from '../services/imageStore';
@@ -518,14 +519,14 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
     <div
       data-testid="course-progress-status"
       role="status"
-      className="mx-4 mt-3 mb-1 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed"
+      className="mx-4 mt-3 mb-1 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[12px] text-slate-700 leading-relaxed"
     >
       <p>这次没能从账号取到学习进度，下面的进度是这台设备上的那份，可能比账号里的旧。</p>
       {onReloadCatalog && (
         <button
           type="button"
           onClick={onReloadCatalog}
-          className="mt-2 px-3 rounded-full bg-slate-700 text-white text-[11px] font-bold"
+          className="mt-2 px-3 rounded-full bg-slate-700 text-white text-[12px] font-bold"
           style={{ minHeight: 44 }}
         >
           重新取一次学习进度
@@ -538,14 +539,14 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
     <div
       data-testid="course-catalog-status"
       role="status"
-      className="mx-4 mt-3 mb-1 p-3 rounded-xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+      className="mx-4 mt-3 mb-1 p-3 rounded-xl bg-amber-50 border border-amber-100 text-[12px] text-amber-800 leading-relaxed"
     >
       <p>{catalogMessage}</p>
       {catalogRetryable && onReloadCatalog && (
         <button
           type="button"
           onClick={onReloadCatalog}
-          className="mt-2 px-3 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+          className="mt-2 px-3 rounded-full bg-amber-700 text-white text-[12px] font-bold"
           style={{ minHeight: 44 }}
         >
           重试加载课程目录
@@ -566,9 +567,9 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
             </div>
             <h3 className="text-[17px] font-bold text-slate-900 mb-1">这门课需要报名入学</h3>
             <p className="text-[13px] text-slate-500 font-semibold mb-1">{enrollPrompt.title}</p>
-            <p className="text-[11px] text-slate-400 mb-3">{enrollPrompt.instructor} · {enrollPrompt.category}</p>
+            <p className="text-[12px] text-slate-500 mb-3">{enrollPrompt.instructor} · {enrollPrompt.category}</p>
             {/* 照实说：课程这边没有任何报名通道，这里不能替他提交。 */}
-            <p className="text-[11.5px] text-slate-500 leading-relaxed mb-5 text-left">
+            <p className="text-[12px] text-slate-500 leading-relaxed mb-5 text-left">
               学位课程报名入学之后才开放学习。这里<b className="text-slate-700">不能</b>替你提交报名 ——
               App 里的报名入口在「了解学校 → 入学和毕业 → <b className="text-slate-700">入学申请表</b>」。
             </p>
@@ -586,7 +587,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
       {showAddModal && canUpload && (
         <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
             <div className="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl relative animate-scale-in max-h-[90vh] overflow-y-auto">
-                <button onClick={() => setShowAddModal(false)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                <button aria-label="关闭" onClick={() => setShowAddModal(false)} className="tap absolute top-4 right-4 text-slate-500 hover:text-slate-600">
                     <X size={20} />
                 </button>
                 <div className="flex items-center mb-6">
@@ -598,22 +599,22 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
 
                 <form onSubmit={handleAddSubmit} className="space-y-4">
                     <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1.5">课程名称 <span className="text-red-500">*</span></label>
-                        <input 
+                        <label className="block text-xs font-bold text-slate-600 mb-1.5">课程名称 <span className="text-red-700">*</span></label>
+                        <input aria-label="课程名称" 
                             type="text" 
                             value={newCourseForm.title}
                             onChange={(e) => setNewCourseForm({...newCourseForm, title: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-900"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
                             placeholder="例如：摩西五经导论"
                         />
                     </div>
                     <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1.5">讲师姓名 <span className="text-red-500">*</span></label>
-                        <input 
+                        <label className="block text-xs font-bold text-slate-600 mb-1.5">讲师姓名 <span className="text-red-700">*</span></label>
+                        <input aria-label="讲师姓名" 
                             type="text" 
                             value={newCourseForm.instructor}
                             onChange={(e) => setNewCourseForm({...newCourseForm, instructor: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-900"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
                             placeholder="例如：张牧师"
                         />
                     </div>
@@ -621,10 +622,10 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <label className="block text-xs font-bold text-slate-600 mb-1.5">所属分类</label>
-                            <select 
+                            <select aria-label="所属分类" 
                                 value={newCourseForm.category}
                                 onChange={(e) => setNewCourseForm({...newCourseForm, category: e.target.value as TheologyCategory})}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
                             >
                                 {Object.values(TheologyCategory).map(cat => (
                                     <option key={cat} value={cat}>{cat}</option>
@@ -633,10 +634,10 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-slate-600 mb-1.5">学位等级</label>
-                            <select 
+                            <select aria-label="学位等级" 
                                 value={newCourseForm.level}
                                 onChange={(e) => setNewCourseForm({...newCourseForm, level: e.target.value as AcademicLevel})}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
                             >
                                 {Object.values(AcademicLevel).map(lvl => (
                                     <option key={lvl} value={lvl}>{lvl}</option>
@@ -649,8 +650,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">课程封面图片</label>
                         <div 
-                            onClick={() => imageInputRef.current?.click()}
-                            className="w-full h-32 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-slate-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50 transition-all cursor-pointer overflow-hidden relative group"
+                            {...press(() => imageInputRef.current?.click())}
+                            className="w-full h-32 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-slate-500 hover:border-blue-400 hover:text-blue-700 hover:bg-blue-50 transition-all cursor-pointer overflow-hidden relative group"
                         >
                             {newCourseForm.thumbnailPreview ? (
                                 <>
@@ -664,7 +665,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             ) : (
                                 <>
                                     <ImageIcon size={24} className="mb-2"/>
-                                    <span className="text-[10px]">点击上传封面图片</span>
+                                    <span className="text-[12px]">点击上传封面图片</span>
                                 </>
                             )}
                         </div>
@@ -673,7 +674,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
 
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">课程简介</label>
-                        <textarea 
+                        <textarea aria-label="课程简介" 
                             rows={3}
                             value={newCourseForm.description}
                             onChange={(e) => setNewCourseForm({...newCourseForm, description: e.target.value})}
@@ -685,8 +686,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">课程大纲/讲义 (PDF)</label>
                         <div 
-                            onClick={() => fileInputRef.current?.click()}
-                            className="w-full h-16 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-slate-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50 transition-all cursor-pointer"
+                            {...press(() => fileInputRef.current?.click())}
+                            className="w-full h-16 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-slate-500 hover:border-blue-400 hover:text-blue-700 hover:bg-blue-50 transition-all cursor-pointer"
                         >
                             {newCourseForm.syllabusFile ? (
                                 <div className="flex items-center text-blue-600">
@@ -696,7 +697,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             ) : (
                                 <>
                                     <Upload size={18} className="mb-1"/>
-                                    <span className="text-[10px]">点击上传 PDF 文件</span>
+                                    <span className="text-[12px]">点击上传 PDF 文件</span>
                                 </>
                             )}
                         </div>
@@ -719,7 +720,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
       {editingCourse && (
         <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
             <div className="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl relative animate-scale-in">
-                <button onClick={() => setEditingCourse(null)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                <button aria-label="关闭" onClick={() => setEditingCourse(null)} className="tap absolute top-4 right-4 text-slate-500 hover:text-slate-600">
                     <X size={20} />
                 </button>
                 <div className="flex items-center mb-6">
@@ -732,30 +733,30 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                 <form onSubmit={handleUpdateSubmit} className="space-y-4">
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">课程名称</label>
-                        <input 
+                        <input aria-label="课程名称" 
                             type="text" 
                             value={editForm.title}
                             onChange={(e) => setEditForm({...editForm, title: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-900"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
                         />
                     </div>
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">讲师姓名</label>
-                        <input 
+                        <input aria-label="讲师姓名" 
                             type="text" 
                             value={editForm.instructor}
                             onChange={(e) => setEditForm({...editForm, instructor: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-900"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
                         />
                     </div>
                     
                     <div className="grid grid-cols-2 gap-4">
                         <div>
                             <label className="block text-xs font-bold text-slate-600 mb-1.5">所属分类</label>
-                            <select 
+                            <select aria-label="所属分类" 
                                 value={editForm.category}
                                 onChange={(e) => setEditForm({...editForm, category: e.target.value as TheologyCategory})}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
                             >
                                 {Object.values(TheologyCategory).map(cat => (
                                     <option key={cat} value={cat}>{cat}</option>
@@ -764,10 +765,10 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                         </div>
                         <div>
                             <label className="block text-xs font-bold text-slate-600 mb-1.5">学位等级</label>
-                            <select 
+                            <select aria-label="学位等级" 
                                 value={editForm.level}
                                 onChange={(e) => setEditForm({...editForm, level: e.target.value as AcademicLevel})}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
                             >
                                 {Object.values(AcademicLevel).map(lvl => (
                                     <option key={lvl} value={lvl}>{lvl}</option>
@@ -779,8 +780,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                     <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">课程封面图片</label>
                         <div 
-                            onClick={() => editImageInputRef.current?.click()}
-                            className="w-full h-32 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-slate-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50 transition-all cursor-pointer overflow-hidden relative group"
+                            {...press(() => editImageInputRef.current?.click())}
+                            className="w-full h-32 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl flex flex-col items-center justify-center text-slate-500 hover:border-blue-400 hover:text-blue-700 hover:bg-blue-50 transition-all cursor-pointer overflow-hidden relative group"
                         >
                             {editForm.thumbnailPreview || editForm.thumbnail ? (
                                 <>
@@ -794,7 +795,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             ) : (
                                 <>
                                     <ImageIcon size={24} className="mb-2"/>
-                                    <span className="text-[10px]">点击上传封面图片</span>
+                                    <span className="text-[12px]">点击上传封面图片</span>
                                 </>
                             )}
                         </div>
@@ -831,7 +832,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
         };
         const statusTone: Record<StatusKind, { tagBg: string; tagText: string; btnBorder: string; btnText: string }> = {
           free:     { tagBg: '#D5F5E3', tagText: '#137A4F', btnBorder: '#3BB17A', btnText: '#137A4F' },
-          apply:    { tagBg: '#FCE7C8', tagText: '#9A5B11', btnBorder: '#E89B3F', btnText: '#9A5B11' },
+          apply:    { tagBg: '#FCE7C8', tagText: '#8A4F0C', btnBorder: '#E89B3F', btnText: '#8A4F0C' },
           locked:   { tagBg: '#DDEAFB', tagText: '#23508F', btnBorder: '#4F86C8', btnText: '#23508F' },
           unlocked: { tagBg: '#E8DAF7', tagText: '#5A2EA0', btnBorder: '#8A55D9', btnText: '#5A2EA0' },
         };
@@ -841,7 +842,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
           switch (c.category) {
             case TheologyCategory.NT:    return 'linear-gradient(135deg,#1B3A6B 0%,#23508F 100%)';
             case TheologyCategory.THEOLOGY:  return 'linear-gradient(135deg,#0F5132 0%,#137A4F 100%)';
-            case TheologyCategory.HISTORY:  return 'linear-gradient(135deg,#7A4A0F 0%,#9A6B1D 100%)';
+            case TheologyCategory.HISTORY:  return 'linear-gradient(135deg,#7A4A0F 0%,#7A5214 100%)';
             case TheologyCategory.PRACTICAL:   return 'linear-gradient(135deg,#3F1E70 0%,#5A2EA0 100%)';
             case TheologyCategory.THEOLOGY: return 'linear-gradient(135deg,#7A1E4A 0%,#A02E5A 100%)';
             default: return 'linear-gradient(135deg,#04285F 0%,#0A3878 100%)';
@@ -938,7 +939,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
             value: 'pocket', label: '口袋神学', sub: 'Pocket Theology',
             desc: '每日 5 分钟神学闯关', audience: '适合所有人',
             icon: Sparkles,
-            titleColor: '#7A4A0F', subColor: '#9A6B1D', descColor: '#7A4A0F',
+            titleColor: '#7A4A0F', subColor: '#7A5214', descColor: '#7A4A0F',
             baseColor: '#F8DEB8',
             baseColorTransparent: 'rgba(248,222,184,0)',
             image: TRACK_POCKET,
@@ -976,20 +977,20 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
               {searchExpanded ? (
                 <div className="flex items-center w-full" style={{ gap: 10 }}>
                   <div className="flex items-center flex-1 bg-white border border-slate-200 rounded-full pl-3 pr-2" style={{ height: 38 }}>
-                    <Search size={15} className="text-slate-400 mr-2 shrink-0" />
-                    <input
+                    <Search size={15} className="text-slate-500 mr-2 shrink-0" />
+                    <input aria-label="搜索课程或讲师"
                       autoFocus
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="搜索课程或讲师"
-                      className="flex-1 min-w-0 bg-transparent outline-none text-[14px] text-slate-800 placeholder:text-slate-400"
+                      className="flex-1 min-w-0 bg-transparent outline-none text-[14px] text-slate-800 placeholder:text-slate-500"
                     />
                     {searchQuery && (
                       <button
                         aria-label="清空"
                         onClick={() => setSearchQuery('')}
-                        className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center shrink-0 active:scale-95 transition"
+                        className="tap w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center shrink-0 active:scale-95 transition"
                       >
                         <X size={12} className="text-slate-500" />
                       </button>
@@ -1091,12 +1092,12 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
               <div className="flex items-end justify-between mb-2.5">
                 <div>
                   <h3 className="text-[15px] font-bold text-slate-900">学位轨道</h3>
-                  <p className="text-[10px] text-slate-400 mt-0.5">按培养层级选择适合你的课程</p>
+                  <p className="text-[12px] text-slate-500 mt-0.5">按培养层级选择适合你的课程</p>
                 </div>
                 {activeLevel !== '全部' && (
                   <button
                     onClick={() => setActiveLevel('全部')}
-                    className="text-[11px] text-[#04285F] flex items-center font-semibold"
+                    className="text-[12px] text-[#04285F] flex items-center font-semibold"
                   >
                     全部 <X size={12} className="ml-0.5" />
                   </button>
@@ -1163,7 +1164,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                           <span
                             className="font-bold"
                             style={{
-                              fontSize: 10,
+                              fontSize: 12,
                               padding: '3px 8px',
                               borderRadius: 999,
                               background: '#FFFFFF',
@@ -1185,13 +1186,13 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                           </div>
                           <div
                             className="font-semibold tracking-wider"
-                            style={{ fontSize: 10, color: tr.subColor, marginTop: 4 }}
+                            style={{ fontSize: 12, color: tr.subColor, marginTop: 4 }}
                           >
                             {tr.sub}
                           </div>
                           <div
                             className="font-medium"
-                            style={{ fontSize: 11, color: tr.descColor, marginTop: 8 }}
+                            style={{ fontSize: 12, color: tr.descColor, marginTop: 8 }}
                           >
                             {tr.desc}
                           </div>
@@ -1202,7 +1203,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                           <span
                             className="font-semibold"
                             style={{
-                              fontSize: 9.5,
+                              fontSize: 12,
                               padding: '3px 8px',
                               borderRadius: 999,
                               background: '#FFFFFF',
@@ -1236,29 +1237,29 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                 <div className="flex items-end justify-between mb-2.5">
                   <h3 className="text-[15px] font-bold text-slate-900">我的学习进度</h3>
                   <button
-                    className="text-[11px] text-[#04285F] font-semibold flex items-center"
+                    className="text-[12px] text-[#04285F] font-semibold flex items-center"
                     onClick={() => onCourseClick?.(inProgress.id)}
                   >
                     继续学习 <ChevronRight size={12} strokeWidth={2.4} />
                   </button>
                 </div>
                 <div
-                  onClick={() => onCourseClick?.(inProgress.id)}
+                  {...press(() => onCourseClick?.(inProgress.id))}
                   className="bg-white rounded-2xl p-3 shadow-sm border border-slate-100 flex active:scale-[0.99] transition cursor-pointer"
                   style={{ gap: 12 }}
                 >
                   <ThumbnailTile course={inProgress} fallbackUrl={thumbFor(inProgress)} tintCss={tintFor(inProgress)} size={80} />
                   <div className="flex-1 min-w-0 flex flex-col justify-center">
-                    <p className="text-[10px] text-slate-400 mb-1">继续上次学习</p>
+                    <p className="text-[12px] text-slate-500 mb-1">继续上次学习</p>
                     <h4 className="font-bold text-slate-900 text-[14px] leading-tight truncate">{inProgress.title}</h4>
-                    <p className="text-[11px] text-slate-500 mt-0.5 truncate">{inProgress.instructor}</p>
+                    <p className="text-[12px] text-slate-500 mt-0.5 truncate">{inProgress.instructor}</p>
                     <div className="mt-2.5">
                       <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
                         <div className="h-full bg-[#04285F] rounded-full" style={{ width: `${Math.max(inProgress.progress, 4)}%` }} />
                       </div>
                       <div className="flex items-center justify-between mt-1.5">
-                        <span className="text-[10px] text-slate-500">{inProgress.progress}% 完成</span>
-                        <span className="text-[10px] text-[#04285F] font-bold">继续学习 →</span>
+                        <span className="text-[12px] text-slate-500">{inProgress.progress}% 完成</span>
+                        <span className="text-[12px] text-[#04285F] font-bold">继续学习 →</span>
                       </div>
                     </div>
                   </div>
@@ -1333,7 +1334,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                           <div className="font-extrabold tracking-tight leading-none" style={{ fontSize: 17, color: tr.titleColor }}>
                             {tr.label}
                           </div>
-                          <div className="font-semibold tracking-wider" style={{ fontSize: 10, color: tr.subColor, marginTop: 4 }}>
+                          <div className="font-semibold tracking-wider" style={{ fontSize: 12, color: tr.subColor, marginTop: 4 }}>
                             {tr.sub}
                           </div>
                         </div>
@@ -1342,7 +1343,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                         <span
                           className="font-bold"
                           style={{
-                            fontSize: 10, padding: '3px 9px', borderRadius: 999,
+                            fontSize: 12, padding: '3px 9px', borderRadius: 999,
                             background: '#FFFFFF', color: tr.titleColor,
                             boxShadow: '0 1px 3px rgba(16,24,40,0.08)',
                             lineHeight: '14px',
@@ -1350,7 +1351,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                         >
                           {visibleCourses.length} 门
                         </span>
-                        <span style={{ fontSize: 11, color: tr.descColor, fontWeight: 500 }}>{tr.desc}</span>
+                        <span style={{ fontSize: 12, color: tr.descColor, fontWeight: 500 }}>{tr.desc}</span>
                       </div>
                     </div>
                   </div>
@@ -1376,7 +1377,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                          左右不扩，chip 之间只有 6px gap。 */
                       className="relative font-semibold whitespace-nowrap active:scale-95 transition flex-shrink-0 before:absolute before:-inset-y-[8px] before:inset-x-0 before:content-['']"
                       style={{
-                        fontSize: 11,
+                        fontSize: 12,
                         padding: '6px 12px',
                         borderRadius: 999,
                         background: active ? '#04285F' : '#FFFFFF',
@@ -1406,7 +1407,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                     type="button"
                     onClick={() => setShowAllFeatured(v => !v)}
                     /* 热区靠 ::before 撑到 44（视觉不变）：文字高 17px，上下各 14px 才够 —— 原来 10px 只有 38（C-011） */
-                    className="relative text-[11.5px] font-bold text-blue-900 active:scale-95 transition before:absolute before:-inset-y-[14px] before:inset-x-0 before:content-['']"
+                    className="relative text-[12px] font-bold text-blue-900 active:scale-95 transition before:absolute before:-inset-y-[14px] before:inset-x-0 before:content-['']"
                   >
                     {truncated ? `查看全部 ${visibleCourses.length} 门` : '收起'}
                   </button>
@@ -1414,12 +1415,12 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
               </div>
               <div className="space-y-3">
                 {visibleCourses.length === 0 ? (
-                  <div className="bg-white rounded-2xl border border-slate-100 py-12 flex flex-col items-center justify-center text-slate-400">
+                  <div className="bg-white rounded-2xl border border-slate-100 py-12 flex flex-col items-center justify-center text-slate-500">
                     <BookOpen size={32} className="opacity-40" />
                     <p className="text-xs mt-3">暂无符合条件的课程</p>
                     <button
                       onClick={() => { setSearchQuery(''); setActiveCategory('全部'); setActiveLevel('全部'); }}
-                      className="text-[11px] text-blue-600 mt-2"
+                      className="text-[12px] text-blue-600 mt-2"
                     >
                       清除筛选
                     </button>
@@ -1486,7 +1487,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                                   size={17}
                                   strokeWidth={2.2}
                                   className={favoriteCourseIds.includes(course.id)
-                                    ? 'text-rose-500 fill-rose-500'
+                                    ? 'text-rose-700 fill-rose-500'
                                     : 'text-slate-300'}
                                 />
                               </button>
@@ -1497,7 +1498,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                               <span
                                 className="font-semibold"
                                 style={{
-                                  fontSize: 10, padding: '2px 7px', borderRadius: 6,
+                                  fontSize: 12, padding: '2px 7px', borderRadius: 6,
                                   backgroundColor: tone.tagBg, color: tone.tagText,
                                   lineHeight: '14px',
                                 }}
@@ -1507,7 +1508,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                               <span
                                 className="font-semibold"
                                 style={{
-                                  fontSize: 10, padding: '2px 7px', borderRadius: 6,
+                                  fontSize: 12, padding: '2px 7px', borderRadius: 6,
                                   backgroundColor: '#F4F5F8', color: '#5C6573',
                                   lineHeight: '14px',
                                 }}
@@ -1517,7 +1518,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                               <span
                                 className="font-semibold"
                                 style={{
-                                  fontSize: 10, padding: '2px 7px', borderRadius: 6,
+                                  fontSize: 12, padding: '2px 7px', borderRadius: 6,
                                   backgroundColor: '#F4F5F8', color: '#5C6573',
                                   lineHeight: '14px',
                                 }}
@@ -1527,7 +1528,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             </div>
 
                             {/* Meta row: instructor · lessons · rating */}
-                            <div className="flex items-center text-slate-500 truncate" style={{ fontSize: 11, gap: 8 }}>
+                            <div className="flex items-center text-slate-500 truncate" style={{ fontSize: 12, gap: 8 }}>
                               <span className="truncate">{course.instructor}</span>
                               <span className="text-slate-300">·</span>
                               <span className="flex items-center flex-shrink-0">
@@ -1561,7 +1562,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                                     }}
                                   />
                                 </div>
-                                <span className="shrink-0 font-bold" style={{ fontSize: 10, color: '#5C6573' }}>
+                                <span className="shrink-0 font-bold" style={{ fontSize: 12, color: '#5C6573' }}>
                                   {Math.round(course.progress)}%
                                 </span>
                               </div>
@@ -1580,7 +1581,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                                    下方是卡片内边距），不抢卡片中心。 */
                                 className="relative font-semibold transition active:scale-95 flex items-center before:absolute before:-inset-y-[9px] before:inset-x-0 before:content-['']"
                                 style={{
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   padding: '5px 10px',
                                   borderRadius: 8,
                                   border: `1px solid ${tone.btnBorder}`,

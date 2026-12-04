@@ -49,5 +49,12 @@ void i18n
     },
   });
 
+// 读屏按这个语言的规则朗读，所以要跟着界面语言走。
+const syncPageLanguage = (lng: string) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = lng;
+};
+syncPageLanguage(i18n.language);
+i18n.on('languageChanged', syncPageLanguage);
+
 export default i18n;
 export { useTranslation } from 'react-i18next';

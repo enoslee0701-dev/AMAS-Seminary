@@ -22,18 +22,18 @@ const GlossaryView: React.FC<{ expandTerm?: string }> = ({ expandTerm }) => {
       <Header title="神学词典" subtitle="Glossary" onBackLocal={() => setRoute({ name: 'home' })} />
       <div className="px-4 py-4">
         <div className="relative mb-4">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索术语..." className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-[13px] outline-none focus:ring-2 focus:ring-[#04285F]/20" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={14} />
+          <input aria-label="搜索术语" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索术语..." className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-[13px] outline-none focus:ring-2 focus:ring-[#04285F]/20" />
         </div>
         <div className="space-y-2">
-          {entries.length === 0 ? <p className="text-center text-[12px] text-slate-400 py-8">没有匹配的术语</p> : entries.map(([term, info]) => {
+          {entries.length === 0 ? <p className="text-center text-[12px] text-slate-500 py-8">没有匹配的术语</p> : entries.map(([term, info]) => {
             const shouldExpand = expandTerm === term;
             return (
               <details key={term} id={`gloss-${term}`} open={shouldExpand} className="bg-white rounded-2xl border shadow-sm" style={{ borderColor: shouldExpand ? '#E8C98C' : '#F1F5F9' }}>
                 <summary className="px-4 py-3 cursor-pointer flex items-center justify-between">
                   <div className="flex-1 min-w-0 mr-2">
                     <p className="text-[14px] font-extrabold text-slate-900">{term}</p>
-                    <p className="text-[11px] text-slate-500 mt-0.5 truncate">{info.brief}</p>
+                    <p className="text-[12px] text-slate-500 mt-0.5 truncate">{info.brief}</p>
                   </div>
                   <ChevronRight size={14} className="text-slate-300" />
                 </summary>
@@ -41,7 +41,7 @@ const GlossaryView: React.FC<{ expandTerm?: string }> = ({ expandTerm }) => {
                   <p className="text-[13px] text-slate-700 leading-relaxed">{info.detail}</p>
                   {info.refs && info.refs.length > 0 && (
                     <div className="mt-3 flex flex-wrap" style={{ gap: 6 }}>
-                      {info.refs.map(r => <span key={r} className="text-[10px] font-bold bg-[#F8F4EB] text-[#7A4A0F] px-2 py-1 rounded-full">{r}</span>)}
+                      {info.refs.map(r => <span key={r} className="text-[12px] font-bold bg-[#F8F4EB] text-[#7A4A0F] px-2 py-1 rounded-full">{r}</span>)}
                     </div>
                   )}
                 </div>

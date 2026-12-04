@@ -408,7 +408,7 @@ const LibraryView: React.FC = () => {
             没有 5,000 份东西，也没有任何地方数得出这个数。而且书目拿不到时，
             下面那条横幅正说着「以下是示例条目，不是学院书目」，同一屏自己打自己。
             标语不报数，数目由下面两张分类卡片按实数显示。 */}
-        <p className="text-blue-200 text-[10px] mb-4">神学与宣教资源检索</p>
+        <p className="text-blue-200 text-[12px] mb-4">神学与宣教资源检索</p>
         <div className="relative">
           {/* placeholder 一开始打字就消失，读屏用户此后拿不到这个框是干什么的。 */}
           <input
@@ -417,7 +417,7 @@ const LibraryView: React.FC = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="搜索图书馆资源"
             placeholder="搜索书名、作者或神学主题..."
-            className="w-full h-10 pl-10 pr-10 rounded-xl bg-white/10 border border-white/20 placeholder-white/60 text-white text-xs focus:bg-white/20 focus:outline-none focus:border-white/40 transition-all"
+            className="w-full h-11 pl-10 pr-10 rounded-xl bg-white/10 border border-white/20 placeholder-white/60 text-white text-xs focus:bg-white/20 focus:outline-none focus:border-white/40 transition-all"
           />
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-white/60" size={16} />
           {searchQuery && (
@@ -438,7 +438,7 @@ const LibraryView: React.FC = () => {
       <div className="px-4 -mt-5 mb-4 flex justify-end relative z-20">
         <button
           onClick={() => setIsAiOpen(true)}
-          className="bg-white hover:bg-slate-50 text-blue-900 font-bold py-2 px-4 rounded-full shadow-lg flex items-center space-x-2 transition-transform active:scale-95 border border-blue-100"
+          className="bg-white hover:bg-slate-50 text-blue-900 font-bold min-h-[44px] px-4 rounded-full shadow-lg flex items-center space-x-2 transition-transform active:scale-95 border border-blue-100"
         >
           <div className="bg-blue-50 p-1 rounded-full">
             <Bot size={16} className="text-blue-900"/>
@@ -457,7 +457,7 @@ const LibraryView: React.FC = () => {
              <BookOpen size={20} />
           </div>
           <h3 className={`font-bold text-sm ${activeCategory === '神学藏书' ? 'text-white' : 'text-slate-800'}`}>神学藏书</h3>
-          <p className={`text-[10px] mt-1 ${activeCategory === '神学藏书' ? 'text-blue-200' : 'text-slate-500'}`}>{volumeLabel(counts['神学藏书'])}</p>
+          <p className={`text-[12px] mt-1 ${activeCategory === '神学藏书' ? 'text-blue-200' : 'text-slate-500'}`}>{volumeLabel(counts['神学藏书'])}</p>
         </button>
         <button
           onClick={() => setActiveCategory(activeCategory === '宣教资料库' ? '全部' : '宣教资料库')}
@@ -467,7 +467,7 @@ const LibraryView: React.FC = () => {
              <Bot size={20} />
           </div>
           <h3 className={`font-bold text-sm ${activeCategory === '宣教资料库' ? 'text-white' : 'text-slate-800'}`}>宣教资料库</h3>
-          <p className={`text-[10px] mt-1 ${activeCategory === '宣教资料库' ? 'text-blue-200' : 'text-slate-500'}`}>{volumeLabel(counts['宣教资料库'])}</p>
+          <p className={`text-[12px] mt-1 ${activeCategory === '宣教资料库' ? 'text-blue-200' : 'text-slate-500'}`}>{volumeLabel(counts['宣教资料库'])}</p>
         </button>
       </div>
 
@@ -478,7 +478,7 @@ const LibraryView: React.FC = () => {
             {activeCategory === '全部' ? '最近更新资源' : activeCategory}
           </h3>
           {(activeCategory !== '全部' || searchQuery) && (
-            <button onClick={() => { setActiveCategory('全部'); setSearchQuery(''); }} className="text-[11px] text-blue-900 font-bold">清除筛选</button>
+            <button onClick={() => { setActiveCategory('全部'); setSearchQuery(''); }} className="text-[12px] text-blue-900 font-bold">清除筛选</button>
           )}
         </div>
         {/* 书目服务的实情：拿不到真书目就说清楚现在看的是什么。 */}
@@ -486,7 +486,7 @@ const LibraryView: React.FC = () => {
           <div
             data-testid="catalog-status"
             role="status"
-            className="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+            className="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-100 text-[12px] text-amber-800 leading-relaxed"
           >
             <p>
               {catalog.source === 'fallback'
@@ -499,7 +499,7 @@ const LibraryView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { void loadCatalog(); }}
-                className="mt-2 px-3 py-1.5 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+                className="mt-2 px-3 py-1.5 rounded-full bg-amber-700 text-white text-[12px] font-bold"
               >
                 重试加载书目
               </button>
@@ -517,7 +517,7 @@ const LibraryView: React.FC = () => {
         )}
         <div className="space-y-3">
           {filteredBooks.length === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-100 py-12 flex flex-col items-center justify-center text-slate-400">
+            <div className="bg-white rounded-xl border border-slate-100 py-12 flex flex-col items-center justify-center text-slate-500">
               <BookOpen size={32} className="opacity-40" />
               <p className="text-xs mt-3">{searchQuery ? '未找到匹配的资源' : '暂无资源'}</p>
             </div>
@@ -539,10 +539,10 @@ const LibraryView: React.FC = () => {
                   <div className="ml-4 flex-1 min-w-0">
                     <div className="flex justify-between items-start">
                         <h4 className="font-bold text-slate-900 text-sm truncate mr-2">{book.title}</h4>
-                        <book.icon size={14} className="text-slate-400 flex-shrink-0" />
+                        <book.icon size={14} className="text-slate-500 flex-shrink-0" />
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5 truncate">{book.author}</p>
-                    <span className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded mt-1 inline-block font-medium">
+                    <span className="text-[12px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded mt-1 inline-block font-medium">
                       {book.type}
                     </span>
                   </div>
@@ -552,11 +552,11 @@ const LibraryView: React.FC = () => {
                   aria-label={isFav ? '取消收藏' : '收藏'}
                   /* 34×34 → 44×44。这一行本来就有 56px 高的封面占位，
                      所以撑高不改行高；撑宽只是让旁边的书名 truncate 早 10px。 */
-                  className="ml-2 p-2 rounded-full hover:bg-slate-100 transition active:scale-95 min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
+                  className="tap ml-2 p-2 rounded-full hover:bg-slate-100 transition active:scale-95 min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
                 >
                   <Star
                     size={18}
-                    className={isFav ? 'text-amber-500' : 'text-slate-300'}
+                    className={isFav ? 'text-amber-700' : 'text-slate-300'}
                     fill={isFav ? 'currentColor' : 'none'}
                   />
                 </button>
@@ -580,19 +580,19 @@ const LibraryView: React.FC = () => {
             <div className="flex justify-between items-start mb-4">
               <div className="flex items-center flex-1 min-w-0">
                 <div className="w-12 h-16 bg-slate-100 rounded-lg border border-slate-200 flex items-center justify-center mr-3 flex-shrink-0">
-                  <BookOpen size={20} className="text-slate-400" />
+                  <BookOpen size={20} className="text-slate-500" />
                 </div>
                 <div className="min-w-0">
                   <h3 className="font-bold text-slate-900 text-base truncate">{previewBook.title}</h3>
-                  <p className="text-[11px] text-slate-500">{previewBook.author}</p>
-                  <span className="text-[9px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded mt-1 inline-block font-bold">{previewBook.type}</span>
+                  <p className="text-[12px] text-slate-500">{previewBook.author}</p>
+                  <span className="text-[12px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded mt-1 inline-block font-bold">{previewBook.type}</span>
                 </div>
               </div>
               {/* 同上，34×34 且无名。 */}
               <button
                 onClick={() => setPreviewBook(null)}
                 aria-label="关闭"
-                className="relative p-2 rounded-full text-slate-400 before:absolute before:-inset-[6px] before:content-['']"
+                className="relative p-2 rounded-full text-slate-500 before:absolute before:-inset-[6px] before:content-['']"
               ><X size={18} /></button>
             </div>
             <p className="text-[13px] text-slate-600 leading-relaxed mb-5">{previewBook.description}</p>
@@ -652,7 +652,7 @@ const LibraryView: React.FC = () => {
                 </div>
               )}
               {!aiResponse && !aiError && !loading && (
-                <div className="text-center text-slate-400 mt-16">
+                <div className="text-center text-slate-500 mt-16">
                   <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <Bot size={32} className="text-slate-300" />
                   </div>
@@ -669,7 +669,7 @@ const LibraryView: React.FC = () => {
               {aiResponse && (
                 <div className="bg-white p-5 rounded-xl shadow-sm border border-slate-200 text-slate-800 text-sm leading-7">
                   <p className="whitespace-pre-wrap">{aiResponse}</p>
-                  <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-400 italic">
+                  <div className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 italic">
                     注：AI 生成内容仅供学术参考，请查考圣经原文。
                   </div>
                 </div>
@@ -682,14 +682,14 @@ const LibraryView: React.FC = () => {
                 onChange={(e) => setAiQuery(e.target.value)}
                 type="text"
                 aria-label="向神学 AI 助手提问"
-                className="flex-1 bg-slate-100 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-900 focus:bg-white transition border border-slate-200"
+                className="flex-1 bg-slate-100 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-900 focus:bg-white transition border border-slate-200"
                 placeholder="输入你的神学问题..."
               />
               <button
                 type="submit"
                 disabled={loading || !aiQuery.trim()}
                 aria-label="发送"
-                className="bg-blue-900 text-white p-2.5 rounded-lg disabled:opacity-50 shadow-sm hover:bg-blue-800 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
+                className="tap bg-blue-900 text-white p-2.5 rounded-lg disabled:opacity-50 shadow-sm hover:bg-blue-800 transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0"
               >
                 <Send size={20} />
               </button>

@@ -135,7 +135,7 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
     <div
       data-testid="pt-save-status"
       role="status"
-      className="mx-4 mt-3 p-3 rounded-xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+      className="mx-4 mt-3 p-3 rounded-xl bg-amber-50 border border-amber-100 text-[12px] text-amber-800 leading-relaxed"
     >
       <p>
         这台设备没能存下口袋神学的进度（可能是存储空间满了、浏览器不让存，
@@ -146,7 +146,7 @@ const PocketTheologyView: React.FC<Props> = ({ onBack }) => {
       <button
         type="button"
         onClick={() => setSaveFailed(!saveState(state))}
-        className="mt-2 px-3 py-1.5 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+        className="mt-2 px-3 py-1.5 rounded-full bg-amber-700 text-white text-[12px] font-bold"
       >
         再试一次保存到这台设备
       </button>

@@ -57,7 +57,7 @@ const MapView: React.FC = () => {
       >
         <button
           onClick={() => setRoute({ name: 'home' })}
-          className="rounded-2xl bg-white flex items-center justify-center active:scale-95 transition flex-shrink-0"
+          className="tap rounded-2xl bg-white flex items-center justify-center active:scale-95 transition flex-shrink-0"
           style={{ width: 40, height: 40, boxShadow: '0 4px 10px rgba(15,23,42,0.08)' }}
           aria-label="返回"
         >
@@ -65,12 +65,12 @@ const MapView: React.FC = () => {
         </button>
         <div className="flex-1 min-w-0 text-center">
           <h1 className="text-[18px] font-black text-slate-900 leading-none">生命树</h1>
-          <p className="text-[10px] text-slate-400 font-bold tracking-widest mt-1">{totalLevels} 级 · 进度地图</p>
+          <p className="text-[12px] text-slate-500 font-bold tracking-widest mt-1">{totalLevels} 级 · 进度地图</p>
         </div>
         <button
           onClick={() => setLifeTreeGuideOpen(true)}
           className="flex items-center bg-white active:scale-95 transition flex-shrink-0"
-          style={{ height: 40, borderRadius: 999, paddingLeft: 12, paddingRight: 14, gap: 6, boxShadow: '0 4px 10px rgba(15,23,42,0.08)' }}
+          style={{ height: 44, borderRadius: 999, paddingLeft: 12, paddingRight: 14, gap: 6, boxShadow: '0 4px 10px rgba(15,23,42,0.08)' }}
         >
           <BookOpen size={14} color="#12213D" strokeWidth={2.6} />
           <span className="text-[12px] font-extrabold text-slate-900 leading-none">学习指引</span>
@@ -108,12 +108,12 @@ const MapView: React.FC = () => {
                 <Sparkles size={16} color="#F7B84B" strokeWidth={2.4} fill="#F7B84B" />
               </div>
               <div className="min-w-0">
-                <p className="text-[9px] font-bold text-slate-500 leading-none">当前路径</p>
-                <p className="text-[11px] font-black leading-tight mt-1 truncate" style={{ color: '#B45309' }}>{currentPathLvl.id} {currentPathLvl.title}</p>
+                <p className="text-[12px] font-bold text-slate-500 leading-none">当前路径</p>
+                <p className="text-[12px] font-black leading-tight mt-1 truncate" style={{ color: '#B45309' }}>{currentPathLvl.id} {currentPathLvl.title}</p>
               </div>
             </div>
             <div className="flex flex-col justify-center px-1 min-w-0">
-              <p className="text-[9px] font-bold text-slate-500 leading-none text-center">完成进度</p>
+              <p className="text-[12px] font-bold text-slate-500 leading-none text-center">完成进度</p>
               <p className="text-[17px] font-black text-slate-900 leading-none mt-1 text-center">{completionPct}%</p>
               <div className="h-1 rounded-full mt-1.5 overflow-hidden" style={{ background: '#E5E7EB' }}>
                 <div className="h-full rounded-full" style={{ width: `${Math.max(completionPct, 2)}%`, background: '#F7B84B' }} />
@@ -124,8 +124,8 @@ const MapView: React.FC = () => {
                 <Zap size={16} color="#F7B84B" strokeWidth={2.4} fill="#F7B84B" />
               </div>
               <div className="min-w-0">
-                <p className="text-[9px] font-bold text-slate-500 leading-none">总 XP 获得</p>
-                <p className="text-[13px] font-black text-slate-900 leading-tight mt-1">{state.xp} <span className="text-[10px] text-slate-400 font-bold">XP</span></p>
+                <p className="text-[12px] font-bold text-slate-500 leading-none">总 XP 获得</p>
+                <p className="text-[13px] font-black text-slate-900 leading-tight mt-1">{state.xp} <span className="text-[12px] text-slate-500 font-bold">XP</span></p>
               </div>
             </div>
           </div>
@@ -216,7 +216,7 @@ const MapView: React.FC = () => {
                 : '#334155';
 
               const showCount = (completed || isInProgress) && prog.total > 0;
-              const countColor = completed ? '#7C3AED' : '#F59E0B';
+              const countColor = completed ? '#7C3AED' : '#B45309';
 
               return (
                 <button
@@ -247,7 +247,7 @@ const MapView: React.FC = () => {
                         <>
                           <span
                             className="font-black leading-none"
-                            style={{ fontSize: 11, color: '#475569', marginTop: 2 }}
+                            style={{ fontSize: 12, color: '#475569', marginTop: 2 }}
                           >
                             {lvl.id}
                           </span>
@@ -269,7 +269,7 @@ const MapView: React.FC = () => {
                           minWidth: 24,
                           height: 20,
                           padding: '0 6px',
-                          fontSize: 11,
+                          fontSize: 12,
                           boxShadow: '0 2px 6px rgba(15,23,42,0.14)',
                         }}
                       >
@@ -317,7 +317,7 @@ const MapView: React.FC = () => {
                       background: labelBg,
                       color: labelColor,
                       padding: '3px 10px',
-                      fontSize: 11,
+                      fontSize: 12,
                       marginTop: 8,
                       boxShadow: '0 2px 8px rgba(15,23,42,0.14)',
                       backdropFilter: 'blur(4px)',
@@ -355,7 +355,7 @@ const MapView: React.FC = () => {
           ].map(item => (
             <div key={item.label} className="flex items-center" style={{ gap: 6 }}>
               <span className="rounded-full" style={{ width: 10, height: 10, background: item.color }} />
-              <span className="text-[11px] font-bold text-slate-700">{item.label}</span>
+              <span className="text-[12px] font-bold text-slate-700">{item.label}</span>
             </div>
           ))}
         </div>
@@ -391,15 +391,15 @@ const MapView: React.FC = () => {
             <div className="flex items-center justify-between px-5 pt-5 pb-3 sticky top-0 bg-white">
               <div>
                 <h2 className="text-[18px] font-black text-slate-900 leading-none">学习指引</h2>
-                <p className="text-[10px] text-slate-500 font-bold mt-1">L0 → L8 · 一条循序渐进的成长路径</p>
+                <p className="text-[12px] text-slate-500 font-bold mt-1">L0 → L8 · 一条循序渐进的成长路径</p>
               </div>
-              <button onClick={() => setLifeTreeGuideOpen(false)} className="rounded-full bg-slate-100 active:scale-95 transition" style={{ padding: 6 }}>
+              <button aria-label="关闭" onClick={() => setLifeTreeGuideOpen(false)} className="tap rounded-full bg-slate-100 active:scale-95 transition" style={{ padding: 6 }}>
                 <X size={16} className="text-slate-700" />
               </button>
             </div>
             <div className="px-5 pb-4 space-y-2">
-              <div className="rounded-2xl p-3 text-[11px] font-bold text-slate-600 leading-relaxed" style={{ background: '#F8FAFC' }}>
-                <span className="text-purple-600">已完成</span> · <span className="text-amber-600">进行中</span> · <span className="text-slate-400">未解锁</span> ——
+              <div className="rounded-2xl p-3 text-[12px] font-bold text-slate-600 leading-relaxed" style={{ background: '#F8FAFC' }}>
+                <span className="text-purple-600">已完成</span> · <span className="text-amber-700">进行中</span> · <span className="text-slate-500">未解锁</span> ——
                 完成当前路径的关卡即可解锁后续阶段，深入扎根、向上结果。
               </div>
               {LEVELS.map(lvl => {
@@ -416,9 +416,9 @@ const MapView: React.FC = () => {
                       <p className="text-[13px] font-black text-slate-900 leading-tight">
                         {lvl.id} · {lvl.title}
                       </p>
-                      <p className="text-[10px] text-slate-500 font-bold mt-0.5 leading-snug">{lvl.description}</p>
+                      <p className="text-[12px] text-slate-500 font-bold mt-0.5 leading-snug">{lvl.description}</p>
                       <p
-                        className="text-[10px] mt-1 font-bold"
+                        className="text-[12px] mt-1 font-bold"
                         style={{ color: completed ? '#7C3AED' : lk.unlocked ? '#B45309' : '#94A3B8' }}
                       >
                         {completed ? `✓ 已完成 · ${p.total} 课` : lk.unlocked ? `· 进行中 · ${p.done}/${p.total}` : `🔒 解锁条件：${lk.reason}`}

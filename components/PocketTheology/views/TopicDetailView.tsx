@@ -12,7 +12,7 @@ const TopicDetailView: React.FC<{ topicId: string }> = ({ topicId }) => {
       <Header title={topic.title} subtitle="多视角对照" onBackLocal={() => setRoute({ name: 'topics' })} />
       <div className="px-4 py-4">
         <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm mb-4">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">主题简介</p>
+          <p className="text-[12px] font-black text-slate-500 uppercase tracking-widest mb-1">主题简介</p>
           <p className="text-[14px] text-slate-700 leading-relaxed">{topic.intro}</p>
         </div>
         <div className="space-y-2.5">
@@ -33,7 +33,7 @@ const TopicDetailView: React.FC<{ topicId: string }> = ({ topicId }) => {
             );
           })}
         </div>
-        <p className="text-[10px] text-slate-400 text-center mt-4 leading-relaxed">本专题为「认识差异」用途，不代表 AMAS 立场，亦不构成攻击性比较。</p>
+        <p className="text-[12px] text-slate-500 text-center mt-4 leading-relaxed">本专题为「认识差异」用途，不代表 AMAS 立场，亦不构成攻击性比较。</p>
       </div>
     </>
   );

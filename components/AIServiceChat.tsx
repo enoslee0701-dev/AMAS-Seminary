@@ -85,11 +85,11 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         </div>
         <div className="flex-1 min-w-0" style={{ marginLeft: 10 }}>
           <p className="text-white font-bold" style={{ fontSize: 15, margin: 0, lineHeight: '20px' }}>AMAS 智能客服</p>
-          <p style={{ fontSize: 10, margin: 0, color: 'rgba(232,201,140,0.9)', lineHeight: '14px' }}>
+          <p style={{ fontSize: 12, margin: 0, color: 'rgba(232,201,140,0.9)', lineHeight: '14px' }}>
             招生与学务咨询
           </p>
         </div>
-        <button onClick={onClose} aria-label="关闭客服" className="p-2 -mr-1 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition">
+        <button onClick={onClose} aria-label="关闭客服" className="tap p-2 -mr-1 rounded-full text-white/70 hover:text-white hover:bg-white/10 transition">
           <X size={20} />
         </button>
       </div>
@@ -114,7 +114,7 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 <p style={{ marginTop: 8, fontSize: 12, lineHeight: '17px', color: '#5B6472' }}>由 AI 生成，重要的事请向教务处核实。</p>
               )}
               {m.degraded && (
-                <p style={{ marginTop: 8, fontSize: 11, lineHeight: '16px', color: '#8A6A2F' }}>
+                <p style={{ marginTop: 8, fontSize: 12, lineHeight: '16px', color: '#8A6A2F' }}>
                   智能客服这会儿连不上，上面这条是常见问题里的现成答复 —— 不是针对你这句话生成的。
                   需要准确答复请联系教务处邮箱。
                 </p>
@@ -153,7 +153,7 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 style={{
                   fontSize: 12, fontWeight: 600, color: '#04285F',
                   border: '1px solid rgba(4,40,95,0.25)', borderRadius: 999,
-                  padding: '7px 12px', background: '#FFFFFF',
+                  padding: '7px 12px', minHeight: 44, background: '#FFFFFF',
                 }}
                 className="active:scale-95 transition-transform"
               >
@@ -176,19 +176,19 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           gap: 8,
         }}
       >
-        <input
+        <input aria-label="请输入您的问题"
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && ask(input)}
           placeholder="请输入您的问题…"
           className="flex-1 bg-slate-100 rounded-full outline-none focus:ring-2 focus:ring-blue-900"
-          style={{ fontSize: 14, padding: '10px 16px', border: 'none' }}
+          style={{ fontSize: 16, padding: '10px 16px', minHeight: 44, border: 'none' }}
         />
         <button
           onClick={() => ask(input)}
           disabled={!input.trim() || busy}
           aria-label="发送"
-          className="flex items-center justify-center shrink-0 active:scale-90 transition-transform disabled:opacity-40"
+          className="tap flex items-center justify-center shrink-0 active:scale-90 transition-transform disabled:opacity-40"
           style={{ width: 42, height: 42, borderRadius: '50%', background: '#04285F' }}
         >
           <Send size={17} color="#E8C98C" />

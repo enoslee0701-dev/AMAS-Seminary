@@ -100,16 +100,16 @@ const SermonNotesPanel: React.FC<SermonNotesPanelProps> = ({
             type="button"
             onClick={() => onFontSizeChange(Math.max(12, fontSize - 1))}
             aria-label="缩小讲道大纲字号"
-            className="p-1 hover:text-purple-300 transition-colors"
+            className="tap p-1 hover:text-purple-300 transition-colors"
           >
             <Minus size={10} />
           </button>
-          <span className="text-[10px] font-bold text-slate-300 w-5 text-center">{fontSize}</span>
+          <span className="text-[12px] font-bold text-slate-300 w-5 text-center">{fontSize}</span>
           <button
             type="button"
             onClick={() => onFontSizeChange(Math.min(32, fontSize + 1))}
             aria-label="放大讲道大纲字号"
-            className="p-1 hover:text-purple-300 transition-colors"
+            className="tap p-1 hover:text-purple-300 transition-colors"
           >
             <PlusIcon size={10} />
           </button>
@@ -125,7 +125,7 @@ const SermonNotesPanel: React.FC<SermonNotesPanelProps> = ({
       {/* 自动保存没成功就说一声，不静悄悄吞掉 ——
           讲章写到一半以为存上了是最坏的情形。 */}
       {saveFailed && (
-        <p role="status" className="mt-2 text-[11px] font-semibold text-amber-300 leading-relaxed">
+        <p role="status" className="mt-2 text-[12px] font-semibold text-amber-300 leading-relaxed">
           暂存失败：这台设备的浏览器存储可能已满或处于隐私模式，笔记只在本次使用中有效，请另外拷贝一份。
         </p>
       )}

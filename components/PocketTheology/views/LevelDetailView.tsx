@@ -32,7 +32,7 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-[14px] font-bold" style={{ color: lvl.titleColor }}>{lvl.description}</p>
-              <p className="text-[10px] font-bold mt-0.5" style={{ color: lvl.subColor }}>已完成 {prog.done} / {prog.total} · {Math.round(prog.ratio * 100)}%</p>
+              <p className="text-[12px] font-bold mt-0.5" style={{ color: lvl.subColor }}>已完成 {prog.done} / {prog.total} · {Math.round(prog.ratio * 100)}%</p>
             </div>
           </div>
           <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.5)' }}>
@@ -116,7 +116,7 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
                 {/* "继续" chip above current */}
                 {isCurrent && (
                   <div className="absolute flex flex-col items-center" style={{ top: -28, left: '50%', transform: 'translateX(-50%)' }}>
-                    <div className="text-white px-3 py-1 rounded-full text-[10px] font-black whitespace-nowrap flex items-center shadow-md" style={{ background: lvl.titleColor, gap: 2 }}>
+                    <div className="text-white px-3 py-1 rounded-full text-[12px] font-black whitespace-nowrap flex items-center shadow-md" style={{ background: lvl.titleColor, gap: 2 }}>
                       {isFinale ? '最后一关' : '从这里继续'}
                     </div>
                     <div style={{ width: 0, height: 0, borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderTop: `5px solid ${lvl.titleColor}` }} />
@@ -148,7 +148,7 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
 
                 {/* Lesson title under circle */}
                 <p
-                  className="text-[11px] font-bold text-center mt-2 leading-tight line-clamp-2"
+                  className="text-[12px] font-bold text-center mt-2 leading-tight line-clamp-2"
                   style={{
                     color: isPlayable ? (isCurrent ? lvl.titleColor : '#1F2937') : '#9CA3AF',
                     maxWidth: 110,
@@ -159,17 +159,17 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
 
                 {/* Tag pill */}
                 {l.tag && isPlayable && (
-                  <span className="text-[8px] font-black mt-1 px-1.5 py-0.5 rounded-full uppercase tracking-wider" style={{ background: lvl.baseColor, color: lvl.titleColor }}>
+                  <span className="text-[12px] font-black mt-1 px-1.5 py-0.5 rounded-full uppercase tracking-wider" style={{ background: lvl.baseColor, color: lvl.titleColor }}>
                     {l.tag}
                   </span>
                 )}
 
                 {/* XP indicator for playable+uncompleted */}
                 {isPlayable && !isCompleted && !isCurrent && (
-                  <span className="text-[9px] text-slate-400 font-bold mt-1">+{l.xpReward} XP</span>
+                  <span className="text-[12px] text-slate-500 font-bold mt-1">+{l.xpReward} XP</span>
                 )}
                 {!isPlayable && (
-                  <span className="text-[9px] text-slate-400 mt-1">敬请期待</span>
+                  <span className="text-[12px] text-slate-500 mt-1">敬请期待</span>
                 )}
               </div>
             );
@@ -183,7 +183,7 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
               <Trophy size={26} color="#FFFFFF" />
             </div>
             <p className="text-[14px] font-black mb-1" style={{ color: lvl.titleColor }}>{lvl.title} 完成 🎉</p>
-            <p className="text-[11px]" style={{ color: lvl.subColor }}>你已学完本等级的全部 {lessons.length} 关。</p>
+            <p className="text-[12px]" style={{ color: lvl.subColor }}>你已学完本等级的全部 {lessons.length} 关。</p>
           </div>
         )}
       </div>

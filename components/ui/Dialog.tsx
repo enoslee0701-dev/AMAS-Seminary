@@ -118,7 +118,7 @@ const Dialog: React.FC<DialogProps> = ({
             onClick={onClose}
             aria-label="关闭"
             className={`w-11 h-11 shrink-0 flex items-center justify-center rounded-full ${
-              dark ? 'text-slate-300 active:bg-white/10' : 'text-slate-500 active:bg-slate-100'}`}
+              dark ? 'text-slate-300 active:bg-white/10' : 'text-slate-600 active:bg-slate-100'}`}
           >
             <X size={20} aria-hidden="true" />
           </button>

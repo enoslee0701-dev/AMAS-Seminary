@@ -52,7 +52,7 @@ const SectionHeader: React.FC<{ title: string; action?: string; onAction?: () =>
         onClick={onAction}
         className="flex items-center hover:text-blue-700 transition-colors active:scale-95"
         style={{
-          fontFamily: '"PingFang SC", -apple-system, sans-serif', fontSize: 13, fontWeight: 400, color: '#98A2B3',
+          fontFamily: '"PingFang SC", -apple-system, sans-serif', fontSize: 13, fontWeight: 400, color: '#667085',
           minHeight: 44,
           marginTop: -16, paddingTop: 16,
           marginBottom: -8, paddingBottom: 8,
@@ -435,7 +435,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                   <div className="absolute inset-0 flex flex-col justify-center px-6">
                     <div
                       className="font-bold tracking-[0.32em]"
-                      style={{ fontSize: 10, color: '#E8C98C', marginBottom: 8 }}
+                      style={{ fontSize: 12, color: '#E8C98C', marginBottom: 8 }}
                     >
                       {s.overline}
                     </div>
@@ -519,7 +519,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                       <div
                         style={{
                           fontFamily: '-apple-system, "SF Pro Display", "Helvetica Neue", sans-serif',
-                          fontSize: 'clamp(11.5px, 3.3vw, 13px)', fontWeight: 600, lineHeight: '16px',
+                          fontSize: 'clamp(12px, 3.3vw, 13px)', fontWeight: 600, lineHeight: '16px',
                           color: '#2B2B2B', letterSpacing: '-0.2px',
                         }}
                       >
@@ -528,8 +528,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                       <div
                         style={{
                           fontFamily: '"PingFang SC", -apple-system, "Helvetica Neue", sans-serif',
-                          fontSize: 'clamp(10px, 2.9vw, 11px)', fontWeight: 500, lineHeight: '14px',
-                          color: '#8C8C8C',
+                          fontSize: '12px', fontWeight: 500, lineHeight: '14px',
+                          color: '#667085',
                         }}
                       >
                         {s.label}
@@ -590,8 +590,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                   <span
                     style={{
                       fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                      fontSize: 10, fontWeight: 400, lineHeight: '14px',
-                      color: '#98A2B3',
+                      fontSize: 12, fontWeight: 400, lineHeight: '14px',
+                      color: '#667085',
                       marginTop: 2,
                     }}
                   >
@@ -644,7 +644,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           </div>
 
           <div style={{ position: 'relative', zIndex: 3, paddingRight: 156, minHeight: 138, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <p style={{ margin: '0 0 6px', fontSize: 9.5, fontWeight: 800, letterSpacing: '2px', color: 'rgba(232,201,140,.9)' }}>
+            <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 800, letterSpacing: '2px', color: 'rgba(232,201,140,.9)' }}>
               AMAS CHRISTIAN PROFILE
             </p>
             <h3
@@ -656,7 +656,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
             >
               认识你的事奉倾向<br />开启专属成长路径
             </h3>
-            <p style={{ margin: '7px 0 0', fontSize: 'clamp(10.5px, 3.1vw, 12px)', lineHeight: 1.7, color: 'rgba(233,238,248,.82)', maxWidth: 200 }}>
+            <p style={{ margin: '7px 0 0', fontSize: '12px', lineHeight: 1.7, color: 'rgba(233,238,248,.82)', maxWidth: 200 }}>
               看见你的优势组合，匹配适合的课程、服侍与装备方向
             </p>
             <div
@@ -689,12 +689,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
             >
               <img src={c.cover} alt={c.title} className="w-full h-full object-cover" />
               <div className="absolute inset-0 bg-gradient-to-t from-blue-950/90 via-blue-950/30 to-transparent"></div>
-              <span className="absolute top-2 left-2 bg-amber-400/90 text-blue-950 text-[9px] font-extrabold px-1.5 py-0.5 rounded-full tracking-wide">
+              <span className="absolute top-2 left-2 bg-amber-400/90 text-blue-950 text-[12px] font-extrabold px-1.5 py-0.5 rounded-full tracking-wide">
                 {c.badge}
               </span>
               <div className="absolute bottom-0 left-0 right-0 p-3 text-white">
                 <p className="text-[15px] font-extrabold leading-tight">{c.title}</p>
-                <p className="text-[10px] text-white/80 mt-0.5">{c.instructor}</p>
+                <p className="text-[12px] text-white/80 mt-0.5">{c.instructor}</p>
               </div>
             </button>
           ))}
@@ -726,7 +726,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                 border: `1px solid ${newsNotice.tone === 'warn' ? '#FDE68A' : '#E2E8F0'}`,
                 color: newsNotice.tone === 'warn' ? '#92400E' : '#475569',
                 fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                fontSize: 11, lineHeight: '17px',
+                fontSize: 12, lineHeight: '17px',
               }}
             >
               <p style={{ margin: 0 }}>{newsNotice.text}</p>
@@ -745,7 +745,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                     display: 'inline-flex', alignItems: 'center',
                     borderRadius: 999,
                     backgroundColor: '#B45309', color: '#FFFFFF',
-                    fontSize: 11, fontWeight: 700,
+                    fontSize: 12, fontWeight: 700,
                   }}
                 >
                   重新加载公告
@@ -796,7 +796,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                   style={{
                     fontFamily: '-apple-system, "SF Pro Text", "Helvetica Neue", sans-serif',
                     fontSize: 12, fontWeight: 500,
-                    color: '#C99A45',
+                    color: '#8A6116',
                     fontVariantNumeric: 'tabular-nums',
                     flexShrink: 0,
                   }}
@@ -809,7 +809,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               <p
                 style={{
                   fontFamily: '"PingFang SC", sans-serif',
-                  fontSize: 12, color: '#98A2B3',
+                  fontSize: 12, color: '#667085',
                   textAlign: 'center', padding: '12px 0', fontStyle: 'italic',
                 }}
               >
@@ -856,7 +856,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               <span
                 style={{
                   fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                  fontSize: 9, fontWeight: 400, color: '#98A2B3',
+                  fontSize: 12, fontWeight: 400, color: '#667085',
                   lineHeight: '12px', marginTop: 2,
                 }}
               >
@@ -911,8 +911,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                 <p
                   style={{
                     fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                    fontSize: 11, fontWeight: 400, lineHeight: '16px',
-                    color: '#98A2B3', margin: 0, marginTop: 2,
+                    fontSize: 12, fontWeight: 400, lineHeight: '16px',
+                    color: '#667085', margin: 0, marginTop: 2,
                   }}
                 >
                   {item.sub}
@@ -921,7 +921,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               <span
                 style={{
                   fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                  fontSize: 10, fontWeight: 600, color: '#C99A45',
+                  fontSize: 12, fontWeight: 600, color: '#8A6116',
                   backgroundColor: '#F6EBD3',
                   paddingLeft: 8, paddingRight: 8, paddingTop: 3, paddingBottom: 3,
                   borderRadius: 6, flexShrink: 0,
@@ -956,7 +956,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           <span
             style={{
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
-              fontSize: 8.5, fontWeight: 700, color: '#E8C98C',
+              fontSize: 12, fontWeight: 700, color: '#E8C98C',
               lineHeight: '10px', marginTop: 2, letterSpacing: '0.5px',
             }}
           >

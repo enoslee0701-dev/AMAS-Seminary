@@ -161,8 +161,8 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
           <div
             className={`w-20 h-20 rounded-full flex items-center justify-center mb-6 border shadow-sm ${
               outcome === 'server'
-                ? 'bg-emerald-50 text-emerald-500 border-emerald-100 animate-bounce-subtle'
-                : 'bg-amber-50 text-amber-500 border-amber-100'
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-100 animate-bounce-subtle'
+                : 'bg-amber-50 text-amber-700 border-amber-100'
             }`}
           >
             <CheckCircle size={40} />
@@ -186,7 +186,7 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
                     : '这个版本没有配置服务器地址，申请没有发出去；而且连暂存到本机也失败了（可能是浏览器存储已满或处于隐私模式）。内容没有保留，请稍后重新填写提交。')}
           </p>
           {outcome !== 'server' && (
-            <p className="text-[11px] text-slate-400 leading-relaxed mb-6 max-w-xs">
+            <p className="text-[12px] text-slate-500 leading-relaxed mb-6 max-w-xs">
               急需联系可直接发邮件到学院公开的合作邮箱，不必等这个表单。
             </p>
           )}
@@ -206,7 +206,7 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
     <div className="flex-1 bg-slate-50 flex flex-col pt-safe-top h-screen overflow-hidden animate-fade-in">
       {/* Header */}
       <div className="bg-white border-b border-slate-100 px-4 py-3 flex items-center shrink-0">
-        <button onClick={onBack} className="p-1 -ml-1 rounded-full hover:bg-slate-100 text-slate-800 transition">
+        <button aria-label="返回" onClick={onBack} className="tap p-1 -ml-1 rounded-full hover:bg-slate-100 text-slate-800 transition">
           <ChevronLeft size={24} />
         </button>
         <h2 className="ml-2 font-bold text-lg text-slate-900">机构合作</h2>
@@ -219,7 +219,7 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
           <div className="relative z-10">
             <div className="bg-white/10 backdrop-blur-md px-3 py-1 rounded-full inline-flex items-center border border-white/20 mb-4">
               <Handshake size={14} className="mr-2 text-blue-200" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-blue-100">Institutional Cooperation</span>
+              <span className="text-[12px] font-black uppercase tracking-widest text-blue-100">Institutional Cooperation</span>
             </div>
             <h1 className="text-2xl font-black mb-3 tracking-tight">携手 AMAS<br/>共享数字化宣教未来</h1>
             <p className="text-xs text-blue-100 leading-relaxed opacity-90 max-w-[240px]">
@@ -237,16 +237,16 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
           <div className="grid grid-cols-2 gap-3">
             {[
               { icon: BookOpen, title: '课程订阅', desc: '全库神学课程授权', color: 'bg-indigo-50 text-indigo-600' },
-              { icon: Users, title: '人才培养', desc: '宣教同工定向委培', color: 'bg-emerald-50 text-emerald-600' },
+              { icon: Users, title: '人才培养', desc: '宣教同工定向委培', color: 'bg-emerald-50 text-emerald-700' },
               { icon: Globe, title: '平台共享', desc: '社区与互动系统白标', color: 'bg-blue-50 text-blue-600' },
-              { icon: ShieldCheck, title: '学术认证', desc: '学分互认与学位对接', color: 'bg-rose-50 text-rose-600' },
+              { icon: ShieldCheck, title: '学术认证', desc: '学分互认与学位对接', color: 'bg-rose-50 text-rose-700' },
             ].map((item, idx) => (
               <div key={idx} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex flex-col items-start transition-transform hover:translate-y-[-2px]">
                 <div className={`w-10 h-10 ${item.color} rounded-xl flex items-center justify-center mb-3`}>
                   <item.icon size={20} />
                 </div>
                 <h4 className="text-xs font-bold text-slate-800 mb-1">{item.title}</h4>
-                <p className="text-[9px] text-slate-400 font-medium leading-tight">{item.desc}</p>
+                <p className="text-[12px] text-slate-500 font-medium leading-tight">{item.desc}</p>
               </div>
             ))}
           </div>
@@ -264,7 +264,7 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
               <div
                 data-testid="coop-draft-recovery"
                 role="status"
-                className="mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+                className="mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-[12px] text-amber-800 leading-relaxed"
               >
                 <p>
                   {lastDraft.sent === 'no'
@@ -294,7 +294,7 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
                     }));
                     setDraftRestored(true);     // 只提示一次；原件不动
                   }}
-                  className="mt-2 inline-flex items-center px-3.5 rounded-full bg-amber-600 text-white text-[11px] font-bold"
+                  className="mt-2 inline-flex items-center px-3.5 rounded-full bg-amber-700 text-white text-[12px] font-bold"
                   style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
                 >
                   填回表单
@@ -303,8 +303,8 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
             )}
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1">机构名称</label>
-                <input 
+                <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">机构名称</label>
+                <input aria-label="机构名称" 
                   type="text" 
                   required
                   value={formData.institution}
@@ -316,8 +316,8 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
               
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1">联系人</label>
-                  <input 
+                  <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">联系人</label>
+                  <input aria-label="联系人" 
                     type="text" 
                     required
                     value={formData.contactName}
@@ -327,8 +327,8 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1">合作类型</label>
-                  <select 
+                  <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">合作类型</label>
+                  <select aria-label="合作类型" 
                     value={formData.cooperationType}
                     onChange={e => setFormData({...formData, cooperationType: e.target.value})}
                     className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-medium focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none transition-all appearance-none"
@@ -342,8 +342,8 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
               </div>
 
               <div>
-                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1">工作邮箱</label>
-                <input 
+                <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">工作邮箱</label>
+                <input aria-label="工作邮箱" 
                   type="email" 
                   required
                   value={formData.email}
@@ -354,8 +354,8 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
               </div>
 
               <div>
-                <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 ml-1">合作详情 (选填)</label>
-                <textarea 
+                <label className="block text-[12px] font-black text-slate-500 uppercase tracking-widest mb-1.5 ml-1">合作详情 (选填)</label>
+                <textarea aria-label="合作详情 (选填)" 
                   value={formData.message}
                   onChange={e => setFormData({...formData, message: e.target.value})}
                   className="w-full bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 text-sm font-medium min-h-[100px] resize-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 outline-none transition-all"
@@ -376,22 +376,6 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
                 {submitting ? '提交中...' : <>提交申请 <Send size={18} className="ml-2 group-hover:translate-x-1 transition-transform" /></>}
               </button>
             </form>
-          </div>
-        </div>
-
-        {/* Success Partners Area */}
-        <div className="p-5 pt-0">
-          <div className="bg-slate-100/50 rounded-2xl p-4 border border-slate-200/50">
-             <div className="flex items-center space-x-1 mb-3">
-                {[1,2,3,4].map(i => <div key={i} className="w-1.5 h-1.5 rounded-full bg-blue-300"></div>)}
-                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Existing Partners</span>
-             </div>
-             <div className="flex flex-wrap gap-4 items-center opacity-40 grayscale group-hover:grayscale-0 transition-all">
-                <span className="text-xs font-black tracking-tighter">MISSION ASIA</span>
-                <span className="text-xs font-black tracking-tighter">GOSPEL TECH</span>
-                <span className="text-xs font-black tracking-tighter">ASI_THEOLOGY</span>
-                <span className="text-xs font-black tracking-tighter">CROSS_LIGHT</span>
-             </div>
           </div>
         </div>
       </div>

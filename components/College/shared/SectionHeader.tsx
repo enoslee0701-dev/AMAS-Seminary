@@ -1,5 +1,6 @@
 
 import React from 'react';
+import PageHeader from '../../ui/PageHeader';
 import { SCHOOL } from '../../../content/school';
 import {
   ChevronLeft, Stamp, MapPin,
@@ -41,12 +42,7 @@ export const IssueCertificateView = ({
   resetCertForm,
 }: IssueCertificateProps) => (
      <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
-        <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-           <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-             <ChevronLeft size={24} className="text-slate-900" />
-           </button>
-           <h2 className="ml-2 font-bold text-lg text-slate-900">开具证明</h2>
-        </div>
+        <PageHeader title="开具证明" onBack={onBack} />
 
         <div className="p-4 space-y-4 pt-content-safe">
            {/* Info Card */}
@@ -63,7 +59,7 @@ export const IssueCertificateView = ({
                  </p>
                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <h4 className="text-xs font-bold text-slate-700 mb-2">可申请证明类型：</h4>
-                    <div className="grid grid-cols-2 gap-2 text-[10px] text-slate-600">
+                    <div className="grid grid-cols-2 gap-2 text-[12px] text-slate-600">
                        {['在职证明', '毕业证明', '学位证明', '成绩证明', '开除证明', '宣教士训练证明', '牧师证证明', '其他'].map((t,i) => (
                           <div key={i} className="flex items-center">
                              <div className="w-1 h-1 bg-blue-400 rounded-full mr-1.5"></div>
@@ -73,8 +69,8 @@ export const IssueCertificateView = ({
                     </div>
                  </div>
                  <div className="bg-rose-50 border border-rose-100 rounded-lg p-2.5 flex items-start">
-                    <AlertCircle size={14} className="text-rose-500 shrink-0 mt-0.5 mr-2" />
-                    <p className="text-[10px] text-rose-700 font-medium">
+                    <AlertCircle size={14} className="text-rose-700 shrink-0 mt-0.5 mr-2" />
+                    <p className="text-[12px] text-rose-700 font-medium">
                        重要提示：证明文件邮寄费用需由申请人自付 (邮费自付)。
                     </p>
                  </div>
@@ -86,7 +82,7 @@ export const IssueCertificateView = ({
               {certFormSubmitted && (
                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/95 backdrop-blur-[1px] animate-fade-in">
                     <div className="text-center px-6">
-                       <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-3 animate-bounce-subtle">
+                       <div className="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-3 animate-bounce-subtle">
                           <CheckCircle size={24} />
                        </div>
                        {/* 原来写「提交成功 · 请留意您的邮箱或电话通知」。这一步只往
@@ -113,34 +109,34 @@ export const IssueCertificateView = ({
               )}
               <form onSubmit={handleCertSubmit} className="space-y-4">
                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1.5">您的称呼 <span className="text-red-500">*</span></label>
-                    <input
+                    <label className="block text-xs font-bold text-slate-600 mb-1.5">您的称呼 <span className="text-red-700">*</span></label>
+                    <input aria-label="您的称呼"
                       type="text"
                       value={certFormData.name}
                       onChange={(e) => setCertFormData({...certFormData, name: e.target.value})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 outline-none"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 outline-none"
                       placeholder="请输入姓名"
                     />
                  </div>
 
                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1.5">您的电话 <span className="text-red-500">*</span></label>
-                    <input
+                    <label className="block text-xs font-bold text-slate-600 mb-1.5">您的电话 <span className="text-red-700">*</span></label>
+                    <input aria-label="您的电话"
                       type="tel"
                       value={certFormData.phone}
                       onChange={(e) => setCertFormData({...certFormData, phone: e.target.value})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 outline-none"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 outline-none"
                       placeholder="联系电话"
                     />
                  </div>
 
                  <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1.5">您的邮箱</label>
-                    <input
+                    <input aria-label="您的邮箱"
                       type="email"
                       value={certFormData.email}
                       onChange={(e) => setCertFormData({...certFormData, email: e.target.value})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 outline-none"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 outline-none"
                       placeholder="接收电子版或通知"
                     />
                  </div>
@@ -148,23 +144,23 @@ export const IssueCertificateView = ({
                  <div>
                     <label className="block text-xs font-bold text-slate-600 mb-1.5">邮寄地址</label>
                     <div className="relative">
-                       <input
+                       <input aria-label="邮寄地址"
                          type="text"
                          value={certFormData.address}
                          onChange={(e) => setCertFormData({...certFormData, address: e.target.value})}
-                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm pl-9 focus:ring-2 focus:ring-blue-900 outline-none"
+                         className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm pl-9 focus:ring-2 focus:ring-blue-900 outline-none"
                          placeholder="如需纸质版请填写"
                        />
-                       <MapPin size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                       <MapPin size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                     </div>
                  </div>
 
                  <div>
-                    <label className="block text-xs font-bold text-slate-600 mb-1.5">您需要开具的证明 <span className="text-red-500">*</span></label>
-                    <select
+                    <label className="block text-xs font-bold text-slate-600 mb-1.5">您需要开具的证明 <span className="text-red-700">*</span></label>
+                    <select aria-label="您需要开具的证明"
                       value={certFormData.type}
                       onChange={(e) => setCertFormData({...certFormData, type: e.target.value})}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 outline-none appearance-none"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 outline-none appearance-none"
                     >
                        <option value="">请选择证明类型...</option>
                        <option value="在职证明">在职证明</option>
@@ -197,14 +193,7 @@ interface RestrictedAccessProps extends SubViewProps {
 
 export const RestrictedAccessView = ({ onBack, selectedItem }: RestrictedAccessProps) => (
    <div className="min-h-screen bg-slate-50 pb-24">
-      <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white px-2 pt-safe-top border-b border-slate-200">
-         <div className="h-14 flex items-center">
-            <button onClick={onBack} aria-label="返回" className="w-11 h-11 flex items-center justify-center rounded-full active:bg-slate-100">
-               <ChevronLeft size={24} className="text-slate-900" />
-            </button>
-            <h2 className="font-bold text-lg text-slate-900">{selectedItem}</h2>
-         </div>
-      </div>
+      <PageHeader title={selectedItem} onBack={onBack} />
       <div className="px-5 pt-content-safe">
          <p className="mt-8 text-base text-slate-900 font-semibold">这里还没有接通</p>
          <p className="mt-2 text-[15px] leading-relaxed text-slate-700">

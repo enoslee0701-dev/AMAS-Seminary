@@ -1,5 +1,6 @@
 
 import React from 'react';
+import PageHeader from '../ui/PageHeader';
 import { SCHOOL } from '../../content/school';
 import { ChevronLeft, HelpCircle } from 'lucide-react';
 import { FAQAccordion } from './FAQAccordion';
@@ -37,12 +38,7 @@ const QuestionAnswerView = ({ onBack }: { onBack: () => void }) => {
     return (
       <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
         {/* Header */}
-        <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-          <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-            <ChevronLeft size={24} className="text-slate-900" />
-          </button>
-          <h2 className="ml-2 font-bold text-lg text-slate-900">提问解答</h2>
-        </div>
+        <PageHeader title="提问解答" onBack={onBack} />
 
         <div className="p-4 space-y-4 pt-content-safe">
            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm mb-4">

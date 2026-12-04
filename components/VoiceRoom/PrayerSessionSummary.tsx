@@ -89,7 +89,7 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
           background: PT.page, borderBottom: `1px solid ${PT.divider}`,
         }}
       >
-        <button onClick={onClose} aria-label="返回" className="p-1.5 -ml-1.5 active:scale-90" style={{ color: PT.navy }}>
+        <button onClick={onClose} aria-label="返回" className="tap p-1.5 -ml-1.5 active:scale-90" style={{ color: PT.navy }}>
           <ArrowLeft size={20} />
         </button>
         <h2 className="font-bold text-[16px]" style={{ color: PT.navy }}>
@@ -135,7 +135,7 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
                 {data.journey.map((j, idx) => (
                   <li key={`${j.itemId}-${j.enteredAt}`} className="flex gap-3 px-4 py-3.5" style={prayerCard}>
                     <span
-                      className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold mt-[1px]"
+                      className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[12px] font-bold mt-[1px]"
                       style={{ background: PT.goldWash, color: PT.gold }}
                     >
                       {idx + 1}
@@ -151,7 +151,7 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
                         </p>
                       )}
                       {/* 时长未闭合时写「时长未记录」，不写 0 分钟 */}
-                      <p className="text-[11.5px] mt-2" style={{ color: PT.faint }}>
+                      <p className="text-[12px] mt-2" style={{ color: PT.faint }}>
                         {formatDuration(j.durationMs) ?? '时长未记录'}
                       </p>
                     </div>
@@ -172,7 +172,7 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
                     </li>
                   ))}
                 </ul>
-                <p className="text-[11.5px] leading-relaxed mb-6 px-1" style={{ color: PT.faint }}>
+                <p className="text-[12px] leading-relaxed mb-6 px-1" style={{ color: PT.faint }}>
                   这些是拟定过、但这场祷告会没有进行到的项目。可以留到下一次。
                 </p>
               </>
@@ -186,7 +186,7 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
               <ul className="space-y-2.5">
                 {shares.map(s => (
                   <li key={s.id} className="px-4 py-3.5" style={prayerCard}>
-                    <p className="text-[10.5px] mb-1.5" style={{ color: PT.faint }}>
+                    <p className="text-[12px] mb-1.5" style={{ color: PT.faint }}>
                       {s.isAnonymous ? '匿名分享' : s.isMine ? '我' : '弟兄姊妹'}
                     </p>
                     <p className="text-[14px] leading-relaxed whitespace-pre-wrap" style={{ color: PT.navy }}>
@@ -206,7 +206,7 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
                       </button>
                       {/* 这个数字是真的：prayer_intercessions 一人一行，可取消 */}
                       {s.intercessions > 0 && (
-                        <span className="text-[11.5px]" style={{ color: PT.muted }}>
+                        <span className="text-[12px]" style={{ color: PT.muted }}>
                           {s.intercessions} 人正在代祷
                         </span>
                       )}
@@ -216,7 +216,7 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
               </ul>
             )}
 
-            <p className="text-[11px] leading-relaxed text-center mt-8 px-4" style={{ color: PT.faint }}>
+            <p className="text-[12px] leading-relaxed text-center mt-8 px-4" style={{ color: PT.faint }}>
               匿名分享对房间成员匿名。作者本人可随时删除自己的分享，删除后历史纪要中也不再显示。
             </p>
           </>

@@ -25,7 +25,7 @@ const DemoBuildBadge: React.FC = () => {
         pointerEvents: 'none',
         background: 'repeating-linear-gradient(45deg,#9B2C2C,#9B2C2C 10px,#7A1F1F 10px,#7A1F1F 20px)',
         color: '#FFFFFF', textAlign: 'center',
-        fontSize: 10, fontWeight: 800, letterSpacing: 1.5,
+        fontSize: 12, fontWeight: 800, letterSpacing: 1.5,
         padding: '2px 0',
         paddingTop: 'calc(var(--safe-top, 0px) + 2px)',
       }}

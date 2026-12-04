@@ -1,5 +1,6 @@
 
 import React from 'react';
+import PageHeader from '../ui/PageHeader';
 import { SCHOOL } from '../../content/school';
 import {
   Info, BookOpen, Calendar, Scroll, FileSignature,
@@ -35,20 +36,15 @@ export interface AdmissionFormData {
 export const AdmissionGuideView = ({ onBack }: SubViewProps) => (
    <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
       {/* Header */}
-      <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-         <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-           <ChevronLeft size={24} className="text-slate-900" />
-         </button>
-         <h2 className="ml-2 font-bold text-lg text-slate-900">入学指南</h2>
-      </div>
+      <PageHeader title="入学指南" onBack={onBack} />
 
       <div className="p-4 space-y-4 pt-content-safe">
          {/* Important Note */}
          <div className="bg-rose-50 border border-rose-100 rounded-xl p-4 flex items-start">
-            <AlertCircle size={18} className="text-rose-500 shrink-0 mt-0.5 mr-3" />
+            <AlertCircle size={18} className="text-rose-700 shrink-0 mt-0.5 mr-3" />
             <div>
                <h4 className="text-xs font-bold text-rose-700 mb-1">重要提示</h4>
-               <p className="text-xs text-rose-600 leading-relaxed">
+               <p className="text-xs text-rose-700 leading-relaxed">
                   只有达到各学科的毕业学分和通过12项训练才能毕业。
                </p>
             </div>
@@ -101,7 +97,7 @@ export const AdmissionGuideView = ({ onBack }: SubViewProps) => (
          {/* 3. 外国学生 */}
          <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
             <div className="flex items-center mb-3">
-               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mr-3">
+               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center mr-3">
                   <Globe2 size={20} />
                </div>
                <h3 className="font-bold text-slate-900 text-base">外国学生入学</h3>
@@ -114,7 +110,7 @@ export const AdmissionGuideView = ({ onBack }: SubViewProps) => (
          {/* 4. 插班生 */}
          <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
             <div className="flex items-center mb-3">
-               <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mr-3">
+               <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mr-3">
                   <UserPlus size={20} />
                </div>
                <h3 className="font-bold text-slate-900 text-base">插班生政策</h3>
@@ -125,15 +121,15 @@ export const AdmissionGuideView = ({ onBack }: SubViewProps) => (
                </p>
                <div className="bg-slate-50 p-3 rounded-xl space-y-2 border border-slate-100">
                   <div className="flex items-start">
-                     <CheckCircle size={14} className="text-amber-500 mt-0.5 mr-2 shrink-0" />
+                     <CheckCircle size={14} className="text-amber-700 mt-0.5 mr-2 shrink-0" />
                      <span className="text-xs text-justify">来自国家承认或国际认证机构的神学院毕业生，经审查可承认2/3学分。</span>
                   </div>
                   <div className="flex items-start">
-                     <XCircle size={14} className="text-slate-400 mt-0.5 mr-2 shrink-0" />
+                     <XCircle size={14} className="text-slate-500 mt-0.5 mr-2 shrink-0" />
                      <span className="text-xs text-justify">非正规神学校毕业生不可插班。</span>
                   </div>
                   <div className="flex items-start">
-                     <CheckCircle size={14} className="text-amber-500 mt-0.5 mr-2 shrink-0" />
+                     <CheckCircle size={14} className="text-amber-700 mt-0.5 mr-2 shrink-0" />
                      <span className="text-xs text-justify">承认有学分交流的神学院或本校地方分校的学分，但需通过入学考试。</span>
                   </div>
                </div>
@@ -155,17 +151,17 @@ export const AdmissionGuideView = ({ onBack }: SubViewProps) => (
                 </div>
                 <div className="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200">
                    <div>
-                      <span className="text-[10px] font-bold text-rose-500 block mb-1">被开除者</span>
-                      <p className="text-[10px] text-slate-500">承认3年以内的学分</p>
+                      <span className="text-[12px] font-bold text-rose-700 block mb-1">被开除者</span>
+                      <p className="text-[12px] text-slate-500">承认3年以内的学分</p>
                    </div>
                    <div>
-                      <span className="text-[10px] font-bold text-slate-600 block mb-1">退学者</span>
-                      <p className="text-[10px] text-slate-500">承认退学前的学分</p>
+                      <span className="text-[12px] font-bold text-slate-600 block mb-1">退学者</span>
+                      <p className="text-[12px] text-slate-500">承认退学前的学分</p>
                    </div>
                 </div>
                 <div className="pt-2 border-t border-slate-200">
-                   <span className="text-[10px] font-bold text-slate-600 block mb-1">3年以后重读</span>
-                   <p className="text-[10px] text-slate-500">只承认 2/3 学分</p>
+                   <span className="text-[12px] font-bold text-slate-600 block mb-1">3年以后重读</span>
+                   <p className="text-[12px] text-slate-500">只承认 2/3 学分</p>
                 </div>
              </div>
          </div>
@@ -212,12 +208,7 @@ export const AdmissionRequirementsView = ({ onBack }: SubViewProps) => {
   return (
     <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
       {/* Header */}
-      <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-        <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-          <ChevronLeft size={24} className="text-slate-900" />
-        </button>
-        <h2 className="ml-2 font-bold text-lg text-slate-900">入学条件</h2>
-      </div>
+      <PageHeader title="入学条件" onBack={onBack} />
 
       <div className="p-4 space-y-4 pt-content-safe">
         {/* Qualification Summary */}
@@ -243,7 +234,7 @@ export const AdmissionRequirementsView = ({ onBack }: SubViewProps) => {
               <div key={idx} className="p-4 hover:bg-slate-50 transition-colors">
                 <div className="flex justify-between items-center mb-2">
                   <span className="font-bold text-slate-900 text-sm">{req.category}</span>
-                  <span className="text-[10px] font-bold bg-blue-50 text-blue-600 px-2 py-0.5 rounded border border-blue-100">
+                  <span className="text-[12px] font-bold bg-blue-50 text-blue-600 px-2 py-0.5 rounded border border-blue-100">
                     {req.degree}
                   </span>
                 </div>
@@ -256,7 +247,7 @@ export const AdmissionRequirementsView = ({ onBack }: SubViewProps) => {
         </div>
 
         <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 flex items-start">
-           <Info size={16} className="text-amber-600 shrink-0 mt-0.5 mr-2" />
+           <Info size={16} className="text-amber-700 shrink-0 mt-0.5 mr-2" />
            <p className="text-xs text-amber-800 leading-relaxed text-justify">
               注：具体入学资格审核由神学委员会决定，如有特殊情况请咨询教务处。
            </p>
@@ -281,12 +272,7 @@ export const GraduationRequirementsView = ({ onBack }: SubViewProps) => {
   return (
     <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
        {/* Header */}
-       <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-           <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-             <ChevronLeft size={24} className="text-slate-900" />
-           </button>
-           <h2 className="ml-2 font-bold text-lg text-slate-900">毕业条件</h2>
-       </div>
+       <PageHeader title="毕业条件" onBack={onBack} />
 
        <div className="p-4 space-y-5 pt-content-safe">
 
@@ -336,7 +322,7 @@ export const GraduationRequirementsView = ({ onBack }: SubViewProps) => {
                  </table>
               </div>
               <div className="bg-slate-50 px-4 py-2 border-t border-slate-100">
-                 <p className="text-[10px] text-slate-400">* 必修训练科目为毕业必修学分之外的要求。</p>
+                 <p className="text-[12px] text-slate-500">* 必修训练科目为毕业必修学分之外的要求。</p>
               </div>
            </div>
 
@@ -370,7 +356,7 @@ export const GraduationRequirementsView = ({ onBack }: SubViewProps) => {
                          </div>
                          <div>
                             <span className="text-sm font-bold block">完成并通过 <span className="text-amber-300 text-lg mx-1">12项训练</span></span>
-                            <span className="text-[10px] opacity-80 block mt-1 leading-tight">必须将12项训练内容记录在必修科目里 (根据学位要求)</span>
+                            <span className="text-[12px] opacity-80 block mt-1 leading-tight">必须将12项训练内容记录在必修科目里 (根据学位要求)</span>
                          </div>
                       </li>
                    </ul>
@@ -395,7 +381,7 @@ export const GraduationRequirementsView = ({ onBack }: SubViewProps) => {
                 {/* Retake Policy Visual Timeline */}
                 <div className="bg-slate-50 rounded-xl p-4 border border-slate-100">
                    <h4 className="text-xs font-bold text-slate-800 mb-4 flex items-center">
-                      <AlertTriangle size={14} className="mr-2 text-rose-500"/>
+                      <AlertTriangle size={14} className="mr-2 text-rose-700"/>
                       重考机制
                    </h4>
                    <div className="relative pl-2">
@@ -407,29 +393,29 @@ export const GraduationRequirementsView = ({ onBack }: SubViewProps) => {
                          <div className="w-4 h-4 rounded-full bg-rose-500 border-2 border-white shadow-sm z-10 shrink-0"></div>
                          <div className="ml-4 -mt-1">
                             <p className="text-xs font-bold text-slate-800">未通过考试</p>
-                            <p className="text-[10px] text-slate-500">Evaluation Failed</p>
+                            <p className="text-[12px] text-slate-500">Evaluation Failed</p>
                          </div>
                       </div>
 
                       {/* Step 2 */}
                       <div className="flex items-start mb-5 relative">
                          <div className="w-4 h-4 rounded-full bg-white border-2 border-slate-300 z-10 shrink-0 flex items-center justify-center">
-                            <Clock size={8} className="text-slate-400"/>
+                            <Clock size={8} className="text-slate-500"/>
                          </div>
                          <div className="ml-4 -mt-1">
                             <p className="text-xs font-bold text-slate-800">3个月后重考</p>
-                            <p className="text-[10px] text-slate-500">Wait 3 Months</p>
+                            <p className="text-[12px] text-slate-500">Wait 3 Months</p>
                          </div>
                       </div>
 
                       {/* Step 3 */}
                       <div className="flex items-start relative">
                          <div className="w-4 h-4 rounded-full bg-white border-2 border-slate-300 z-10 shrink-0 flex items-center justify-center">
-                            <Clock size={8} className="text-slate-400"/>
+                            <Clock size={8} className="text-slate-500"/>
                          </div>
                          <div className="ml-4 -mt-1">
                             <p className="text-xs font-bold text-slate-800">若再次未通过，需等待1年</p>
-                            <p className="text-[10px] text-slate-500">Wait 1 Year for next evaluation</p>
+                            <p className="text-[12px] text-slate-500">Wait 1 Year for next evaluation</p>
                          </div>
                       </div>
                    </div>
@@ -466,12 +452,7 @@ export const AdmissionApplicationView = ({
 }: AdmissionApplicationProps) => (
     <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative">
        {/* Header */}
-       <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200">
-         <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-           <ChevronLeft size={24} className="text-slate-900" />
-         </button>
-         <h2 className="ml-2 font-bold text-lg text-slate-900">入学申请表</h2>
-       </div>
+       <PageHeader title="入学申请表" onBack={onBack} />
 
        <div className="p-4 max-w-lg mx-auto pt-content-safe">
          {/* Success Message Overlay */}
@@ -482,7 +463,7 @@ export const AdmissionApplicationView = ({
                       可这一步只往本机 localStorage 写了一份 —— 全仓没有入学申请的
                       服务，后端也没有对应路由。**没有任何人会收到这份申请**，
                       而报考的人会照着这句话一直等下去。照实说，并给真能送达的办法。 */}
-                  <div className="w-16 h-16 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mb-4">
+                  <div className="w-16 h-16 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mb-4">
                      <AlertCircle size={32} />
                   </div>
                   <h3 className="text-lg font-bold text-slate-900 mb-2">这份申请还没有送到学院</h3>
@@ -515,11 +496,11 @@ export const AdmissionApplicationView = ({
                <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-blue-600 to-blue-400"></div>
 
                <div className="flex flex-col items-center mb-6">
-                  <div className="w-24 h-32 bg-slate-100 rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-400 mb-2 cursor-pointer hover:bg-slate-50 hover:border-blue-400 hover:text-blue-500 transition-colors">
+                  <div className="w-24 h-32 bg-slate-100 rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-slate-600 mb-2 cursor-pointer hover:bg-slate-50 hover:border-blue-400 hover:text-blue-700 transition-colors">
                      <Camera size={24} className="mb-1" />
-                     <span className="text-[10px]">上传照片</span>
+                     <span className="text-[12px]">上传照片</span>
                   </div>
-                  <p className="text-[10px] text-slate-400">证件照 (可选)</p>
+                  <p className="text-[12px] text-slate-500">证件照 (可选)</p>
                </div>
 
                <h3 className="font-bold text-slate-800 text-sm mb-4 flex items-center">
@@ -529,32 +510,32 @@ export const AdmissionApplicationView = ({
 
                <div className="grid grid-cols-2 gap-4">
                   <div className="col-span-2 sm:col-span-1">
-                     <label className="block text-xs font-bold text-slate-600 mb-1.5">中文姓名 <span className="text-red-500">*</span></label>
-                     <input
+                     <label className="block text-xs font-bold text-slate-600 mb-1.5">中文姓名 <span className="text-red-700">*</span></label>
+                     <input aria-label="中文姓名"
                        type="text"
                        value={formData.name}
                        onChange={(e) => setFormData({...formData, name: e.target.value})}
-                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
+                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
                        placeholder="请输入姓名"
                      />
                   </div>
                   <div className="col-span-2 sm:col-span-1">
                      <label className="block text-xs font-bold text-slate-600 mb-1.5">英文姓名 (拼音)</label>
-                     <input
+                     <input aria-label="英文姓名 (拼音)"
                        type="text"
                        value={formData.englishName}
                        onChange={(e) => setFormData({...formData, englishName: e.target.value})}
-                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
+                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
                        placeholder="Name"
                      />
                   </div>
 
                   <div>
                      <label className="block text-xs font-bold text-slate-600 mb-1.5">性别</label>
-                     <select
+                     <select aria-label="性别"
                        value={formData.gender}
                        onChange={(e) => setFormData({...formData, gender: e.target.value})}
-                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all appearance-none"
+                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all appearance-none"
                      >
                         <option value="男">男 Male</option>
                         <option value="女">女 Female</option>
@@ -562,21 +543,21 @@ export const AdmissionApplicationView = ({
                   </div>
                   <div>
                      <label className="block text-xs font-bold text-slate-600 mb-1.5">国籍</label>
-                     <input
+                     <input aria-label="国籍"
                        type="text"
                        value={formData.nationality}
                        onChange={(e) => setFormData({...formData, nationality: e.target.value})}
-                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
+                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
                        placeholder="Nationality"
                      />
                   </div>
                   <div className="col-span-2">
                      <label className="block text-xs font-bold text-slate-600 mb-1.5">出生日期</label>
-                     <input
+                     <input aria-label="出生日期"
                        type="date"
                        value={formData.dob}
                        onChange={(e) => setFormData({...formData, dob: e.target.value})}
-                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all text-slate-600"
+                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all text-slate-600"
                      />
                   </div>
                </div>
@@ -598,7 +579,7 @@ export const AdmissionApplicationView = ({
                              key={s}
                              type="button"
                              onClick={() => setFormData({...formData, status: s})}
-                             className={`py-2 rounded-xl text-xs font-bold transition-all border ${formData.status === s ? 'bg-blue-900 text-white border-blue-900 shadow-md' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'}`}
+                             className={`min-h-[44px] rounded-xl text-sm font-bold transition-all border ${formData.status === s ? 'bg-blue-900 text-white border-blue-900 shadow-md' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
                            >
                              {s}
                            </button>
@@ -614,7 +595,7 @@ export const AdmissionApplicationView = ({
                            "大学 (B.TH) / 研究生 (G/DIP) / 研究生院 (M.DIV)",
                            "道学, 宣教博士 (D.MIN/D.MISS) / 宣教士训练"
                         ].map((opt, i) => (
-                           <label key={i} className="flex items-start space-x-3 cursor-pointer p-1">
+                           <label key={i} className="flex items-center space-x-3 cursor-pointer px-1 min-h-[44px]">
                               <div className="relative flex items-center">
                                 <input type="checkbox" className="peer h-4 w-4 cursor-pointer appearance-none rounded border border-slate-300 shadow-sm checked:border-blue-600 checked:bg-blue-600 hover:border-blue-500" />
                                 <Check size={10} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 peer-checked:opacity-100 pointer-events-none" strokeWidth={4} />
@@ -628,10 +609,10 @@ export const AdmissionApplicationView = ({
                   <div className="grid grid-cols-2 gap-4">
                       <div>
                          <label className="block text-xs font-bold text-slate-600 mb-1.5">目标学科</label>
-                         <select
+                         <select aria-label="目标学科"
                             value={formData.major}
                             onChange={(e) => setFormData({...formData, major: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
                          >
                             <option value="">选择学科...</option>
                             <option value="AA">平信徒指导者</option>
@@ -643,11 +624,11 @@ export const AdmissionApplicationView = ({
                       </div>
                       <div>
                          <label className="block text-xs font-bold text-slate-600 mb-1.5">入学时间</label>
-                         <input
+                         <input aria-label="入学时间"
                            type="month"
                            value={formData.time}
                            onChange={(e) => setFormData({...formData, time: e.target.value})}
-                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all text-slate-600"
+                           className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all text-slate-600"
                          />
                       </div>
                   </div>
@@ -663,50 +644,50 @@ export const AdmissionApplicationView = ({
 
                <div className="grid grid-cols-1 gap-4">
                   <div>
-                     <label className="block text-xs font-bold text-slate-600 mb-1.5">手机号码 <span className="text-red-500">*</span></label>
-                     <input
+                     <label className="block text-xs font-bold text-slate-600 mb-1.5">手机号码 <span className="text-red-700">*</span></label>
+                     <input aria-label="手机号码"
                        type="tel"
                        value={formData.phone}
                        onChange={(e) => setFormData({...formData, phone: e.target.value})}
-                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
+                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
                        placeholder="+86"
                      />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                      <div>
                         <label className="block text-xs font-bold text-slate-600 mb-1.5">微信号</label>
-                        <input
+                        <input aria-label="微信号"
                           type="text"
                           value={formData.wechat}
                           onChange={(e) => setFormData({...formData, wechat: e.target.value})}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
                           placeholder="WeChat ID"
                         />
                      </div>
                      <div>
-                        <label className="block text-xs font-bold text-slate-600 mb-1.5">电子邮箱 <span className="text-red-500">*</span></label>
-                        <input
+                        <label className="block text-xs font-bold text-slate-600 mb-1.5">电子邮箱 <span className="text-red-700">*</span></label>
+                        <input aria-label="电子邮箱"
                           type="email"
                           value={formData.email}
                           onChange={(e) => setFormData({...formData, email: e.target.value})}
-                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
+                          className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
                           placeholder="name@example.com"
                         />
                      </div>
                   </div>
                   <div>
                      <label className="block text-xs font-bold text-slate-600 mb-1.5">居住地址</label>
-                     <input
+                     <input aria-label="居住地址"
                        type="text"
                        value={formData.address}
                        onChange={(e) => setFormData({...formData, address: e.target.value})}
-                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
+                       className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm focus:ring-2 focus:ring-blue-900 focus:border-transparent outline-none transition-all"
                        placeholder="省市区/街道地址"
                      />
                   </div>
                   <div>
                      <label className="block text-xs font-bold text-slate-600 mb-1.5">自我介绍及信仰见证</label>
-                     <textarea
+                     <textarea aria-label="自我介绍及信仰见证"
                        rows={4}
                        value={formData.description}
                        onChange={(e) => setFormData({...formData, description: e.target.value})}
@@ -717,15 +698,15 @@ export const AdmissionApplicationView = ({
                </div>
             </div>
 
-            <div className="flex items-center py-2 px-1">
+            <label className="flex items-center min-h-[44px] px-1 cursor-pointer">
                <div className="relative flex items-start">
                  <input type="checkbox" id="confirm" className="peer h-4 w-4 mt-0.5 cursor-pointer appearance-none rounded border border-slate-300 shadow-sm checked:border-blue-600 checked:bg-blue-600 hover:border-blue-500" />
                  <Check size={10} className="absolute left-1/2 top-1.5 -translate-x-1/2 -translate-y-1/2 text-white opacity-0 peer-checked:opacity-100 pointer-events-none" strokeWidth={4} />
                </div>
-               <label htmlFor="confirm" className="ml-2 text-xs text-slate-500 leading-relaxed">
+               <span className="ml-2 text-sm text-slate-600 leading-relaxed">
                   我确认以上信息真实有效，并同意学校的个人信息处理政策。
-               </label>
-            </div>
+               </span>
+            </label>
 
             <button
                type="submit"

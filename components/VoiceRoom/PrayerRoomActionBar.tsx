@@ -65,7 +65,7 @@ const PrayerRoomActionBar: React.FC<Props> = ({
                 ? <Mic size={17} strokeWidth={2} style={{ color: '#FFFFFF' }} />
                 : <MicOff size={17} strokeWidth={2} style={{ color: PT.muted }} />}
           </div>
-          <span className="text-[10.5px] font-medium" style={{ color: voiceConnected && micOn ? PT.navy : PT.muted }}>
+          <span className="text-[12px] font-medium" style={{ color: voiceConnected && micOn ? PT.navy : PT.muted }}>
             {voiceBusy ? '连接中' : !voiceConnected ? '加入语音' : micOn ? '麦克风开' : '麦克风关'}
           </span>
         </button>
@@ -94,7 +94,7 @@ const PrayerRoomActionBar: React.FC<Props> = ({
               />
             </div>
             <span
-              className="text-[10.5px] font-medium"
+              className="text-[12px] font-medium"
               style={{ color: it.primary ? PT.navy : on ? PT.gold : PT.muted }}
             >
               {it.label}

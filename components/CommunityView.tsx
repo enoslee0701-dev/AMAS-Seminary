@@ -1,4 +1,5 @@
 import React, { useCallback, useState, useEffect, useRef } from 'react';
+import { press } from './ui/press';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle, Bell, BookOpen, Camera, Check, ChevronLeft, ChevronRight, Edit3,
@@ -105,7 +106,7 @@ const OFFICIAL_GROUPS = [
     name: 'AMAS青年使命群',
     description: 'AMAS 青年宣教使命相关讨论',
     icon: Globe,
-    color: 'text-orange-600',
+    color: 'text-orange-700',
     bg: 'bg-orange-50'
   },
   {
@@ -121,7 +122,7 @@ const OFFICIAL_GROUPS = [
     name: '校友录',
     description: '历届校友联络与资源共享',
     icon: BookOpen,
-    color: 'text-emerald-600',
+    color: 'text-emerald-700',
     bg: 'bg-emerald-50'
   }
 ];
@@ -170,7 +171,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [];
       <div className="absolute inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-6 animate-fade-in" onClick={onClose}>
         <div className="bg-white w-full max-sm rounded-t-3xl sm:rounded-3xl p-6 animate-slide-up sm:animate-scale-in relative shadow-2xl text-slate-900" onClick={(e) => e.stopPropagation()}>
           <div className="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-4 sm:hidden"></div>
-          <button onClick={onClose} className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 hidden sm:block"><X size={20}/></button>
+          <button aria-label="关闭" onClick={onClose} className="tap absolute top-4 right-4 text-slate-500 hover:text-slate-600 hidden sm:block"><X size={20}/></button>
           
           <h3 className="text-lg font-bold text-slate-900 mb-6 text-center">分享给...</h3>
   
@@ -202,7 +203,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [];
                   }}
                   className="flex flex-col items-center justify-center p-4 bg-slate-50 rounded-2xl hover:bg-slate-100 transition active:scale-95 border border-slate-100"
                 >
-                   <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm mb-2 text-emerald-600">
+                   <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-sm mb-2 text-emerald-700">
                       <ExternalLink size={20} />
                    </div>
                    <span className="text-xs font-bold text-slate-700">系统分享</span>
@@ -217,7 +218,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [];
                     return (
                       <div 
                         key={conv.id} 
-                        onClick={() => handleToggleChat(conv.id)}
+                        {...press(() => handleToggleChat(conv.id))}
                         className={`flex items-center p-3 cursor-pointer border-b border-slate-100 last:border-0 hover:bg-white transition-colors ${isSelected ? 'bg-blue-50' : ''}`}
                       >
                         <div className={`w-5 h-5 rounded-full border flex items-center justify-center mr-3 shrink-0 transition-colors ${isSelected ? 'bg-blue-600 border-blue-600' : 'bg-white border-slate-300'}`}>
@@ -240,7 +241,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [];
                 >
                   放入会话 {selectedChatIds.length > 0 ? `(${selectedChatIds.length})` : ''}
                 </button>
-                <p id="share-chat-scope" className="text-[11px] text-slate-400 leading-relaxed mt-2">
+                <p id="share-chat-scope" className="text-[12px] text-slate-500 leading-relaxed mt-2">
                   只会保存在这台设备的会话记录里，不会发送给对方。
                 </p>
              </div>}
@@ -259,14 +260,14 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [];
         <div className="bg-white w-full max-sm rounded-3xl p-0 animate-scale-in relative shadow-2xl text-slate-900 overflow-hidden flex flex-col max-h-[60vh]" onClick={(e) => e.stopPropagation()}>
           <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0 z-10">
              <h3 className="text-lg font-bold text-slate-900 flex items-center">
-                <Heart size={20} className="mr-2 text-rose-500 fill-rose-500"/> 
+                <Heart size={20} className="mr-2 text-rose-700 fill-rose-500"/> 
                 点赞列表 ({likers.length})
              </h3>
-             <button onClick={onClose} className="text-slate-400 hover:text-slate-600"><X size={20}/></button>
+             <button aria-label="关闭" onClick={onClose} className="tap text-slate-500 hover:text-slate-600"><X size={20}/></button>
           </div>
           <div className="overflow-y-auto p-2 custom-scrollbar">
              {likers.length === 0 ? (
-                 <div className="text-center py-10 text-slate-400 text-sm">暂无点赞，快来抢沙发！</div>
+                 <div className="text-center py-10 text-slate-500 text-sm">暂无点赞，快来抢沙发！</div>
              ) : (
                  <div className="space-y-1">
                      {likers.map(user => (
@@ -289,7 +290,7 @@ const INITIAL_NOTIFICATIONS: AppNotification[] = [];
   }> = ({ src, onClose }) => {
       return (
           <div className="fixed inset-0 z-[200] bg-black flex flex-col animate-fade-in" onClick={onClose}>
-              <button onClick={onClose} className="absolute top-safe-top right-4 p-2 text-white/80 hover:text-white bg-black/40 rounded-full z-10">
+              <button aria-label="关闭" onClick={onClose} className="tap absolute top-safe-top right-4 p-2 text-white/80 hover:text-white bg-black/40 rounded-full z-10">
                   <X size={24} />
               </button>
               <div className="flex-1 flex items-center justify-center overflow-hidden p-4">
@@ -312,7 +313,7 @@ const CreateRoomModal: React.FC<{onClose: () => void, onCreate: (name: string, t
        localStorage 里，所以这个能力**不能对外宣称「私密房间」**。
        真要做，得先把那条回落处理掉，那是产品决定，不是顺手改 UI。
        房主建好房之后仍可以在房间设置里设密码（走 handleSavePassword）。 */
-    return (<div className="absolute inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={onClose}><div className="bg-white w-full max-sm rounded-[32px] p-6 animate-scale-in relative shadow-2xl" onClick={e => e.stopPropagation()}><button onClick={onClose} className="absolute top-5 right-5 text-slate-400 hover:text-slate-600"><X size={22}/></button><div className="flex items-center mb-6"><div className="w-10 h-10 rounded-squircle bg-blue-600 flex items-center justify-center text-white mr-3 shadow-md shadow-blue-200"><Plus size={20} strokeWidth={3} /></div><h3 className="text-xl font-bold text-slate-900 tracking-tight">开启新房间</h3></div><div className="space-y-5"><div><label className="block text-xs font-bold text-slate-500 mb-3 ml-1 uppercase tracking-wider">选择房间主题</label><div className="grid grid-cols-2 gap-3">{(Object.keys(THEME_CONFIGS) as RoomType[]).map((type) => { const cfg = THEME_CONFIGS[type]; const isSelected = selectedType === type; const isFullWidth = type === 'fellowship'; return (<button key={type} onClick={() => setSelectedType(type)} className={`relative rounded-2xl p-3 flex items-center transition-all duration-200 border-2 text-left ${isFullWidth ? 'col-span-2' : ''} ${isSelected ? 'bg-blue-50 border-blue-500 shadow-sm' : 'bg-white border-slate-100 hover:border-slate-200 hover:bg-slate-50'}`}><div className={`w-10 h-10 rounded-squircle flex items-center justify-center mr-3 shrink-0 ${isSelected ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-500'}`}><cfg.icon size={18} /></div><div><span className={`block text-sm font-bold ${isSelected ? 'text-blue-900' : 'text-slate-700'}`}>{cfg.label}</span></div></button>); })}</div></div><div><label className="block text-xs font-bold text-slate-500 mb-2 ml-1 uppercase tracking-wider">房间名称</label><div className="relative"><Edit3 size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" /><input type="text" value={roomName} onChange={(e) => setRoomName(e.target.value)} className="w-full bg-slate-50 border-none rounded-2xl pl-11 pr-4 py-4 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500 transition-all outline-none" placeholder="给房间起个好听的名字..." /></div></div><button onClick={() => { if (!roomName.trim()) return; onCreate(roomName, selectedType, undefined); }} disabled={!roomName.trim()} className="w-full bg-[#6366f1] hover:bg-[#4f46e5] text-white py-4 rounded-2xl font-bold text-base shadow-xl shadow-indigo-200 disabled:opacity-50 disabled:shadow-none transition-all active:scale-[0.98] mt-2 flex items-center justify-center">立即开启<ChevronRight size={18} className="ml-1 opacity-80" strokeWidth={3}/></button></div></div></div>);
+    return (<div className="absolute inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={onClose}><div className="bg-white w-full max-sm rounded-[32px] p-6 animate-scale-in relative shadow-2xl" onClick={e => e.stopPropagation()}><button aria-label="关闭" onClick={onClose} className="tap absolute top-5 right-5 text-slate-500 hover:text-slate-600"><X size={22}/></button><div className="flex items-center mb-6"><div className="w-10 h-10 rounded-squircle bg-blue-600 flex items-center justify-center text-white mr-3 shadow-md shadow-blue-200"><Plus size={20} strokeWidth={3} /></div><h3 className="text-xl font-bold text-slate-900 tracking-tight">开启新房间</h3></div><div className="space-y-5"><div><label className="block text-xs font-bold text-slate-500 mb-3 ml-1 uppercase tracking-wider">选择房间主题</label><div className="grid grid-cols-2 gap-3">{(Object.keys(THEME_CONFIGS) as RoomType[]).map((type) => { const cfg = THEME_CONFIGS[type]; const isSelected = selectedType === type; const isFullWidth = type === 'fellowship'; return (<button key={type} onClick={() => setSelectedType(type)} className={`relative rounded-2xl p-3 flex items-center transition-all duration-200 border-2 text-left ${isFullWidth ? 'col-span-2' : ''} ${isSelected ? 'bg-blue-50 border-blue-500 shadow-sm' : 'bg-white border-slate-100 hover:border-slate-200 hover:bg-slate-50'}`}><div className={`w-10 h-10 rounded-squircle flex items-center justify-center mr-3 shrink-0 ${isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}><cfg.icon size={18} /></div><div><span className={`block text-sm font-bold ${isSelected ? 'text-blue-900' : 'text-slate-700'}`}>{cfg.label}</span></div></button>); })}</div></div><div><label className="block text-xs font-bold text-slate-500 mb-2 ml-1 uppercase tracking-wider">房间名称</label><div className="relative"><Edit3 size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" /><input aria-label="房间名称" type="text" value={roomName} onChange={(e) => setRoomName(e.target.value)} className="w-full bg-slate-50 border-none rounded-2xl pl-11 pr-4 py-4 text-sm font-medium text-slate-900 placeholder:text-slate-500 focus:ring-2 focus:ring-blue-500 transition-all outline-none" placeholder="给房间起个好听的名字..." /></div></div><button onClick={() => { if (!roomName.trim()) return; onCreate(roomName, selectedType, undefined); }} disabled={!roomName.trim()} className="w-full bg-[#6366f1] hover:bg-[#4f46e5] text-white py-4 rounded-2xl font-bold text-base shadow-xl shadow-indigo-200 disabled:opacity-50 disabled:shadow-none transition-all active:scale-[0.98] mt-2 flex items-center justify-center">立即开启<ChevronRight size={18} className="ml-1 opacity-80" strokeWidth={3}/></button></div></div></div>);
 };
 
 /**
@@ -347,12 +348,12 @@ const CreateGroupModal: React.FC<{onClose: () => void, onCreate: (name: string, 
         : missingName ? '请填写群名称'
         : '请至少选择一位成员';
 
-    return (<div className="absolute inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={onClose} role="dialog" aria-modal="true" aria-label="发起群聊"><div className="bg-white w-full max-sm rounded-3xl p-6 animate-scale-in relative shadow-2xl flex flex-col max-h-[80vh]" onClick={e => e.stopPropagation()}><button onClick={onClose} aria-label="关闭" className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 before:absolute before:-inset-3 before:content-['']"><X size={20}/></button><h3 className="text-xl font-bold text-slate-900 mb-6">发起群聊</h3><div className="mb-4"><label htmlFor="create-group-name" className="block text-xs font-bold text-slate-600 mb-2">群名称</label><input id="create-group-name" ref={nameRef} type="text" value={groupName} onChange={(e) => setGroupName(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm text-slate-900 focus:ring-2 focus:ring-blue-900 outline-none" placeholder="例如：神学讨论组" /></div><div className="flex-1 overflow-y-auto mb-4 -mx-2 px-2 custom-scrollbar"><label className="block text-xs font-bold text-slate-600 mb-2">选择成员 ({selectedMembers.length})</label><div className="space-y-2">{contacts.map(contact => { const on = selectedMembers.includes(contact.id); return (<button type="button" key={contact.id} onClick={() => toggleMember(contact.id)} aria-pressed={on} className={`w-full text-left flex items-center p-3 rounded-xl border cursor-pointer transition-all ${on ? 'border-blue-500 bg-blue-50' : 'border-slate-100 hover:bg-slate-50'}`}><div className={`w-5 h-5 rounded-full border flex items-center justify-center mr-3 shrink-0 ${on ? 'bg-blue-600 border-blue-600' : 'bg-white border-slate-300'}`}>{on && <Check size={12} className="text-white" strokeWidth={3}/>}</div><img src={contact.avatar} alt="" className="w-10 h-10 rounded-squircle mr-3 object-cover" /><div><div className="text-sm font-bold text-slate-900">{contact.name}</div></div></button>); })}</div></div><p id="create-group-hint" className={`text-[11px] mb-2 leading-relaxed ${blocked ? 'text-rose-600 font-semibold' : 'text-slate-400'}`}>{blocked ? reason : `将创建「${groupName.trim()}」，成员 ${selectedMembers.length} 人`}</p><button onClick={(e) => { e.preventDefault(); if (blocked) return; onCreate(groupName, selectedMembers); }} disabled={blocked} aria-describedby="create-group-hint" className="w-full bg-blue-900 text-white py-3.5 rounded-xl font-bold shadow-lg hover:bg-blue-800 disabled:opacity-50 disabled:shadow-none transition-all">创建群组</button></div></div>);
+    return (<div className="absolute inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={onClose} role="dialog" aria-modal="true" aria-label="发起群聊"><div className="bg-white w-full max-sm rounded-3xl p-6 animate-scale-in relative shadow-2xl flex flex-col max-h-[80vh]" onClick={e => e.stopPropagation()}><button onClick={onClose} aria-label="关闭" className="absolute top-4 right-4 text-slate-500 hover:text-slate-600 before:absolute before:-inset-3 before:content-['']"><X size={20}/></button><h3 className="text-xl font-bold text-slate-900 mb-6">发起群聊</h3><div className="mb-4"><label htmlFor="create-group-name" className="block text-xs font-bold text-slate-600 mb-2">群名称</label><input id="create-group-name" ref={nameRef} type="text" value={groupName} onChange={(e) => setGroupName(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm text-slate-900 focus:ring-2 focus:ring-blue-900 outline-none" placeholder="例如：神学讨论组" /></div><div className="flex-1 overflow-y-auto mb-4 -mx-2 px-2 custom-scrollbar"><label className="block text-xs font-bold text-slate-600 mb-2">选择成员 ({selectedMembers.length})</label><div className="space-y-2">{contacts.map(contact => { const on = selectedMembers.includes(contact.id); return (<button type="button" key={contact.id} onClick={() => toggleMember(contact.id)} aria-pressed={on} className={`w-full text-left flex items-center p-3 rounded-xl border cursor-pointer transition-all ${on ? 'border-blue-500 bg-blue-50' : 'border-slate-100 hover:bg-slate-50'}`}><div className={`w-5 h-5 rounded-full border flex items-center justify-center mr-3 shrink-0 ${on ? 'bg-blue-600 border-blue-600' : 'bg-white border-slate-300'}`}>{on && <Check size={12} className="text-white" strokeWidth={3}/>}</div><img src={contact.avatar} alt="" className="w-10 h-10 rounded-squircle mr-3 object-cover" /><div><div className="text-sm font-bold text-slate-900">{contact.name}</div></div></button>); })}</div></div><p id="create-group-hint" className={`text-[12px] mb-2 leading-relaxed ${blocked ? 'text-rose-700 font-semibold' : 'text-slate-500'}`}>{blocked ? reason : `将创建「${groupName.trim()}」，成员 ${selectedMembers.length} 人`}</p><button onClick={(e) => { e.preventDefault(); if (blocked) return; onCreate(groupName, selectedMembers); }} disabled={blocked} aria-describedby="create-group-hint" className="w-full bg-blue-900 text-white py-3.5 rounded-xl font-bold shadow-lg hover:bg-blue-800 disabled:opacity-50 disabled:shadow-none transition-all">创建群组</button></div></div>);
 };
 
 const JoinGroupModal: React.FC<{onClose: () => void, onConfirm: () => void, groupName: string}> = ({ onClose, onConfirm, groupName }) => {
      return (<div className="absolute inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={onClose}><div className="bg-white w-full max-xs rounded-3xl p-6 animate-scale-in relative shadow-2xl text-center" onClick={e => e.stopPropagation()}><div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-squircle flex items-center justify-center mx-auto mb-4"><Users size={32} /></div><h3 className="text-lg font-bold text-slate-900 mb-2">加入群组</h3><p className="text-sm text-slate-600 font-bold mb-2">"{groupName}"</p>{/* 原来这里写「申请加入群组」「确认申请」，可这一步没有任何请求发出去：
-             只是在这台设备上记一笔、在会话列表插一条。没有人会收到，也没有人批准。 */}<p className="text-[11px] text-slate-500 leading-relaxed mb-5">这一步只是在这台设备上做个记号，方便你自己找到它 —— <b>不会有人收到加入请求</b>，群里也不会知道。</p><div className="flex space-x-3"><button onClick={onClose} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm">取消</button><button onClick={onConfirm} className="flex-1 py-3 bg-blue-900 text-white rounded-xl font-bold text-sm shadow-md">加入</button></div></div></div>);
+             只是在这台设备上记一笔、在会话列表插一条。没有人会收到，也没有人批准。 */}<p className="text-[12px] text-slate-500 leading-relaxed mb-5">这一步只是在这台设备上做个记号，方便你自己找到它 —— <b>不会有人收到加入请求</b>，群里也不会知道。</p><div className="flex space-x-3"><button onClick={onClose} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm">取消</button><button onClick={onConfirm} className="flex-1 py-3 bg-blue-900 text-white rounded-xl font-bold text-sm shadow-md">加入</button></div></div></div>);
 };
 
 const CreateMomentModal: React.FC<{ courses: Course[]; onClose: () => void; onPost: (content: string, images: string[], linkedCourseId?: string) => void; }> = ({ courses, onClose, onPost }) => {
@@ -403,7 +404,7 @@ const CreateMomentModal: React.FC<{ courses: Course[]; onClose: () => void; onPo
     const removeImage = (index: number) => { setImages(images.filter((_, i) => i !== index)); };
     const handlePost = () => { if (!text.trim() && images.length === 0) return; onPost(text, images, linkedCourseId || undefined); };
     const selectedCourse = courses.find(c => c.id === linkedCourseId);
-    return (<div className="fixed inset-0 z-[100] bg-white flex flex-col animate-slide-up"><div className="px-4 py-3 flex items-center justify-between border-b border-slate-100 pt-safe-top bg-white"><button onClick={onClose} className="text-slate-600 font-medium text-sm">取消</button><button onClick={handlePost} disabled={!text.trim() && images.length === 0} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-colors ${(!text.trim() && images.length === 0) ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm'}`}>发布</button></div><div className="flex-1 overflow-y-auto bg-white"><div className="p-5"><textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="这一刻的想法..." className="w-full min-h-[120px] text-base placeholder-slate-400 resize-none outline-none mb-4 bg-white text-slate-900" autoFocus /><div className="grid grid-cols-3 gap-2 mb-6">{images.map((img, idx) => (<div key={idx} className="relative aspect-square rounded-lg overflow-hidden bg-slate-100"><img src={img} className="w-full h-full object-cover" /><button onClick={() => removeImage(idx)} className="absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-black/70"><X size={12} /></button></div>))}{images.length < 9 && (<div onClick={() => fileInputRef.current?.click()} className="aspect-square bg-slate-100 rounded-lg flex items-center justify-center cursor-pointer hover:bg-slate-200 transition-colors"><Plus size={32} className="text-slate-400" strokeWidth={1.5} /></div>)}</div><input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleImageChange} />{imageNote && (<p role="status" className="text-[11px] text-amber-700 leading-relaxed mb-4">{imageNote}</p>)}<div className="border-t border-slate-100 pt-2"><div className="flex items-center justify-between py-4 border-b border-slate-100 cursor-pointer active:bg-slate-50" onClick={() => setShowCourseSelector(true)}><div className="flex items-center text-slate-800 text-sm"><BookOpen size={20} className="mr-3 text-slate-800" strokeWidth={1.5} />关联课程/感悟</div><div className="flex items-center">{selectedCourse ? (<span className="text-xs text-blue-600 font-bold mr-2 bg-blue-50 px-2 py-0.5 rounded truncate max-w-[120px]">{selectedCourse.title}</span>) : (<span className="text-xs text-slate-400 mr-2">可选</span>)}<ChevronRight size={16} className="text-slate-300" /></div></div></div></div></div>{showCourseSelector && (<div className="absolute inset-0 bg-white z-20 flex flex-col animate-slide-in-right"><div className="px-4 py-3 flex items-center border-b border-slate-100 pt-safe-top"><button onClick={() => setShowCourseSelector(false)} className="p-1 -ml-2 rounded-full hover:bg-slate-100"><ChevronLeft size={24} className="text-slate-800" /></button><h3 className="font-bold text-slate-900 text-base ml-2">选择关联课程</h3></div><div className="flex-1 overflow-y-auto p-4">{courses.map(course => (<div key={course.id} onClick={() => { setLinkedCourseId(course.id); setShowCourseSelector(false); }} className={`flex items-center p-3 rounded-xl border mb-3 cursor-pointer transition-all ${linkedCourseId === course.id ? 'border-blue-500 bg-blue-50' : 'border-slate-100 hover:bg-slate-50'}`}><img src={course.thumbnail} className="w-12 h-12 rounded-lg object-cover mr-3 bg-slate-200" /><div className="flex-1 min-w-0"><h4 className="text-sm font-bold text-slate-900 truncate">{course.title}</h4><p className="text-xs text-slate-500">{course.instructor}</p></div>{linkedCourseId === course.id && <Check size={16} className="text-blue-600" />}</div>))}</div></div>)}</div>);
+    return (<div className="fixed inset-0 z-[100] bg-white flex flex-col animate-slide-up"><div className="px-4 py-3 flex items-center justify-between border-b border-slate-100 pt-safe-top bg-white"><button onClick={onClose} className="text-slate-600 font-medium text-sm">取消</button><button onClick={handlePost} disabled={!text.trim() && images.length === 0} className={`px-4 py-1.5 rounded-md text-xs font-bold transition-colors ${(!text.trim() && images.length === 0) ? 'bg-slate-200 text-slate-600 cursor-not-allowed' : 'bg-blue-600 text-white hover:bg-blue-700 shadow-sm'}`}>发布</button></div><div className="flex-1 overflow-y-auto bg-white"><div className="p-5"><textarea aria-label="这一刻的想法" value={text} onChange={(e) => setText(e.target.value)} placeholder="这一刻的想法..." className="w-full min-h-[120px] text-base placeholder-slate-500 resize-none outline-none mb-4 bg-white text-slate-900" autoFocus /><div className="grid grid-cols-3 gap-2 mb-6">{images.map((img, idx) => (<div key={idx} className="relative aspect-square rounded-lg overflow-hidden bg-slate-100"><img src={img} className="w-full h-full object-cover" /><button aria-label="移除图片" onClick={() => removeImage(idx)} className="tap absolute top-1 right-1 bg-black/50 text-white rounded-full p-1 hover:bg-black/70"><X size={12} /></button></div>))}{images.length < 9 && (<div {...press(() => fileInputRef.current?.click())} className="aspect-square bg-slate-100 rounded-lg flex items-center justify-center cursor-pointer hover:bg-slate-200 transition-colors"><Plus size={32} className="text-slate-500" strokeWidth={1.5} /></div>)}</div><input type="file" ref={fileInputRef} className="hidden" accept="image/*" multiple onChange={handleImageChange} />{imageNote && (<p role="status" className="text-[12px] text-amber-700 leading-relaxed mb-4">{imageNote}</p>)}<div className="border-t border-slate-100 pt-2"><div className="flex items-center justify-between py-4 border-b border-slate-100 cursor-pointer active:bg-slate-50" {...press(() => setShowCourseSelector(true))}><div className="flex items-center text-slate-800 text-sm"><BookOpen size={20} className="mr-3 text-slate-800" strokeWidth={1.5} />关联课程/感悟</div><div className="flex items-center">{selectedCourse ? (<span className="text-xs text-blue-600 font-bold mr-2 bg-blue-50 px-2 py-0.5 rounded truncate max-w-[120px]">{selectedCourse.title}</span>) : (<span className="text-xs text-slate-500 mr-2">可选</span>)}<ChevronRight size={16} className="text-slate-300" /></div></div></div></div></div>{showCourseSelector && (<div className="absolute inset-0 bg-white z-20 flex flex-col animate-slide-in-right"><div className="px-4 py-3 flex items-center border-b border-slate-100 pt-safe-top"><button aria-label="返回" onClick={() => setShowCourseSelector(false)} className="tap p-1 -ml-2 rounded-full hover:bg-slate-100"><ChevronLeft size={24} className="text-slate-800" /></button><h3 className="font-bold text-slate-900 text-base ml-2">选择关联课程</h3></div><div className="flex-1 overflow-y-auto p-4">{courses.map(course => (<div key={course.id} {...press(() => { setLinkedCourseId(course.id); setShowCourseSelector(false); })} className={`flex items-center p-3 rounded-xl border mb-3 cursor-pointer transition-all ${linkedCourseId === course.id ? 'border-blue-500 bg-blue-50' : 'border-slate-100 hover:bg-slate-50'}`}><img src={course.thumbnail} className="w-12 h-12 rounded-lg object-cover mr-3 bg-slate-200" /><div className="flex-1 min-w-0"><h4 className="text-sm font-bold text-slate-900 truncate">{course.title}</h4><p className="text-xs text-slate-500">{course.instructor}</p></div>{linkedCourseId === course.id && <Check size={16} className="text-blue-600" />}</div>))}</div></div>)}</div>);
 };
 
 /** 服务器上的好友并进列表：已有的标成好友，没有的补上。 */
@@ -1149,7 +1150,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
               <div className="bg-white w-full max-sm rounded-3xl p-6 shadow-2xl relative" onClick={e => e.stopPropagation()}>
                  <h3 className="text-lg font-bold text-slate-900 mb-2">输入房间密码</h3>
                  <p className="text-xs text-slate-500 mb-4">该房间已加密，请输入正确密码进入「{pendingRoom?.label}」。</p>
-                 <input
+                 <input aria-label="该房间已加密，请输入正确密码进入「」。"
                     type="password"
                     value={inputPassword}
                     onChange={(e) => { setInputPassword(e.target.value); if (passwordError) setPasswordError(null); }}
@@ -1158,7 +1159,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                     autoFocus
                  />
                  {passwordError && (
-                    <p className="text-[11px] text-rose-600 font-bold mb-3 flex items-center"><AlertCircle size={12} className="mr-1" /> {passwordError}</p>
+                    <p className="text-[12px] text-rose-700 font-bold mb-3 flex items-center"><AlertCircle size={12} className="mr-1" /> {passwordError}</p>
                  )}
                  <div className="flex gap-3 mt-2">
                     <button onClick={() => setShowPasswordPrompt(false)} className="flex-1 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm">取消</button>
@@ -1182,7 +1183,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
         {showNotifications && (
             <div className="fixed inset-0 z-[150] bg-white flex flex-col animate-slide-in-right">
                 <div className="bg-white px-4 py-3 flex items-center border-b border-slate-100 pt-safe-top">
-                    <button onClick={() => setShowNotifications(false)} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition text-slate-800"><ChevronLeft size={24} /></button>
+                    <button aria-label="返回" onClick={() => setShowNotifications(false)} className="tap p-1 -ml-2 rounded-full hover:bg-slate-100 transition text-slate-800"><ChevronLeft size={24} /></button>
                     <h2 className="ml-2 font-bold text-lg text-slate-900">消息通知</h2>
                     {notifications.length > 0 && (
                       <button onClick={handleMarkAllNotificationsAsRead} className="ml-auto text-xs font-bold text-blue-600">全部标为已读</button>
@@ -1201,7 +1202,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                             <div className="flex-1">
                                 <div className="flex justify-between items-start">
                                     <span className="text-sm font-bold text-slate-900">{n.user}</span>
-                                    <span className="text-[10px] text-slate-400">{n.time}</span>
+                                    <span className="text-[12px] text-slate-500">{n.time}</span>
                                 </div>
                                 <p className="text-xs text-slate-600 mt-0.5">{n.text}</p>
                             </div>
@@ -1287,9 +1288,9 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                     <div className="relative mb-14">
                         <div className="h-44 w-full bg-slate-200 overflow-hidden relative">
                            <img src={feedCoverImage} className="w-full h-full object-cover" alt="Cover" />
-                           <button 
+                           <button aria-label="更换封面" 
                              onClick={() => feedCoverInputRef.current?.click()}
-                             className="absolute top-4 right-4 p-1.5 bg-black/30 backdrop-blur-md rounded-full text-white/70 hover:text-white transition z-10"
+                             className="tap absolute top-4 right-4 p-1.5 bg-black/30 backdrop-blur-md rounded-full text-white/70 hover:text-white transition z-10"
                            >
                              <Camera size={14} />
                            </button>
@@ -1299,7 +1300,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                             <span className="text-white font-bold text-shadow-lg mb-10 mr-4">{meName}</span>
                             <div 
                                 className="w-20 h-20 p-0.5 bg-white shadow-xl rounded-squircle overflow-hidden cursor-pointer"
-                                onClick={() => setViewingUserProfile({ id: 'me', name: meName, avatar: meAvatar, role: meRole })}
+                                {...press(() => setViewingUserProfile({ id: 'me', name: meName, avatar: meAvatar, role: meRole }))}
                             >
                                 <img src={meAvatar} className="w-full h-full object-cover rounded-squircle" alt="Me" />
                             </div>
@@ -1321,7 +1322,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                             className="w-full flex items-center bg-white border border-slate-200 rounded-2xl shadow-sm px-4 active:scale-[0.99] transition min-h-[56px] text-left"
                         >
                             <img src={meAvatar} className="w-9 h-9 rounded-full object-cover border border-slate-100 shrink-0" alt="" />
-                            <span className="ml-3 flex-1 text-sm text-slate-400">分享这一刻的想法…</span>
+                            <span className="ml-3 flex-1 text-sm text-slate-500">分享这一刻的想法…</span>
                             <span className="shrink-0 flex items-center justify-center w-9 h-9 rounded-full bg-blue-900 text-white">
                                 <Plus size={18} strokeWidth={2.6} />
                             </span>
@@ -1331,13 +1332,13 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                     {/* 这次没取到（断网 / 5xx / 答复读不出）：说清是没取到，不是「还没接通」（C-016） */}
                     {feedFailure && (feedFailure !== 'not-configured' || posts.length > 0) && (
                         <div className="px-4 mt-4">
-                            <div role="status" className="text-[10px] text-amber-800 leading-relaxed bg-amber-50 border border-amber-100 rounded-2xl px-3 py-2">
+                            <div role="status" className="text-[12px] text-amber-800 leading-relaxed bg-amber-50 border border-amber-100 rounded-2xl px-3 py-2">
                                 <p>这次没能取到学院动态。{failureMessage(feedFailure, '加载动态')}{posts.length > 0 ? '下面显示的仍是这台设备上原有的内容。' : ''}</p>
                                 {isRetryable(feedFailure) && (
                                     <button
                                         type="button"
                                         onClick={() => { void loadFeed(); }}
-                                        className="mt-1 inline-flex items-center px-3 rounded-full bg-amber-600 text-white text-[10px] font-bold"
+                                        className="mt-1 inline-flex items-center px-3 rounded-full bg-amber-700 text-white text-[12px] font-bold"
                                         style={{ minHeight: 44, marginBottom: -6 }}
                                     >
                                         重新加载
@@ -1352,7 +1353,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                         不在，这句说明也就不出现。 */}
                     {!feedFailure && posts.some(p => p.isSample) && (
                         <div className="px-4 mt-4">
-                            <p className="text-[10px] text-slate-500 leading-relaxed bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2">
+                            <p className="text-[12px] text-slate-500 leading-relaxed bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2">
                                 以下是 App 内置的示例动态，<b>不是同工们真实发布的内容</b>；学院后端接通后会换成真实动态。
                             </p>
                         </div>
@@ -1394,7 +1395,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                     <div
                       data-testid="prayer-wall-sample"
                       role="status"
-                      className="p-4 rounded-2xl bg-amber-50 border border-amber-100 text-[11px] text-amber-800 leading-relaxed"
+                      className="p-4 rounded-2xl bg-amber-50 border border-amber-100 text-[12px] text-amber-800 leading-relaxed"
                     >
                         <p>
                             以下三条是 App 内置的示例内容，不是同工们真实发布的代祷事项；
@@ -1404,7 +1405,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                         <button
                             type="button"
                             onClick={openPrayerRoom}
-                            className="mt-2 inline-flex items-center px-4 rounded-full bg-rose-600 text-white text-[11px] font-bold"
+                            className="mt-2 inline-flex items-center px-4 rounded-full bg-rose-600 text-white text-[12px] font-bold"
                             style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
                         >
                             去祷告室代祷墙
@@ -1430,21 +1431,21 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                         <div className="flex bg-slate-100 p-1 rounded-2xl w-full">
                             <button 
                                 onClick={() => setDirectoryTab('messages')}
-                                className={`flex-1 py-2 text-[10px] font-black rounded-xl transition-all flex items-center justify-center ${directoryTab === 'messages' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500'}`}
+                                className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${directoryTab === 'messages' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500'}`}
                             >
                                 <MessageCircle size={14} className="mr-1.5" />
                                 最近消息
                             </button>
                             <button 
                                 onClick={() => setDirectoryTab('groups')}
-                                className={`flex-1 py-2 text-[10px] font-black rounded-xl transition-all flex items-center justify-center ${directoryTab === 'groups' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500'}`}
+                                className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${directoryTab === 'groups' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500'}`}
                             >
                                 <LayoutGrid size={14} className="mr-1.5" />
                                 官方群组
                             </button>
                             <button 
                                 onClick={() => setDirectoryTab('contacts')}
-                                className={`flex-1 py-2 text-[10px] font-black rounded-xl transition-all flex items-center justify-center ${directoryTab === 'contacts' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500'}`}
+                                className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${directoryTab === 'contacts' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500'}`}
                             >
                                 <UserPlus size={14} className="mr-1.5" />
                                 通讯录
@@ -1455,12 +1456,12 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                     {(features.chat || contacts.length > 0) && <div className="px-4 py-3 bg-white">
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={16} />
-                            <input 
+                            <input aria-label="搜索" 
                                 type="text" 
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="搜索..."
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2.5 text-xs focus:bg-white outline-none transition-all"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-xs focus:bg-white outline-none transition-all"
                             />
                         </div>
                     </div>}
@@ -1484,7 +1485,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                         )}
                         {directoryTab === 'messages' && (
                             filteredConversations.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+                                <div className="flex flex-col items-center justify-center py-16 text-slate-500">
                                     <MessageCircle size={32} className="mb-3 opacity-40" />
                                     <p className="text-xs font-bold">{searchQuery ? '未找到匹配的会话' : '暂无消息'}</p>
                                 </div>
@@ -1493,7 +1494,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                 {filteredConversations.map(conv => (
                                     <div 
                                         key={conv.id}
-                                        onClick={() => onChatClick?.(conv.id)}
+                                        {...press(() => onChatClick?.(conv.id))}
                                         className="flex items-center p-3 rounded-[1.5rem] hover:bg-white active:bg-slate-50 transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100 hover:shadow-sm"
                                     >
                                         <div className="relative shrink-0">
@@ -1504,14 +1505,14 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                             <div className="flex justify-between items-start mb-0.5">
                                                 <h4 className="font-bold text-slate-900 text-[14px] truncate flex items-center">
                                                     {conv.userName}
-                                                    {conv.isGroup && <span className="ml-1.5 text-[9px] font-black text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded leading-none uppercase">GROUP</span>}
+                                                    {conv.isGroup && <span className="ml-1.5 text-[12px] font-black text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded leading-none uppercase">GROUP</span>}
                                                 </h4>
-                                                <span className="text-[10px] text-slate-400 font-medium">{conv.time}</span>
+                                                <span className="text-[12px] text-slate-500 font-medium">{conv.time}</span>
                                             </div>
                                             <div className="flex justify-between items-center">
                                                 <p className="text-xs text-slate-500 truncate mr-4 leading-tight">{conv.lastMessage}</p>
                                                 {conv.unread > 0 && (
-                                                    <span className="bg-rose-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">
+                                                    <span className="bg-rose-600 text-white text-[12px] font-black px-1.5 py-0.5 rounded-full">
                                                         {conv.unread}
                                                     </span>
                                                 )}
@@ -1525,7 +1526,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
 
                         {directoryTab === 'groups' && (
                             filteredGroups.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+                                <div className="flex flex-col items-center justify-center py-16 text-slate-500">
                                     <LayoutGrid size={32} className="mb-3 opacity-40" />
                                     <p className="text-xs font-bold">未找到匹配的群组</p>
                                 </div>
@@ -1537,15 +1538,15 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                     return (
                                     <div
                                         key={group.id}
-                                        onClick={() => joined ? onChatClick?.(group.id) : setJoinGroupModal({show: true, groupId: group.id, groupName: group.name})}
+                                        {...press(() => joined ? onChatClick?.(group.id) : setJoinGroupModal({show: true, groupId: group.id, groupName: group.name}))}
                                         className="bg-white p-4 rounded-[2rem] border border-slate-100 shadow-sm hover:shadow-md transition-all active:scale-[0.98] cursor-pointer flex flex-col items-center text-center relative"
                                     >
-                                        {joined && <span className="absolute top-2 right-2 text-[8px] font-black text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded-full uppercase tracking-wider">已加入</span>}
+                                        {joined && <span className="absolute top-2 right-2 text-[12px] font-black text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full uppercase tracking-wider">已加入</span>}
                                         <div className={`w-12 h-12 rounded-squircle flex items-center justify-center mb-3 shadow-sm border border-white ${group.bg} ${group.color}`}>
                                             <GroupIcon size={24} />
                                         </div>
                                         <h4 className="font-bold text-slate-800 text-xs mb-1 truncate w-full">{group.name}</h4>
-                                        <span className="text-[9px] text-slate-400 font-bold line-clamp-2">{group.description}</span>
+                                        <span className="text-[12px] text-slate-500 font-bold line-clamp-2">{group.description}</span>
                                     </div>
                                     );
                                 })}
@@ -1566,10 +1567,10 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                     </div>
                                     <div className="text-left">
                                         <p className="text-xs font-black text-blue-900">好友申请</p>
-                                        <p className="text-[10px] text-blue-700 font-bold">{incomingRequests.length} 条待处理</p>
+                                        <p className="text-[12px] text-blue-700 font-bold">{incomingRequests.length} 条待处理</p>
                                     </div>
                                 </div>
-                                <ChevronRight size={16} className="text-blue-500" />
+                                <ChevronRight size={16} className="text-blue-700" />
                             </button>
                         )}
                         {/* 这五位是源码里的示例校友。后端接上之后也只是把匹配到的 id
@@ -1582,7 +1583,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                         )}
                         {directoryTab === 'contacts' && (
                             filteredContacts.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+                                <div className="flex flex-col items-center justify-center py-16 text-slate-500">
                                     <UserPlus size={32} className="mb-3 opacity-40" />
                                     <p className="px-6 text-[15px] leading-relaxed text-slate-600 text-center">
                                         {searchQuery ? '没有找到这个人'
@@ -1595,18 +1596,18 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                 {filteredContacts.map(contact => (
                                     <div 
                                         key={contact.id} 
-                                        onClick={() => setViewingUserProfile({ id: contact.id, name: contact.name, avatar: contact.avatar, role: contact.role })}
+                                        {...press(() => setViewingUserProfile({ id: contact.id, name: contact.name, avatar: contact.avatar, role: contact.role }))}
                                         className="flex items-center p-3 rounded-[1.5rem] hover:bg-white transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100"
                                     >
                                         <img src={contact.avatar} className="w-11 h-11 rounded-squircle mr-3 object-cover shadow-sm group-hover:scale-105 transition-transform" />
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center justify-between">
                                                 <h4 className="font-bold text-slate-900 text-sm">{contact.name}</h4>
-                                                {contact.location && <span className="text-[9px] text-slate-400 font-bold bg-slate-50 px-1.5 py-0.5 rounded uppercase tracking-wider">{contact.location}</span>}
+                                                {contact.location && <span className="text-[12px] text-slate-500 font-bold bg-slate-50 px-1.5 py-0.5 rounded uppercase tracking-wider">{contact.location}</span>}
                                             </div>
                                             <div className="flex justify-between items-center mt-0.5">
-                                                <p className="text-[10px] text-slate-500 font-bold uppercase">{contact.role}</p>
-                                                {contact.status === 'received' && <span className="text-[9px] text-blue-600 font-black flex items-center"><AlertCircle size={10} className="mr-0.5" /> 待通过</span>}
+                                                <p className="text-[12px] text-slate-500 font-bold uppercase">{contact.role}</p>
+                                                {contact.status === 'received' && <span className="text-[12px] text-blue-600 font-black flex items-center"><AlertCircle size={10} className="mr-0.5" /> 待通过</span>}
                                             </div>
                                         </div>
                                         <div className="ml-3 flex items-center space-x-1.5">
@@ -1618,7 +1619,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                                 type="button"
                                                 onClick={(e) => { e.stopPropagation(); setUnfriendTarget(contact); }}
                                                 aria-label={`解除与 ${contact.name} 的好友关系`}
-                                                className="w-8 h-8 rounded-full flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-500 transition-colors"
+                                                className="w-11 h-11 rounded-full flex items-center justify-center bg-white border border-slate-200 text-slate-600 transition-colors"
                                               >
                                                 <UserMinus size={15} />
                                               </button>
@@ -1632,7 +1633,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                                         onChatClick?.(contact.id);
                                                     }
                                                 }}
-                                                className={`w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm ${contact.status === 'none' ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-400'}`}
+                                                aria-label={contact.status === 'none' ? `加 ${contact.name} 为好友` : `发消息给 ${contact.name}`}
+                                                className={`w-11 h-11 rounded-full flex items-center justify-center transition-all shadow-sm ${contact.status === 'none' ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-500'}`}
                                             >
                                                 {contact.status === 'none' ? <UserPlus size={16} /> : <MessageSquare size={16} />}
                                             </button>}
@@ -1652,6 +1654,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
             <div className="fixed bottom-0 left-0 right-0 z-[10001] bg-white border-t border-slate-200 p-3 pb-[calc(env(safe-area-inset-bottom)+8px)] flex items-end space-x-3 animate-slide-up shadow-[0_-8px_30px_rgba(0,0,0,0.08)] max-w-md mx-auto">
                 <div className="flex-1 bg-slate-100 rounded-2xl px-4 py-2.5 flex items-center border border-slate-200 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100 transition-all max-h-32">
                     <textarea
+                        aria-label="写评论"
                         value={commentInput}
                         maxLength={500}
                         onChange={(e) => {
@@ -1660,7 +1663,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                             e.target.style.height = `${Math.min(e.target.scrollHeight, 128)}px`;
                         }}
                         placeholder={`回复 ${posts.find(p => p.id === activeCommentPostId)?.userName}...`}
-                        className="w-full bg-transparent text-base focus:outline-none text-slate-900 placeholder:text-slate-400 resize-none min-h-[20px] scrollbar-hide py-0.5"
+                        className="w-full bg-transparent text-base focus:outline-none text-slate-900 placeholder:text-slate-500 resize-none min-h-[20px] scrollbar-hide py-0.5"
                         autoFocus
                         rows={1}
                         onKeyDown={(e) => {
@@ -1678,12 +1681,12 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                 >
                     发送
                 </button>
-                <button 
+                <button aria-label="关闭评论" 
                     onClick={() => {
                         setActiveCommentPostId(null);
                         setCommentInput("");
                     }}
-                    className="p-1.5 text-slate-400 hover:text-slate-600 transition-colors shrink-0 mb-1"
+                    className="tap p-1.5 text-slate-500 hover:text-slate-600 transition-colors shrink-0 mb-1"
                 >
                     <X size={22} strokeWidth={2.5} />
                 </button>

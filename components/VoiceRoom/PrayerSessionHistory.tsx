@@ -100,7 +100,7 @@ const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose 
           background: PT.page, borderBottom: `1px solid ${PT.divider}`,
         }}
       >
-        <button onClick={onClose} aria-label="返回" className="p-1.5 -ml-1.5 active:scale-90" style={{ color: PT.navy }}>
+        <button onClick={onClose} aria-label="返回" className="tap p-1.5 -ml-1.5 active:scale-90" style={{ color: PT.navy }}>
           <ArrowLeft size={20} />
         </button>
         <h2 className="font-bold text-[16px]" style={{ color: PT.navy }}>历次祷告会</h2>
@@ -162,15 +162,15 @@ const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose 
                         {formatSessionDate(e.endedAt, serverNow.current) ?? '时间未记录'}
                       </p>
                       <div className="flex items-center gap-3 mt-2">
-                        <span className="flex items-center gap-1 text-[11.5px]" style={{ color: PT.faint }}>
+                        <span className="flex items-center gap-1 text-[12px]" style={{ color: PT.faint }}>
                           <Clock size={11} />{formatDuration(e.durationMs) ?? '时长未记录'}
                         </span>
                         {/* 实际进行过的项数，不是计划项数 */}
-                        <span className="text-[11.5px]" style={{ color: PT.faint }}>
+                        <span className="text-[12px]" style={{ color: PT.faint }}>
                           进行了 {e.visitedItemCount} 项
                         </span>
                         {e.facilitator && (
-                          <span className="text-[11.5px] truncate" style={{ color: PT.faint }}>
+                          <span className="text-[12px] truncate" style={{ color: PT.faint }}>
                             {e.facilitator.name} 带领
                           </span>
                         )}

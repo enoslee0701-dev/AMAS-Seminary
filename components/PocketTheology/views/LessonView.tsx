@@ -221,42 +221,42 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
   return (
     <div className="fixed inset-0 z-[80] bg-slate-50 flex flex-col animate-fade-in">
       <div className="bg-white border-b border-slate-100 px-4 flex items-center" style={{ paddingTop: 'var(--safe-top)', height: 'calc(var(--safe-top) + 56px)' }}>
-        <button onClick={() => setRoute({ name: 'home' })} className="p-1 -ml-1 rounded-full text-slate-500"><X size={22} /></button>
+        <button aria-label="关闭" onClick={() => setRoute({ name: 'home' })} className="tap p-1 -ml-1 rounded-full text-slate-500"><X size={22} /></button>
         <div className="flex-1 mx-3">
           <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
             <div className="h-full bg-[#04285F] rounded-full transition-all" style={{ width: `${((stepIdx + 1) / total) * 100}%` }} />
           </div>
         </div>
-        <button onClick={toggleFav} className="p-2 rounded-full active:scale-90 transition" aria-label={isFav ? '取消收藏' : '收藏此关'}>
-          <Heart size={18} className={isFav ? 'text-rose-500' : 'text-slate-300'} fill={isFav ? 'currentColor' : 'none'} />
+        <button onClick={toggleFav} className="tap p-2 rounded-full active:scale-90 transition" aria-label={isFav ? '取消收藏' : '收藏此关'}>
+          <Heart size={18} className={isFav ? 'text-rose-700' : 'text-slate-300'} fill={isFav ? 'currentColor' : 'none'} />
         </button>
-        <span className="text-[11px] font-black text-slate-400 tracking-widest ml-1">{stepIdx + 1}/{total}</span>
+        <span className="text-[12px] font-black text-slate-500 tracking-widest ml-1">{stepIdx + 1}/{total}</span>
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 py-6 scrollbar-hide">
-        <p className="text-[10px] font-black tracking-widest text-slate-400 uppercase mb-2">{lesson.title} · {stepLabels[step.type]}</p>
+        <p className="text-[12px] font-black tracking-widest text-slate-500 uppercase mb-2">{lesson.title} · {stepLabels[step.type]}</p>
 
         {step.type === 'truth' && (
           <div className="animate-fade-in">
-            <div className="flex items-center mb-3"><Lightbulb size={18} className="mr-2 text-amber-500" /><p className="text-[10px] font-black tracking-widest text-amber-600 uppercase">看一句 · 今日核心真理</p></div>
+            <div className="flex items-center mb-3"><Lightbulb size={18} className="mr-2 text-amber-700" /><p className="text-[12px] font-black tracking-widest text-amber-700 uppercase">看一句 · 今日核心真理</p></div>
             <p className="text-[18px] text-slate-800 leading-relaxed font-semibold">{linkifyTerms(step.body)}</p>
           </div>
         )}
         {step.type === 'scripture' && (
           <div className="animate-fade-in">
-            <div className="flex items-center mb-3"><BookOpen size={18} className="mr-2 text-[#04285F]" /><p className="text-[10px] font-black tracking-widest text-[#04285F] uppercase">读一节 · 圣经经文</p></div>
+            <div className="flex items-center mb-3"><BookOpen size={18} className="mr-2 text-[#04285F]" /><p className="text-[12px] font-black tracking-widest text-[#04285F] uppercase">读一节 · 圣经经文</p></div>
             <div className="rounded-2xl p-5" style={{ background: '#F8F4EB', border: '1px solid #E8D9B5' }}>
               <p className="text-[16px] text-slate-800 leading-relaxed italic">「{step.text}」</p>
-              <p className="text-[11px] font-black text-[#7A4A0F] mt-3 tracking-wider">— {step.reference}</p>
+              <p className="text-[12px] font-black text-[#7A4A0F] mt-3 tracking-wider">— {step.reference}</p>
             </div>
           </div>
         )}
         {(step.type === 'quiz_single' || step.type === 'quiz_life') && (
           <div className="animate-fade-in">
-            <div className="flex items-center mb-3"><Target size={18} className="mr-2 text-emerald-500" /><p className="text-[10px] font-black tracking-widest text-emerald-600 uppercase">{step.type === 'quiz_life' ? '想一想真实处境' : '选一选'}</p></div>
+            <div className="flex items-center mb-3"><Target size={18} className="mr-2 text-emerald-700" /><p className="text-[12px] font-black tracking-widest text-emerald-700 uppercase">{step.type === 'quiz_life' ? '想一想真实处境' : '选一选'}</p></div>
             {step.type === 'quiz_life' && (
               <div className="rounded-2xl bg-white border border-slate-100 p-4 mb-3">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">场景</p>
+                <p className="text-[12px] font-black text-slate-500 uppercase tracking-widest mb-1">场景</p>
                 <p className="text-[13px] text-slate-700 leading-relaxed">{linkifyTerms(step.scenario)}</p>
               </div>
             )}
@@ -274,15 +274,15 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                 return (
                   <button key={i} onClick={() => { if (!revealed) setSelectedOption(i); }} disabled={revealed} className="w-full text-left p-3.5 rounded-2xl border-2 text-[14px] font-bold transition flex items-center justify-between active:scale-[0.99]" style={{ background: bg, borderColor, color: textColor }}>
                     <span className="flex-1">{opt}</span>
-                    {revealed && isCorrect && <Check size={16} className="text-emerald-600 ml-2 flex-shrink-0" strokeWidth={3} />}
-                    {revealed && isSelected && !isCorrect && <X size={16} className="text-rose-600 ml-2 flex-shrink-0" strokeWidth={3} />}
+                    {revealed && isCorrect && <Check size={16} className="text-emerald-700 ml-2 flex-shrink-0" strokeWidth={3} />}
+                    {revealed && isSelected && !isCorrect && <X size={16} className="text-rose-700 ml-2 flex-shrink-0" strokeWidth={3} />}
                   </button>
                 );
               })}
             </div>
             {revealed && (
               <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: selectedOption === step.correctIndex ? '#ECFDF5' : '#FFFBEB', border: `1px solid ${selectedOption === step.correctIndex ? '#A7F3D0' : '#FCD34D'}` }}>
-                <p className="text-[11px] font-black uppercase tracking-widest mb-1" style={{ color: selectedOption === step.correctIndex ? '#065F46' : '#92400E' }}>{selectedOption === step.correctIndex ? '回答正确' : '正确答案解析'}</p>
+                <p className="text-[12px] font-black uppercase tracking-widest mb-1" style={{ color: selectedOption === step.correctIndex ? '#065F46' : '#92400E' }}>{selectedOption === step.correctIndex ? '回答正确' : '正确答案解析'}</p>
                 <p className="text-[13px] leading-relaxed" style={{ color: selectedOption === step.correctIndex ? '#064E3B' : '#78350F' }}>{linkifyTerms(step.explanation)}</p>
               </div>
             )}
@@ -290,7 +290,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
         )}
         {step.type === 'match' && matchStep && (
           <div className="animate-fade-in">
-            <div className="flex items-center mb-3"><Brain size={18} className="mr-2 text-purple-500" /><p className="text-[10px] font-black tracking-widest text-purple-600 uppercase">配一配 · 术语挑战</p></div>
+            <div className="flex items-center mb-3"><Brain size={18} className="mr-2 text-purple-600" /><p className="text-[12px] font-black tracking-widest text-purple-600 uppercase">配一配 · 术语挑战</p></div>
             <h2 className="text-[16px] font-bold text-slate-900 leading-snug mb-4">{matchStep.question}</h2>
             <div className="grid grid-cols-2" style={{ gap: 8 }}>
               <div className="space-y-2">
@@ -314,10 +314,10 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                 })}
               </div>
             </div>
-            <p className="text-[11px] text-slate-400 mt-3 text-center">{matched.size}/{matchStep.pairs.length} 已配对</p>
+            <p className="text-[12px] text-slate-500 mt-3 text-center">{matched.size}/{matchStep.pairs.length} 已配对</p>
             {matchDone && (
               <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: '#ECFDF5', border: '1px solid #A7F3D0' }}>
-                <p className="text-[11px] font-black uppercase tracking-widest mb-1 text-emerald-700">全部配对正确</p>
+                <p className="text-[12px] font-black uppercase tracking-widest mb-1 text-emerald-700">全部配对正确</p>
                 <p className="text-[13px] leading-relaxed text-emerald-900">{linkifyTerms(matchStep.explanation)}</p>
               </div>
             )}
@@ -339,7 +339,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
           const allCorrect = vfRevealed && vfFilled.every((v, i) => v !== null && wordBank[v] === verseStep.blanks[i]);
           return (
             <div className="animate-fade-in">
-              <div className="flex items-center mb-3"><BookOpen size={18} className="mr-2 text-[#04285F]" /><p className="text-[10px] font-black tracking-widest text-[#04285F] uppercase">填一填 · 经文记忆</p></div>
+              <div className="flex items-center mb-3"><BookOpen size={18} className="mr-2 text-[#04285F]" /><p className="text-[12px] font-black tracking-widest text-[#04285F] uppercase">填一填 · 经文记忆</p></div>
               <div className="rounded-2xl p-5 mb-4" style={{ background: '#F8F4EB', border: '1px solid #E8D9B5' }}>
                 <p className="text-[16px] text-slate-800 leading-loose font-medium">
                   「
@@ -369,11 +369,11 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                   ))}
                   」
                 </p>
-                <p className="text-[11px] font-black text-[#7A4A0F] mt-3 tracking-wider">— {verseStep.reference}</p>
+                <p className="text-[12px] font-black text-[#7A4A0F] mt-3 tracking-wider">— {verseStep.reference}</p>
               </div>
 
               {/* Word bank */}
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">词库</p>
+              <p className="text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2">词库</p>
               <div className="flex flex-wrap" style={{ gap: 6 }}>
                 {wordBank.map((w, i) => {
                   const used = usedSet.has(i);
@@ -398,7 +398,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
               </div>
 
               {!vfRevealed && (
-                <p className="text-[10px] text-slate-400 mt-3 text-center">点击词库填空，点已填的字可清空。</p>
+                <p className="text-[12px] text-slate-500 mt-3 text-center">点击词库填空，点已填的字可清空。</p>
               )}
 
               {/* Submit button (inline, only for verse_fill) */}
@@ -410,7 +410,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
 
               {vfRevealed && (
                 <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: allCorrect ? '#ECFDF5' : '#FFFBEB', border: `1px solid ${allCorrect ? '#A7F3D0' : '#FCD34D'}` }}>
-                  <p className="text-[11px] font-black uppercase tracking-widest mb-1" style={{ color: allCorrect ? '#065F46' : '#92400E' }}>
+                  <p className="text-[12px] font-black uppercase tracking-widest mb-1" style={{ color: allCorrect ? '#065F46' : '#92400E' }}>
                     {allCorrect ? '全部填对' : '正确答案'}
                   </p>
                   {!allCorrect && (
@@ -436,20 +436,20 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
           };
           return (
             <div className="animate-fade-in">
-              <div className="flex items-center mb-3"><Activity size={18} className="mr-2 text-rose-500" /><p className="text-[10px] font-black tracking-widest text-rose-600 uppercase">讲一讲 · 30 秒福音表达</p></div>
+              <div className="flex items-center mb-3"><Activity size={18} className="mr-2 text-rose-700" /><p className="text-[12px] font-black tracking-widest text-rose-700 uppercase">讲一讲 · 30 秒福音表达</p></div>
               <p className="text-[14px] text-slate-700 leading-relaxed mb-4">{linkifyTerms(gospelStep.prompt)}</p>
 
               {/* Timer indicator (suggestive, not enforced) */}
               {gospelStartedAt !== null && !gospelSubmitted && (
                 <div className="mb-3 flex items-center justify-between bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">
-                  <span className="text-[11px] font-black text-rose-700 flex items-center" style={{ gap: 4 }}>
+                  <span className="text-[12px] font-black text-rose-700 flex items-center" style={{ gap: 4 }}>
                     <Activity size={12} /> 已用 {elapsed} 秒
                   </span>
-                  <span className="text-[10px] text-rose-500">建议 30 秒内完成 · 可超时</span>
+                  <span className="text-[12px] text-rose-700">建议 30 秒内完成 · 可超时</span>
                 </div>
               )}
 
-              <textarea
+              <textarea aria-label="开始打字...（基督教到底在讲什么？）"
                 value={gospelText}
                 onChange={(e) => {
                   setGospelText(e.target.value);
@@ -478,7 +478,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                     <div className="flex-1 min-w-0">
                       <p className={`text-[12px] font-bold ${hit ? 'text-emerald-800' : 'text-slate-600'}`}>{el.label}</p>
                       {gospelSubmitted && !hit && (
-                        <p className="text-[10px] text-slate-500 mt-0.5">{el.tip}</p>
+                        <p className="text-[12px] text-slate-500 mt-0.5">{el.tip}</p>
                       )}
                     </div>
                   </div>
@@ -489,7 +489,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
               {gospelSubmitted && (
                 <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: score === total ? '#ECFDF5' : '#FFFBEB', border: `1px solid ${score === total ? '#A7F3D0' : '#FCD34D'}` }}>
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: score === total ? '#065F46' : '#92400E' }}>提到的要点</p>
+                    <p className="text-[12px] font-black uppercase tracking-widest" style={{ color: score === total ? '#065F46' : '#92400E' }}>提到的要点</p>
                     <p className="text-[20px] font-black" style={{ color: score === total ? '#10B981' : '#D97706' }}>{score} / {total}</p>
                   </div>
                   <p className="text-[12px] leading-relaxed" style={{ color: score === total ? '#064E3B' : '#78350F' }}>
@@ -534,11 +534,11 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
           const allCorrect = orderRevealed && orderPicks.every((bIdx, slot) => orderBank[bIdx] === slot);
           return (
             <div className="animate-fade-in">
-              <div className="flex items-center mb-3"><Layers size={18} className="mr-2 text-purple-500" /><p className="text-[10px] font-black tracking-widest text-purple-600 uppercase">排一排 · 顺序挑战</p></div>
+              <div className="flex items-center mb-3"><Layers size={18} className="mr-2 text-purple-600" /><p className="text-[12px] font-black tracking-widest text-purple-600 uppercase">排一排 · 顺序挑战</p></div>
               <p className="text-[14px] text-slate-700 leading-relaxed mb-4">{linkifyTerms(orderStep.prompt)}</p>
 
               {/* Sequence slots (top) */}
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">你的排序</p>
+              <p className="text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2">你的排序</p>
               <div className="space-y-2 mb-4">
                 {orderStep.items.map((_, slotIdx) => {
                   const bankIdx = orderPicks[slotIdx];
@@ -565,21 +565,21 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                         {filled ? (
                           <>
                             <p className="text-[14px] font-black">{item!.label}</p>
-                            {item!.hint && <p className="text-[10px] mt-0.5 opacity-70">{item!.hint}</p>}
+                            {item!.hint && <p className="text-[12px] mt-0.5 opacity-70">{item!.hint}</p>}
                           </>
                         ) : (
                           <p className="text-[12px] font-bold italic">点下方选项填入</p>
                         )}
                       </div>
-                      {isCorrect && <Check size={16} className="text-emerald-600 flex-shrink-0" strokeWidth={3} />}
-                      {isWrong && <X size={16} className="text-rose-600 flex-shrink-0" strokeWidth={3} />}
+                      {isCorrect && <Check size={16} className="text-emerald-700 flex-shrink-0" strokeWidth={3} />}
+                      {isWrong && <X size={16} className="text-rose-700 flex-shrink-0" strokeWidth={3} />}
                     </button>
                   );
                 })}
               </div>
 
               {/* Word bank */}
-              <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">可选项</p>
+              <p className="text-[12px] font-black text-slate-500 uppercase tracking-widest mb-2">可选项</p>
               <div className="flex flex-wrap" style={{ gap: 6 }}>
                 {orderBank.map((origIdx, bIdx) => {
                   const used = usedSet.has(bIdx);
@@ -604,7 +604,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
               </div>
 
               {!orderRevealed && (
-                <p className="text-[10px] text-slate-400 mt-3 text-center">点选项加入下一格 · 点已填的格清空</p>
+                <p className="text-[12px] text-slate-500 mt-3 text-center">点选项加入下一格 · 点已填的格清空</p>
               )}
 
               {/* Submit / explanation */}
@@ -613,7 +613,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
               )}
               {orderRevealed && (
                 <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: allCorrect ? '#ECFDF5' : '#FFFBEB', border: `1px solid ${allCorrect ? '#A7F3D0' : '#FCD34D'}` }}>
-                  <p className="text-[11px] font-black uppercase tracking-widest mb-1" style={{ color: allCorrect ? '#065F46' : '#92400E' }}>
+                  <p className="text-[12px] font-black uppercase tracking-widest mb-1" style={{ color: allCorrect ? '#065F46' : '#92400E' }}>
                     {allCorrect ? '顺序全对' : '正确顺序'}
                   </p>
                   {!allCorrect && (
@@ -627,19 +627,19 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
         })()}
         {step.type === 'reflect' && (
           <div className="animate-fade-in">
-            <div className="flex items-center mb-3"><Heart size={18} className="mr-2 text-rose-500" /><p className="text-[10px] font-black tracking-widest text-rose-600 uppercase">想一想 · 生活应用</p></div>
+            <div className="flex items-center mb-3"><Heart size={18} className="mr-2 text-rose-700" /><p className="text-[12px] font-black tracking-widest text-rose-700 uppercase">想一想 · 生活应用</p></div>
             <h2 className="text-[18px] font-bold text-slate-900 leading-snug mb-4">{linkifyTerms(step.prompt)}</h2>
-            <textarea value={reflectionInput} onChange={(e) => setReflectionInput(e.target.value)} placeholder="（可选）写下你的想法..." className="w-full bg-white border border-slate-200 rounded-2xl p-4 text-[14px] min-h-[120px] outline-none focus:ring-2 focus:ring-[#04285F]/20 resize-none" />
-            <p className="text-[10px] text-slate-400 mt-2">写给自己的，只保存在这台设备上，不会上传。</p>
+            <textarea aria-label="（可选）写下你的想法" value={reflectionInput} onChange={(e) => setReflectionInput(e.target.value)} placeholder="（可选）写下你的想法..." className="w-full bg-white border border-slate-200 rounded-2xl p-4 text-[14px] min-h-[120px] outline-none focus:ring-2 focus:ring-[#04285F]/20 resize-none" />
+            <p className="text-[12px] text-slate-500 mt-2">写给自己的，只保存在这台设备上，不会上传。</p>
           </div>
         )}
         {step.type === 'prayer' && (
           <div className="animate-fade-in">
-            <div className="flex items-center mb-3"><HandHeart size={18} className="mr-2 text-[#7A4A0F]" /><p className="text-[10px] font-black tracking-widest text-[#7A4A0F] uppercase">祷一祷 · 一句回应</p></div>
+            <div className="flex items-center mb-3"><HandHeart size={18} className="mr-2 text-[#7A4A0F]" /><p className="text-[12px] font-black tracking-widest text-[#7A4A0F] uppercase">祷一祷 · 一句回应</p></div>
             <div className="rounded-2xl p-5" style={{ background: '#F8F4EB', border: '1px solid #E8D9B5' }}>
               <p className="text-[15px] text-slate-700 leading-relaxed">{step.text}</p>
             </div>
-            <p className="text-[10px] text-slate-400 mt-2 text-center">读完这句，停顿默想片刻再继续。</p>
+            <p className="text-[12px] text-slate-500 mt-2 text-center">读完这句，停顿默想片刻再继续。</p>
           </div>
         )}
 
@@ -654,7 +654,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
           if (related.length === 0) return null;
           return (
             <section className="mt-8 pt-6 border-t border-slate-200 animate-fade-in">
-              <p className="text-[10px] font-black tracking-widest text-slate-400 uppercase mb-3 flex items-center" style={{ gap: 4 }}>
+              <p className="text-[12px] font-black tracking-widest text-slate-500 uppercase mb-3 flex items-center" style={{ gap: 4 }}>
                 <Compass size={12} /> 本课关联 · 想继续探索？
               </p>
               <div className="space-y-2">
@@ -683,8 +683,8 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                       <div className="flex-1 min-w-0">
                         <p className="text-[13px] font-bold text-slate-900 truncate">{r.title}</p>
                         <div className="flex items-center mt-0.5" style={{ gap: 6 }}>
-                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full" style={{ background: tagBg, color: tagColor }}>{ctxLabel}</span>
-                          {isDone && <span className="text-[9px] text-emerald-600 font-bold">已学</span>}
+                          <span className="text-[12px] font-black px-1.5 py-0.5 rounded-full" style={{ background: tagBg, color: tagColor }}>{ctxLabel}</span>
+                          {isDone && <span className="text-[12px] text-emerald-700 font-bold">已学</span>}
                         </div>
                       </div>
                       <ChevronRight size={14} className="text-slate-300 flex-shrink-0" />
@@ -692,7 +692,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                   );
                 })}
               </div>
-              <p className="text-[10px] text-slate-400 mt-3 text-center">基于本课关键概念自动推荐</p>
+              <p className="text-[12px] text-slate-500 mt-3 text-center">基于本课关键概念自动推荐</p>
             </section>
           );
         })()}
@@ -700,7 +700,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
 
       <div className="bg-white border-t border-slate-100 px-4 pt-3 flex" style={{ gap: 8, paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
         {stepIdx > 0 && (
-          <button onClick={() => { setStepIdx(stepIdx - 1); setSelectedOption(null); setRevealed(false); setMatched(new Set()); setSelLeft(null); setSelRight(null); setVfFilled([]); setVfRevealed(false); setGospelText(''); setGospelSubmitted(false); setGospelStartedAt(null); setOrderPicks([]); setOrderRevealed(false); }} className="px-4 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm flex items-center justify-center"><ChevronLeft size={16} /></button>
+          <button aria-label="上一步" onClick={() => { setStepIdx(stepIdx - 1); setSelectedOption(null); setRevealed(false); setMatched(new Set()); setSelLeft(null); setSelRight(null); setVfFilled([]); setVfRevealed(false); setGospelText(''); setGospelSubmitted(false); setGospelStartedAt(null); setOrderPicks([]); setOrderRevealed(false); }} className="tap px-4 py-3 bg-slate-100 text-slate-600 rounded-xl font-bold text-sm flex items-center justify-center"><ChevronLeft size={16} /></button>
         )}
         {isQuiz && !revealed ? (
           <button onClick={() => { if (step.type === 'quiz_single' || step.type === 'quiz_life') grade(selectedOption === step.correctIndex); setRevealed(true); }} disabled={selectedOption === null} className="flex-1 py-3 bg-[#04285F] text-white rounded-xl font-bold text-sm disabled:opacity-50 transition active:scale-[0.99]">提交答案</button>
@@ -720,12 +720,12 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                 </div>
                 <h3 className="text-[17px] font-extrabold text-slate-900">{activeGlossaryTerm}</h3>
               </div>
-              <button onClick={() => setActiveGlossaryTerm(null)} className="p-1 text-slate-400"><X size={16} /></button>
+              <button aria-label="关闭" onClick={() => setActiveGlossaryTerm(null)} className="tap p-1 text-slate-500"><X size={16} /></button>
             </div>
             <p className="text-[13px] text-slate-700 leading-relaxed mb-4">{GLOSSARY[activeGlossaryTerm].brief}</p>
             {GLOSSARY[activeGlossaryTerm].refs && GLOSSARY[activeGlossaryTerm].refs!.length > 0 && (
               <div className="mb-4 flex flex-wrap" style={{ gap: 6 }}>
-                {GLOSSARY[activeGlossaryTerm].refs!.map(r => <span key={r} className="text-[10px] font-bold bg-[#F8F4EB] text-[#7A4A0F] px-2 py-1 rounded-full">{r}</span>)}
+                {GLOSSARY[activeGlossaryTerm].refs!.map(r => <span key={r} className="text-[12px] font-bold bg-[#F8F4EB] text-[#7A4A0F] px-2 py-1 rounded-full">{r}</span>)}
               </div>
             )}
             <button
@@ -739,7 +739,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
             >
               查看完整释义 <ChevronRight size={14} />
             </button>
-            <p className="text-[10px] text-slate-400 text-center mt-3">点击其他位置返回继续学习</p>
+            <p className="text-[12px] text-slate-500 text-center mt-3">点击其他位置返回继续学习</p>
           </div>
         </div>
       )}

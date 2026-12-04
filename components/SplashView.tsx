@@ -155,7 +155,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
             style={{
               marginTop: 8, marginBottom: 0,
               fontFamily: '-apple-system, "SF Pro Text", sans-serif',
-              fontSize: 9.5, fontWeight: 500, letterSpacing: '0.22em',
+              fontSize: 12, fontWeight: 500, letterSpacing: '0.22em',
               color: 'rgba(243,228,191,0.78)',
               textShadow: '0 1px 8px rgba(0,0,0,0.6)',
             }}
@@ -211,7 +211,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
             className="amas-splash-slogan-chip"
             style={{
               fontFamily: '-apple-system, "SF Pro Text", sans-serif',
-              fontSize: 9.5, fontWeight: 700, letterSpacing: '0.26em',
+              fontSize: 12, fontWeight: 700, letterSpacing: '0.26em',
               color: 'rgba(232,201,140,0.8)', textShadow: '0 1px 8px rgba(0,0,0,0.6)',
             }}
           >

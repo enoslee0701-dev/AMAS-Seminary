@@ -67,7 +67,7 @@ html.native-shell { --safe-top: max(env(safe-area-inset-top, 47px), 47px); }
   padding-bottom: env(safe-area-inset-bottom);
 }
 .pt-content-safe {
-  padding-top: calc(var(--safe-top) + 60px) !important;
+  padding-top: calc(var(--safe-top) + 72px) !important;
 }
 /* Sticky page header that clears Dynamic Island / notch */
 .app-sticky-header {
@@ -75,6 +75,18 @@ html.native-shell { --safe-top: max(env(safe-area-inset-top, 47px), 47px); }
   top: 0;
   z-index: 50;
   padding-top: var(--safe-top);
+}
+
+/* 图标可以小，手指按的地方不能小：看上去多大不变，点按区域至少 44×44。 */
+.tap:not(.absolute):not(.fixed) { position: relative; }
+.tap::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
 }
 
 /* Scrollbar Hide Utility */

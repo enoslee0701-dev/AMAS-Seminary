@@ -151,12 +151,12 @@ const BookAdminPanel: React.FC<BookAdminPanelProps> = ({ books, onChanged }) => 
         )}
       </div>
 
-      <p className="text-[11px] text-slate-400 leading-relaxed mb-3">
+      <p className="text-[12px] text-slate-500 leading-relaxed mb-3">
         新增、编辑与删除都要管理员权限，最终由服务器判定；这里看得见入口不代表一定能提交成功。
       </p>
 
       {error && (
-        <p role="alert" className="text-[12px] font-semibold text-rose-600 leading-relaxed mb-3">
+        <p role="alert" className="text-[12px] font-semibold text-rose-700 leading-relaxed mb-3">
           {error}
         </p>
       )}
@@ -171,14 +171,14 @@ const BookAdminPanel: React.FC<BookAdminPanelProps> = ({ books, onChanged }) => 
             ['year', '出版年份', false],
           ] as const).map(([key, label, required]) => (
             <div key={key}>
-              <label htmlFor={`book-${key}`} className="block text-[11px] font-bold text-slate-500 mb-1">
+              <label htmlFor={`book-${key}`} className="block text-[12px] font-bold text-slate-500 mb-1">
                 {label}{required ? ' *' : ''}
               </label>
               <input
                 id={`book-${key}`}
                 value={String((draft as unknown as Record<string, unknown>)[key] ?? '')}
                 onChange={e => set({ [key]: e.target.value } as Partial<Draft>)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm text-slate-900"
               />
             </div>
           ))}
@@ -207,7 +207,7 @@ const BookAdminPanel: React.FC<BookAdminPanelProps> = ({ books, onChanged }) => 
           <li key={b.id} className="flex items-center py-2 border-b border-slate-50 last:border-0">
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-slate-800 truncate">{b.title}</p>
-              <p className="text-[10px] text-slate-400 truncate">{b.author}</p>
+              <p className="text-[12px] text-slate-500 truncate">{b.author}</p>
             </div>
             <button
               type="button"
@@ -222,7 +222,7 @@ const BookAdminPanel: React.FC<BookAdminPanelProps> = ({ books, onChanged }) => 
                 setError(null);
               }}
               aria-label={`编辑《${b.title}》`}
-              className="p-2 text-slate-400 hover:text-blue-700"
+              className="tap p-2 text-slate-500 hover:text-blue-700"
             >
               <Pencil size={15} />
             </button>
@@ -230,7 +230,7 @@ const BookAdminPanel: React.FC<BookAdminPanelProps> = ({ books, onChanged }) => 
               type="button"
               onClick={() => { setConfirmDelete(b); setError(null); }}
               aria-label={`删除《${b.title}》`}
-              className="p-2 text-slate-400 hover:text-rose-600"
+              className="tap p-2 text-slate-500 hover:text-rose-700"
             >
               <Trash2 size={15} />
             </button>
@@ -254,7 +254,7 @@ const BookAdminPanel: React.FC<BookAdminPanelProps> = ({ books, onChanged }) => 
               type="button"
               onClick={() => setConfirmDelete(null)}
               aria-label="关闭"
-              className="absolute top-4 right-4 text-slate-400"
+              className="tap absolute top-4 right-4 text-slate-500"
             >
               <X size={18} />
             </button>
@@ -262,7 +262,7 @@ const BookAdminPanel: React.FC<BookAdminPanelProps> = ({ books, onChanged }) => 
             <p className="text-[13px] text-slate-600 leading-relaxed mb-1">
               确定要删除《{confirmDelete.title}》吗？
             </p>
-            <p className="text-[11px] text-slate-400 leading-relaxed mb-5">
+            <p className="text-[12px] text-slate-500 leading-relaxed mb-5">
               删除之后这本书会从所有人的图书馆里消失，无法撤销。
             </p>
             <div className="flex space-x-3">
