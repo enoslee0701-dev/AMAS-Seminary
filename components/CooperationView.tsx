@@ -122,12 +122,12 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
         setSubmitting(false);
         return;
       }
-      // result.ok === false here — safe to read .error/.message.
+      // result.ok === false here — safe to read .error.
       const errKind = (result as { error?: string }).error;
-      const errMsg = (result as { message?: string }).message;
       if (errKind === 'validation') {
         // Mirror server validation error to the user; do NOT persist locally.
-        setFormError(errMsg || '提交失败，请检查表单');
+        const said = (result as { message?: string }).message ?? '';
+        setFormError(/[一-鿿]/.test(said) ? said : '学院没有收下这份表单，请检查填写的内容。');
         setSubmitting(false);
         return;
       }
@@ -175,7 +175,7 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
           </h2>
           <p className="text-slate-500 text-sm leading-relaxed mb-4 max-w-xs">
             {outcome === 'server'
-              ? '感谢您对 AMAS 的关注！我们的机构合作专员将在 2 个工作日内通过邮件与您取得联系。'
+              ? '学院已经收到，会用您留下的邮箱联系您。'
               : sent === 'unknown'
                 /* 结果不明：不说「学院没收到」，也不叫人再提交一次 —— 那会造成重复申请 */
                 ? (outcome === 'local'

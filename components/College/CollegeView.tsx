@@ -23,14 +23,10 @@ import {
   AdmissionGuideView,
   AdmissionRequirementsView,
   GraduationRequirementsView,
-  AdmissionApplicationView,
-  type AdmissionFormData,
 } from './AdmissionsSection';
-import {
-  IssueCertificateView,
-  RestrictedAccessView,
-  type CertFormData,
-} from './shared/SectionHeader';
+import { RestrictedAccessView } from './shared/SectionHeader';
+import { AdmissionApplicationView, IssueCertificateView, type AdmissionFormData, type CertFormData } from './SchoolForms';
+import { canSendToSchool, sendSchoolForm, type FormDelivery, type SchoolFormKind } from '../../services/schoolForms';
 
 interface CollegeViewProps {
   onBack?: () => void;
@@ -45,7 +41,8 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
   useEffect(scrollToTop, [selectedItem]);
 
   // Form State for Admission
-  const [formSubmitted, setFormSubmitted] = useState(false);
+  const [formDelivery, setFormDelivery] = useState<FormDelivery | null>(null);
+  const [sending, setSending] = useState(false);
   const [formData, setFormData] = useState<AdmissionFormData>({
     name: '',
     englishName: '',
@@ -63,7 +60,7 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
   });
 
   // Form State for Certificate Issuance
-  const [certFormSubmitted, setCertFormSubmitted] = useState(false);
+  const [certDelivery, setCertDelivery] = useState<FormDelivery | null>(null);
   /** 本机那份留档写成了没有 —— 没写成就不能说「留在这台设备上」。 */
   const [certSaved, setCertSaved] = useState(false);
   const [certFormData, setCertFormData] = useState<CertFormData>({
@@ -119,7 +116,7 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
   const dropStaleAdmission = () => {
     formOwnerRef.current = null;
     setFormData(EMPTY_ADMISSION);
-    setFormSubmitted(false);
+    setFormDelivery(null);
     setFormSaved(false);
     setFormError(null);
     setOwnerChangedNote('账号已经变了：刚才那份内容属于上一个登录的人，没有保存到任何账号，也已从这一屏移除。');
@@ -127,7 +124,7 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
   const dropStaleCert = () => {
     certOwnerRef.current = null;
     setCertFormData(EMPTY_CERT);
-    setCertFormSubmitted(false);
+    setCertDelivery(null);
     setCertSaved(false);
     setCertFormError(null);
     setOwnerChangedNote('账号已经变了：刚才那份内容属于上一个登录的人，没有保存到任何账号，也已从这一屏移除。');
@@ -148,60 +145,75 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
   const persistSubmission = (key: string, data: any): boolean =>
     appendScopedItem(key, { ...data, submittedAt: new Date().toISOString() }).persisted;
 
+  /**
+   * 送出一张表。服务器明确收下才算送到；其余情况在本机留一份底稿，界面照实说。
+   * 等待期间换了账号：那是上一个人的内容，结果不套在新登录的人身上。
+   */
+  const deliver = async (
+    kind: SchoolFormKind, owner: string | null, storageKey: string, data: AdmissionFormData | CertFormData,
+    fields: readonly (readonly [string, string])[],
+    finish: (delivery: FormDelivery, saved: boolean) => void, refuse: (message: string) => void,
+  ) => {
+    if (!canSendToSchool()) { finish('offline', persistSubmission(storageKey, data)); return; }
+    setSending(true);
+    const delivery = await sendSchoolForm(kind, data, fields);
+    setSending(false);
+    if (getScopedIdentity() !== owner) return;
+    if (delivery === 'rejected') { refuse('学院没有收下这份表单，请检查姓名和邮箱。'); return; }
+    finish(delivery, delivery !== 'sent' && persistSubmission(storageKey, data));
+  };
+
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const phoneOk = (phone: string) => phone.replace(/\D/g, '').length >= 7;
+
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
     setFormError(null);
-    if(!formData.name || !formData.phone || !formData.email) {
-       setFormError('请填写带 * 的必填项');
-       return;
-    }
-    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if(!emailRe.test(formData.email)) { setFormError('邮箱格式不正确'); return; }
-    if(!/^\d{7,}$/.test(formData.phone.replace(/\D/g, ''))) { setFormError('电话号码格式不正确'); return; }
-    /* ⚠ 这一步**没有把申请发给任何人**：全仓没有入学申请的服务，后端
-       backend/src/routes/ 里也没有对应路由（机构合作有 /api/cooperation，
-       所以这不是「后端还没上线」，是这张表从来没接过）。
-       只往本机留一份，界面上照实说，并给出真的送达办法。 */
+    const d = formData;
+    if (!d.name || !d.phone || !d.email) { setFormError('请填写带 * 的必填项'); return; }
+    if (!EMAIL.test(d.email)) { setFormError('邮箱格式不正确'); return; }
+    if (!phoneOk(d.phone)) { setFormError('电话号码格式不正确'); return; }
     if (!ownerStillSame(formOwnerRef)) { dropStaleAdmission(); return; }
-    setFormSaved(persistSubmission('amas_admission_submissions', formData));
-    setFormSubmitted(true);
+    void deliver('入学申请', getScopedIdentity(), 'amas_admission_submissions', d, [
+      ['电话', d.phone], ['微信', d.wechat], ['英文姓名', d.englishName], ['性别', d.gender], ['国籍', d.nationality],
+      ['出生日期', d.dob], ['申请状况', d.status], ['想读的学科', d.major], ['希望入学的时间', d.time],
+      ['地址', d.address], ['自我介绍与信仰见证', d.description],
+    ], (delivery, saved) => { setFormSaved(saved); setFormDelivery(delivery); }, setFormError);
   };
 
   /**
-   * 关掉那一屏。
-   *
-   * **只有真的存下来了才清空表单。** 存不下的时候（配额满 / 隐私模式）那份内容
-   * 就是用户唯一的底稿 —— 他还要照着它发邮件给教务处；一键清掉等于让他白填一遍。
-   * 原来无论存没存下都清，实测见
-   * tests/components/College/admissionDraftIdentity.test.tsx。
+   * 关掉结果。**送到了，或本机存下了，才清空表单** —— 否则那是用户唯一的底稿，
+   * 他还要照着它写信给教务处。
    */
   const resetAdmissionForm = () => {
-    setFormSubmitted(false);
+    const keep = formDelivery !== 'sent' && !formSaved;
+    setFormDelivery(null);
     setFormError(null);
-    if (!formSaved) return;
+    if (keep) return;
     formOwnerRef.current = null;
     setFormData(EMPTY_ADMISSION);
   };
 
   const handleCertSubmit = (e: React.FormEvent) => {
-      e.preventDefault();
-      setCertFormError(null);
-      if(!certFormData.name || !certFormData.phone || !certFormData.type) {
-         setCertFormError('请填写带 * 的必填项');
-         return;
-      }
-      if(!/^\d{7,}$/.test(certFormData.phone.replace(/\D/g, ''))) { setCertFormError('电话号码格式不正确'); return; }
-      /* 同上：证明申请也没有任何接收方。 */
-      if (!ownerStillSame(certOwnerRef)) { dropStaleCert(); return; }
-      setCertSaved(persistSubmission('amas_cert_submissions', certFormData));
-      setCertFormSubmitted(true);
+    e.preventDefault();
+    if (sending) return;
+    setCertFormError(null);
+    const d = certFormData;
+    if (!d.name || !d.phone || !d.type || (canSendToSchool() && !d.email)) { setCertFormError('请填写带 * 的必填项'); return; }
+    if (d.email && !EMAIL.test(d.email)) { setCertFormError('邮箱格式不正确'); return; }
+    if (!phoneOk(d.phone)) { setCertFormError('电话号码格式不正确'); return; }
+    if (!ownerStillSame(certOwnerRef)) { dropStaleCert(); return; }
+    void deliver('开具证明', getScopedIdentity(), 'amas_cert_submissions', d, [
+      ['需要的证明', d.type], ['电话', d.phone], ['邮寄地址', d.address],
+    ], (delivery, saved) => { setCertSaved(saved); setCertDelivery(delivery); }, setCertFormError);
   };
 
-  /** 同上：存不下就把填好的内容留着。 */
   const resetCertForm = () => {
-    setCertFormSubmitted(false);
+    const keep = certDelivery !== 'sent' && !certSaved;
+    setCertDelivery(null);
     setCertFormError(null);
-    if (!certSaved) return;
+    if (keep) return;
     certOwnerRef.current = null;
     setCertFormData(EMPTY_CERT);
   };
@@ -284,12 +296,13 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
      return (
        <AdmissionApplicationView
          onBack={backToMenu}
-         formSubmitted={formSubmitted}
-         formSaved={formSaved}
-         formData={formData}
+         data={formData}
+         sending={sending}
+         delivery={formDelivery}
+         saved={formSaved}
          /* 账号变了那条也走同一块提示区（它就是这张表单当前的状态）。 */
-         formError={ownerChangedNote ?? formError}
-         setFormData={(d) => {
+         error={ownerChangedNote ?? formError}
+         onChange={(d) => {
            /* 每次编辑都先认一次主：第一次编辑固定归属；身份变了就把上一个人的
               内容拿掉，而不是接着往下填。 */
            claimOwner(formOwnerRef);
@@ -297,8 +310,8 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
            setOwnerChangedNote(null);
            setFormData(d);
          }}
-         handleFormSubmit={handleFormSubmit}
-         resetAdmissionForm={resetAdmissionForm}
+         onSubmit={handleFormSubmit}
+         onDone={resetAdmissionForm}
        />
      );
   }
@@ -313,18 +326,19 @@ const CollegeView: React.FC<CollegeViewProps> = ({ onBack, initialItem }) => {
      return (
        <IssueCertificateView
          onBack={backToMenu}
-         certFormSubmitted={certFormSubmitted}
-         certSaved={certSaved}
-         certFormData={certFormData}
-         certFormError={ownerChangedNote ?? certFormError}
-         setCertFormData={(d) => {
+         data={certFormData}
+         sending={sending}
+         delivery={certDelivery}
+         saved={certSaved}
+         error={ownerChangedNote ?? certFormError}
+         onChange={(d) => {
            claimOwner(certOwnerRef);
            if (!ownerStillSame(certOwnerRef)) { dropStaleCert(); return; }
            setOwnerChangedNote(null);
            setCertFormData(d);
          }}
-         handleCertSubmit={handleCertSubmit}
-         resetCertForm={resetCertForm}
+         onSubmit={handleCertSubmit}
+         onDone={resetCertForm}
        />
      );
   }

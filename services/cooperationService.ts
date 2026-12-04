@@ -7,6 +7,9 @@
  * its existing localStorage flow without behavior regression.
  */
 
+import { apiFail, apiOk, failureFromResponse, type ApiResult } from './apiResult';
+import { fetchAuthed } from './authService';
+
 function apiBase(): string {
   const v = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL ?? '').toString();
   return v.replace(/\/+$/, '');
@@ -54,5 +57,23 @@ export async function submitCooperation(payload: CooperationPayload): Promise<Co
   } catch (err) {
     console.warn('[cooperationService.submitCooperation] network error:', err);
     return { ok: false, error: 'network' };
+  }
+}
+
+/** 学院收到的一份表单（机构合作 / 入学申请 / 开具证明）。 */
+export interface Submission extends CooperationPayload { id: string; receivedAt: number | null }
+
+/** GET /api/cooperation —— 只有管理员能看，由服务器判定。最新的在前。 */
+export async function listSubmissions(): Promise<ApiResult<Submission[]>> {
+  const base = apiBase();
+  if (!base) return apiFail('not-configured');
+  let res: Response | undefined;
+  try {
+    res = await fetchAuthed(`${base}/api/cooperation`);
+    if (!res.ok) return failureFromResponse(res);
+    const body = await res.json();
+    return Array.isArray(body) ? apiOk(body as Submission[]) : apiFail('server-error', res.status);
+  } catch {
+    return res ? apiFail('server-error', res.status) : apiFail('network');
   }
 }

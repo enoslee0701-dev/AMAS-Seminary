@@ -6,7 +6,7 @@ import { Search, BookOpen, Bot, Send, X, FileText, Headphones, Star } from 'luci
 import { generateTheologicalResponse, aiFailed } from '../services/geminiService';
 import BookAdminPanel from './library/BookAdminPanel';
 import { canManageLibraryBooks } from '../services/permissions';
-import { fetchRoles } from '../services/supabaseAuth';
+import { useServerRoles } from '../services/useServerRoles';
 import {
   useLibraryFavorites,
   seedFromServer as seedFavorites,
@@ -129,12 +129,7 @@ const LibraryView: React.FC = () => {
      **这只是决定要不要把入口显示出来，不是授权。** 服务端每次现查角色、
      撤销即时生效，并且明确不信任客户端声明的任何身份字段。
      所以非管理员即便想办法把这块渲染出来，POST / PATCH / DELETE 照样 403。 */
-  const [serverRoles, setServerRoles] = useState<string[] | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    void fetchRoles().then(roles => { if (!cancelled) setServerRoles(roles); });
-    return () => { cancelled = true; };
-  }, []);
+  const serverRoles = useServerRoles();
   const canManageBooks = canManageLibraryBooks(serverRoles);
   const [toast, setToast] = useState<string | null>(null);
   /* 收藏搬到进程内共享 store：原本放在本组件 useState 里，切个标签页

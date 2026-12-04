@@ -1,6 +1,9 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Dialog from './ui/Dialog';
+import SubmissionsDialog from './admin/SubmissionsDialog';
+import { canManageAnnouncements } from '../services/permissions';
+import { useServerRoles } from '../services/useServerRoles';
 import { Toast } from './ui/Toast';
 import { SCHOOL } from '../content/school';
 import { readScoped, writeScoped, getScopedIdentity } from '../services/scopedLocalStore';
@@ -11,7 +14,7 @@ import {
   Settings, ChevronRight, Edit2, Save, Camera, LogOut,
   GraduationCap, BookMarked, Heart, Users, Sparkles, Megaphone,
   Building2, Handshake, Library as LibraryIcon,
-  ChevronLeft,
+  ChevronLeft, Inbox,
 } from 'lucide-react';
 import { initialAvatar } from '../services/imageFallback';
 import { features } from '../services/features';
@@ -239,6 +242,8 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     }
   };
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const serverRoles = useServerRoles();
+  const [showForms, setShowForms] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settingsPanel, setSettingsPanel] = useState<'menu' | 'password' | 'privacy' | 'about'>('menu');
   const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' });
@@ -500,7 +505,9 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
 
   const roleKey = (user?.role as string) || 'student';
   const role = ROLE_META[roleKey] || ROLE_META.student;
-  const isAdmin = roleKey === 'admin' || roleKey === 'dean';
+  /* 服务器认的是 registrar / academic_admin / super_admin，跟这里显示的身份不是一套词；
+     两边有一边是管理员就显示入口，能不能做由服务器判定。 */
+  const isAdmin = roleKey === 'admin' || roleKey === 'dean' || canManageAnnouncements(serverRoles);
   const avatarSrc = user?.avatar || initialAvatar(user?.id || 'me', user?.name || 'AMAS');
 
   // Stat cards: each is real and tappable, jumping to the relevant tab.
@@ -532,6 +539,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
       : []),
     { icon: LibraryIcon, label: '图书管理', desc: '维护图书馆藏书', to: ViewState.LIBRARY, tint: 'text-cyan-600 bg-cyan-50' },
     { icon: Megaphone, label: '公告管理', desc: '发布与管理校园公告', to: ViewState.ALL_ANNOUNCEMENTS, tint: 'text-amber-700 bg-amber-50' },
+    { icon: Inbox, label: '收到的表单', desc: '入学申请、开具证明、机构合作', to: null, tint: 'text-emerald-700 bg-emerald-50' },
   ];
 
   // NOTE: these modals are plain JSX values (not `() => (...)` components).
@@ -776,6 +784,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     <div className="pb-24 min-h-screen bg-[#F7F9FC]">
       {isEditOpen && editProfileModal}
       {isSettingsOpen && settingsModal}
+      {showForms && <SubmissionsDialog onClose={() => setShowForms(false)} />}
       <Toast message={pushToast} />
 
       {/* Header — role-aware identity */}
@@ -976,7 +985,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
               return (
                 <button
                   key={item.label}
-                  onClick={() => go(item.to)}
+                  onClick={() => (item.to ? go(item.to) : setShowForms(true))}
                   className="w-full bg-white p-4 rounded-2xl border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex items-center justify-between hover:bg-slate-50 active:scale-[0.99] transition-all"
                 >
                   <div className="flex items-center space-x-3">

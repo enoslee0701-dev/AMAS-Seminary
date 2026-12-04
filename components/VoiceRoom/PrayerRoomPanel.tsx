@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import PrayerReportsDialog from './PrayerReportsDialog';
 import {
   ClipboardList, BookMarked, Leaf, ChevronRight, Crown, Shield, Lock,
   Users, Trash2, EyeOff, Check, X, Plus as PlusIcon, ChevronLeft, MoreHorizontal,
@@ -528,6 +529,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
    */
   const [loadFailed, setLoadFailed] = useState(false);
   const [reportFor, setReportFor] = useState<string | null>(null);
+  const [showReports, setShowReports] = useState(false);
 
   const [ui, dispatch] = useReducer(uiReducer, initialUi);
   const backend = isPrayerBackendConfigured();
@@ -990,12 +992,17 @@ const PrayerRoomPanel: React.FC<Props> = ({
 
         {/* ===== 5. 代祷墙（重点白卡） ===== */}
         <div className="mt-6">
-          <Head title="代祷墙" rule right={
+          <Head title="代祷墙" rule right={server.isManager ? (
+            <button type="button" onClick={() => setShowReports(true)} className="min-h-[44px] px-2 text-[13px] font-bold" style={{ color: PT.gold }}>
+              查看举报
+            </button>
+          ) : (
             <span className="text-[12px] px-2.5 py-1 rounded-full inline-flex items-center gap-1"
               style={{ color: PT.gold, background: PT.goldWash }}>
               <Lock size={9} /> 仅房内可见
             </span>
-          } />
+          )} />
+          {showReports && <PrayerReportsDialog roomId={roomId} onClose={() => setShowReports(false)} onChanged={() => void refresh()} />}
 
           <div style={{ ...prayerCard, marginTop: 12, padding: '4px 16px 14px' }}>
             {/* 读失败但手上还有上一轮的内容：内容留着，说清楚那是旧的 */}

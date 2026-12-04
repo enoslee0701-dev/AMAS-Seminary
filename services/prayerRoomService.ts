@@ -168,6 +168,14 @@ export const reportShare = (roomId: string, shareId: string, reason: ReportReaso
     { method: 'POST', body: JSON.stringify({ reason }) },
   );
 
+export interface PrayerReport {
+  id: string; shareId: string; reason: ReportReason; createdAt: number; hidden: boolean; excerpt: string;
+}
+
+/** 本房收到的举报（仅 manager）。不含举报人，也不含匿名作者。 */
+export const fetchPrayerReports = (roomId: string) =>
+  callResult<{ reports: PrayerReport[] }>(`/api/rooms/${encodeURIComponent(roomId)}/prayer/reports`);
+
 /** 隐藏 / 取消隐藏（仅 manager）。与「删除」区分：删除是作者的权利，隐藏是治理手段。 */
 export const setShareHidden = (roomId: string, shareId: string, hidden: boolean, reason?: string) =>
   callResult<{ ok: boolean; hidden: boolean }>(
