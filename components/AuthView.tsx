@@ -84,7 +84,7 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
   /** 只在开发模式出现。它不经过服务器，直接进管理界面。 */
   const enterAsAdmin = () => onLogin({
     name: '管理员',
-    email: 'admin@amas.hk',
+    email: 'admin@dev.invalid',
     role: 'admin',
     avatar: initialAvatar('admin', '管理员'),
   });

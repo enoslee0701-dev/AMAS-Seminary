@@ -6,6 +6,8 @@ import { loadCourseContent, isLessonReady, type CourseContent, type Lesson } fro
 import { getCourseRecord } from '../services/lessonRecord';
 import LessonPlayer from './course/LessonPlayer';
 import { canEditCourses, canManageCourseFiles } from '../services/permissions';
+import { features } from '../services/features';
+import { courseLink } from '../services/courseLink';
 import { fetchRoles } from '../services/supabaseAuth';
 import { initialAvatar } from '../services/imageFallback';
 import {
@@ -147,7 +149,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
     });
   }, [course]);
 
-  const isAdmin = canEditCourses(userRole);
+  const isAdmin = features.courseEditing && canEditCourses(userRole);
   // Material upload: professors (teacher) can contribute, students cannot.
   /* 课件的上传与删除走 `POST / DELETE /api/courses/:id/files`，两条都挂
      **requireAdmin**（见 backend/src/server.ts）。原来用的 `canUploadCourses`
@@ -477,10 +479,11 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
 
   // --- Feature: Share Functionality ---
   const handleShare = async () => {
+    const url = courseLink(course.id);
     const shareData = {
-      title: `AMAS 课程推荐: ${course.title}`,
-      text: `我在 AMAS 亚洲宣教神学院学习《${course.title}》，推荐给你！`,
-      url: window.location.href,
+      title: course.title,
+      text: `我在亚洲宣教神学院 App 学《${course.title}》，推荐给你。`,
+      ...(url ? { url } : {}),
     };
 
     if (navigator.share) {
@@ -492,8 +495,8 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
     } else {
       /* 系统分享没有，就退回复制 —— 但要等结果再说话
          （原来不等：写入被拒时照样弹「链接已复制」）。 */
-      const ok = await copyText(`${shareData.text} ${shareData.url}`);
-      setShareToast(ok ? '链接已复制' : COPY_FAILED_HINT);
+      const ok = await copyText([shareData.text, url].filter(Boolean).join(' '));
+      setShareToast(!ok ? COPY_FAILED_HINT : url ? '链接已复制' : '已复制');
       setTimeout(() => setShareToast(null), ok ? 2000 : 4000);
     }
     setShowMenu(false);
@@ -537,7 +540,9 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
   };
 
   const handleCopyLink = async () => {
-    const ok = await copyText(window.location.href);
+    const url = courseLink(course.id);
+    if (!url) return;
+    const ok = await copyText(url);
     setShareToast(ok ? '链接已复制' : COPY_FAILED_HINT);
     setTimeout(() => setShareToast(null), ok ? 2000 : 4000);
     setShowMenu(false);
@@ -713,6 +718,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                       <Heart size={16} className={`mr-3 ${isFavorite ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}`} />
                       {isFavorite ? '取消收藏' : '收藏课程'}
                    </button>
+                   {courseLink(course.id) && (
                    <button 
                      onClick={handleCopyLink}
                      className="flex items-center w-full px-4 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 transition active:bg-slate-100"
@@ -720,6 +726,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                       <LinkIcon size={16} className="mr-3 text-slate-400" />
                       复制链接
                    </button>
+                   )}
                    <div className="my-1 border-t border-slate-100"></div>
                    <button 
                      onClick={handleReport}

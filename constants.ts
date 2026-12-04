@@ -24,7 +24,7 @@ export const MOCK_USER: UserProfile = {
   totalHours: 128,
   coursesCompleted: 3,
   bio: '“我在这里，请差遣我。” (赛 6:8) - 愿为主的福音奔跑。',
-  email: 'zhang.student@amas.hk',
+  email: 'sample.student@example.invalid',
   phone: '+852 9123 4567',
   role: 'admin'
 };

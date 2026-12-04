@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { SCHOOL } from '../content/school';
 import {
   Search, Bell, ChevronRight, BookOpen, User, Users, GraduationCap, Handshake,
   Building2, Globe2, MonitorPlay, Sparkles, ShieldCheck, Landmark, Megaphone,
@@ -181,10 +182,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
 
   const stats = [
     { icon: BookOpen, value: String(CATALOG_TOTAL), label: '课程', tone: 'navy' as const },
-    { icon: Church, value: '200+', label: '教会', tone: 'gold' as const },
-    { icon: GraduationCap, value: '3000+', label: '学员', tone: 'navy' as const },
-    { icon: Handshake, value: '20+', label: '分院', tone: 'gold' as const },
-  ];
+    { icon: Church, value: SCHOOL.stats.churches, label: '教会', tone: 'gold' as const },
+    { icon: GraduationCap, value: SCHOOL.stats.students, label: '学员', tone: 'navy' as const },
+    { icon: Handshake, value: SCHOOL.stats.branches, label: '分院', tone: 'gold' as const },
+  ].filter(s => s.value);
 
   const growthRole = readGrowthRole();
   const quickEntries = [

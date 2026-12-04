@@ -58,6 +58,7 @@ import {
   markCatalogFromServer, catalogAfterFailure, catalogServerEmpty,
   type CourseCatalogState,
 } from './services/courseCatalogSource';
+import { takeLinkedCourseId } from './services/courseLink';
 import { hasPendingDiscoverHandoff } from './services/christianProfile/discoverHandoff';
 import { listAnnouncements } from './services/announcementsService';
 import {
@@ -195,6 +196,8 @@ const App: React.FC = () => {
     () => loadCourseFavorites(currentUser?.id),
   );
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  /** 从别人分享的链接打开时要进的那门课；目录里找到了才进。 */
+  const linkedCourseId = useRef<string | null>(null);
 
   /**
    * 每个标签页各自的滚动位置。
@@ -483,6 +486,15 @@ const App: React.FC = () => {
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    linkedCourseId.current ??= takeLinkedCourseId();
+    const id = linkedCourseId.current;
+    if (id && allCourses.some(c => c.id === id)) {
+      linkedCourseId.current = null;
+      setSelectedCourseId(id);
+    }
+  }, [allCourses]);
 
   // Boot-time fetch: when the backend is configured, replace `allCourses`
   // with the server catalog (localStorage is the offline cache). We then

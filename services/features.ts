@@ -10,6 +10,7 @@
  *   adminShortcut   登录页的管理员快捷入口，只给开发用。
  *   languageSwitch  英文还没翻完，切过去会中英混排。
  *   passwordChange  App 内改密码。后端的旧端点已经移除，新的还没接，正式版先收起表单。
+ *   courseEditing   在 App 里改课程目录。目录由官网一侧管理（D-43），App 的写入一律被拒绝。
  *
  * chat / samples / adminShortcut 在开发模式（vite dev）默认打开，便于继续开发和跑回归脚本。
  */
@@ -32,5 +33,6 @@ export const features = {
   get aiPastor() { return flag('VITE_AI_PASTOR_ENABLED', false); },
   get adminShortcut() { return isDev() && flag('VITE_ADMIN_SHORTCUT', true); },
   get passwordChange() { return flag('VITE_PASSWORD_CHANGE', isDev()); },
+  get courseEditing() { return flag('VITE_COURSE_EDITING', isDev()); },
   get languageSwitch() { return flag('VITE_LANGUAGE_SWITCH', false); },
 };

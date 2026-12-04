@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { SCHOOL } from '../../content/school';
 import { ChevronLeft, HelpCircle } from 'lucide-react';
 import { FAQAccordion } from './FAQAccordion';
 import { copyText, COPY_FAILED_HINT } from '../../services/clipboard';
@@ -62,8 +63,8 @@ const QuestionAnswerView = ({ onBack }: { onBack: () => void }) => {
                  /* 不等结果就报成功、没有这个 API 还会当场抛错 —— 见
                     services/clipboard.ts。这里按真实结果说话。 */
                  onClick={async () => {
-                    const ok = await copyText('admin@amas.hk');
-                    alert(ok ? '邮箱已复制: admin@amas.hk' : `${COPY_FAILED_HINT}\n邮箱是：admin@amas.hk`);
+                    const ok = await copyText(SCHOOL.email);
+                    alert(ok ? `邮箱已复制: ${SCHOOL.email}` : `${COPY_FAILED_HINT}\n邮箱是：${SCHOOL.email}`);
                  }}
                  className="bg-white text-blue-700 border border-slate-200 px-4 py-2 rounded-full text-xs font-bold shadow-sm hover:bg-blue-50 transition"
               >

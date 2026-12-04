@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { SCHOOL } from '../../content/school';
 import {
   Info, BookOpen, Calendar, Scroll, FileSignature,
   ChevronLeft, ClipboardList,
@@ -495,7 +496,7 @@ export const AdmissionApplicationView = ({
                   </p>
                   <p className="text-xs text-slate-600 text-center leading-relaxed mb-4">
                      要真正报名，请把同样的内容发到教务处邮箱
-                     <span className="font-bold"> zhang.student@amas.hk</span>，或联系当地分校同工。
+                     <span className="font-bold"> {SCHOOL.email}</span>，或联系当地分校同工。
                   </p>
                   <button onClick={resetAdmissionForm} className="w-full bg-blue-900 text-white py-2.5 rounded-xl text-xs font-bold">知道了</button>
                </div>
@@ -745,7 +746,7 @@ export const AdmissionApplicationView = ({
                   "联系方式（电话、邮箱）必须保持畅通。",
                   /* 原来这里写「提交后，教务处将在 3 个工作日内审核」——
                      这一版根本没有提交通道，这句承诺没有对象。 */
-                  "这一版 App 还不能把申请送到学院：填好后请把内容发到教务处邮箱 zhang.student@amas.hk。"
+                  `这一版 App 还不能把申请送到学院：填好后请把内容发到教务处邮箱 ${SCHOOL.email}。`
                ].map((note, i) => (
                   <div key={i} className="flex items-start text-xs text-slate-500">
                      <div className="w-1.5 h-1.5 rounded-full bg-slate-300 mt-1.5 mr-2 shrink-0"></div>

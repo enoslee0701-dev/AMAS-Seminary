@@ -1,4 +1,5 @@
 import React from 'react';
+import { SCHOOL } from '../content/school';
 import { AlertTriangle, RefreshCw, Mail, ChevronDown, ChevronUp } from 'lucide-react';
 import i18n from '../i18n';
 
@@ -49,7 +50,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
 
   handleContact = () => {
     try {
-      window.location.href = 'mailto:support@amas.edu?subject=AMAS%20App%20Error';
+      window.location.href = `mailto:${SCHOOL.email}?subject=AMAS%20App%20Error`;
     } catch (e) {
       console.error('[ErrorBoundary] mailto failed', e);
     }

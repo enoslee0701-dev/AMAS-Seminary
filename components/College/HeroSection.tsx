@@ -1,5 +1,6 @@
 
 import React from 'react';
+import { SCHOOL } from '../../content/school';
 import {
   Info, BookOpen, GraduationCap,
   MessageCircle, Target, Compass, Heart, Users, HandHeart,
@@ -236,7 +237,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
       </div>
 
       <div className="text-center pb-8 pt-4 text-slate-400 text-xs">
-        © 2024 AMAS - Asian Missionary Association Seminary
+        © {SCHOOL.name} {SCHOOL.nameEn}
       </div>
     </div>
   );

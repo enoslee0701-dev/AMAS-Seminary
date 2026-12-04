@@ -1,5 +1,6 @@
 
 import React, { useState, useEffect, useRef } from 'react';
+import { SCHOOL } from '../content/school';
 import { readScoped, writeScoped, getScopedIdentity } from '../services/scopedLocalStore';
 import { MOCK_USER, MOCK_COURSES } from '../constants';
 import { ViewState } from '../types';
@@ -523,7 +524,9 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
   // Admin/dean-only management entries (reuse the real views, which expose
   // their management UI when the signed-in user is an admin).
   const adminLinks = [
-    { icon: GraduationCap, label: '课程管理', desc: '新增 / 编辑课程与章节', to: ViewState.COURSES, tint: 'text-indigo-600 bg-indigo-50' },
+    ...(features.courseEditing
+      ? [{ icon: GraduationCap, label: '课程管理', desc: '新增 / 编辑课程与章节', to: ViewState.COURSES, tint: 'text-indigo-600 bg-indigo-50' }]
+      : []),
     { icon: LibraryIcon, label: '图书管理', desc: '维护图书馆藏书', to: ViewState.LIBRARY, tint: 'text-cyan-600 bg-cyan-50' },
     { icon: Megaphone, label: '公告管理', desc: '发布与管理校园公告', to: ViewState.ALL_ANNOUNCEMENTS, tint: 'text-amber-600 bg-amber-50' },
   ];
@@ -777,15 +780,15 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
              <div className="flex items-center mb-2">
                <div className="w-12 h-12 rounded-2xl bg-[#04285F] flex items-center justify-center text-[#E8C98C] font-serif font-bold text-xl mr-3">A</div>
                <div>
-                 <p className="font-bold text-slate-900">AMAS 亚洲宣教神学院</p>
-                 <p className="text-[11px] text-slate-400">Asian Missionary Theological Seminary</p>
+                 <p className="font-bold text-slate-900">{SCHOOL.name}</p>
+                 <p className="text-xs text-slate-600">{SCHOOL.nameEn}</p>
                </div>
              </div>
              <p className="text-[12px] leading-relaxed">装备亚洲教会的下一代宣教士与牧者，提供圣经神学、宣教学、实践神学等全面课程。</p>
              <div className="border-t border-slate-100 pt-3 space-y-1.5 text-[12px]">
                <div className="flex justify-between"><span className="text-slate-400">版本</span><span className="font-semibold">1.0.0 Beta</span></div>
-               <div className="flex justify-between"><span className="text-slate-400">联系邮箱</span><span className="font-semibold">info@amas.edu</span></div>
-               <div className="flex justify-between"><span className="text-slate-400">官方网站</span><span className="font-semibold">amas.edu</span></div>
+               <div className="flex justify-between"><span className="text-slate-400">联系邮箱</span><span className="font-semibold">{SCHOOL.email}</span></div>
+               {SCHOOL.website && <div className="flex justify-between"><span className="text-slate-400">官方网站</span><span className="font-semibold">{SCHOOL.website}</span></div>}
              </div>
            </div>
          )}

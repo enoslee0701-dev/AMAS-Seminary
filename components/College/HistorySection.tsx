@@ -1,5 +1,6 @@
 
 import { copyText, COPY_FAILED_HINT } from '../../services/clipboard';
+import { SCHOOL } from '../../content/school';
 import React from 'react';
 import {
   Info, BookOpen, GraduationCap,
@@ -712,9 +713,9 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
             <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex justify-between items-center mb-3">
                <div>
                   <p className="text-[10px] text-slate-400 mb-0.5">负责人邮箱</p>
-                  <span className="text-sm font-bold text-slate-700 select-all">admin@amas.hk</span>
+                  <span className="text-sm font-bold text-slate-700 select-all">{SCHOOL.email}</span>
                </div>
-               <button onClick={() => { void copyAndTell('admin@amas.hk', '邮箱'); }} className="text-blue-600 bg-white p-2 rounded-full border border-slate-200 shadow-sm hover:bg-blue-50">
+               <button onClick={() => { void copyAndTell(SCHOOL.email, '邮箱'); }} className="text-blue-600 bg-white p-2 rounded-full border border-slate-200 shadow-sm hover:bg-blue-50">
                   <Copy size={16} />
                </button>
             </div>

@@ -94,3 +94,4 @@ ASTRA_UNAVAILABLE_MODE: on
 - 2026-12-04 | S0-05 | done [YELLOW] | (本次) | 去掉 cdn.tailwindcss.com、Google Fonts、aistudiocdn；新增开发依赖 tailwindcss 3.4.19 / postcss / autoprefixer / @fontsource/cormorant-garamond；七个页面前后截图逐像素对比一致；挡掉全部外网后正式构建样式完整。新增测试 4 条。 verify.sh 退出 0：167/1673（文件/用例）。未 push
 - 2026-12-04 | S0-10 | done | (本次) | 评估完成时读取已记下的服侍复盘与导师观察（只影响可信度，倾向指数不变）；口袋神学简介去掉不实的 AI 字样；正式版收起还没接通的改密码表单；房间密码入口恢复回归脚本要求的写法。新增测试 1 条（旧代码为红）。 verify.sh 退出 0：168/1674（文件/用例）。未 push
 - 2026-12-04 | S0-11 | done [YELLOW·默认决定] | (本次) | 同步内容不再包含反思日志与福音练习原文；后端也不收新的，以前存下的原样保留（清除需 Enos 批准，见 BLOCKED）；测验记第一次作答的正确率，复习中心把答错的排前面；福音练习只说核对了哪些要点。新增测试 7 条。 verify.sh 退出 0：170/1680（文件/用例）。未 push
+- 2026-12-04 | S0-12 | done [YELLOW·默认决定] | (本次) | 成绩 / 评教的假登录框改为说明；课程链接能真的打开那门课，安装包里没有可用地址就不给链接；课程目录编辑在正式版收起（D-43）；客服答复只写现在做得到的事；校名、邮箱、规模数字集中到 content/school.ts（教务邮箱由示例学生邮箱统一为 admin@amas.hk，待 Enos 确认）。admissionSubmitHonesty 的邮箱断言改为取自 content/school.ts，意图不变。新增测试 5 条。 verify.sh 退出 0：172/1685（文件/用例）。未 push

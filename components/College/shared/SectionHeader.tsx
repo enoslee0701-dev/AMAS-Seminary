@@ -1,8 +1,9 @@
 
 import React from 'react';
+import { SCHOOL } from '../../../content/school';
 import {
-  ChevronLeft, Stamp, Lock, MapPin,
-  AlertCircle, CheckCircle, User
+  ChevronLeft, Stamp, MapPin,
+  AlertCircle, CheckCircle
 } from 'lucide-react';
 
 interface SubViewProps {
@@ -97,7 +98,7 @@ export const IssueCertificateView = ({
                           {certSaved ? '内容留在这台设备上，按账号分开存放（不是加密，能打开这台设备的人仍可能看到）' : '而且这台设备也没能把内容保存下来'}，教务处收不到。
                        </p>
                        <p className="text-xs text-slate-600 mb-4 leading-relaxed">
-                          要真正申请，请把内容发到教务处邮箱 <span className="font-bold">zhang.student@amas.hk</span>。
+                          要真正申请，请把内容发到教务处邮箱 <span className="font-bold">{SCHOOL.email}</span>。
                        </p>
                        <button onClick={resetCertForm} className="bg-blue-900 text-white px-6 py-2 rounded-xl text-xs font-bold">知道了</button>
                     </div>
@@ -195,49 +196,21 @@ interface RestrictedAccessProps extends SubViewProps {
 }
 
 export const RestrictedAccessView = ({ onBack, selectedItem }: RestrictedAccessProps) => (
-   <div className="min-h-screen bg-slate-50 pb-24 animate-fade-in relative flex flex-col">
-      <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white/90 backdrop-blur-md px-4 py-3 pt-safe-top flex items-center shadow-sm border-b border-slate-200 shrink-0">
-         <button onClick={onBack} className="p-1 -ml-2 rounded-full hover:bg-slate-100 transition">
-           <ChevronLeft size={24} className="text-slate-900" />
-         </button>
-         <h2 className="ml-2 font-bold text-lg text-slate-900">{selectedItem}</h2>
-      </div>
-
-      <div className="flex-1 flex items-center justify-center p-6 pt-content-safe">
-         <div className="w-full max-w-sm bg-white rounded-3xl p-8 shadow-xl border border-slate-100 text-center relative overflow-hidden">
-            <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-600 to-indigo-600"></div>
-
-            <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6 shadow-inner">
-               <Lock size={32} className="text-slate-400" />
-            </div>
-
-            <h3 className="text-xl font-bold text-slate-900 mb-2">该功能仅对正式学员开放</h3>
-            <p className="text-sm text-slate-500 mb-8 leading-relaxed">
-               您正在尝试访问受保护的内容。<br/>请登录您的学生账号以查看{selectedItem === '教授评价' ? '教授评价' : '成绩单'}。
-            </p>
-
-            <div className="space-y-3">
-               <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center">
-                  <User size={16} className="text-slate-400 mr-3" />
-                  <input type="text" placeholder="学号 / ID" className="bg-transparent text-sm w-full outline-none text-slate-700 placeholder:text-slate-400" disabled />
-               </div>
-               <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center">
-                  <Lock size={16} className="text-slate-400 mr-3" />
-                  <input type="password" placeholder="密码" className="bg-transparent text-sm w-full outline-none text-slate-700 placeholder:text-slate-400" disabled />
-               </div>
-            </div>
-
-            <button
-              onClick={() => alert("这是一个演示版，请联系管理员获取测试账号。")}
-              className="w-full bg-slate-800 text-white font-bold py-3.5 rounded-xl shadow-lg mt-6 hover:bg-slate-900 transition-colors"
-            >
-               学员登录
+   <div className="min-h-screen bg-slate-50 pb-24">
+      <div className="fixed top-0 left-0 right-0 max-w-md mx-auto z-20 bg-white px-2 pt-safe-top border-b border-slate-200">
+         <div className="h-14 flex items-center">
+            <button onClick={onBack} aria-label="返回" className="w-11 h-11 flex items-center justify-center rounded-full active:bg-slate-100">
+               <ChevronLeft size={24} className="text-slate-900" />
             </button>
-
-            <p className="text-[10px] text-slate-400 mt-4">
-               忘记密码？请联系教务处重置。
-            </p>
+            <h2 className="font-bold text-lg text-slate-900">{selectedItem}</h2>
          </div>
+      </div>
+      <div className="px-5 pt-content-safe">
+         <p className="mt-8 text-base text-slate-900 font-semibold">这里还没有接通</p>
+         <p className="mt-2 text-[15px] leading-relaxed text-slate-700">
+            {selectedItem === '教授评价' ? '目前不能在 App 里评教。' : '目前不能在 App 里查成绩。'}
+            需要的话请写信给教务处：<a href={`mailto:${SCHOOL.email}`} className="font-semibold text-blue-900 underline underline-offset-2">{SCHOOL.email}</a>
+         </p>
       </div>
    </div>
 );

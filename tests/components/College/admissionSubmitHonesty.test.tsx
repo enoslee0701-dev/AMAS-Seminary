@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { SCHOOL } from '../../../content/school';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
@@ -104,7 +105,7 @@ describe('入学申请 · 没接通就别说提交成功', () => {
     fillAdmission();
     await submitForm();
     expect(text()).toContain('还没有送到学院');
-    expect(text()).toContain('zhang.student@amas.hk');
+    expect(text()).toContain(SCHOOL.email);
   });
 
   it('★ 申请须知里那句「3 个工作日内审核」也不能留', async () => {

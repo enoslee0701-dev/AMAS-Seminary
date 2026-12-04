@@ -7,8 +7,8 @@
     "profile": "Profile"
   },
   "auth": {
-    "title": "Asia Missionary Theological Seminary",
-    "subtitle": "Asia Missionary Association Seminary",
+    "title": "Asia Missionary Association Seminary",
+    "subtitle": "亚洲宣教神学院",
     "adminQuickEntry": "Admin quick entry (dev only)",
     "tabs": {
       "login": "Sign In",

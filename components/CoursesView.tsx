@@ -6,6 +6,7 @@ import { putImageDataURI, useImageUrl } from '../services/imageStore';
 import { courseThumbnail } from '../services/imageFallback';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
 import { canUploadCourses } from '../services/permissions';
+import { features } from '../services/features';
 import { useStickyState } from '../services/stickyState';
 import { readCourseProgress } from '../services/courseProgressStore';
 import { failureMessage, isRetryable } from '../services/apiResult';
@@ -191,7 +192,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
   const editImageInputRef = useRef<HTMLInputElement>(null);
 
   // Permission Check: Only admin, dean, or teacher can upload/edit
-  const canUpload = canUploadCourses(userRole);
+  const canUpload = features.courseEditing && canUploadCourses(userRole);
 
   // 官方目录 7 大类（services/catalog.ts）
   const categories = [
