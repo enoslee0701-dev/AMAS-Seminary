@@ -1,15 +1,13 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronDown, ChevronRight, Headphones, ListMusic, Loader2, Lock, Mic, MicOff,
+  ChevronDown, Headphones, Loader2, Lock, Mic, MicOff,
   Minimize2, Minus, MoreHorizontal, PhoneOff, Plus as PlusIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import PrayerRoomPanel from './PrayerRoomPanel';
 import RoomMembers from './RoomMembers';
 import SharedReadingBar from './SharedReadingBar';
-import SermonNotesPanel from './SermonNotesPanel';
-import FellowshipShareWall from './FellowshipShareWall';
 import { useRoomPresence } from './useRoomPresence';
 import { useRoomVoice, type RoomVoice } from './useRoomVoice';
 import { usePrayerRoomRealtime } from './usePrayerRoomRealtime';
@@ -20,18 +18,11 @@ import ReactionBar from './live/ReactionBar';
 import QuestionsPanel from './live/QuestionsPanel';
 import { runStage } from './stage/stageActions';
 import { useRoomBoard, type RoomBoard } from './board/useRoomBoard';
-import SlidesPanel, { notesToSectionsText, type SlidesPreset } from './board/SlidesPanel';
-import { DEFAULT_SERMON_NOTES } from './SermonNotesPanel';
-import { readScoped } from '../../services/scopedLocalStore';
 import ReadingRotation, { currentSegment } from './board/ReadingRotation';
 import MemoryRelay, { memoryVerseHidden } from './board/MemoryRelay';
-import SetlistPanel from './board/SetlistPanel';
 import ReadingPlanPanel from './board/ReadingPlanPanel';
-import DevotionGuide from './formats/DevotionGuide';
 import MissionSafetyBanner from './formats/MissionSafetyBanner';
 import { SAFETY_PASSWORD_LENGTH, needsSafetyMode, registerSafetyRoom, safetySwitchGate } from './formats/missionSafety';
-import { STUDY_TEMPLATE, TOPIC_CARDS } from './formats/templates';
-import { loadSongs } from '../../services/songs';
 import StageSection from './stage/StageSection';
 import StageControls from './stage/StageControls';
 import type { StagePerson } from './stage/StageGrid';
@@ -56,6 +47,7 @@ import {
 import { registerRoom, isBackendConfigured } from '../../services/roomService';
 import { publishRoomProfile } from '../../services/liveDirectoryService';
 import { matchFormat, openingConfig } from './themes/catalog';
+import ThemePanels from './themes/ThemePanels';
 import { loadScripture } from '../../services/scriptureService';
 import { getScopedIdentity } from '../../services/scopedLocalStore';
 
@@ -323,31 +315,6 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     }, [isHost, safety, activeVoiceRoom.id, activeVoiceRoom.label, activeVoiceRoom.notice, activeVoiceRoom.listed, activeVoiceRoom.format, currentType]);
     /** 标题下显示此刻的聚会形式（按台上设置认出来；认不出就不显示）。 */
     const formatNow = stage.view ? matchFormat(currentType, stage.view.stage.config) : null;
-    /** 讲道 / 宣教分享：主持可以把自己在本机写的讲道大纲直接放上去（按身份分桶的那一份）。 */
-    const outlinePresets = React.useMemo<SlidesPreset[]>(() => {
-      if (!isStageManager || (currentType !== 'preaching' && currentType !== 'mission')) return [];
-      let notes: string | null = null;
-      try { notes = readScoped(`amas_sermon_notes_${activeVoiceRoom.id}`); } catch { notes = null; }
-      return notes && notes.trim() && notes !== DEFAULT_SERMON_NOTES
-        ? [{ title: '我在本机写的大纲', text: notesToSectionsText(notes) }] : [];
-    // 打开编辑框时才读；房间 / 身份变了重新读
-    }, [isStageManager, currentType, activeVoiceRoom.id, board.state?.revision]);
-    /** 团契话题卡：内置 30 张，每次打开房间洗一次牌。 */
-    const topicPresets = React.useMemo<SlidesPreset[]>(() => {
-      const deck = [...TOPIC_CARDS];
-      for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j]!, deck[i]!]; }
-      return [{ title: '破冰话题', text: deck.join('\n\n') }];
-    }, []);
-    /** 敬拜室：主持可以从「推荐诗歌」里挑现成歌词放上去（与诗歌列表里给大家看的是同一份）。 */
-    const [songPresets, setSongPresets] = useState<SlidesPreset[]>([]);
-    useEffect(() => {
-      if (currentType !== 'praise' || !isStageManager) return;
-      let gone = false;
-      void loadSongs().then(list => {
-        if (!gone) setSongPresets(list.filter(x => x.lyrics).map(x => ({ title: x.title, text: x.lyrics })));
-      }).catch(() => {});
-      return () => { gone = true; };
-    }, [currentType, isStageManager]);
     const [manageOpen, setManageOpen] = useState(false);
     const people = React.useMemo(
       () => new Map<string, StagePerson>(presence.members.map(m => [m.userId, { name: m.name, avatar: m.avatar }])),
@@ -1031,66 +998,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                 </>
               )}
 
-              {/* V-10 讲道提纲同步：主持放上去，讲到哪一点全房高亮哪一点；可以直接用自己在本机写的大纲 */}
-              {(currentType === 'preaching' || currentType === 'mission') && (
-                <SlidesPanel board={board} variant="outline" isManager={isStageManager} showToast={showToast} presets={outlinePresets} />
-              )}
-              {/* 提纲只存在本机，谁都可以写，用不着是房主。 */}
-              {currentType === 'preaching' && (
-                <SermonNotesPanel roomId={activeVoiceRoom.id} isHost fontSize={fontSize} onFontSizeChange={setFontSize} />
-              )}
-
-              {/* V-16 本场歌单：唱到第几首全房同步；与歌词看板并存 */}
-              {currentType === 'praise' && (
-                <SetlistPanel board={board} isManager={isStageManager} showToast={showToast} presets={songPresets} />
-              )}
-              {currentType === 'praise' && (
-                <SlidesPanel board={board} variant="lyrics" isManager={isStageManager} showToast={showToast} presets={songPresets} />
-              )}
-              {currentType === 'praise' && (
-                <button type="button" onClick={() => setModal('playlist')} className="w-full flex items-center gap-3 rounded-2xl bg-white/10 p-4 text-left">
-                  <ListMusic size={22} className="text-amber-200 shrink-0" aria-hidden="true" />
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-[16px] font-bold">推荐诗歌</span>
-                    <span className="block text-xs text-amber-200/80 mt-0.5">看歌词、播放录音</span>
-                  </span>
-                  <ChevronRight size={18} className="text-white/50 shrink-0" aria-hidden="true" />
-                </button>
-              )}
-
-              {/* V-11 团契话题卡：主持抽一张，台上轮流回答 */}
-              {currentType === 'fellowship' && (
-                <SlidesPanel board={board} variant="topics" isManager={isStageManager} showToast={showToast} presets={topicPresets} />
-              )}
-              {/* V-11 查经问题卡：观察 → 解释 → 应用；每张卡开始时可以一起安静读 2 分钟 */}
-              {currentType === 'study' && (
-                <SlidesPanel board={board} variant="study" isManager={isStageManager} showToast={showToast}
-                  presets={[{ title: '归纳查经', text: STUDY_TEMPLATE.join('\n\n') }]}
-                  managerExtra={(
-                    <button type="button" className="min-h-[44px] px-3 rounded-full text-sm font-bold bg-white/10 text-white"
-                      onClick={() => { void runStage(stage, { type: 'start_timer', label: '安静读经', seconds: 120 }, showToast); }}>
-                      安静读 2 分钟
-                    </button>
-                  )} />
-              )}
-              {/* V-15 应用墙：查经结束时每人写一句「我的应用」（沿用分享墙，可匿名） */}
-              {currentType === 'study' && (
-                <FellowshipShareWall roomId={activeVoiceRoom.id} ready={presence.status !== 'loading'} showToast={showToast} variant="study" />
-              )}
-              {/* V-11 灵修引导：晨更 / 默想读经 / 省察祷告 */}
-              {currentType === 'devotion' && (
-                <DevotionGuide board={board} stage={stage} showToast={showToast} />
-              )}
-
-              {/* P1-3 分享墙：复用祷告室的分享机制（按 room_id 分区）。
-                  join 之前读分享一律 403，所以等 presence 不再是 loading。 */}
-              {currentType === 'fellowship' && (
-                <FellowshipShareWall roomId={activeVoiceRoom.id} ready={presence.status !== 'loading'} showToast={showToast} />
-              )}
-              {/* V-11b 宣教代祷墙：同一套分享墙（匿名、举报、隐藏、删除），默认匿名，提醒不写真实地名人名 */}
-              {safety && (
-                <FellowshipShareWall roomId={activeVoiceRoom.id} ready={presence.status !== 'loading'} showToast={showToast} variant="mission" />
-              )}
+              {/* 主题区（§6.3）：提纲 / 歌单与歌词 / 话题卡 / 问题卡与应用墙 / 灵修引导 / 分享墙 / 代祷墙 */}
+              <ThemePanels theme={currentType} roomId={activeVoiceRoom.id} board={board} stage={stage}
+                isManager={isStageManager} showToast={showToast} sharesReady={presence.status !== 'loading'}
+                fontSize={fontSize} onFontSizeChange={setFontSize} onOpenPlaylist={() => setModal('playlist')} />
 
               {/* V-06 提问（讲道 / 课堂 / 宣教）与公屏 */}
               {showQuestions && (
