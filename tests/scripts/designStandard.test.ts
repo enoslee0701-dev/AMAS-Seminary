@@ -111,7 +111,12 @@ describe('设计规范', () => {
       fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
         const code = line.replace(/\/\/.*$/, '').replace(/^\s*\*.*$/, '');
         const at = `${path.relative(ROOT, f)}:${i + 1}`;
-        for (const m of code.matchAll(/(?<![\w-])rounded(?:-(?:t|b|l|r|tl|tr|bl|br))?-(md|sm|\[[^\]]+\])(?![\w-])/g)) bad.push(`${at}  ${m[0]}`);
+        // 方括号写法只要数值在上面几档里也算（rounded-[1.5rem] 就是 24px；界面流程脚本靠这个类名找会话行）
+        const px = (v: string) => (v.endsWith('rem') ? String(parseFloat(v) * 16) : v.replace(/px$/, ''));
+        for (const m of code.matchAll(/(?<![\w-])rounded(?:-(?:t|b|l|r|tl|tr|bl|br))?-(md|sm|\[([^\]]+)\])(?![\w-])/g)) {
+          if (m[2] && ok.has(px(m[2]))) continue;
+          bad.push(`${at}  ${m[0]}`);
+        }
         for (const m of code.matchAll(/border(?:TopLeft|TopRight|BottomLeft|BottomRight)?Radius:\s*([0-9.]+)(?![0-9.%a-z])(?!\s*[*+\-/])/g)) if (!ok.has(m[1])) bad.push(`${at}  radius ${m[1]}`);
       });
     }

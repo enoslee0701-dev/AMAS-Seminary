@@ -11,7 +11,7 @@ import { MOCK_USER, MOCK_COURSES } from '../constants';
 import { ViewState } from '../types';
 import type { Course } from '../types';
 import {
-  Settings, ChevronRight, Edit2, Save, Camera, LogOut,
+  Settings, ChevronRight, Edit2, Save, Camera,
   GraduationCap, BookMarked, Heart, Users, Sparkles, Megaphone,
   Building2, Handshake, Library as LibraryIcon,
   ChevronLeft, Inbox,
@@ -1020,15 +1020,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
         </div>
       </div>
 
-      <div className="px-6 mt-8">
-        <button
-          onClick={onLogout}
-          className="w-full bg-rose-50 text-rose-700 py-4 rounded-2xl font-bold text-sm border border-rose-100 hover:bg-rose-100 transition-colors active:scale-[0.98] flex items-center justify-center space-x-2"
-        >
-          <LogOut size={18} />
-          <span>退出登录</span>
-        </button>
-      </div>
+      {/* 退出登录只在「设置」里（U-04 用词统一后两处同名，留一个）。 */}
     </div>
   );
 };

@@ -151,7 +151,7 @@ const DirectoryTab: React.FC<{
                         <div 
                             key={conv.id}
                             {...press(() => onChat(conv.id))}
-                            className="flex items-center p-3 rounded-3xl hover:bg-white active:bg-slate-50 transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100 hover:shadow-sm"
+                            className="flex items-center p-3 rounded-[1.5rem] hover:bg-white active:bg-slate-50 transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100 hover:shadow-sm"
                         >
                             <div className="relative shrink-0">
                                 <img src={conv.userAvatar} className="w-12 h-12 rounded-squircle mr-3 object-cover shadow-sm group-hover:scale-105 transition-transform" />
@@ -253,7 +253,7 @@ const DirectoryTab: React.FC<{
                         <div 
                             key={contact.id} 
                             {...press(() => onViewProfile(contact))}
-                            className="flex items-center p-3 rounded-3xl hover:bg-white transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100"
+                            className="flex items-center p-3 rounded-[1.5rem] hover:bg-white transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100"
                         >
                             <img src={contact.avatar} className="w-11 h-11 rounded-squircle mr-3 object-cover shadow-sm group-hover:scale-105 transition-transform" />
                             <div className="flex-1 min-w-0">

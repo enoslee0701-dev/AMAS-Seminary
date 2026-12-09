@@ -622,7 +622,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                 {activePicker === 'scripture' && (
                   <div>
                     <h3 className="font-semibold text-lg text-slate-900 mb-4 flex items-center"><Scroll size={20} className="mr-2 text-orange-700"/> 分享经文</h3>
-                    <div className="bg-slate-100 rounded-3xl p-4 mb-4">
+                    <div className="bg-slate-100 rounded-[1.5rem] p-4 mb-4">
                       <textarea id="verseInput" className="w-full bg-transparent text-black text-[16px] font-serif min-h-[120px] outline-none border-none placeholder:text-slate-500" placeholder="输入想要分享的经文内容或金句..." autoFocus />
                     </div>
                     <button onClick={() => { const val = (document.getElementById('verseInput') as HTMLTextAreaElement).value; if(val.trim()) sendMessage({ type: 'verse', text: val }); }} className="w-full bg-orange-700 text-white py-4 rounded-2xl font-medium active:scale-95 transition-transform">发送经文</button>
@@ -899,7 +899,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                      <button
                        onClick={item.action}
                        aria-label={item.note ? `${item.label}（${item.note}）` : item.label}
-                       className={`w-16 h-16 rounded-3xl flex items-center justify-center transition-all active:scale-95 shadow-sm ${item.color}`}
+                       className={`w-16 h-16 rounded-[1.5rem] flex items-center justify-center transition-all active:scale-95 shadow-sm ${item.color}`}
                      ><item.icon size={28} strokeWidth={2} /></button>
                      <span aria-hidden="true" className="text-[12px] mt-2.5 text-slate-600 font-semibold">{item.label}</span>
                      {item.note && (
