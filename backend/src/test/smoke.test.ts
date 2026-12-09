@@ -2093,3 +2093,136 @@ test('Phase 5 · 未结束的场次不给 summary（409），不存在的给 404
     `/api/rooms/${roomId}/prayer-sessions/does-not-exist/summary`, undefined, bearer(host));
   assert.equal(missing.status, 404);
 });
+
+// ---------------------------------------------------------------------------
+// 语音房 2.0 · Stage 接口（V-03）。设计文档 docs/voice-rooms/VOICE_ROOMS_V2_SPEC.md §6.4 / §7.7
+// ---------------------------------------------------------------------------
+
+interface StageView {
+  stage: {
+    revision: number; config: { micMode: string; seatCount: number };
+    seats: { index: number; userId: string | null; muted: boolean; locked: boolean }[];
+    queue: string[]; invites: { userId: string }[]; timer: unknown;
+  };
+  me: { userId: string; isManager: boolean; seat: number | null; canPublish: boolean;
+    queuePosition: number | null; invite: unknown; removed: boolean };
+}
+
+async function stageCmd(roomId: string, who: ProvisionedUser, body: Record<string, unknown>) {
+  return request('POST', `/api/rooms/${roomId}/stage/commands`, body, bearer(who));
+}
+
+test('V-03 Stage：非成员 403；成员拿到默认台上状态，身份是 Supabase UUID', async () => {
+  const host = await p5User('stg-h1');
+  const m = await p5User('stg-m1');
+  const outsider = await p5User('stg-o1');
+  const roomId = await p5Room('stg-1', host, [m]);
+  const no = await request('GET', `/api/rooms/${roomId}/stage`, undefined, bearer(outsider));
+  assert.equal(no.status, 403);
+  const r = await request('GET', `/api/rooms/${roomId}/stage`, undefined, bearer(m));
+  assert.equal(r.status, 200, r.body);
+  const v = r.json<StageView>();
+  assert.equal(v.stage.config.micMode, 'request');
+  assert.equal(v.stage.seats.length, 9);
+  assert.equal(v.me.userId, m.supabaseUserId);
+  assert.equal(v.me.isManager, false);
+  assert.equal(v.me.canPublish, false);
+  const hv = (await request('GET', `/api/rooms/${roomId}/stage`, undefined, bearer(host))).json<StageView>();
+  assert.equal(hv.me.isManager, true, '自建房的房主是主持');
+});
+
+test('V-03 Stage：举手 → 房主同意 → 本人接受 → 上麦；听众发主持命令 403', async () => {
+  const host = await p5User('stg-h2');
+  const a = await p5User('stg-a2');
+  const b = await p5User('stg-b2');
+  const roomId = await p5Room('stg-2', host, [a, b]);
+  let r = await stageCmd(roomId, a, { type: 'raise_hand' });
+  assert.equal(r.status, 200, r.body);
+  assert.equal(r.json<StageView>().me.queuePosition, 1);
+  r = await stageCmd(roomId, b, { type: 'approve', userId: a.supabaseUserId });
+  assert.equal(r.status, 403);
+  assert.equal(r.json<{ error: string }>().error, 'FORBIDDEN');
+  r = await stageCmd(roomId, host, { type: 'approve', userId: a.supabaseUserId });
+  assert.equal(r.status, 200, r.body);
+  assert.deepEqual(r.json<StageView>().stage.invites.map(i => i.userId), [a.supabaseUserId]);
+  // 别人看不到邀请列表
+  const bv = (await request('GET', `/api/rooms/${roomId}/stage`, undefined, bearer(b))).json<StageView>();
+  assert.deepEqual(bv.stage.invites, []);
+  r = await stageCmd(roomId, a, { type: 'accept_invite' });
+  assert.equal(r.status, 200, r.body);
+  const av = r.json<StageView>();
+  assert.equal(av.me.canPublish, true);
+  assert.equal(av.me.seat, 1);
+  assert.equal(av.stage.seats[1]!.muted, true, '上麦默认闭麦');
+  // 主持不能替别人开麦
+  r = await stageCmd(roomId, host, { type: 'set_muted', userId: a.supabaseUserId, muted: false });
+  assert.equal(r.status, 403);
+});
+
+test('V-03 Stage：请求体不合法 400；过期 revision 409', async () => {
+  const host = await p5User('stg-h3');
+  const roomId = await p5Room('stg-3', host);
+  assert.equal((await stageCmd(roomId, host, { type: 'fly' })).status, 400);
+  assert.equal((await stageCmd(roomId, host, { type: 'take_seat', seat: '1' })).status, 400);
+  assert.equal((await stageCmd(roomId, host, { type: 'set_config', micMode: 'party' })).status, 400);
+  const r = await stageCmd(roomId, host, { type: 'set_config', micMode: 'free', expectedRevision: 999 });
+  assert.equal(r.status, 409);
+  assert.equal(r.json<{ error: string }>().error, 'CONFLICT');
+});
+
+test('V-03 Stage：邀请非成员 404；不能移出房主', async () => {
+  const host = await p5User('stg-h4');
+  const a = await p5User('stg-a4');
+  const outsider = await p5User('stg-o4');
+  const roomId = await p5Room('stg-4', host, [a]);
+  const r = await stageCmd(roomId, host, { type: 'invite', userId: outsider.supabaseUserId });
+  assert.equal(r.status, 404);
+  // a 不是主持，移出命令本身就 403
+  assert.equal((await stageCmd(roomId, a, { type: 'remove_from_room', userId: host.supabaseUserId })).status, 403);
+});
+
+test('V-03 Stage：移出本场 → 解除成员、之后访问 403、本场不能重新 join', async () => {
+  const host = await p5User('stg-h5');
+  const a = await p5User('stg-a5');
+  const roomId = await p5Room('stg-5', host, [a]);
+  const r = await stageCmd(roomId, host, { type: 'remove_from_room', userId: a.supabaseUserId });
+  assert.equal(r.status, 200, r.body);
+  const g = await request('GET', `/api/rooms/${roomId}/stage`, undefined, bearer(a));
+  assert.equal(g.status, 403, '成员关系已解除');
+  const j = await request('POST', `/api/rooms/${roomId}/join`, {}, bearer(a));
+  assert.equal(j.status, 403);
+  assert.equal(j.json<{ error: string }>().error, 'REMOVED_FROM_SESSION');
+});
+
+test('V-03 Stage：台上变化通过房间事件流发 stage 通知（只带 revision），且只发本房', async () => {
+  const host = await p5User('stg-h6');
+  const a = await p5User('stg-a6');
+  const roomA = await p5Room('stg-6a', host, [a]);
+  const roomB = await p5Room('stg-6b', host, [a]);
+  const chunks: string[] = [];
+  const req = http.request({
+    host: '127.0.0.1', port, path: `/api/rooms/${roomA}/stream`, method: 'GET',
+    headers: bearer(a),
+  });
+  const ready = new Promise<void>((resolve, reject) => {
+    req.on('response', res => {
+      res.setEncoding('utf8');
+      res.on('data', (c: string) => { chunks.push(c); if (chunks.join('').includes('event: ready')) resolve(); });
+    });
+    req.on('error', reject);
+  });
+  req.end();
+  await ready;
+  await stageCmd(roomB, a, { type: 'raise_hand' });          // 别的房间：不应收到
+  const r = await stageCmd(roomA, a, { type: 'raise_hand' });
+  const rev = r.json<StageView>().stage.revision;
+  const deadline = Date.now() + 3000;
+  while (!chunks.join('').includes('event: stage') && Date.now() < deadline) {
+    await new Promise(res => setTimeout(res, 20));
+  }
+  req.destroy();
+  const text = chunks.join('');
+  const stageEvents = text.split('\n\n').filter(b => b.startsWith('event: stage'));
+  assert.equal(stageEvents.length, 1, text);
+  assert.deepEqual(JSON.parse(stageEvents[0]!.split('data: ')[1]!), { revision: rev });
+});

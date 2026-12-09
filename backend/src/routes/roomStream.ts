@@ -4,6 +4,7 @@ import { activeUserUuid, requireRoomExists, requireRoomMember, isMember } from '
 import { subscribeRoom, eventsSince, currentEventId, type RoomEvent } from '../realtime/roomEvents.js';
 import { safeErrorMessage } from '../realtime/logRedact.js';
 import { createStreamCatchUp } from '../realtime/streamCatchUp.js';
+import { stageStore } from '../stage/store.js';
 
 /**
  * 房间事件流（Phase 3）。
@@ -61,6 +62,9 @@ export function registerRoomStreamRoutes(app: Express): void {
       // 追赶期的实时事件先进缓冲，续传发完后按 eventId 去重冲刷（realtime/streamCatchUp.ts）。
       const delivery = createStreamCatchUp<RoomEvent>(e => send('room', e));
       const unsub = subscribeRoom(roomId, (e: RoomEvent) => delivery.onLive(e));
+      // 语音房 2.0：台上状态在内存里，不写事件日志（也就不需要改数据库枚举）。
+      // 只发「台上变了 + 新 revision」，客户端回 GET /stage 拿完整状态——与 room 事件同一原则。
+      const unsubStage = stageStore.subscribe(roomId, s => send('stage', { revision: s.revision }));
 
       let hb: NodeJS.Timeout | undefined;
       let recheck: NodeJS.Timeout | undefined;
@@ -72,6 +76,7 @@ export function registerRoomStreamRoutes(app: Express): void {
         clearInterval(recheck);
         delivery.close();
         unsub();
+        unsubStage();
       };
       req.on('close', cleanup);
       res.on('close', cleanup);

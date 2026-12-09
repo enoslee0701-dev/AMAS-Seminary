@@ -9,6 +9,7 @@ import { roomMembershipLimiter, roomPasswordLimiter } from '../middleware/rateLi
 import { evictVoiceParticipant } from '../realtime/voiceEviction.js';
 import { stagingConfigured } from '../staging/pgData.js';
 import { getRoom, upsertRoom, deleteRoom, deletePresence } from '../staging/roomStore.js';
+import { removedFromSession } from './stage.js';
 
 /**
  * 房间注册表（密码 / 房主 / 成员生命周期）。
@@ -151,6 +152,10 @@ export function registerRoomRoutes(app: Express): void {
       try {
         const rec = await getRoom(roomId);
         if (!rec) return res.status(404).json({ error: 'Room not found.' });
+        // 语音房 2.0：本场被主持移出的人，本场结束前不能重新进房（内存记录，见 stage/store.ts）
+        if (removedFromSession(roomId, uid)) {
+          return res.status(403).json({ error: 'REMOVED_FROM_SESSION' });
+        }
         if (rec.passwordHash) {
           if (!password) return res.status(401).json({ error: 'Password required.' });
           const candidate = hashPassword(password, rec.passwordSalt!);
