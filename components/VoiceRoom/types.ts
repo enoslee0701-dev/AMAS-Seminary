@@ -1,6 +1,13 @@
 // --- VoiceRoom Types ---
 
-export type RoomType = 'prayer' | 'praise' | 'bible' | 'preaching' | 'fellowship';
+/**
+ * 房间主题。前 5 种是原有的；后 4 种是语音房 2.0 新增（设计文档 §4.5）。
+ * 主题只存在前端（后端房间表没有主题列），所以加主题不改数据库。
+ * 哪些主题此刻能开房，看 themes/catalog.ts 的 creatableThemes()。
+ */
+export type RoomType =
+  | 'prayer' | 'praise' | 'bible' | 'preaching' | 'fellowship'
+  | 'study' | 'devotion' | 'classroom' | 'mission';
 
 export interface Room {
   id: string;

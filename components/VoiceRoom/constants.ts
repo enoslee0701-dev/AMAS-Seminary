@@ -1,4 +1,4 @@
-import { HandHeart, Music, BookOpen, Mic2, Coffee } from 'lucide-react';
+import { HandHeart, Music, BookOpen, Mic2, Coffee, NotebookPen, Sunrise, GraduationCap, Globe } from 'lucide-react';
 import type { RoomType, BibleChapter } from './types';
 
 export const THEME_CONFIGS: Record<RoomType, { icon: any, color: string, bg: string, desc: string, label: string, guide: string[] }> = {
@@ -65,7 +65,69 @@ export const THEME_CONFIGS: Record<RoomType, { icon: any, color: string, bg: str
         "看到弟兄姊妹的分享，可以点「为此代祷」记下你的代祷。",
         "实时语音尚未开放，成员之间还不能互相听见。"
     ]
+  },
+  /* ---- 语音房 2.0 新主题（§5.4、§5.7–5.9）。说明只写已经接通的；
+          专属工具（问题卡、引导步骤、提问、安全模式）做完一项再补一句。 ---- */
+  study: {
+    label: '查经室',
+    icon: NotebookPen,
+    color: 'text-sky-500',
+    bg: 'bg-sky-50',
+    desc: '小组归纳查经：观察、解释、应用。',
+    guide: [
+        "主持可以邀请人上麦，也可以同意举手的人上麦分享。",
+        "台上的人自己开关麦；主持可以闭别人的麦，但不能替别人开麦。"
+    ]
+  },
+  devotion: {
+    label: '灵修室',
+    icon: Sunrise,
+    color: 'text-indigo-500',
+    bg: 'bg-indigo-50',
+    desc: '晨更、默想、省察，安静地亲近神。',
+    guide: [
+        "主持可以设一个共同计时，大家一起安静默想。",
+        "台上的人自己开关麦；主持可以闭别人的麦，但不能替别人开麦。"
+    ]
+  },
+  classroom: {
+    label: '课堂答疑',
+    icon: GraduationCap,
+    color: 'text-teal-600',
+    bg: 'bg-teal-50',
+    desc: '课程答疑与读书会。',
+    guide: [
+        "想发言先举手，主持同意后就能上麦。",
+        "台上的人自己开关麦；主持可以闭别人的麦，但不能替别人开麦。"
+    ]
+  },
+  mission: {
+    label: '宣教分享',
+    icon: Globe,
+    color: 'text-cyan-600',
+    bg: 'bg-cyan-50',
+    desc: '听宣教士分享禾场近况，一起为工场代祷。',
+    guide: [
+        "代祷事项请不要写真实的地名和人名。",
+        "App 内不录音，但挡不住有人用另一台设备录音，分享时请留意。"
+    ]
   }
+};
+
+/**
+ * 房间页的底色，按主题。祷告室为浅色晨光版（与 PrayerRoomPanel 的 C.page 一致），其余深色。
+ * 原来写在 VoiceRoomOverlay 里，挪到这里是为了让「每个主题都有底色」能被测试检查。
+ */
+export const ROOM_BACKGROUND: Record<RoomType, string> = {
+  prayer: 'bg-gold-50',
+  praise: 'bg-gradient-to-b from-amber-950 via-slate-900 to-black',
+  bible: 'bg-gradient-to-b from-slate-900 via-slate-900 to-black',
+  fellowship: 'bg-gradient-to-b from-emerald-950 via-slate-900 to-black',
+  preaching: 'bg-gradient-to-b from-purple-950 via-slate-900 to-black',
+  study: 'bg-gradient-to-b from-sky-950 via-slate-900 to-black',
+  devotion: 'bg-gradient-to-b from-indigo-950 via-slate-900 to-black',
+  classroom: 'bg-gradient-to-b from-teal-950 via-slate-900 to-black',
+  mission: 'bg-gradient-to-b from-cyan-950 via-slate-900 to-black',
 };
 
 export const BIBLE_STRUCTURE = {

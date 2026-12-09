@@ -5,6 +5,7 @@ import { press } from '../ui/press';
 import { features } from '../../services/features';
 import { initialAvatar } from '../../services/imageFallback';
 import { THEME_CONFIGS, type RoomType } from '../VoiceRoom';
+import { creatableThemes } from '../VoiceRoom/themes/catalog';
 import type { CommunityPost, Conversation, Liker } from './data';
 
 /** 校友圈里的小弹窗。外壳统一用 components/ui/Dialog。 */
@@ -137,7 +138,8 @@ export const CreateRoomDialog: React.FC<{ onClose: () => void; onCreate: (name: 
         <fieldset className="mt-5">
           <legend className="text-[14px] font-bold text-slate-700 mb-2">房间主题</legend>
           <div className="grid grid-cols-2 gap-2">
-            {(Object.keys(THEME_CONFIGS) as RoomType[]).map(t => {
+            {/* 只列此刻能开的主题（至少一种聚会形式已接通，themes/catalog.ts）。 */}
+            {creatableThemes().map(t => {
               const cfg = THEME_CONFIGS[t];
               const on = type === t;
               return (

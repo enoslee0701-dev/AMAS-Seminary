@@ -2,13 +2,15 @@ import React from 'react';
 import Dialog from '../../ui/Dialog';
 import { THEME_CONFIGS } from '../constants';
 import type { RoomType } from '../types';
+import { creatableThemes } from '../themes/catalog';
 
 const ThemeSwitcherModal: React.FC<{
   current: RoomType; onPick: (type: RoomType) => void; onClose: () => void;
 }> = ({ current, onPick, onClose }) => (
   <Dialog title="切换房间主题" onClose={onClose} placement="sheet">
     <div className="grid grid-cols-2 gap-3">
-      {(Object.keys(THEME_CONFIGS) as RoomType[]).map(type => {
+      {/* 只能切到此刻能开的主题；当前主题总在列表里。 */}
+      {[...new Set<RoomType>([...creatableThemes(), current])].map(type => {
         const config = THEME_CONFIGS[type];
         const active = type === current;
         return (

@@ -1,0 +1,124 @@
+import type { RoomType } from '../types';
+import type { MicMode } from '../../../services/stageService';
+
+/**
+ * 语音房 2.0 · 主题与聚会形式目录（V-01）。设计文档 §4.4、§4.5、§5。
+ *
+ * 主题的名字 / 图标 / 配色只在 THEME_CONFIGS（constants.ts）一处定义；这里只补「聚会形式」：
+ * 同一主题下的不同开法，决定麦位布局、上麦方式、每人发言时长。
+ *
+ * **只开放已接通的形式**（原则 P6 诚实）：`ready: false` 的形式要等对应的工具做完
+ * （`pending` 写着在等哪一项），开房时不出现。一个主题一个能用的形式都没有，开房时整个主题都不出现。
+ * 宣教分享房在「安全模式」（必须有密码、不录音、可用化名）做完之前不开放。
+ * 关怀室（care）涉及一对一私密通话与未成年人保护，要等 Enos 定政策（§12 决定 4），不在目录里。
+ */
+
+export type SeatLayout = 'podium' | 'circle' | 'small' | 'worship';
+
+/** §4.4 麦位布局：主持位之外的发言位数。 */
+export const LAYOUT_SEATS: Record<SeatLayout, number> = { podium: 4, circle: 8, small: 4, worship: 4 };
+export const LAYOUT_LABEL: Record<SeatLayout, string> = { podium: '讲台', circle: '圆桌', small: '小组', worship: '敬拜' };
+
+export interface RoomFormat {
+  /** 全局唯一，`<主题>.<形式>`。 */
+  id: string;
+  theme: RoomType;
+  label: string;
+  /** 一句话说清这一场怎么进行。 */
+  desc: string;
+  layout: SeatLayout;
+  micMode: MicMode;
+  /** 发言位数（不含主持位），1–8。 */
+  seatCount: number;
+  /** 排麦时每人发言秒数；null = 不计时。 */
+  speakSeconds: number | null;
+  ready: boolean;
+  /** 还没接通时在等哪一项（给开发者看，不显示给用户）。 */
+  pending?: string;
+}
+
+/** 开房、切换主题时的显示顺序（§4.5 总表顺序）。 */
+export const THEME_ORDER: RoomType[] = [
+  'prayer', 'praise', 'bible', 'study', 'preaching', 'fellowship', 'devotion', 'classroom', 'mission',
+];
+
+const f = (
+  theme: RoomType, key: string, label: string, desc: string, layout: SeatLayout, micMode: MicMode,
+  speakSeconds: number | null, ready: boolean, pending?: string,
+): RoomFormat => ({
+  id: `${theme}.${key}`, theme, label, desc, layout, micMode, seatCount: LAYOUT_SEATS[layout], speakSeconds, ready,
+  ...(pending ? { pending } : {}),
+});
+
+export const ROOM_FORMATS: Record<RoomType, RoomFormat[]> = {
+  prayer: [
+    f('prayer', 'together', '同心祷告会', '按议程逐项祷告，主持请弟兄姊妹上麦', 'circle', 'request', null, true),
+    f('prayer', 'relay', '接力祷告', '举手排队，轮到谁谁上麦，每人 3 分钟，到时自动请下一位', 'circle', 'queue', 180, true),
+    f('prayer', 'silent', '安静祷告', '不开麦，全房一个共同计时，各自默祷，结束时一起说阿们', 'small', 'invite', null, false, 'V-08'),
+  ],
+  praise: [
+    f('praise', 'worship', '诗歌敬拜', '领唱带领，歌词按段同步到每个人的屏幕', 'worship', 'invite', null, false, 'V-09'),
+    f('praise', 'share', '点诗分享', '排麦上台，说一首诗歌和它对你的意义，可以清唱一段', 'worship', 'queue', 300, true),
+  ],
+  bible: [
+    f('bible', 'together', '共读', '主持带读，跟随的人自动翻到同一处，一人朗读大家跟着看', 'circle', 'free', null, true),
+    f('bible', 'rotation', '轮流读经', '经节按顺序分给台上的人，读到谁谁的经节高亮', 'circle', 'queue', null, false, 'V-09'),
+    f('bible', 'memory', '背经接龙', '隐藏经文，台上的人按顺序背一节，主持确认后显示', 'circle', 'queue', null, false, 'V-09'),
+  ],
+  study: [
+    f('study', 'inductive', '归纳查经', '观察 → 解释 → 应用，每步一张问题卡，先安静读再分享', 'circle', 'request', null, false, 'V-11'),
+  ],
+  preaching: [
+    f('preaching', 'sermon', '讲道', '讲员上台，提纲同步高亮，最后文字提问与问答', 'podium', 'invite', null, false, 'V-10'),
+    f('preaching', 'lecture', '专题讲座', '讲员分享专题，听众文字提问、投「我也想问」', 'podium', 'invite', null, false, 'V-10'),
+    f('preaching', 'testimony', '见证会', '分享者排麦，每人 5 分钟，主持回应后请下一位', 'podium', 'queue', 300, true),
+  ],
+  fellowship: [
+    f('fellowship', 'circle', '圆桌交通', '8 个麦位自由上下，像围坐聊天', 'circle', 'free', null, true),
+    f('fellowship', 'icebreak', '破冰话题', '主持抽话题卡，台上轮流回答', 'circle', 'queue', 120, false, 'V-11'),
+    f('fellowship', 'thanks', '感恩分享', '在分享墙写下感恩，也可以举手上麦分享', 'circle', 'request', null, true),
+  ],
+  devotion: [
+    f('devotion', 'morning', '晨更', '诗篇朗读 → 安静 → 感恩祷告 → 一起读主祷文', 'small', 'invite', null, false, 'V-11'),
+    f('devotion', 'lectio', '默想读经', '同一段经文读三遍，每遍后安静默想，再简短分享', 'small', 'invite', null, false, 'V-11'),
+    f('devotion', 'examen', '省察祷告', '感恩 → 求光照 → 回顾一天 → 认罪 → 展望', 'small', 'invite', null, false, 'V-11'),
+  ],
+  classroom: [
+    f('classroom', 'qa', '答疑时间', '学员文字提问，老师选题回答，可请提问人上麦追问', 'podium', 'request', null, false, 'V-06 提问'),
+    f('classroom', 'reading', '读书会', '围绕一本书分享读后所得，举手上麦', 'circle', 'request', null, true),
+  ],
+  mission: [
+    f('mission', 'field', '禾场分享', '宣教士分享近况，大家文字提问，一起为工场祷告', 'podium', 'invite', null, false, 'V-11 安全模式'),
+    f('mission', 'intercede', '宣教代祷', '代祷事项上墙，台上接力为工场祷告', 'podium', 'queue', 180, false, 'V-11 安全模式'),
+  ],
+};
+
+/** 某主题此刻能开的形式（只含已接通的）。 */
+export function readyFormats(theme: RoomType): RoomFormat[] {
+  return (ROOM_FORMATS[theme] ?? []).filter(x => x.ready);
+}
+
+/** 开房 / 切换主题时能选的主题：至少有一种已接通的形式。 */
+export function creatableThemes(): RoomType[] {
+  return THEME_ORDER.filter(t => readyFormats(t).length > 0);
+}
+
+export function isCreatableTheme(theme: RoomType): boolean {
+  return readyFormats(theme).length > 0;
+}
+
+/** 主题的默认形式：第一种已接通的；一个都没有时 null。 */
+export function defaultFormat(theme: RoomType): RoomFormat | null {
+  return readyFormats(theme)[0] ?? null;
+}
+
+export function findFormat(id: string | null | undefined): RoomFormat | null {
+  if (!id) return null;
+  const theme = id.split('.')[0] as RoomType;
+  return ROOM_FORMATS[theme]?.find(x => x.id === id) ?? null;
+}
+
+/** 形式 → 台上设置（主持开场时发 set_config）。 */
+export function stageConfigOf(format: RoomFormat): { micMode: MicMode; seatCount: number; speakSeconds: number | null } {
+  return { micMode: format.micMode, seatCount: format.seatCount, speakSeconds: format.speakSeconds };
+}

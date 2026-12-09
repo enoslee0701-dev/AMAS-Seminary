@@ -18,7 +18,7 @@ import StageSection from './stage/StageSection';
 import StageControls from './stage/StageControls';
 import type { StagePerson } from './stage/StageGrid';
 import { useSharedReading } from './useSharedReading';
-import { INITIAL_BIBLE_DATA, THEME_CONFIGS } from './constants';
+import { INITIAL_BIBLE_DATA, ROOM_BACKGROUND, THEME_CONFIGS } from './constants';
 import type { BibleChapter, Room, RoomType } from './types';
 import BibleSelectorModal, { type BibleBook } from './modals/BibleSelectorModal';
 import PasswordSettingsModal from './modals/PasswordSettingsModal';
@@ -56,14 +56,6 @@ export interface VoiceRoomOverlayProps {
   currentUserId?: string | null;
 }
 
-const BACKGROUND: Record<RoomType, string> = {
-  // 祷告室为浅色晨光版，底色与 PrayerRoomPanel 的 C.page 一致
-  prayer: 'bg-gold-50',
-  praise: 'bg-gradient-to-b from-amber-950 via-slate-900 to-black',
-  bible: 'bg-gradient-to-b from-slate-900 via-slate-900 to-black',
-  fellowship: 'bg-gradient-to-b from-emerald-950 via-slate-900 to-black',
-  preaching: 'bg-gradient-to-b from-purple-950 via-slate-900 to-black',
-};
 
 /**
  * 房间。五种房间共用外壳，各自的内容在自己的组件里。
@@ -758,7 +750,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
 
     return createPortal(
       // max-w-md mx-auto：与 App 其余全屏视图一致，桌面宽度下不横铺。
-      <div className={`fixed inset-0 z-[9999] max-w-md mx-auto ${BACKGROUND[currentType]} animate-fade-in flex flex-col ${isPrayerRoom ? '' : 'text-white'} h-[100dvh]`}>
+      <div className={`fixed inset-0 z-[9999] max-w-md mx-auto ${ROOM_BACKGROUND[currentType]} animate-fade-in flex flex-col ${isPrayerRoom ? '' : 'text-white'} h-[100dvh]`}>
         {isPrayerRoom ? (
           <div className="flex-1 min-h-0 relative w-full overflow-hidden flex flex-col">
             <PrayerRoomPanel

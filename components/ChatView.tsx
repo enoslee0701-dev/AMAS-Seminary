@@ -16,6 +16,7 @@ import { MOCK_COURSES } from '../constants';   // MOCK_USER 只是个没人用�
 import { THEME_CONFIGS } from './VoiceRoom';
 import { loadChatMessages, saveChatMessages, CHAT_SAVE_FAILED_MESSAGE } from '../services/chatMessages';
 import type { Room, RoomType } from './VoiceRoom';
+import { creatableThemes } from './VoiceRoom/themes/catalog';
 import { initialAvatar } from '../services/imageFallback';
 import { putImageDataURI, useImageUrl } from '../services/imageStore';
 
@@ -47,7 +48,9 @@ interface Message {
  * 否则每点一次就是一间新房。
  */
 const RoomInviteBubble: React.FC<{ msg: Message; onJoinRoom?: (room: Room) => void }> = ({ msg, onJoinRoom }) => {
-  const type: RoomType = (msg.meta?.type as RoomType) || 'fellowship';
+  /* 新版本可能发来本机还不认识的主题：一律按交通室画，不要因为查不到配置而整页崩掉。 */
+  const raw = msg.meta?.type as RoomType | undefined;
+  const type: RoomType = raw && THEME_CONFIGS[raw] ? raw : 'fellowship';
   const cfg = THEME_CONFIGS[type];
   const label = msg.meta?.label || msg.content || '语音房间';
   return (
@@ -271,6 +274,8 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
   }, []);
   const [roomName, setRoomName] = useState("");
   const [selectedRoomType, setSelectedRoomType] = useState<RoomType>('fellowship');
+  /** 只列此刻能开的主题（themes/catalog.ts）；与校友圈开房那条路同一个来源。 */
+  const chatThemes = creatableThemes();
 
   useEffect(() => {
     if (initialChatId) setActiveChatId(initialChatId);
@@ -735,7 +740,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                         <div className="mb-4">
                             <span id="chat-room-type-label" className="block text-xs font-bold text-slate-500 mb-2 ml-1">房间主题</span>
                             <div role="group" aria-labelledby="chat-room-type-label" className="grid grid-cols-2 gap-2">
-                                {(Object.keys(THEME_CONFIGS) as RoomType[]).map((type) => {
+                                {chatThemes.map((type, i) => {
                                     const cfg = THEME_CONFIGS[type];
                                     const on = selectedRoomType === type;
                                     return (
@@ -744,7 +749,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                                             type="button"
                                             onClick={() => setSelectedRoomType(type)}
                                             aria-pressed={on}
-                                            className={`flex items-center rounded-xl px-3 py-2.5 border-2 text-left transition-all active:scale-[0.98] ${type === 'fellowship' ? 'col-span-2' : ''} ${on ? 'bg-emerald-50 border-emerald-500' : 'bg-white border-slate-100'}`}
+                                            className={`flex items-center rounded-xl px-3 py-2.5 border-2 text-left transition-all active:scale-[0.98] ${chatThemes.length % 2 === 1 && i === chatThemes.length - 1 ? 'col-span-2' : ''} ${on ? 'bg-emerald-50 border-emerald-500' : 'bg-white border-slate-100'}`}
                                         >
                                             <span className={`w-8 h-8 rounded-xl flex items-center justify-center mr-2.5 shrink-0 ${on ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-600'}`}>
                                                 <cfg.icon size={16} />
