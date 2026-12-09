@@ -35,6 +35,8 @@ export interface Room {
   notice?: string;
   /** V-12 房主选了在大厅「正在进行」显示。宣教分享永不显示。 */
   listed?: boolean;
+  /** V-20 开房时在「高级设置」里改过的台上设置（没改就不带，按形式的默认）。房主第一次进房时用。 */
+  stageConfig?: { micMode: 'free' | 'request' | 'queue' | 'invite'; seatCount: number; speakSeconds: number | null };
 }
 
 export interface BibleChapter {

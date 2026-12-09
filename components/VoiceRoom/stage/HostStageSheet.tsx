@@ -6,7 +6,7 @@ import type { RoomStage } from './useRoomStage';
 import type { StagePerson } from './StageGrid';
 import { runStage } from './stageActions';
 import type { RoomType } from '../types';
-import { matchFormat, readyFormats, stageConfigOf, SILENT_PRAYER_LABEL, LAYOUT_LABEL } from '../themes/catalog';
+import { matchFormat, readyFormats, stageConfigOf, SILENT_PRAYER_LABEL, LAYOUT_LABEL, MIC_MODE_CHOICES, SPEAK_CHOICES } from '../themes/catalog';
 
 /**
  * 语音房 2.0 · 主持的「管理」面板（V-05）。设计文档 §6.4 权限矩阵里主持的那一列。
@@ -31,10 +31,8 @@ interface Props {
 
 const SILENT_MINUTES = [5, 10, 15];
 
-const MODES: MicMode[] = ['request', 'free', 'queue', 'invite'];
-const SPEAK: { label: string; sec: number | null }[] = [
-  { label: '不计时', sec: null }, { label: '1 分钟', sec: 60 }, { label: '3 分钟', sec: 180 }, { label: '5 分钟', sec: 300 },
-];
+const MODES = MIC_MODE_CHOICES;
+const SPEAK = SPEAK_CHOICES;
 const TIMERS: { label: string; sec: number }[] = [
   { label: '安静 1 分钟', sec: 60 }, { label: '安静 3 分钟', sec: 180 }, { label: '安静 5 分钟', sec: 300 }, { label: '安静 10 分钟', sec: 600 },
 ];

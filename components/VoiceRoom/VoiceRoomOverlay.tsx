@@ -291,10 +291,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     useEffect(() => {
       if (!isHost || !isStageManager || !stage.view || openedFor.current === activeVoiceRoom.id) return;
       openedFor.current = activeVoiceRoom.id;
-      const cfg = openingConfig(currentType, activeVoiceRoom.format, stage.view.stage);
+      const cfg = openingConfig(currentType, activeVoiceRoom.format, stage.view.stage, activeVoiceRoom.stageConfig);
       if (cfg) void runStage(stage, { type: 'set_config', ...cfg }, showToast, { withRevision: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isHost, isStageManager, stage.view, activeVoiceRoom.id, activeVoiceRoom.format, currentType]);
+    }, [isHost, isStageManager, stage.view, activeVoiceRoom.id, activeVoiceRoom.format, activeVoiceRoom.stageConfig, currentType]);
 
     /** V-12 房主把本场资料报给大厅「正在进行」（只在服务器内存）。宣教分享服务器永不列出；房主没选显示的只给成员看。 */
     const profileWarned = useRef(false);

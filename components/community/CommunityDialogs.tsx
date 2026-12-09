@@ -5,7 +5,10 @@ import { press } from '../ui/press';
 import { features } from '../../services/features';
 import { initialAvatar } from '../../services/imageFallback';
 import { THEME_CONFIGS, type RoomType } from '../VoiceRoom';
-import { creatableThemes, defaultFormat, readyFormats, type RoomFormat } from '../VoiceRoom/themes/catalog';
+import {
+  creatableThemes, defaultFormat, readyFormats, stageConfigOf, findFormat, validStageSetup,
+  MIC_MODE_CHOICES, SEAT_CHOICES, SPEAK_CHOICES, type RoomFormat, type StageSetup,
+} from '../VoiceRoom/themes/catalog';
 import { MIC_MODE_LABEL } from '../../services/stageService';
 import { SAFETY_LIMIT, SAFETY_PASSWORD_LENGTH, needsSafetyMode, validSafetyPassword } from '../VoiceRoom/formats/missionSafety';
 import type { CommunityPost, Conversation, Liker } from './data';
@@ -128,11 +131,19 @@ export interface RoomDraft {
   listed: boolean;
   /** 只有宣教分享（安全模式）带，6 位数字。 */
   password?: string;
+  /** V-20 高级设置改过才带：麦位数、上麦方式、每人时长（与形式默认不同）。 */
+  stage?: StageSetup;
 }
 
 const NOTICE_MAX = 140;
-const formatMeta = (f: RoomFormat) =>
-  `${f.seatCount} 个麦位 · ${MIC_MODE_LABEL[f.micMode]}${f.speakSeconds ? ` · 每人 ${Math.round(f.speakSeconds / 60)} 分钟` : ''}`;
+const setupMeta = (c: StageSetup) =>
+  `${c.seatCount} 个麦位 · ${MIC_MODE_LABEL[c.micMode]}${c.speakSeconds ? ` · 每人 ${Math.round(c.speakSeconds / 60)} 分钟` : ''}`;
+const formatMeta = (f: RoomFormat) => setupMeta(stageConfigOf(f));
+const sameSetup = (a: StageSetup, b: StageSetup) =>
+  a.micMode === b.micMode && a.seatCount === b.seatCount && (a.speakSeconds ?? null) === (b.speakSeconds ?? null);
+const CHIP = (on: boolean) => (on
+  ? 'min-h-[44px] px-3 rounded-full border border-navy-900 bg-blue-50 text-sm font-bold text-navy-900'
+  : 'min-h-[44px] px-3 rounded-full border border-slate-300 text-sm text-slate-800');
 
 /**
  * 开房三步（V-12）：选主题 → 选聚会形式（带默认麦位、上麦方式、计时）→ 填名称、公告、是否在大厅显示。
@@ -150,9 +161,20 @@ export const CreateRoomDialog: React.FC<{
   const [notice, setNotice] = useState('');
   const [listed, setListed] = useState(true);
   const [password, setPassword] = useState('');
+  /** V-20 高级设置（可不改）：null = 按形式默认。换主题、换形式都回到默认。 */
+  const [advanced, setAdvanced] = useState(false);
+  const [custom, setCustom] = useState<StageSetup | null>(null);
   const safety = needsSafetyMode(type);
   const formats = readyFormats(type);
-  const pickType = (t: RoomType) => { setType(t); setFormatId(defaultFormat(t)?.id ?? ''); };
+  const picked = findFormat(formatId);
+  const base = picked ? stageConfigOf(picked) : null;
+  const setup = custom ?? base;
+  const tweak = (p: Partial<StageSetup>) => {
+    if (!setup) return;
+    setCustom(validStageSetup({ ...setup, ...p }) ?? setup);
+  };
+  const pickType = (t: RoomType) => { setType(t); setFormatId(defaultFormat(t)?.id ?? ''); setCustom(null); };
+  const pickFormat = (id: string) => { setFormatId(id); setCustom(null); };
   const ok = Boolean(name.trim()) && Boolean(formatId) && (!safety || validSafetyPassword(password));
   const submit = () => {
     if (!ok) return;
@@ -161,6 +183,7 @@ export const CreateRoomDialog: React.FC<{
       ...(notice.trim() ? { notice: notice.trim() } : {}),
       listed: safety ? false : listed,
       ...(safety ? { password } : {}),
+      ...(custom && base && !sameSetup(custom, base) ? { stage: custom } : {}),
     });
   };
   const footer = step === 1
@@ -206,7 +229,7 @@ export const CreateRoomDialog: React.FC<{
             {formats.map(f => {
               const on = formatId === f.id;
               return (
-                <button key={f.id} type="button" aria-pressed={on} onClick={() => setFormatId(f.id)}
+                <button key={f.id} type="button" aria-pressed={on} onClick={() => pickFormat(f.id)}
                   className={`rounded-xl border px-4 py-3 text-left ${on ? 'border-navy-900 bg-blue-50' : 'border-slate-300'}`}>
                   <span className={`block text-[16px] ${on ? 'font-bold text-navy-900' : 'font-bold text-slate-900'}`}>{f.label}</span>
                   <span className="block text-[14px] text-slate-700 mt-0.5">{f.desc}</span>
@@ -215,6 +238,43 @@ export const CreateRoomDialog: React.FC<{
               );
             })}
           </div>
+          {/* V-20 §6.2 高级设置（可不改）：麦位数、上麦方式、每人发言时长。 */}
+          <button type="button" aria-expanded={advanced} onClick={() => setAdvanced(a => !a)}
+            className="mt-3 min-h-[44px] text-[14px] font-bold text-navy-900">
+            {advanced ? '收起高级设置' : '高级设置（可不改）'}
+          </button>
+          {advanced && setup && (
+            <div className="mt-1 rounded-xl border border-slate-200 p-3 flex flex-col gap-3">
+              <div className="flex items-center gap-2">
+                <label htmlFor="create-room-seats" className="text-[14px] font-bold text-slate-700">发言麦位</label>
+                <select id="create-room-seats" value={setup.seatCount} onChange={e => tweak({ seatCount: Number(e.target.value) })}
+                  className="min-h-[44px] rounded-xl border border-slate-300 px-2 text-base text-slate-900">
+                  {SEAT_CHOICES.map(n => <option key={n} value={n}>{n} 个</option>)}
+                </select>
+                <span className="text-[12px] text-slate-600">（不含主持位）</span>
+              </div>
+              <div role="group" aria-label="上麦方式" className="flex flex-wrap gap-2">
+                {MIC_MODE_CHOICES.map(m => (
+                  <button key={m} type="button" aria-pressed={setup.micMode === m} className={CHIP(setup.micMode === m)}
+                    onClick={() => tweak({ micMode: m, speakSeconds: m === 'queue' ? setup.speakSeconds : null })}>{MIC_MODE_LABEL[m]}</button>
+                ))}
+              </div>
+              {setup.micMode === 'queue' && (
+                <div role="group" aria-label="每人发言时长" className="flex flex-wrap gap-2">
+                  {SPEAK_CHOICES.map(o => (
+                    <button key={o.label} type="button" aria-pressed={(setup.speakSeconds ?? null) === o.sec} className={CHIP((setup.speakSeconds ?? null) === o.sec)}
+                      onClick={() => tweak({ speakSeconds: o.sec })}>{o.label}</button>
+                  ))}
+                </div>
+              )}
+              <p className="text-[12px] text-slate-600">
+                现在：{setupMeta(setup)}
+                {custom && base && !sameSetup(custom, base) && (
+                  <button type="button" onClick={() => setCustom(null)} className="ml-2 min-h-[44px] font-bold text-navy-900">恢复这种形式的默认</button>
+                )}
+              </p>
+            </div>
+          )}
           <p className="mt-3 text-[12px] text-slate-600">进房后主持随时可以在「管理」里改麦位数、上麦方式和计时。</p>
         </fieldset>
       )}

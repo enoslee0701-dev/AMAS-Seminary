@@ -127,6 +127,30 @@ export function matchFormat(theme: RoomType, cfg: { micMode: MicMode; seatCount:
 /** 安静祷告的共同计时名称（SilentPrayer 按它认出「这是安静祷告」）。 */
 export const SILENT_PRAYER_LABEL = '安静祷告';
 
+/** 台上设置：上麦方式、发言麦位数、排麦时每人时长。 */
+export interface StageSetup { micMode: MicMode; seatCount: number; speakSeconds: number | null }
+
+/** 主持能选的上麦方式（管理面板、开房高级设置同一份）。 */
+export const MIC_MODE_CHOICES: MicMode[] = ['request', 'free', 'queue', 'invite'];
+/** 排麦时每人发言时长的选项。 */
+export const SPEAK_CHOICES: { label: string; sec: number | null }[] = [
+  { label: '不计时', sec: null }, { label: '1 分钟', sec: 60 }, { label: '3 分钟', sec: 180 }, { label: '5 分钟', sec: 300 },
+];
+/** 发言麦位数的选项（与 backend/src/stage/engine.ts 的 STAGE_LIMITS.minSeats..maxSeats 一致）。 */
+export const SEAT_CHOICES: number[] = [1, 2, 3, 4, 5, 6, 7, 8];
+
+/** 开房高级设置存在本机的房间里，进房时才用：读回来要再核一遍，不合法当没设。不排麦时不带时长。 */
+export function validStageSetup(x: unknown): StageSetup | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as Record<string, unknown>;
+  const micMode = o.micMode as MicMode;
+  if (!MIC_MODE_CHOICES.includes(micMode)) return null;
+  if (typeof o.seatCount !== 'number' || !SEAT_CHOICES.includes(o.seatCount)) return null;
+  const sec = o.speakSeconds ?? null;
+  if (!SPEAK_CHOICES.some(c => c.sec === sec)) return null;
+  return { micMode, seatCount: o.seatCount, speakSeconds: micMode === 'queue' ? (sec as number | null) : null };
+}
+
 /** 形式 → 台上设置（主持开场时发 set_config）。 */
 export function stageConfigOf(format: RoomFormat): { micMode: MicMode; seatCount: number; speakSeconds: number | null } {
   return { micMode: format.micMode, seatCount: format.seatCount, speakSeconds: format.speakSeconds };
@@ -140,11 +164,13 @@ export function stageConfigOf(format: RoomFormat): { micMode: MicMode; seatCount
 export function openingConfig(
   theme: RoomType, formatId: string | undefined | null,
   stage: { revision: number; config: { micMode: MicMode; seatCount: number; speakSeconds: number | null } },
+  /** V-20 开房时在「高级设置」里改过的台上设置；合法才用，否则按形式的默认。 */
+  override?: unknown,
 ): { micMode: MicMode; seatCount: number; speakSeconds: number | null } | null {
   if (!formatId || stage.revision !== 1) return null;
   const f = findFormat(formatId);
   if (!f || f.theme !== theme || !f.ready) return null;
-  const want = stageConfigOf(f);
+  const want = validStageSetup(override) ?? stageConfigOf(f);
   const c = stage.config;
   if (c.micMode === want.micMode && c.seatCount === want.seatCount && (c.speakSeconds ?? null) === (want.speakSeconds ?? null)) return null;
   return want;

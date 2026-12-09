@@ -485,6 +485,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
       password,
       // V-12：聚会形式、公告、是否在大厅显示。房主进房后由房间页按形式设台上、上报大厅。
       format: draft.format, notice: draft.notice, listed: draft.listed,
+      // V-20：开房时改过的台上设置（高级设置）；没改就不带。
+      ...(draft.stage ? { stageConfig: draft.stage } : {}),
     };
     /* V-11b 宣教分享（安全模式）：密码先登记到服务器、服务器确认有密码，才开房。
        登记不上就不开——不能回落成「只在本机有密码」的房间。 */
