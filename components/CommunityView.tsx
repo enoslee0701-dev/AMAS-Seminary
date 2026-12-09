@@ -962,7 +962,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
             
             {/* Rooms View */}
             {activeTab === 'rooms' && (
-                <RoomsTab rooms={displayRooms} onJoin={handleJoinRoom} onCreate={() => setShowCreateRoom(true)} liveNow={<LiveNowSection onJoin={handleJoinRoom} />} />
+                <RoomsTab rooms={displayRooms} onJoin={handleJoinRoom} onCreate={() => setShowCreateRoom(true)} liveNow={theme => <LiveNowSection theme={theme} onJoin={handleJoinRoom} />} />
             )}
 
             {/* Feed View */}

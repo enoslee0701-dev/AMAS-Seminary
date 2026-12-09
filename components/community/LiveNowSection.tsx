@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Lock, RefreshCw } from 'lucide-react';
 import { THEME_CONFIGS } from '../VoiceRoom/constants';
 import { findFormat } from '../VoiceRoom/themes/catalog';
-import type { Room } from '../VoiceRoom/types';
+import type { Room, RoomType } from '../VoiceRoom/types';
 import { fetchLiveRooms, type LiveRoom } from '../../services/liveDirectoryService';
 
 /**
@@ -30,9 +30,11 @@ export function liveRoomToRoom(r: LiveRoom): Room | null {
 
 interface Props {
   onJoin: (room: Room) => void;
+  /** 大厅筛选的主题（null = 全部）。按主题向服务器要，不在本机从前 50 间里筛（会漏）。 */
+  theme?: RoomType | null;
 }
 
-const LiveNowSection: React.FC<Props> = ({ onJoin }) => {
+const LiveNowSection: React.FC<Props> = ({ onJoin, theme = null }) => {
   const [rooms, setRooms] = useState<LiveRoom[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'off'>('loading');
   const [error, setError] = useState('');
@@ -40,7 +42,7 @@ const LiveNowSection: React.FC<Props> = ({ onJoin }) => {
 
   const refresh = useCallback(async () => {
     const my = ++seq.current;
-    const r = await fetchLiveRooms();
+    const r = await fetchLiveRooms(theme ?? undefined);
     if (my !== seq.current) return;
     if (r.ok === false) {
       if (r.code === 'NOT_CONFIGURED') { setState('off'); return; }
@@ -50,7 +52,7 @@ const LiveNowSection: React.FC<Props> = ({ onJoin }) => {
     }
     setRooms(r.value);
     setState('ready');
-  }, []);
+  }, [theme]);
 
   useEffect(() => {
     void refresh();
@@ -61,6 +63,8 @@ const LiveNowSection: React.FC<Props> = ({ onJoin }) => {
   }, [refresh]);
 
   if (state === 'off') return null;
+  /* 刚换主题、新结果还没回来时，旧结果里别的主题先不显示。 */
+  const list = theme ? rooms.filter(r => r.theme === theme) : rooms;
 
   return (
     <section aria-labelledby="live-now-title" className="mb-4">
@@ -76,12 +80,14 @@ const LiveNowSection: React.FC<Props> = ({ onJoin }) => {
       {state === 'error' && (
         <p role="status" className="px-1 text-sm text-slate-600">{error}。现在看不到正在进行的房间。</p>
       )}
-      {state === 'ready' && rooms.length === 0 && (
-        <p className="px-1 text-sm text-slate-600">现在没有正在进行的公开房间。可以进下面的公共房间，或自己开一间。</p>
+      {state === 'ready' && list.length === 0 && (
+        <p className="px-1 text-sm text-slate-600">
+          {theme ? `现在没有正在进行的${THEME_CONFIGS[theme].label}。` : '现在没有正在进行的公开房间。可以进下面的公共房间，或自己开一间。'}
+        </p>
       )}
-      {state === 'ready' && rooms.length > 0 && (
+      {state === 'ready' && list.length > 0 && (
         <ul className="flex flex-col gap-2">
-          {rooms.map(r => {
+          {list.map(r => {
             const room = liveRoomToRoom(r);
             if (!room) return null;
             const cfg = THEME_CONFIGS[r.theme];
