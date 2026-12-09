@@ -28,11 +28,29 @@ interface Props {
   /** 已经 join（建了 membership）。没 join 之前读分享一律 403，所以先不读。 */
   ready: boolean;
   showToast: (msg: string) => void;
+  /**
+   * mission = 宣教分享房的代祷墙（V-11b，§5.9）：同一套机制，换标题与提示；默认匿名；
+   * 输入框上方始终提醒「不要写真实地名、人名」。
+   */
+  variant?: 'fellowship' | 'mission';
 }
 
 const MAX_TEXT = 500;
 
-const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
+const COPY = {
+  fellowship: {
+    title: '分享墙', placeholder: '分享这周的生活点滴或一件感恩的事', field: '分享内容', empty: '还没有人分享。',
+    note: '分享仅本房间成员可见，发布者可随时删除。请勿填写他人的病历、住址等敏感信息。',
+  },
+  mission: {
+    title: '代祷墙', placeholder: '写下工场的代祷事项', field: '代祷事项', empty: '还没有代祷事项。',
+    note: '代祷事项仅本房间成员可见，发布者可随时删除；但挡不住有人截屏或转述。',
+  },
+} as const;
+
+const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast, variant = 'fellowship' }) => {
+  const copy = COPY[variant];
+  const anonDefault = variant === 'mission';
   const backend = isPrayerBackendConfigured();
   const [shares, setShares] = useState<PrayerShare[]>([]);
   const [isManager, setIsManager] = useState(false);
@@ -41,7 +59,7 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
   const [loaded, setLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [draft, setDraft] = useState('');
-  const [anonymous, setAnonymous] = useState(false);
+  const [anonymous, setAnonymous] = useState(anonDefault);
   const [posting, setPosting] = useState(false);
   const [reportFor, setReportFor] = useState<string | null>(null);
   /** 换房间 / 卸载后到达的旧响应不许写进来。 */
@@ -93,7 +111,7 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
       return;
     }
     idem.current = null;
-    setDraft(''); setAnonymous(false);
+    setDraft(''); setAnonymous(anonDefault);
     showToast('已发布，仅本房间成员可见');
     void refresh();
   };
@@ -147,24 +165,30 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
   const retry = (
     <button onClick={() => { void refresh(); }}
       className="mt-2 min-h-[44px] px-4 rounded-full bg-white/10 text-[12px] font-bold text-white active:scale-95">
-      重新加载分享墙
+      重新加载{copy.title}
     </button>
   );
 
   return (
-    <section aria-label="分享墙" className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-3">
-      <h3 className="text-[12px] font-bold tracking-wide text-white/70">分享墙</h3>
+    <section aria-label={copy.title} className="rounded-2xl border border-white/10 bg-white/5 px-3.5 py-3">
+      <h3 className="text-[12px] font-bold tracking-wide text-white/70">{copy.title}</h3>
 
       {!backend ? (
-        <p role="status" className="text-[12px] text-white/45 mt-2">分享墙需要连接服务器，当前未配置后端地址。</p>
+        <p role="status" className="text-[12px] text-white/45 mt-2">{copy.title}需要连接服务器，当前未配置后端地址。</p>
       ) : (
         <>
           <div className="mt-2.5">
+            {variant === 'mission' && (
+              <p id="mission-wall-warning" className="mb-2 text-[12px] font-bold text-amber-200">
+                不要写真实地名、人名、机构名，用「某地」「某弟兄」代替。
+              </p>
+            )}
             <textarea
               value={draft}
               onChange={e => setDraft(e.target.value.slice(0, MAX_TEXT))}
-              placeholder="分享这周的生活点滴或一件感恩的事"
-              aria-label="分享内容"
+              placeholder={copy.placeholder}
+              aria-label={copy.field}
+              aria-describedby={variant === 'mission' ? 'mission-wall-warning' : undefined}
               rows={2}
               className="w-full rounded-xl bg-black/20 border border-white/10 px-3 py-2 text-[14px] text-white placeholder-white/30 outline-none focus:border-white/25 resize-none"
             />
@@ -182,7 +206,7 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
 
           {loadFailed && shares.length > 0 && (
             <div className="mt-2">
-              <p className="text-[12px] text-white/45">分享墙刷新失败，下面是上次取到的内容。</p>
+              <p className="text-[12px] text-white/45">{copy.title}刷新失败，下面是上次取到的内容。</p>
               {retry}
             </div>
           )}
@@ -191,11 +215,11 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
             <div className="mt-3 text-center">
               {loadFailed ? (
                 <>
-                  <p role="status" className="text-[12px] text-white/55">分享墙没有加载出来，现在看不到房间里的分享。</p>
+                  <p role="status" className="text-[12px] text-white/55">{copy.title}没有加载出来，现在看不到房间里的{variant === 'mission' ? '代祷事项' : '分享'}。</p>
                   {retry}
                 </>
               ) : (
-                <p className="text-[12px] text-white/45">{loaded ? '还没有人分享。' : '正在加载…'}</p>
+                <p className="text-[12px] text-white/45">{loaded ? copy.empty : '正在加载…'}</p>
               )}
             </div>
           ) : (
@@ -259,7 +283,7 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
           )}
 
           <p className="text-[12px] leading-relaxed mt-2 text-center text-white/35">
-            分享仅本房间成员可见，发布者可随时删除。请勿填写他人的病历、住址等敏感信息。
+            {copy.note}
           </p>
         </>
       )}

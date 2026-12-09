@@ -6,6 +6,7 @@ import { features } from '../../services/features';
 import { initialAvatar } from '../../services/imageFallback';
 import { THEME_CONFIGS, type RoomType } from '../VoiceRoom';
 import { creatableThemes } from '../VoiceRoom/themes/catalog';
+import { SAFETY_LIMIT, SAFETY_PASSWORD_LENGTH, needsSafetyMode, validSafetyPassword } from '../VoiceRoom/formats/missionSafety';
 import type { CommunityPost, Conversation, Liker } from './data';
 
 /** 校友圈里的小弹窗。外壳统一用 components/ui/Dialog。 */
@@ -115,16 +116,23 @@ export const ImageViewer: React.FC<{ src: string; onClose: () => void }> = ({ sr
 
 /* 没有「私密房间」开关：进房校验在断网时会回落到本机比对，
    不能对外宣称私密。房主建好房后可以在房间设置里设密码。 */
-export const CreateRoomDialog: React.FC<{ onClose: () => void; onCreate: (name: string, type: RoomType) => void }> = ({ onClose, onCreate }) => {
+export const CreateRoomDialog: React.FC<{
+  onClose: () => void;
+  /** 宣教分享（安全模式）一定带 6 位数字密码；其它主题不带。 */
+  onCreate: (name: string, type: RoomType, password?: string) => void;
+}> = ({ onClose, onCreate }) => {
   const [name, setName] = useState('');
   const [type, setType] = useState<RoomType>('fellowship');
+  const [password, setPassword] = useState('');
+  const safety = needsSafetyMode(type);
+  const ok = Boolean(name.trim()) && (!safety || validSafetyPassword(password));
   return (
     <Dialog
       title="开启新房间"
       onClose={onClose}
-      footer={<button type="submit" form="create-room" disabled={!name.trim()} className={PRIMARY}>开启</button>}
+      footer={<button type="submit" form="create-room" disabled={!ok} className={PRIMARY}>开启</button>}
     >
-      <form id="create-room" onSubmit={e => { e.preventDefault(); if (name.trim()) onCreate(name.trim(), type); }}>
+      <form id="create-room" onSubmit={e => { e.preventDefault(); if (ok) onCreate(name.trim(), type, safety ? password : undefined); }}>
         <label htmlFor="create-room-name" className="block text-[14px] font-bold text-slate-700 mb-2">房间名称</label>
         <input
           id="create-room-name"
@@ -156,6 +164,28 @@ export const CreateRoomDialog: React.FC<{ onClose: () => void; onCreate: (name: 
             })}
           </div>
         </fieldset>
+        {/* V-11b 宣教分享 = 安全模式：必须设密码；密码先登记到服务器才开房（CommunityView.handleCreateRoom）。 */}
+        {safety && (
+          <div className="mt-5 rounded-xl bg-cyan-50 border border-cyan-200 p-4">
+            <label htmlFor="create-room-password" className="block text-[14px] font-bold text-slate-700 mb-2">
+              房间密码（{SAFETY_PASSWORD_LENGTH} 位数字，必填）
+            </label>
+            <input
+              id="create-room-password"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={password}
+              onChange={e => setPassword(e.target.value.replace(/[^0-9]/g, '').slice(0, SAFETY_PASSWORD_LENGTH))}
+              maxLength={SAFETY_PASSWORD_LENGTH}
+              aria-describedby="create-room-safety"
+              className="w-full min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 tracking-widest"
+            />
+            <p id="create-room-safety" className="mt-2 text-[14px] text-slate-700 leading-relaxed">
+              宣教分享房是安全模式：进房要密码，由服务器核对；不能分享到校友圈，也不能取消密码。{SAFETY_LIMIT}
+            </p>
+          </div>
+        )}
       </form>
     </Dialog>
   );

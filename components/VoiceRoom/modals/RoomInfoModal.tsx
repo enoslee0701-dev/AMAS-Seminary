@@ -8,7 +8,8 @@ interface Props {
   isHost: boolean;
   onClose: () => void;
   onGuide: () => void;
-  onShare: () => void;
+  /** 不传 = 这间房不能分享到校友圈（宣教分享房安全模式）。 */
+  onShare?: () => void;
   onTheme: () => void;
   onPassword: () => void;
   /** 只有开放了 AI 语音牧师才传。 */
@@ -39,7 +40,7 @@ const RoomInfoModal: React.FC<Props> = ({
     >
       <div>
         <Row icon={HelpCircle} label="房间指南" onClick={onGuide} />
-        <Row icon={Share2} label="分享到校友圈" onClick={onShare} />
+        {onShare && <Row icon={Share2} label="分享到校友圈" onClick={onShare} />}
         {isHost && <Row icon={Palette} label="切换主题" onClick={onTheme} />}
         {isHost && <Row icon={Lock} label="房间密码" onClick={onPassword} />}
         {onPastor && <Row icon={Bot} label="AI 语音陪伴" onClick={onPastor} />}

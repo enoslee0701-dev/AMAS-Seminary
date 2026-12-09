@@ -7,7 +7,8 @@ import { createRoot, type Root } from 'react-dom/client';
  *
  *   9 种主题都有名字、图标、底色、说明和至少一种聚会形式；关怀室不在目录里（要等政策）。
  *   每种形式的麦位数 / 发言时长都在服务器 Stage 引擎允许的范围内。
- *   **只开放已接通的形式**：没有能用的形式的主题，开房 / 切换主题时都不出现；宣教分享在安全模式做完前不开放。
+ *   **只开放已接通的形式**：没有能用的形式的主题，开房 / 切换主题时都不出现。
+ *   宣教分享在安全模式做完前不开放——V-11b 做完后开放，且一律走安全模式（missionSafety.test.tsx）。
  */
 
 import { THEME_CONFIGS, ROOM_BACKGROUND } from '../../../components/VoiceRoom/constants';
@@ -16,6 +17,7 @@ import {
 } from '../../../components/VoiceRoom/themes/catalog';
 import { CreateRoomDialog } from '../../../components/community/CommunityDialogs';
 import ThemeSwitcherModal from '../../../components/VoiceRoom/modals/ThemeSwitcherModal';
+import { needsSafetyMode } from '../../../components/VoiceRoom/formats/missionSafety';
 import type { RoomType } from '../../../components/VoiceRoom/types';
 
 const ALL: RoomType[] = ['prayer', 'praise', 'bible', 'study', 'preaching', 'fellowship', 'devotion', 'classroom', 'mission'];
@@ -86,9 +88,11 @@ describe('★ 只开放已接通的形式', () => {
     }
   });
 
-  it('宣教分享在安全模式做完之前不能开房', () => {
-    expect(creatableThemes()).not.toContain('mission');
-    expect(readyFormats('mission')).toEqual([]);
+  it('宣教分享：安全模式做完（V-11b）才开放，且一律走安全模式', () => {
+    // V-01 时这里断言「不能开房」，那是等 V-11b 的临时闸；V-11b 起改为：能开，但必须走安全模式。
+    expect(creatableThemes()).toContain('mission');
+    expect(readyFormats('mission').length).toBeGreaterThan(0);
+    expect(needsSafetyMode('mission')).toBe(true);
   });
 
   it('原有 5 种主题仍然都能开房', () => {
@@ -118,11 +122,11 @@ describe('开房与切换主题只列能开的主题', () => {
   it('开房弹窗：列出能开的主题，没接通的不出现', async () => {
     await render(<CreateRoomDialog onClose={() => {}} onCreate={() => {}} />);
     expect(labels()).toEqual(creatableThemes().map(t => THEME_CONFIGS[t].label));
-    expect(labels()).not.toContain(THEME_CONFIGS.mission.label);
+    for (const t of THEME_ORDER) if (!readyFormats(t).length) expect(labels()).not.toContain(THEME_CONFIGS[t].label);
   });
 
   it('切换主题：只列能开的主题；当前主题即使暂未开放也留在列表里', async () => {
     await render(<ThemeSwitcherModal current="mission" onPick={() => {}} onClose={() => {}} />);
-    expect(labels()).toEqual([...creatableThemes(), 'mission'].map(t => THEME_CONFIGS[t as RoomType].label));
+    expect(labels()).toEqual([...new Set([...creatableThemes(), 'mission'])].map(t => THEME_CONFIGS[t as RoomType].label));
   });
 });

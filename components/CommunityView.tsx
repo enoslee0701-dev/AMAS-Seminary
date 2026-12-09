@@ -14,6 +14,7 @@ import CreateGroupModal from './community/CreateGroupModal';
 import UserFeed from './community/UserFeed';
 import type { Room, RoomType } from './VoiceRoom';
 import { registerRoom, validateRoomPassword, isBackendConfigured } from '../services/roomService';
+import { needsSafetyMode, registerSafetyRoom } from './VoiceRoom/formats/missionSafety';
 import { initialAvatar } from '../services/imageFallback';
 import { addCustomGroup } from '../services/customGroups';
 import { appendToChats } from '../services/chatMessages';
@@ -473,7 +474,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
 
   /* 建房弹窗没有「私密房间」开关，是故意的：进房密码在连不上服务器时会回落到本机明文比对，
      不能对外宣称私密（docs/VOICE_ROOMS_INVENTORY.md §3.4）。 */
-  const handleCreateRoom = (name: string, type: RoomType, password?: string) => {
+  const handleCreateRoom = async (name: string, type: RoomType, password?: string) => {
     const config = THEME_CONFIGS[type];
     const newRoom: Room = {
       id: `custom-${Date.now()}`, type, label: name,
@@ -481,6 +482,18 @@ const CommunityView: React.FC<CommunityViewProps> = ({
       action: 'voice', isCustom: true, hostId: 'me',
       password,
     };
+    /* V-11b 宣教分享（安全模式）：密码先登记到服务器、服务器确认有密码，才开房。
+       登记不上就不开——不能回落成「只在本机有密码」的房间。 */
+    if (needsSafetyMode(type)) {
+      const why = await registerSafetyRoom(newRoom.id, password, { backend: isBackendConfigured(), register: registerRoom });
+      if (why) { showToast(why); return; }
+      setMyRoom(newRoom);
+      setActiveVoiceRoom(newRoom);
+      setIsRoomMinimized(false);
+      setShowCreateRoom(false);
+      showToast('宣教分享房已开启（安全模式）');
+      return;
+    }
     setMyRoom(newRoom);
     setActiveVoiceRoom(newRoom);
     setIsRoomMinimized(false);
@@ -792,7 +805,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
         
         {showCreateMoment && <PostComposer courses={courses} onClose={() => setShowCreateMoment(false)} onPost={handleCreatePost} />}
         
-        {showCreateRoom && <CreateRoomDialog onClose={() => setShowCreateRoom(false)} onCreate={handleCreateRoom} />}
+        {showCreateRoom && <CreateRoomDialog onClose={() => setShowCreateRoom(false)} onCreate={(n, t, p) => { void handleCreateRoom(n, t, p); }} />}
 
         {showCreateGroup && <CreateGroupModal onClose={() => setShowCreateGroup(false)} onCreate={handleCreateGroupChat} contacts={contacts} />}
 

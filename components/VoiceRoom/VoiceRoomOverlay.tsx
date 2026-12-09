@@ -25,6 +25,8 @@ import { DEFAULT_SERMON_NOTES } from './SermonNotesPanel';
 import { readScoped } from '../../services/scopedLocalStore';
 import ReadingRotation, { currentSegment } from './board/ReadingRotation';
 import DevotionGuide from './formats/DevotionGuide';
+import MissionSafetyBanner from './formats/MissionSafetyBanner';
+import { SAFETY_PASSWORD_LENGTH, needsSafetyMode, registerSafetyRoom, safetySwitchGate } from './formats/missionSafety';
 import { STUDY_TEMPLATE, TOPIC_CARDS } from './formats/templates';
 import { loadSongs } from '../../services/songs';
 import StageSection from './stage/StageSection';
@@ -93,6 +95,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     const closeModal = () => setModal(null);
     /** 房间密码单独一个开关：只有房主能打开。 */
     const [showPasswordSettings, setShowPasswordSettings] = useState(false);
+    /** V-11b：主持要把房间切成宣教分享，但还没有 6 位密码 —— 先设密码，登记到服务器后再切。 */
+    const [safetySwitch, setSafetySwitch] = useState(false);
+    /** 宣教分享房 = 安全模式（formats/missionSafety.ts）。 */
+    const safety = needsSafetyMode(currentType);
     const [viewingMember, setViewingMember] = useState<RoomMember | null>(null);
     const [bibleStep, setBibleStep] = useState<'books' | 'chapters'>('books');
     const [bibleTab, setBibleTab] = useState<'OT' | 'NT'>('OT');
@@ -376,21 +382,36 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
         document.addEventListener('pointerup', onPointerUp);
     };
 
-    const handleSwitchTheme = (newType: RoomType) => {
+    const applyTheme = (newType: RoomType, room: Room) => {
       const config = THEME_CONFIGS[newType];
       /* 名字还是默认的就跟着主题换；自己起过名字的不动。 */
-      const isDefaultLabel = Object.values(THEME_CONFIGS).some(c => c.label === activeVoiceRoom.label);
+      const isDefaultLabel = Object.values(THEME_CONFIGS).some(c => c.label === room.label);
       onUpdateRoom({
-        ...activeVoiceRoom,
+        ...room,
         type: newType,
         icon: config.icon,
         color: config.color,
         bg: config.bg,
         desc: config.desc,
-        label: isDefaultLabel ? config.label : activeVoiceRoom.label,
+        label: isDefaultLabel ? config.label : room.label,
       });
       closeModal();
       showToast(`已切换为${config.label}`);
+    };
+    /** V-11b：切成宣教分享要过安全模式关卡（先有 6 位密码、服务器确认登记）。 */
+    const handleSwitchTheme = async (newType: RoomType) => {
+      const gate = await safetySwitchGate(activeVoiceRoom.id, newType, currentType, activeVoiceRoom.password,
+        { backend: isBackendConfigured(), register: registerRoom });
+      if (gate.kind === 'need-password') { closeModal(); setSafetySwitch(true); return; }
+      if (gate.kind === 'blocked') { showToast(gate.message); return; }
+      applyTheme(newType, activeVoiceRoom);
+    };
+    const handleSafetySwitchPassword = async (pw: string) => {
+      const why = await registerSafetyRoom(activeVoiceRoom.id, pw,
+        { backend: isBackendConfigured(), register: registerRoom, what: '切成宣教分享' });
+      if (why) { showToast(why); return; }
+      setSafetySwitch(false);
+      applyTheme('mission', { ...activeVoiceRoom, password: pw });
     };
 
     /** 退出 = 解除成员关系；房主退出 = 结束房间。 */
@@ -754,6 +775,17 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
        写明进房校验在 not-registered / network 时会回落到客户端明文比对，
        所以这个能力**不对外宣称私密**，只如实说服务端那份同步上没上去。 */
     const handleSavePassword = async (newPass: string) => {
+        /* V-11b 宣教分享房：不能取消密码；新密码先登记到服务器，服务器确认了本机才换
+           （登记不上时服务器仍是旧密码，本机也保持旧密码，免得把错的密码告诉别人）。 */
+        if (safety) {
+            const why = await registerSafetyRoom(activeVoiceRoom.id, newPass,
+                { backend: isBackendConfigured(), register: registerRoom, what: '换密码' });
+            if (why) { showToast(why); return; }
+            onUpdateRoom({ ...activeVoiceRoom, password: newPass });
+            setShowPasswordSettings(false);
+            showToast('房间密码已更换');
+            return;
+        }
         const next: Room = { ...activeVoiceRoom, password: newPass ? newPass : undefined };
         onUpdateRoom(next);
         setShowPasswordSettings(false);
@@ -852,6 +884,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
               <StageSection stage={stage} voice={voice} people={people} online={presence.members.map(m => m.userId)}
                 showToast={showToast} manageOpen={manageOpen} onCloseManage={() => setManageOpen(false)} theme={currentType} />
               <RoomMembers presence={presence} meId={authUser?.id} onViewAll={() => setModal('members')} />
+              {safety && <MissionSafetyBanner />}
 
               {isBibleRoom && (
                 <>
@@ -981,6 +1014,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
               {currentType === 'fellowship' && (
                 <FellowshipShareWall roomId={activeVoiceRoom.id} ready={presence.status !== 'loading'} showToast={showToast} />
               )}
+              {/* V-11b 宣教代祷墙：同一套分享墙（匿名、举报、隐藏、删除），默认匿名，提醒不写真实地名人名 */}
+              {safety && (
+                <FellowshipShareWall roomId={activeVoiceRoom.id} ready={presence.status !== 'loading'} showToast={showToast} variant="mission" />
+              )}
 
               {/* V-06 提问（讲道 / 课堂 / 宣教）与公屏 */}
               {showQuestions && (
@@ -1024,7 +1061,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
 
         {modal === 'guide' && <RoomGuideModal type={currentType} onClose={closeModal} />}
         {modal === 'playlist' && <PlaylistModal onClose={closeModal} />}
-        {modal === 'theme' && <ThemeSwitcherModal current={currentType} onPick={handleSwitchTheme} onClose={closeModal} />}
+        {modal === 'theme' && <ThemeSwitcherModal current={currentType} onPick={(t) => { void handleSwitchTheme(t); }} onClose={closeModal} />}
         {modal === 'members' && (
           <RoomMembersModal
             members={presence.members}
@@ -1042,7 +1079,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
             onClose={closeModal}
           />
         )}
-        {modal === 'share' && (
+        {modal === 'share' && !safety && (
           <ShareRoomModal
             room={activeVoiceRoom}
             onClose={closeModal}
@@ -1050,7 +1087,13 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
           />
         )}
         {showPasswordSettings && (
-          <PasswordSettingsModal onClose={() => setShowPasswordSettings(false)} onSave={handleSavePassword} initialPassword={activeVoiceRoom.password} />
+          <PasswordSettingsModal onClose={() => setShowPasswordSettings(false)} onSave={(p) => { void handleSavePassword(p); }}
+            initialPassword={activeVoiceRoom.password}
+            length={safety ? SAFETY_PASSWORD_LENGTH : undefined} required={safety} />
+        )}
+        {safetySwitch && (
+          <PasswordSettingsModal onClose={() => setSafetySwitch(false)} onSave={(p) => { void handleSafetySwitchPassword(p); }}
+            length={SAFETY_PASSWORD_LENGTH} required />
         )}
         {modal === 'info' && (
           <RoomInfoModal
@@ -1058,7 +1101,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
             isHost={isHost}
             onClose={closeModal}
             onGuide={() => setModal('guide')}
-            onShare={() => setModal('share')}
+            onShare={safety ? undefined : () => setModal('share')}
             onTheme={() => setModal('theme')}
             onPassword={() => { if (isHost) { closeModal(); setShowPasswordSettings(true); } }}
             onPastor={isPrayerRoom && features.aiPastor ? () => setModal('pastor') : undefined}

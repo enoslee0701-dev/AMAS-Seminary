@@ -9,6 +9,7 @@ import SplashView from './components/SplashView';
 import ViewLoadingFallback from './components/ViewLoadingFallback';
 import OfflineNotice from './components/OfflineNotice';
 import { THEME_CONFIGS, toSharedRoom } from './components/VoiceRoom';
+import { needsSafetyMode } from './components/VoiceRoom/formats/missionSafety';
 import { Toast, useToast } from './components/ui/Toast';
 import type { Room, RoomType } from './components/VoiceRoom';
 
@@ -611,6 +612,8 @@ const App: React.FC = () => {
 
   /** 把房间发成一条真的动态。发出去了才说「已分享」，不在本机摆一条别人看不见的。 */
   const handleShareToFeed = async (room: Room, comment: string) => {
+    // V-11b：宣教分享房（安全模式）不能分享到校友圈。界面上已经没有入口，这里再挡一次。
+    if (needsSafetyMode(room.type)) { showToast('宣教分享房不能分享到校友圈'); return; }
     const r = await apiCreatePost({
       content: comment || `邀请大家来${room.label}`,
       category: 'share',

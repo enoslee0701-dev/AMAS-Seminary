@@ -9,7 +9,7 @@ import { createRoot, type Root } from 'react-dom/client';
  *   查经：观察 → 解释 → 应用 问题卡；主持可在卡片旁加自己的按钮（安静读 2 分钟）。
  *   灵修引导：晨更 / 默想读经 / 省察祷告。开始 = 放步骤到看板 + 第一步计时；安静的步骤全员闭麦；
  *   「下一步」= 翻到下一步 + 以步骤命名的计时。听众看得到步骤，没有操作按钮；没开始时听众什么也看不到。
- *   目录：查经、灵修可以开房；宣教仍不行（等安全模式）。
+ *   目录：查经、灵修可以开房。
  */
 
 import DevotionGuide from '../../../components/VoiceRoom/formats/DevotionGuide';
@@ -210,11 +210,11 @@ describe('查经问题卡 · 主持的附加按钮', () => {
 });
 
 describe('目录', () => {
-  it('团契破冰、归纳查经、三种灵修已接通；查经、灵修可以开房；宣教仍不行', () => {
+  it('团契破冰、归纳查经、三种灵修已接通；查经、灵修可以开房', () => {
     expect(readyFormats('fellowship').map(f => f.id)).toContain('fellowship.icebreak');
     expect(readyFormats('study').map(f => f.id)).toEqual(['study.inductive']);
     expect(readyFormats('devotion').map(f => f.id)).toEqual(['devotion.morning', 'devotion.lectio', 'devotion.examen']);
     expect(creatableThemes()).toEqual(expect.arrayContaining(['study', 'devotion']));
-    expect(creatableThemes()).not.toContain('mission');
+    // V-11a 时宣教仍不可开；V-11b 安全模式做完后开放（见 missionSafety.test.tsx）。
   });
 });

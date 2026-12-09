@@ -17,6 +17,7 @@ import { THEME_CONFIGS } from './VoiceRoom';
 import { loadChatMessages, saveChatMessages, CHAT_SAVE_FAILED_MESSAGE } from '../services/chatMessages';
 import type { Room, RoomType } from './VoiceRoom';
 import { creatableThemes } from './VoiceRoom/themes/catalog';
+import { needsSafetyMode } from './VoiceRoom/formats/missionSafety';
 import { initialAvatar } from '../services/imageFallback';
 import { putImageDataURI, useImageUrl } from '../services/imageStore';
 
@@ -274,8 +275,9 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
   }, []);
   const [roomName, setRoomName] = useState("");
   const [selectedRoomType, setSelectedRoomType] = useState<RoomType>('fellowship');
-  /** 只列此刻能开的主题（themes/catalog.ts）；与校友圈开房那条路同一个来源。 */
-  const chatThemes = creatableThemes();
+  /** 只列此刻能开的主题（themes/catalog.ts）；与校友圈开房那条路同一个来源。
+      宣教分享（安全模式）不在这里开：这条路没有设密码这一步（V-11b）。 */
+  const chatThemes = creatableThemes().filter(t => !needsSafetyMode(t));
 
   useEffect(() => {
     if (initialChatId) setActiveChatId(initialChatId);

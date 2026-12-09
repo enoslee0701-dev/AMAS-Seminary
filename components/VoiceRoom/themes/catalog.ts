@@ -9,7 +9,7 @@ import type { MicMode } from '../../../services/stageService';
  *
  * **只开放已接通的形式**（原则 P6 诚实）：`ready: false` 的形式要等对应的工具做完
  * （`pending` 写着在等哪一项），开房时不出现。一个主题一个能用的形式都没有，开房时整个主题都不出现。
- * 宣教分享房在「安全模式」（必须有密码、不录音、可用化名）做完之前不开放。
+ * 宣教分享房一律走「安全模式」（formats/missionSafety.ts：6 位密码先登记到服务器、不能分享到校友圈、不能取消密码）。
  * 关怀室（care）涉及一对一私密通话与未成年人保护，要等 Enos 定政策（§12 决定 4），不在目录里。
  */
 
@@ -88,8 +88,8 @@ export const ROOM_FORMATS: Record<RoomType, RoomFormat[]> = {
     f('classroom', 'reading', '读书会', '围绕一本书分享读后所得，举手上麦', 'circle', 'request', null, true),
   ],
   mission: [
-    f('mission', 'field', '禾场分享', '宣教士分享近况，大家文字提问，一起为工场祷告', 'podium', 'invite', null, false, 'V-11 安全模式'),
-    f('mission', 'intercede', '宣教代祷', '代祷事项上墙，台上接力为工场祷告', 'podium', 'queue', 180, false, 'V-11 安全模式'),
+    f('mission', 'field', '禾场分享', '宣教士分享近况，大家文字提问，一起为工场祷告', 'podium', 'invite', null, true),
+    f('mission', 'intercede', '宣教代祷', '代祷事项上墙，台上接力为工场祷告', 'podium', 'queue', 180, true),
   ],
 };
 
