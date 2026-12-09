@@ -1232,7 +1232,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             {/* Meta row: instructor · lessons · rating */}
                             <div className="flex items-center text-slate-500 truncate" style={{ fontSize: 12, gap: 8 }}>
                               <span className="truncate">{course.instructor}</span>
-                              <span className="text-slate-300">·</span>
+                              <span className="text-slate-500">·</span>
                               <span className="flex items-center flex-shrink-0">
                                 <BookOpen size={11} className="mr-1" /> {course.totalLessons > 0 ? `${course.totalLessons} 课时` : '讲义筹备中'}
                               </span>

@@ -842,7 +842,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                   /* 没问到就写「—」。原来这里会显示一个笃定的 0 ——
                      没配后端 / 请求失败时那是一句我们没有依据的断言。 */
                   <span
-                    className="text-lg font-black text-slate-300"
+                    className="text-lg font-black text-slate-600"
                     title={`${s.label}：这次没能问到服务器`}
                   >—</span>
                 ) : (

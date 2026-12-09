@@ -133,7 +133,7 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
                 </div>
                 <div className="flex items-center truncate" style={{ gap: 6, marginTop: 5, fontSize: 12, color: 'rgb(var(--fg-slate-600))' }}>
                   <span className="truncate">{course.instructor}</span>
-                  <span style={{ color: 'rgb(var(--fg-slate-300))' }}>·</span>
+                  <span style={{ color: 'rgb(var(--fg-slate-500))' }}>·</span>
                   <span className="flex items-center shrink-0">
                     <BookOpen size={11} style={{ marginRight: 3 }} /> {course.totalLessons} 课时
                   </span>

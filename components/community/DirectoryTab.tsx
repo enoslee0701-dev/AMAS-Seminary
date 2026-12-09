@@ -87,21 +87,21 @@ const DirectoryTab: React.FC<{
             <div className="flex bg-slate-100 p-1 rounded-2xl w-full">
                 <button 
                     onClick={() => onTab('messages')}
-                    className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${tab === 'messages' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-500'}`}
+                    className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${tab === 'messages' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600'}`}
                 >
                     <MessageCircle size={14} className="mr-1.5" />
                     最近消息
                 </button>
                 <button 
                     onClick={() => onTab('groups')}
-                    className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${tab === 'groups' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-500'}`}
+                    className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${tab === 'groups' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600'}`}
                 >
                     <LayoutGrid size={14} className="mr-1.5" />
                     官方群组
                 </button>
                 <button 
                     onClick={() => onTab('contacts')}
-                    className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${tab === 'contacts' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-500'}`}
+                    className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${tab === 'contacts' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600'}`}
                 >
                     <UserPlus size={14} className="mr-1.5" />
                     通讯录

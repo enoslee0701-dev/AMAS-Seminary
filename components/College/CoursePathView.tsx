@@ -134,7 +134,7 @@ export const CoursePathView = ({ onBack, focusTier }: CoursePathViewProps) => {
             <p className="text-[12px] font-medium mt-0.5" style={{ color: meta.tone, opacity: 0.75 }}>{meta.en}</p>
             <p className="text-[14px] text-slate-600 mt-2">
               <span className="font-bold" style={{ color: meta.tone }}>{meta.tagline}</span>
-              <span className="mx-1.5 text-slate-300">·</span>
+              <span className="mx-1.5 text-slate-600">·</span>
               共 {programs.length} 个课程
             </p>
           </div>
@@ -183,7 +183,7 @@ export const CoursePathView = ({ onBack, focusTier }: CoursePathViewProps) => {
                 <p className="text-[12px] text-slate-500 font-medium mt-0.5">{t.en}</p>
                 <div className="flex items-center mt-2 text-[12px]" style={{ color: t.tone }}>
                   <span className="font-bold">{t.tagline}</span>
-                  <span className="mx-1 text-slate-300">·</span>
+                  <span className="mx-1 text-slate-600">·</span>
                   <span className="text-slate-500">{t.duration}</span>
                 </div>
               </a>
