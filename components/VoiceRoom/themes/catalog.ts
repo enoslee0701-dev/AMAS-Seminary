@@ -66,7 +66,7 @@ export const ROOM_FORMATS: Record<RoomType, RoomFormat[]> = {
     f('bible', 'memory', '背经接龙', '隐藏经文，台上的人按顺序背一节，主持确认后显示', 'circle', 'queue', null, false, '第 1 期 P1，未排期'),
   ],
   study: [
-    f('study', 'inductive', '归纳查经', '观察 → 解释 → 应用，每步一张问题卡，先安静读再分享', 'circle', 'request', null, false, 'V-11'),
+    f('study', 'inductive', '归纳查经', '观察 → 解释 → 应用，每步一张问题卡，先安静读再分享', 'circle', 'request', null, true),
   ],
   preaching: [
     f('preaching', 'sermon', '讲道', '讲员上台，提纲同步高亮，最后文字提问与问答', 'podium', 'invite', null, true),
@@ -75,13 +75,13 @@ export const ROOM_FORMATS: Record<RoomType, RoomFormat[]> = {
   ],
   fellowship: [
     f('fellowship', 'circle', '圆桌交通', '8 个麦位自由上下，像围坐聊天', 'circle', 'free', null, true),
-    f('fellowship', 'icebreak', '破冰话题', '主持抽话题卡，台上轮流回答', 'circle', 'queue', 120, false, 'V-11'),
+    f('fellowship', 'icebreak', '破冰话题', '主持抽话题卡，台上轮流回答', 'circle', 'queue', 120, true),
     f('fellowship', 'thanks', '感恩分享', '在分享墙写下感恩，也可以举手上麦分享', 'circle', 'request', null, true),
   ],
   devotion: [
-    f('devotion', 'morning', '晨更', '诗篇朗读 → 安静 → 感恩祷告 → 一起读主祷文', 'small', 'invite', null, false, 'V-11'),
-    f('devotion', 'lectio', '默想读经', '同一段经文读三遍，每遍后安静默想，再简短分享', 'small', 'invite', null, false, 'V-11'),
-    f('devotion', 'examen', '省察祷告', '感恩 → 求光照 → 回顾一天 → 认罪 → 展望', 'small', 'invite', null, false, 'V-11'),
+    f('devotion', 'morning', '晨更', '诗篇朗读 → 安静 → 感恩祷告 → 一起读主祷文', 'small', 'invite', null, true),
+    f('devotion', 'lectio', '默想读经', '同一段经文读三遍，每遍后安静默想，再简短分享', 'small', 'invite', null, true),
+    f('devotion', 'examen', '省察祷告', '感恩 → 求光照 → 回顾一天 → 认罪 → 展望', 'small', 'invite', null, true),
   ],
   classroom: [
     f('classroom', 'qa', '答疑时间', '学员文字提问，老师选题回答，可请提问人上麦追问', 'podium', 'request', null, true),

@@ -60,9 +60,11 @@ interface Props {
   /** 主持可以从这里挑现成的内容（敬拜室 = 推荐诗歌）。 */
   presets?: SlidesPreset[];
   dark?: boolean;
+  /** 主持在内容已放上时额外的按钮（查经：安静读 2 分钟）。 */
+  managerExtra?: React.ReactNode;
 }
 
-const SlidesPanel: React.FC<Props> = ({ board, variant, isManager, showToast, presets = [], dark = true }) => {
+const SlidesPanel: React.FC<Props> = ({ board, variant, isManager, showToast, presets = [], dark = true, managerExtra }) => {
   const [editing, setEditing] = useState(false);
   const copy = VARIANT_COPY[variant];
   const b = board.state?.board;
@@ -129,6 +131,7 @@ const SlidesPanel: React.FC<Props> = ({ board, variant, isManager, showToast, pr
                 onClick={async () => say(await board.send({ type: 'next' }))}>
                 下一{copy.itemName}<ChevronRight size={18} aria-hidden="true" className="inline ml-1" />
               </button>
+              {managerExtra}
               <button type="button" className={small} onClick={() => setEditing(true)}>换内容</button>
               <button type="button" className={small} onClick={async () => say(await board.send({ type: 'clear' }))}>收起</button>
             </div>

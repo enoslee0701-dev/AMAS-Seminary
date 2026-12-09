@@ -103,7 +103,7 @@ describe('安静祷告 · 主持', () => {
     await render(<HostStageSheet stage={fakeStage(view())} people={new Map()} online={[]} showToast={() => {}} onClose={() => {}} theme="fellowship" />);
     expect(text()).not.toContain('安静祷告');
     expect([...document.querySelector('[aria-label="聚会形式"]')!.querySelectorAll('button')].map(b => b.textContent))
-      .toEqual(['圆桌交通', '感恩分享']);
+      .toEqual(['圆桌交通', '破冰话题', '感恩分享']); // V-11a 起破冰话题已接通
   });
 });
 

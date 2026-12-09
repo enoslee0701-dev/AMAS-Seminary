@@ -24,6 +24,8 @@ import SlidesPanel, { notesToSectionsText, type SlidesPreset } from './board/Sli
 import { DEFAULT_SERMON_NOTES } from './SermonNotesPanel';
 import { readScoped } from '../../services/scopedLocalStore';
 import ReadingRotation, { currentSegment } from './board/ReadingRotation';
+import DevotionGuide from './formats/DevotionGuide';
+import { STUDY_TEMPLATE, TOPIC_CARDS } from './formats/templates';
 import { loadSongs } from '../../services/songs';
 import StageSection from './stage/StageSection';
 import StageControls from './stage/StageControls';
@@ -289,6 +291,12 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
         ? [{ title: '我在本机写的大纲', text: notesToSectionsText(notes) }] : [];
     // 打开编辑框时才读；房间 / 身份变了重新读
     }, [isStageManager, currentType, activeVoiceRoom.id, board.state?.revision]);
+    /** 团契话题卡：内置 30 张，每次打开房间洗一次牌。 */
+    const topicPresets = React.useMemo<SlidesPreset[]>(() => {
+      const deck = [...TOPIC_CARDS];
+      for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j]!, deck[i]!]; }
+      return [{ title: '破冰话题', text: deck.join('\n\n') }];
+    }, []);
     /** 敬拜室：主持可以从「推荐诗歌」里挑现成歌词放上去（与诗歌列表里给大家看的是同一份）。 */
     const [songPresets, setSongPresets] = useState<SlidesPreset[]>([]);
     useEffect(() => {
@@ -946,6 +954,26 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                   </span>
                   <ChevronRight size={18} className="text-white/50 shrink-0" aria-hidden="true" />
                 </button>
+              )}
+
+              {/* V-11 团契话题卡：主持抽一张，台上轮流回答 */}
+              {currentType === 'fellowship' && (
+                <SlidesPanel board={board} variant="topics" isManager={isStageManager} showToast={showToast} presets={topicPresets} />
+              )}
+              {/* V-11 查经问题卡：观察 → 解释 → 应用；每张卡开始时可以一起安静读 2 分钟 */}
+              {currentType === 'study' && (
+                <SlidesPanel board={board} variant="study" isManager={isStageManager} showToast={showToast}
+                  presets={[{ title: '归纳查经', text: STUDY_TEMPLATE.join('\n\n') }]}
+                  managerExtra={(
+                    <button type="button" className="min-h-[44px] px-3 rounded-full text-sm font-bold bg-white/10 text-white"
+                      onClick={() => { void runStage(stage, { type: 'start_timer', label: '安静读经', seconds: 120 }, showToast); }}>
+                      安静读 2 分钟
+                    </button>
+                  )} />
+              )}
+              {/* V-11 灵修引导：晨更 / 默想读经 / 省察祷告 */}
+              {currentType === 'devotion' && (
+                <DevotionGuide board={board} stage={stage} showToast={showToast} />
               )}
 
               {/* P1-3 分享墙：复用祷告室的分享机制（按 room_id 分区）。
