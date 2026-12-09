@@ -744,7 +744,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
             {/* 2. HERO PATH CARD */}
             <section className="px-4">
               <div
-                className="relative overflow-hidden"
+                className="keep-colors relative overflow-hidden"
                 style={{
                   borderRadius: 18,
                   background: 'linear-gradient(135deg,rgb(var(--bg-navy-900)) 0%,rgb(var(--bg-navy-700)) 60%,rgb(var(--bg-navy-600)) 100%)',
@@ -957,7 +957,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                     <p className="text-[12px] text-slate-500 mt-0.5 truncate">{inProgress.instructor}</p>
                     <div className="mt-2.5">
                       <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-navy-900 rounded-full" style={{ width: `${Math.max(inProgress.progress, 4)}%` }} />
+                        <div className="h-full rounded-full" style={{ background: 'rgb(var(--fg-navy-900))', width: `${Math.max(inProgress.progress, 4)}%` }} />
                       </div>
                       <div className="flex items-center justify-between mt-1.5">
                         <span className="text-[12px] text-slate-500">{inProgress.progress}% 完成</span>

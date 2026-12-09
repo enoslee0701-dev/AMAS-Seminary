@@ -3,7 +3,7 @@
  * 浅色下变量等于调色板原值（页面不变），深色下按规则换算且对比度够。
  */
 import { describe, expect, it } from 'vitest';
-import { PALETTE, DARK, cssVariables, darkValue, tailwindTheme } from '../../styles/theme.mjs';
+import { PALETTE, DARK, cssVariables, darkValue, tailwindTheme, themeBase } from '../../styles/theme.mjs';
 
 const rgb = (h: string) => {
   const x = h.replace('#', '');
@@ -64,6 +64,16 @@ describe('颜色令牌', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  it('始终是深色的区域（启动页、深色大图卡片）加 .keep-colors，里面的颜色不随深色模式变', () => {
+    const base = themeBase();
+    const { light, dark } = cssVariables();
+    const lightSel = Object.keys(base).find(s => s.split(',').map(x => x.trim()).includes('.keep-colors'));
+    expect(lightSel).toBeTruthy();
+    expect(lightSel!.split(',').map(x => x.trim())).toContain(':root');
+    expect(base[lightSel!]).toEqual(light);
+    expect(base[':root[data-theme="dark"]']).toEqual(dark);
   });
 
   it('深色：正文和次要文字在页面底色与卡片上都清楚', () => {

@@ -251,8 +251,8 @@ export const navyBtn: React.CSSProperties = {
 export const goldBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 8,
   padding: '0 20px', height: 44, border: 'none', borderRadius: 999,
-  background: 'linear-gradient(180deg, rgb(var(--bg-gold-200)) 0%, rgb(var(--bg-gold-400)) 100%)',
-  color: 'rgb(var(--fg-navy-800))', fontSize: 13.5, fontWeight: 800, letterSpacing: '0.4px',
+  background: 'linear-gradient(180deg, rgb(var(--c-gold-200)) 0%, rgb(var(--c-gold-400)) 100%)',
+  color: 'rgb(var(--c-navy-800))', fontSize: 13.5, fontWeight: 800, letterSpacing: '0.4px',
   boxShadow: '0 8px 18px rgb(var(--c-gold-600) / .28), inset 0 1px 0 rgb(var(--c-white) / .55)',
   cursor: 'pointer',
 };

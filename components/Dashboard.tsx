@@ -14,25 +14,13 @@ import { describeFeed, emptyFeedText, type FeedStatus } from '../services/newsFe
 import { readLibraryCache } from '../services/libraryCatalogCache';
 import { features } from '../services/features';
 import { prefersReducedMotion } from '../services/motion';
+import { setStatusBarOverride } from '../services/theme';
 import type { CourseCatalogState } from '../services/courseCatalogSource';
 import type { ProgramTier } from './College/programData';
 
 const AIServiceChat = React.lazy(() => import('./AIServiceChat'));
 const GlobalSearch = React.lazy(() => import('./GlobalSearch'));
 
-// Lazy bridge to Capacitor StatusBar — no-op in plain web preview, real call in iOS shell.
-// Param is the desired STATUS-BAR TEXT color. Capacitor's Style enum is named by the
-// BACKGROUND tone instead, so we invert: light text = Style.Dark, dark text = Style.Light.
-const setStatusBar = async (textColor: 'light' | 'dark') => {
-  try {
-    const mod = await import('@capacitor/status-bar');
-    await mod.StatusBar.setStyle({
-      style: textColor === 'light' ? mod.Style.Dark : mod.Style.Light,
-    });
-  } catch {
-    /* not running inside Capacitor */
-  }
-};
 
 /** 首页统一的板块标题：左 17px 粗体标题，右 13px 灰色动作链接。所有板块必须使用它。 */
 const SectionHeader: React.FC<{ title: string; action?: string; onAction?: () => void }> = ({ title, action, onAction }) => (
@@ -183,12 +171,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Status-bar style follows what's currently behind the time/dynamic-island area.
-  // Top of dashboard always shows a dark surface (hero or sticky navbar) → Light text.
-  // When this view unmounts, restore Dark for light-background views.
+  // 首页顶部总是深色（大图或吸顶导航）→ 状态栏用浅色字；离开首页后交回外观设置决定
+  // （浅色外观用深字，深色外观用浅字，见 services/theme.ts）。
   useEffect(() => {
-    setStatusBar('light');
-    return () => { setStatusBar('dark'); };
+    setStatusBarOverride('light');
+    return () => { setStatusBarOverride(null); };
   }, []);
 
   const stats = [
@@ -622,7 +609,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
         <button
           type="button"
           onClick={() => onViewChange(ViewState.CUSTOM_THEOLOGY)}
-          className="w-full text-left active:scale-[0.99] transition-transform"
+          className="keep-colors w-full text-left active:scale-[0.99] transition-transform"
           style={{
             display: 'block', position: 'relative', overflow: 'hidden',
             padding: '16px 16px 15px', borderRadius: 20, color: 'rgb(var(--fg-white))',
@@ -662,7 +649,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
             <h3
               style={{
                 margin: 0, fontSize: 'clamp(15px, 4.4vw, 17.5px)', fontWeight: 900, lineHeight: 1.45, letterSpacing: '0.4px',
-                background: 'linear-gradient(180deg, rgb(var(--bg-orange-200)) 10%, rgb(var(--bg-gold-400)) 90%)',
+                background: 'linear-gradient(180deg, rgb(var(--c-orange-200)) 10%, rgb(var(--c-gold-400)) 90%)',
                 WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
               }}
             >

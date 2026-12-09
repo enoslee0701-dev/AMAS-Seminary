@@ -62,7 +62,7 @@ const OnboardingView: React.FC = () => {
   const recTrad = tradId ? TRADITIONS.find(t => t.id === tradId) : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-navy-900 via-navy-700 to-navy-600 text-white flex flex-col" style={{ paddingTop: 'var(--safe-top)' }}>
+    <div className="keep-colors min-h-screen bg-gradient-to-br from-navy-900 via-navy-700 to-navy-600 text-white flex flex-col" style={{ paddingTop: 'var(--safe-top)' }}>
       {/* Progress bar */}
       <div className="px-4 flex items-center" style={{ gap: 6 }}>
         {/* 实测 30×32。引导页右上角的「跳过」是这一屏的出口之一，补到 44。 */}

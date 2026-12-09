@@ -58,8 +58,10 @@ html, body {
    --safe-top is the real safe-area inset (0 on Android/desktop
    browsers). Only the iOS native shell (html.native-shell, set by the
    inline script below) enforces the 47px Dynamic-Island floor. */
-/* 还没有深色版：不让系统或浏览器自动把页面反色，那样文字会看不清。 */
-:root { color-scheme: only light; }
+/* 深浅色由 <html data-theme> 决定（services/theme.ts），颜色变量见 styles/theme.mjs。
+   color-scheme 跟着设，系统自带的滚动条、输入框、日期选择也会跟着变。 */
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 :root { --safe-top: env(safe-area-inset-top, 0px); }
 html.native-shell { --safe-top: max(env(safe-area-inset-top, 47px), 47px); }
 .pt-safe-top {

@@ -59,7 +59,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
       `}</style>
 
       <div
-        className="amas-splash fixed inset-0 z-[200] overflow-hidden flex flex-col items-center"
+        className="amas-splash keep-colors fixed inset-0 z-[200] overflow-hidden flex flex-col items-center"
         style={{
           backgroundColor: 'rgb(var(--bg-slate-950))',
           paddingTop: 'calc(env(safe-area-inset-top) + 40px)',
@@ -226,7 +226,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
               fontSize: 'clamp(38px, 11.5vw, 48px)', fontWeight: 900, lineHeight: 1.15,
               letterSpacing: '6px', whiteSpace: 'nowrap', textAlign: 'center',
-              background: 'linear-gradient(100deg, rgb(var(--bg-gold-400)) 0%, rgb(var(--bg-amber-100)) 45%, rgb(var(--bg-orange-200)) 50%, rgb(var(--bg-gold-400)) 55%, rgb(var(--bg-gold-400)) 100%)',
+              background: 'linear-gradient(100deg, rgb(var(--c-gold-400)) 0%, rgb(var(--c-amber-100)) 45%, rgb(var(--c-orange-200)) 50%, rgb(var(--c-gold-400)) 55%, rgb(var(--c-gold-400)) 100%)',
               backgroundSize: '200% 100%',
               WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
               filter: 'drop-shadow(0 3px 14px rgba(0,0,0,0.6))',

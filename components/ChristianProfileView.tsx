@@ -503,12 +503,12 @@ export const ResultPage: React.FC<{ p: ChristianProfile; courses: Course[]; onCo
       <div className="flex-1 overflow-y-auto px-4" style={{ paddingTop: 14, paddingBottom: 30 }}>
 
         {/* ===== 1. 当前核心画像（第一屏只放最重要的） ===== */}
-        <div style={{ padding: '18px 16px 16px', color: 'rgb(var(--fg-white))', borderRadius: 18, background: 'radial-gradient(90% 120% at 12% 0%, rgb(var(--bg-gold-300) / .16) 0%, rgb(var(--bg-gold-300) / 0) 42%), linear-gradient(160deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 100%)' }}>
+        <div className="keep-colors" style={{ padding: '18px 16px 16px', color: 'rgb(var(--fg-white))', borderRadius: 18, background: 'radial-gradient(90% 120% at 12% 0%, rgb(var(--bg-gold-300) / .16) 0%, rgb(var(--bg-gold-300) / 0) 42%), linear-gradient(160deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 100%)' }}>
           <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 800, letterSpacing: '2px', color: 'rgb(var(--fg-gold-300) / .9)' }}>
             {p.level === 'quick' ? '事奉倾向画像 · 精简版' : '信仰成长档案 · 完整版'}
           </p>
           <p style={{ margin: '0 0 2px', fontSize: 12, fontWeight: 700, color: 'rgb(var(--fg-indigo-50) / .8)' }}>你当前最明显的成长倾向</p>
-          <h2 style={{ margin: '0 0 4px', fontSize: 24, fontWeight: 900, letterSpacing: '1px', background: 'linear-gradient(180deg, rgb(var(--bg-orange-200)) 10%, rgb(var(--bg-gold-400)) 90%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+          <h2 style={{ margin: '0 0 4px', fontSize: 24, fontWeight: 900, letterSpacing: '1px', background: 'linear-gradient(180deg, rgb(var(--c-orange-200)) 10%, rgb(var(--c-gold-400)) 90%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
             {headline}
           </h2>
           {third && !p.multiBlend && (

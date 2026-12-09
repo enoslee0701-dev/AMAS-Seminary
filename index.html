@@ -17,6 +17,13 @@
           document.documentElement.classList.add('native-shell');
         }
       } catch (e) {}
+      // 深浅色在页面画出来之前就定好（与 services/theme.ts 同一规则），深色手机上不先闪一下白。
+      try {
+        var pref = localStorage.getItem('amas_theme');
+        var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      } catch (e) {}
     </script>
   </head>
   <body>

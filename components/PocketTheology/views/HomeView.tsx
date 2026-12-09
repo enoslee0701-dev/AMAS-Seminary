@@ -74,7 +74,7 @@ const HomeView: React.FC = () => {
         {/* ============ Today Hero Card ============ */}
         <button
           onClick={() => recommendedLesson && setRoute({ name: 'lesson', lessonId: recommendedLesson.id })}
-          className="relative overflow-hidden text-left active:scale-[0.99] transition"
+          className="keep-colors relative overflow-hidden text-left active:scale-[0.99] transition"
           style={{
             borderRadius: 26,
             padding: '18px 20px',
@@ -150,7 +150,7 @@ const HomeView: React.FC = () => {
         {recommendedLesson && (
           <button
             onClick={() => setRoute({ name: 'lesson', lessonId: recommendedLesson.id })}
-            className="relative overflow-hidden text-left active:scale-[0.99] transition w-full"
+            className="keep-colors relative overflow-hidden text-left active:scale-[0.99] transition w-full"
             style={{
               borderRadius: 24,
               padding: '16px 18px',

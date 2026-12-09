@@ -54,6 +54,20 @@ describe('设计规范', () => {
     expect(bad).toEqual([]);
   });
 
+  it('渐变填色的文字用深浅色都不变的 --c- 变量（否则深色模式下金字会被压暗）', () => {
+    const bad: string[] = [];
+    for (const f of [...files(path.join(ROOT, 'components')), path.join(ROOT, 'App.tsx')]) {
+      const lines = fs.readFileSync(f, 'utf8').split('\n');
+      lines.forEach((line, i) => {
+        const near = lines.slice(i, i + 3).join(' ');
+        if (/gradient\(/.test(line) && /backgroundClip|bg-clip-text/.test(near) && /var\(--(bg|fg|bd)-/.test(line)) {
+          bad.push(`${path.relative(ROOT, f)}:${i + 1}`);
+        }
+      });
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('规范里提到的组件都在', () => {
     const doc = fs.readFileSync(path.join(ROOT, 'docs/design/design-standard.md'), 'utf8');
     const paths = [...doc.matchAll(/`((?:components|tests)\/[\w/.]+\.tsx?)`/g)].map(m => m[1]);

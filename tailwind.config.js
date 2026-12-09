@@ -7,9 +7,7 @@
  * @type {import('tailwindcss').Config}
  */
 import plugin from 'tailwindcss/plugin.js';
-import { cssVariables, tailwindTheme } from './styles/theme.mjs';
-
-const vars = cssVariables();
+import { themeBase, tailwindTheme } from './styles/theme.mjs';
 
 export default {
   content: ['./index.html', './*.{ts,tsx}', './{components,services,content,i18n}/**/*.{ts,tsx}'],
@@ -17,7 +15,7 @@ export default {
   theme: tailwindTheme(),
   plugins: [
     plugin(({ addBase }) => {
-      addBase({ ':root': vars.light, ':root[data-theme="dark"]': vars.dark });
+      addBase(themeBase());
     }),
   ],
 };

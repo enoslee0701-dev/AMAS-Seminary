@@ -216,7 +216,7 @@ const MapView: React.FC = () => {
                 : 'rgb(var(--fg-slate-700))';
 
               const showCount = (completed || isInProgress) && prog.total > 0;
-              const countColor = completed ? 'rgb(var(--fg-violet-600))' : 'rgb(var(--fg-amber-700))';
+              const countColor = completed ? 'rgb(var(--bg-violet-600))' : 'rgb(var(--bg-amber-700))';
 
               return (
                 <button
@@ -362,7 +362,7 @@ const MapView: React.FC = () => {
 
         <button
           onClick={continueLearn}
-          className="w-full active:scale-[0.98] transition flex items-center justify-center"
+          className="keep-colors w-full active:scale-[0.98] transition flex items-center justify-center"
           style={{
             borderRadius: 999,
             height: 60,

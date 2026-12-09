@@ -226,7 +226,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
         <button aria-label="关闭" onClick={() => setRoute({ name: 'home' })} className="tap p-1 -ml-1 rounded-full text-slate-500"><X size={22} /></button>
         <div className="flex-1 mx-3">
           <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-            <div className="h-full bg-navy-900 rounded-full transition-all" style={{ width: `${((stepIdx + 1) / total) * 100}%` }} />
+            <div className="h-full rounded-full transition-all" style={{ background: 'rgb(var(--fg-navy-900))', width: `${((stepIdx + 1) / total) * 100}%` }} />
           </div>
         </div>
         <button onClick={toggleFav} className="tap p-2 rounded-full active:scale-90 transition" aria-label={isFav ? '取消收藏' : '收藏此关'}>

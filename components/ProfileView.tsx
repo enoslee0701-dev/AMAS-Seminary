@@ -20,6 +20,7 @@ import { initialAvatar } from '../services/imageFallback';
 import { features } from '../services/features';
 import i18n from '../i18n';
 import PrivacyPanel from './PrivacyPanel';
+import AppearanceSetting from './ui/AppearanceSetting';
 import { readGrowthRole, archImg } from '../services/growthArchetypes';
 import { listFavorites as libListFavorites } from '../services/libraryService';
 import { useLibraryFavorites, seedFromServer as seedLibraryFavorites } from '../services/libraryFavorites';
@@ -630,6 +631,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
     >
          {settingsPanel === 'menu' && (
            <div className="space-y-2">
+              <AppearanceSetting />
               {features.languageSwitch && (
               <div className="w-full px-4 py-3 rounded-xl border border-slate-100 flex items-center justify-between">
                 <span className="text-sm font-medium">语言 / Language</span>

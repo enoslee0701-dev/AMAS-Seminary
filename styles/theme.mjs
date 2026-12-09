@@ -132,6 +132,16 @@ export function cssVariables() {
   return { light, dark };
 }
 
+/**
+ * tailwind.config.js 用的基础样式。
+ * 启动页、深色大图上的卡片这类「本来就是深色」的区域，在最外层加 class="keep-colors"：
+ * 里面始终用浅色那套变量（也就是原设计的颜色），深色模式下金色按钮不会被压暗、深蓝字不会被提亮。
+ */
+export function themeBase() {
+  const { light, dark } = cssVariables();
+  return { ':root, .keep-colors': light, ':root[data-theme="dark"]': dark };
+}
+
 /** 某种用途的整套 Tailwind 颜色：`bg-slate-900` → rgb(var(--bg-slate-900) / 透明度)。 */
 function roleColors(role) {
   const v = (name) => `rgb(var(--${role}-${name}) / <alpha-value>)`;

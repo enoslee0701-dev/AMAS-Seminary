@@ -690,7 +690,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
       <div className="p-4 pt-content-safe">
         {/* ===== 英雄区：写实照片 + 深蓝压边 ===== */}
         <section
-          className="relative overflow-hidden"
+          className="keep-colors relative overflow-hidden"
           style={{
             borderRadius: 18, minHeight: 148,
             border: '1px solid rgb(var(--bd-gold-300) / .22)',
@@ -717,7 +717,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
             <h1
               style={{
                 margin: '0 0 7px', fontSize: 21, lineHeight: 1.3, fontWeight: 900, letterSpacing: '0.8px',
-                background: 'linear-gradient(180deg, rgb(var(--bg-orange-200)) 10%, rgb(var(--bg-gold-400)) 90%)',
+                background: 'linear-gradient(180deg, rgb(var(--c-orange-200)) 10%, rgb(var(--c-gold-400)) 90%)',
                 WebkitBackgroundClip: 'text', backgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}
@@ -818,7 +818,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
             const pri = rows[0];
             return (
               <div style={{ ...ctCard, overflow: 'hidden' }}>
-                <div style={{ padding: '16px 16px 14px', color: 'rgb(var(--fg-white))', background: 'radial-gradient(90% 120% at 12% 0%, rgb(var(--bg-gold-300) / .16) 0%, rgb(var(--bg-gold-300) / 0) 42%), linear-gradient(160deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 100%)' }}>
+                <div className="keep-colors" style={{ padding: '16px 16px 14px', color: 'rgb(var(--fg-white))', background: 'radial-gradient(90% 120% at 12% 0%, rgb(var(--bg-gold-300) / .16) 0%, rgb(var(--bg-gold-300) / 0) 42%), linear-gradient(160deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 100%)' }}>
                   <div className="flex items-center" style={{ gap: 8, marginBottom: 6 }}>
                     <p style={{ margin: 0, fontSize: 12, fontWeight: 800, letterSpacing: '2px', color: 'rgb(var(--fg-gold-300) / .9)' }}>MINISTRY ORIENTATION</p>
                     <span style={{ fontSize: 12, fontWeight: 800, color: 'rgb(var(--fg-gold-200))', border: '1px solid rgb(var(--bd-gold-200) / .5)', borderRadius: 999, padding: '2px 8px' }}>{cp.level === 'quick' ? '精简版' : '完整版'}</span>
@@ -837,7 +837,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                       </button>
                     </div>
                   </div>
-                  <h3 style={{ margin: '0 0 6px', fontSize: 22, fontWeight: 900, letterSpacing: '1px', background: 'linear-gradient(180deg, rgb(var(--bg-orange-200)) 10%, rgb(var(--bg-gold-400)) 90%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                  <h3 style={{ margin: '0 0 6px', fontSize: 22, fontWeight: 900, letterSpacing: '1px', background: 'linear-gradient(180deg, rgb(var(--c-orange-200)) 10%, rgb(var(--c-gold-400)) 90%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                     {cp.multiBlend ? '多元事奉组合' : cp.topTie ? `${rows[0].a.label} × ${rows[1].a.label}` : cp.combinedLabel}
                   </h3>
                   <p style={{ margin: 0, fontSize: 12, lineHeight: 1.8, color: 'rgb(var(--fg-indigo-50) / .9)' }}>
@@ -911,7 +911,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                 事奉倾向画像 · 精简版 · 30 题 <ChevronRight size={14} strokeWidth={2.6} />
               </button>
               <button onClick={() => openCp('standard')} className="w-full active:scale-[0.98] transition" style={{ ...navyBtn, width: '100%', marginTop: 8, height: 44 }}>
-                <span style={{ fontSize: 12, fontWeight: 900, letterSpacing: '1px', color: 'rgb(var(--fg-navy-800))', background: 'linear-gradient(180deg,rgb(var(--bg-gold-200)),rgb(var(--bg-gold-400)))', borderRadius: 999, padding: '2px 7px' }}>四层完整</span>
+                <span style={{ fontSize: 12, fontWeight: 900, letterSpacing: '1px', color: 'rgb(var(--c-navy-800))', background: 'linear-gradient(180deg,rgb(var(--c-gold-200)),rgb(var(--c-gold-400)))', borderRadius: 999, padding: '2px 7px' }}>四层完整</span>
                 信仰成长档案 · 完整版 · 84 题
               </button>
               <div className="flex items-center" style={{ gap: 10, marginTop: 12, padding: '10px 12px', background: 'rgb(var(--bg-gold-50))', border: '1px solid rgb(var(--bd-gold-500) / .25)', borderRadius: 12 }}>
