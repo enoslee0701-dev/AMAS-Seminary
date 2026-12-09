@@ -4,6 +4,7 @@ import { fetchAuthed } from './authService';
  * 语音房 2.0 · 房间看板（V-09）。后端 backend/src/board/store.ts，只在内存。
  *   slides    歌词 / 讲道提纲 / 话题卡 / 查经问题卡 / 灵修步骤：按顺序翻，全房看同一项
  *   rotation  轮流读经：经节按顺序分给读的人，读到谁谁的经节高亮
+ *   memory    背经接龙（V-14）：一段经文先隐藏，台上按顺序每人背一节，主持点「对」才显示。看板不存经文
  */
 
 function apiBase(): string {
@@ -17,14 +18,20 @@ export interface SlidesBoard { kind: 'slides'; variant: SlideVariant; title: str
 export interface RotationBoard {
   kind: 'rotation'; book: string; chapter: number; verseCount: number; perPerson: number; readers: string[]; current: number;
 }
-export type Board = SlidesBoard | RotationBoard;
+export interface MemoryBoard {
+  kind: 'memory'; book: string; chapter: number; from: number; to: number; readers: string[];
+  /** 正在背第几节（0 起，相对 from）；= 节数 表示背完了。 */
+  current: number;
+}
+export type Board = SlidesBoard | RotationBoard | MemoryBoard;
 export interface BoardState { roomId: string; revision: number; board: Board | null }
 
 export type SlidesInput = Omit<SlidesBoard, 'current' | 'seconds'> & { seconds?: number[] };
 export type RotationInput = Omit<RotationBoard, 'current'>;
+export type MemoryInput = Omit<MemoryBoard, 'current'>;
 
 export type BoardCommand =
-  | { type: 'set'; board: SlidesInput | RotationInput }
+  | { type: 'set'; board: SlidesInput | RotationInput | MemoryInput }
   | { type: 'goto'; index: number }
   | { type: 'next' } | { type: 'prev' } | { type: 'done' } | { type: 'clear' };
 
@@ -40,7 +47,7 @@ export const BOARD_ERROR_TEXT: Record<BoardErrorCode, string> = {
 };
 export type BoardResult = { ok: true; state: BoardState } | { ok: false; code: BoardErrorCode; message: string };
 
-export const BOARD_LIMITS = { titleMax: 40, itemsMax: 60, itemMax: 600, totalMax: 12_000 } as const;
+export const BOARD_LIMITS = { titleMax: 40, itemsMax: 60, itemMax: 600, totalMax: 12_000, memoryMax: 30 } as const;
 
 const KNOWN = new Set(Object.keys(BOARD_ERROR_TEXT));
 const enc = encodeURIComponent;
@@ -83,4 +90,9 @@ export function rotationSegments(b: Pick<RotationBoard, 'verseCount' | 'perPerso
 /** 把一整首歌词按空行分成段（每段可多行）。 */
 export function splitSections(text: string): string[] {
   return text.replace(/\r\n?/g, '\n').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+}
+
+/** 与后端 memoryReciter 一致：第 i 节（0 起）由谁背——每人一节，按顺序轮转。 */
+export function memoryReciter(b: Pick<MemoryBoard, 'readers'>, i: number): string | null {
+  return b.readers.length ? b.readers[i % b.readers.length]! : null;
 }

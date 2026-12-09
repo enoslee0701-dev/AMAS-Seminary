@@ -42,14 +42,14 @@ export function registerBoardRoutes(app: Express): void {
     const expectedRevision = Number.isInteger(raw.expectedRevision) ? raw.expectedRevision as number : undefined;
     const actor = { userId: activeUserUuid(req)!, isManager: Boolean(req.room?.isManager) };
 
-    // 轮流读经的人必须是本房成员（防止把任意 id 塞进看板）
+    // 轮流读经 / 背经接龙的人必须是本房成员（防止把任意 id 塞进看板）
     if (cmd.type === 'set' && actor.isManager) {
       const parsed = parseBoard(cmd.board);
-      if (parsed?.kind === 'rotation') {
+      if (parsed?.kind === 'rotation' || parsed?.kind === 'memory') {
         try {
           for (const id of parsed.readers) {
             if (id !== req.room?.hostUserId && !(await isMember(roomId, id))) {
-              return res.status(404).json({ error: 'NOT_FOUND', message: '读经的人里有人不是本房成员' });
+              return res.status(404).json({ error: 'NOT_FOUND', message: parsed.kind === 'memory' ? '背经的人里有人不是本房成员' : '读经的人里有人不是本房成员' });
             }
           }
         } catch (e) {

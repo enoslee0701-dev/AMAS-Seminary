@@ -6,8 +6,11 @@
  *   slides    一组按顺序翻的内容 + 当前第几项。variant 决定界面：
  *               lyrics 歌词（敬拜）· outline 讲道提纲 · topics 话题卡 · study 查经问题卡 · steps 灵修步骤
  *   rotation  轮流读经：书卷 / 章 / 节数 / 每人几节 / 读的人（顺序）/ 读到第几段
+ *   memory    背经接龙（V-14）：书卷 / 章 / 第几节到第几节 / 背的人（顺序，每人一节轮转）/ 背到第几节。
+ *             **不存经文**：每台设备用自己离线的和合本显示，背过的节才显示全文。
  *
  * 谁能改：主持（房主 / 同工）。例外：轮流读经里**正在读的那个人**可以点「读完了」。
+ * 背经接龙只有主持能点「对」（next）——背得对不对由主持判断。
  * 每次变化 revision + 1，经房间事件流发 `board` 通知（只带 revision），客户端回 GET 拿全量。
  * 房里没人在线满 10 分钟整房回收。
  */
@@ -22,6 +25,8 @@ export const BOARD_LIMITS = {
   verseMax: 176,
   perPersonMax: 30,
   readersMax: 9,
+  /** 背经接龙一次最多几节。 */
+  memoryMax: 30,
   idMax: 64,
   idleGcMs: 10 * 60_000,
 } as const;
@@ -50,7 +55,23 @@ export interface RotationBoard {
   current: number;
 }
 
-export type Board = SlidesBoard | RotationBoard;
+export interface MemoryBoard {
+  kind: 'memory';
+  book: string;
+  chapter: number;
+  from: number;
+  to: number;
+  readers: string[];
+  /** 正在背第几节（0 起，相对 from）；= 节数 表示背完了。 */
+  current: number;
+}
+
+export type Board = SlidesBoard | RotationBoard | MemoryBoard;
+
+/** 背经接龙：第 i 节（0 起）由谁背——背的人按顺序每人一节轮转。 */
+export function memoryReciter(b: Pick<MemoryBoard, 'readers'>, i: number): string | null {
+  return b.readers.length ? b.readers[i % b.readers.length]! : null;
+}
 
 export interface BoardState { roomId: string; revision: number; board: Board | null }
 
@@ -130,26 +151,44 @@ export function parseBoard(raw: unknown): Board | null {
     }
     return { kind: 'slides', variant: b.variant as SlideVariant, title, items, seconds, current: 0 };
   }
+  if (b.kind === 'memory') {
+    const book = str(b.book, BOARD_LIMITS.bookMax);
+    const chapter = int(b.chapter, 1, BOARD_LIMITS.chapterMax);
+    const from = int(b.from, 1, BOARD_LIMITS.verseMax);
+    const to = int(b.to, 1, BOARD_LIMITS.verseMax);
+    if (!book || CONTROL.test(book) || chapter === null || from === null || to === null) return null;
+    if (to < from || to - from + 1 > BOARD_LIMITS.memoryMax) return null;
+    const readers = parseReaders(b.readers);
+    return readers ? { kind: 'memory', book, chapter, from, to, readers, current: 0 } : null;
+  }
   if (b.kind === 'rotation') {
     const book = str(b.book, BOARD_LIMITS.bookMax);
     const chapter = int(b.chapter, 1, BOARD_LIMITS.chapterMax);
     const verseCount = int(b.verseCount, 1, BOARD_LIMITS.verseMax);
     const perPerson = int(b.perPerson, 1, BOARD_LIMITS.perPersonMax);
     if (!book || CONTROL.test(book) || chapter === null || verseCount === null || perPerson === null) return null;
-    if (!Array.isArray(b.readers) || b.readers.length < 1 || b.readers.length > BOARD_LIMITS.readersMax) return null;
-    const readers: string[] = [];
-    for (const r of b.readers) {
-      const id = str(r, BOARD_LIMITS.idMax);
-      if (!id || readers.includes(id)) return null;
-      readers.push(id);
-    }
-    return { kind: 'rotation', book, chapter, verseCount, perPerson, readers, current: 0 };
+    const readers = parseReaders(b.readers);
+    return readers ? { kind: 'rotation', book, chapter, verseCount, perPerson, readers, current: 0 } : null;
   }
   return null;
 }
 
+/** 读 / 背的人：1–9 个、不重复的内部 id。 */
+function parseReaders(raw: unknown): string[] | null {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > BOARD_LIMITS.readersMax) return null;
+  const readers: string[] = [];
+  for (const r of raw) {
+    const id = str(r, BOARD_LIMITS.idMax);
+    if (!id || readers.includes(id)) return null;
+    readers.push(id);
+  }
+  return readers;
+}
+
 function lastIndex(b: Board): number {
-  return b.kind === 'slides' ? b.items.length - 1 : rotationSegments(b).length;   // rotation：= 段数 表示读完
+  if (b.kind === 'slides') return b.items.length - 1;
+  if (b.kind === 'memory') return b.to - b.from + 1;          // = 节数 表示背完
+  return rotationSegments(b).length;                           // rotation：= 段数 表示读完
 }
 
 export function applyBoard(state: BoardState, actor: BoardActor, cmd: BoardCommand, opts: { expectedRevision?: number } = {}): BoardResult {
@@ -177,6 +216,7 @@ export function applyBoard(state: BoardState, actor: BoardActor, cmd: BoardComma
     }
     case 'done': {
       // 轮流读经：正在读的人（或主持）点「读完了」→ 轮到下一段
+      if (b?.kind === 'memory') return fail('BAD_REQUEST', '背经接龙由主持点「对」');
       if (!b || b.kind !== 'rotation') return fail('NOT_FOUND');
       const segs = rotationSegments(b);
       const cur = segs[b.current];

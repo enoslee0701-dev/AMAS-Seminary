@@ -2506,3 +2506,16 @@ test('V-12 大厅：有密码的只给成员看；房主没选显示的不给外
   assert.equal((await liveList(outsider)).some(r => r.roomId === mission), false);
   assert.equal((await liveList(host)).some(r => r.roomId === mission), false);
 });
+
+test('V-14 背经接龙：背的人必须是成员；只有主持能点「对」', async () => {
+  const host = await p5User('bd-h3');
+  const a = await p5User('bd-a3');
+  const outsider = await p5User('bd-o3');
+  const roomId = await p5Room('bd-3', host, [a]);
+  const mem = { kind: 'memory', book: '诗篇', chapter: 23, from: 1, to: 6 };
+  assert.equal((await boardCmd(roomId, host, { type: 'set', board: { ...mem, readers: [a.supabaseUserId, outsider.supabaseUserId] } })).status, 404);
+  assert.equal((await boardCmd(roomId, host, { type: 'set', board: { ...mem, readers: [a.supabaseUserId] } })).status, 200);
+  assert.equal((await boardCmd(roomId, a, { type: 'next' })).status, 403);
+  assert.equal((await boardCmd(roomId, a, { type: 'done' })).status, 400);
+  assert.equal((await boardCmd(roomId, host, { type: 'next' })).json<BoardView>().board!.current, 1);
+});

@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  applyBoard, parseBoard, rotationSegments, BoardStore, BOARD_LIMITS,
+  applyBoard, parseBoard, rotationSegments, memoryReciter, BoardStore, BOARD_LIMITS,
   type BoardActor, type BoardResult, type BoardState, type RotationBoard,
 } from '../board/store.js';
 
@@ -94,4 +94,38 @@ test('存储：变化通知本房订阅者；没人在线满 10 分钟回收', a
   assert.equal(store.has('r1'), true);
   assert.equal(store.has('r2'), false);
   assert.equal(store.get('r2').board, null);
+});
+
+// ---------------------------------------------------------------------------
+// 背经接龙（V-14）。设计文档 §5.3：主持选一段经文 → 隐藏 → 台上按顺序每人背一节 → 主持点「对」显示该节。
+// ---------------------------------------------------------------------------
+
+const memory = { kind: 'memory', book: '诗篇', chapter: 23, from: 1, to: 6, readers: ['a', 'b'] };
+
+test('背经：解析范围与背的人；不存经文；范围越界、倒置、超过 30 节都拒绝', () => {
+  assert.deepEqual(parseBoard({ ...memory, text: '不该被存下' }),
+    { kind: 'memory', book: '诗篇', chapter: 23, from: 1, to: 6, readers: ['a', 'b'], current: 0 });
+  assert.equal(parseBoard({ ...memory, from: 7, to: 6 }), null);
+  assert.equal(parseBoard({ ...memory, from: 0 }), null);
+  assert.equal(parseBoard({ ...memory, from: 1, to: BOARD_LIMITS.memoryMax + 1 }), null);
+  assert.ok(parseBoard({ ...memory, from: 1, to: BOARD_LIMITS.memoryMax }));
+  assert.equal(parseBoard({ ...memory, readers: [] }), null);
+  assert.equal(parseBoard({ ...memory, readers: ['a', 'a'] }), null);
+  assert.equal(parseBoard({ ...memory, book: '诗‮篇' }), null);
+});
+
+test('★ 背经：每人一节轮转；只有主持能点「对」（next）推进；背完停在节数；「读完了」不适用', () => {
+  assert.equal(memoryReciter({ readers: ['a', 'b'] }, 0), 'a');
+  assert.equal(memoryReciter({ readers: ['a', 'b'] }, 3), 'b');
+  assert.equal(memoryReciter({ readers: [] }, 0), null);
+  let s = ok(applyBoard(empty, host, { type: 'set', board: memory }));
+  assert.equal(code(applyBoard(s, a, { type: 'next' })), 'FORBIDDEN');
+  assert.equal(code(applyBoard(s, a, { type: 'done' })), 'BAD_REQUEST');
+  assert.equal(code(applyBoard(s, host, { type: 'done' })), 'BAD_REQUEST');
+  for (let i = 0; i < 6; i++) s = ok(applyBoard(s, host, { type: 'next' }));
+  assert.equal(s.board!.current, 6);
+  const r = applyBoard(s, host, { type: 'next' });
+  assert.ok(r.ok && !r.changed, '背完了再点不动');
+  s = ok(applyBoard(s, host, { type: 'prev' }));
+  assert.equal(s.board!.current, 5);
 });

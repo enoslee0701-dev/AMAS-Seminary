@@ -24,6 +24,7 @@ import SlidesPanel, { notesToSectionsText, type SlidesPreset } from './board/Sli
 import { DEFAULT_SERMON_NOTES } from './SermonNotesPanel';
 import { readScoped } from '../../services/scopedLocalStore';
 import ReadingRotation, { currentSegment } from './board/ReadingRotation';
+import MemoryRelay, { memoryVerseHidden } from './board/MemoryRelay';
 import DevotionGuide from './formats/DevotionGuide';
 import MissionSafetyBanner from './formats/MissionSafetyBanner';
 import { SAFETY_PASSWORD_LENGTH, needsSafetyMode, registerSafetyRoom, safetySwitchGate } from './formats/missionSafety';
@@ -677,6 +678,19 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     const rotSeg = rotation && rotation.book === currentBibleChapter.book && rotation.chapter === currentBibleChapter.chapter
       ? currentSegment(rotation) : null;
 
+    /* V-14 背经接龙：开始时把我的屏幕带到那一章；整章经文里还没揭晓的节遮住。 */
+    const memory = board.state?.board?.kind === 'memory' ? board.state.board : null;
+    const memoryKey = memory ? `${memory.book}|${memory.chapter}|${memory.from}-${memory.to}` : '';
+    useEffect(() => {
+      if (!memory || !isBibleRoom) return;
+      if (memory.book !== currentBibleChapter.book || memory.chapter !== currentBibleChapter.chapter) {
+        void applyScriptureRef.current?.(memory.book, memory.chapter, true, null);
+      }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [memoryKey, isBibleRoom]);
+    const memoryHere = memory && memory.book === currentBibleChapter.book && memory.chapter === currentBibleChapter.chapter
+      ? memory : null;
+
     /**
      * 进房时把我自己上次读到的地方带回来（OPEN_ISSUES #4）。
      *
@@ -948,6 +962,11 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                     chapter={isFetchingScripture || !currentBibleChapter.content.length ? null
                       : { book: currentBibleChapter.book, chapter: currentBibleChapter.chapter, verseCount: currentBibleChapter.content.length }}
                     onGoTo={(book, ch) => { void handleSelectScripture(book, ch, true); }} />
+                  <MemoryRelay board={board} stage={stage} people={people} meId={meId} showToast={showToast}
+                    chapter={isFetchingScripture || !currentBibleChapter.content.length ? null
+                      : { book: currentBibleChapter.book, chapter: currentBibleChapter.chapter, verseCount: currentBibleChapter.content.length }}
+                    content={isFetchingScripture ? [] : currentBibleChapter.content}
+                    onGoTo={(book, ch) => { void handleSelectScripture(book, ch, true); }} />
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
@@ -978,6 +997,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                         const num = Number(verse.match(/^\d+/)?.[0] ?? idx + 1);
                         const picked = selectedVerse === num;
                         const reading = rotSeg !== null && num >= rotSeg.from && num <= rotSeg.to;
+                        const masked = memoryVerseHidden(memoryHere, num);
                         return (
                           /* 整行可点：选中 = 记住我读到这一节（主持人还可以按这一节带读）。
                              用 button 而不是带 onClick 的 <p> —— 键盘与读屏要进得来。 */
@@ -996,8 +1016,8 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                             style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}
                           >
                             <span aria-hidden="true" className="text-[12px] text-blue-300 align-top mr-1.5 font-sans font-black opacity-80">{num}</span>
-                            <span className="sr-only">{`第 ${num} 节${reading ? '（正在轮读）' : ''}：`}</span>
-                            {verse.replace(/^\d+\s?/, '')}
+                            <span className="sr-only">{`第 ${num} 节${reading ? '（正在轮读）' : ''}${masked ? '（背经中，还没揭晓）' : ''}：`}</span>
+                            {masked ? '……' : verse.replace(/^\d+\s?/, '')}
                           </button>
                         );
                     })}

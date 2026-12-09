@@ -113,10 +113,11 @@ describe('房主第一次进房：按形式设台上', () => {
     expect(openingConfig('prayer', 'prayer.relay', { revision: 1, config: { micMode: 'queue', seatCount: 8, speakSeconds: 180 } })).toBeNull();
     expect(openingConfig('prayer', undefined, fresh)).toBeNull();
   });
-  it('形式不属于当前主题（换过主题）、不存在、没接通 → 不动', () => {
+  it('形式不属于当前主题（换过主题）、不存在 → 不动', () => {
     expect(openingConfig('fellowship', 'prayer.relay', fresh)).toBeNull();
     expect(openingConfig('prayer', 'prayer.nope', fresh)).toBeNull();
-    expect(openingConfig('bible', 'bible.memory', fresh)).toBeNull();
+    // V-12 时这里用「背经接龙（没接通）→ 不动」；V-14 起它已接通，按形式设排麦。目录里已没有没接通的形式。
+    expect(openingConfig('bible', 'bible.memory', fresh)).toEqual({ micMode: 'queue', seatCount: 8, speakSeconds: null });
   });
 });
 
