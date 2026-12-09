@@ -24,6 +24,8 @@ interface Props {
   dark?: boolean;
 }
 
+const SPEAK_TIMES = [60, 180, 300];
+
 const SeatSheet: React.FC<Props> = ({ seat, stage, voice, people, showToast, onClose, dark = true }) => {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const me = stage.view?.me;
@@ -34,6 +36,8 @@ const SeatSheet: React.FC<Props> = ({ seat, stage, voice, people, showToast, onC
   const btn = `w-full min-h-[48px] rounded-2xl text-base font-bold ${dark ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`;
   const danger = 'w-full min-h-[48px] rounded-2xl text-base font-bold bg-rose-600 text-white';
   const act = async (fn: () => Promise<unknown>) => { await fn(); onClose(); };
+  const chip = `min-h-[44px] px-3 rounded-full text-sm font-bold ${dark ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`;
+  const timedHere = Boolean(seat.userId && stage.view?.stage.timer?.userId === seat.userId);
 
   return (
     <Dialog title={who ? `${title} · ${who}` : title} onClose={onClose} placement="sheet" tone={dark ? 'dark' : 'light'}>
@@ -64,6 +68,27 @@ const SeatSheet: React.FC<Props> = ({ seat, stage, voice, people, showToast, onC
                 </button>
               </>
             )}
+            {/* V-07 给这个人计时（到点只提示；排麦模式下到点 30 秒后服务器自动请下一位） */}
+            <p className="text-xs font-bold opacity-80 mt-2">给{who}计时</p>
+            <div className="flex flex-wrap gap-2">
+              {timedHere && (
+                <button type="button" className={chip}
+                  onClick={() => act(() => runStage(stage, { type: 'start_timer', label: '发言', seconds: 60, userId: seat.userId! }, showToast))}>
+                  再给 1 分钟
+                </button>
+              )}
+              {SPEAK_TIMES.map(sec => (
+                <button key={sec} type="button" className={chip}
+                  onClick={() => act(() => runStage(stage, { type: 'start_timer', label: '发言', seconds: sec, userId: seat.userId! }, showToast))}>
+                  {sec / 60} 分钟
+                </button>
+              ))}
+              {timedHere && (
+                <button type="button" className={chip} onClick={() => act(() => runStage(stage, { type: 'stop_timer' }, showToast))}>
+                  停止计时
+                </button>
+              )}
+            </div>
             <p className="text-xs opacity-70">主持可以闭别人的麦，但不能替别人开麦。</p>
           </>
         )}

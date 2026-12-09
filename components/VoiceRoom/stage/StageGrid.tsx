@@ -42,7 +42,7 @@ const StageGrid: React.FC<Props> = ({ view, people, speaking, voiceAvailable, sk
     <section aria-label="台上" className={`rounded-2xl border px-3 py-3 ${surface}`}>
       <div className="flex items-center gap-2 mb-2">
         <span className={`text-xs font-bold ${sub}`}>台上 {onStage} 人 · {MIC_MODE_LABEL[stage.config.micMode]}</span>
-        {stage.timer && <TimerBadge timer={stage.timer} skewMs={skewMs} dark={dark} people={people} meId={me.userId} />}
+        {stage.timer && <TimerBadge timer={stage.timer} skewMs={skewMs} dark={dark} micMode={stage.config.micMode} people={people} meId={me.userId} />}
       </div>
       <div className="grid grid-cols-5 gap-y-3 gap-x-1">
         {stage.seats.map(seat => {

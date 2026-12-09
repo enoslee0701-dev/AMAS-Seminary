@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { StageSeat } from '../../../services/stageService';
 import type { RoomVoice } from '../useRoomVoice';
 import type { RoomStage } from './useRoomStage';
@@ -6,6 +6,7 @@ import StageGrid, { type StagePerson } from './StageGrid';
 import SeatSheet from './SeatSheet';
 import HostStageSheet from './HostStageSheet';
 import { runStage } from './stageActions';
+import { remainingSec } from './TimerBadge';
 
 /**
  * 语音房 2.0 · 台上区域（麦位网格 + 点麦位的面板 + 主持管理面板）。V-05。
@@ -33,6 +34,25 @@ const StageSection: React.FC<Props> = ({ stage, voice, people, online, showToast
     [voice.state, voice.peers],
   );
   const v = stage.view;
+
+  /* V-07 共同计时（安静祷告 / 读经安静 / 灵修步骤）到点：轻轻提示一次，不响铃。
+     给某个人的发言计时不在这里提示——发言人自己有 SpeakerTimeNotice。 */
+  const timer = v?.stage.timer ?? null;
+  const skew = stage.skewMs;
+  const announced = useRef<number | null>(null);
+  useEffect(() => {
+    if (!timer || timer.userId) return;
+    const key = timer.startedAt;
+    const left = remainingSec(timer, Date.now(), skew);
+    if (left <= 0) { announced.current = key; return; }       // 进来时已经过点：不补提示
+    const t = window.setTimeout(() => {
+      if (announced.current === key) return;
+      announced.current = key;
+      showToast(`${timer.label}时间到了`);
+    }, left * 1000);
+    return () => window.clearTimeout(t);
+  }, [timer, skew, showToast]);
+
   if (stage.status !== 'ready' || !v) {
     return stage.status === 'error'
       ? <p role="status" className={`text-xs ${dark ? 'text-white/70' : 'text-slate-600'}`}>台上状态暂时无法更新</p>

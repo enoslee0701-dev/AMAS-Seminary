@@ -3,6 +3,7 @@ import { Hand, Headphones, Mic, MicOff, Settings2, ArrowDownToLine, Crown } from
 import type { RoomStage } from './useRoomStage';
 import type { RoomVoice } from '../useRoomVoice';
 import { leaveSeat, micOff, micOn, runStage } from './stageActions';
+import SpeakerTimeNotice from './SpeakerTimeNotice';
 
 /**
  * 语音房 2.0 · 底栏（V-05）。设计文档 §6.3：按钮随身份变化。
@@ -103,6 +104,7 @@ const StageControls: React.FC<Props> = ({ stage, voice, showToast, onOpenManage,
 
   return (
     <div className="flex flex-col gap-2">
+      <SpeakerTimeNotice view={v} skewMs={stage.skewMs} dark={dark} />
       <div className="flex items-center gap-2">
         {main}
         {me.isManager && (
