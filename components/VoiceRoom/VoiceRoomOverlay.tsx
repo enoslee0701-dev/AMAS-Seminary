@@ -26,6 +26,7 @@ import { readScoped } from '../../services/scopedLocalStore';
 import ReadingRotation, { currentSegment } from './board/ReadingRotation';
 import MemoryRelay, { memoryVerseHidden } from './board/MemoryRelay';
 import SetlistPanel from './board/SetlistPanel';
+import ReadingPlanPanel from './board/ReadingPlanPanel';
 import DevotionGuide from './formats/DevotionGuide';
 import MissionSafetyBanner from './formats/MissionSafetyBanner';
 import { SAFETY_PASSWORD_LENGTH, needsSafetyMode, registerSafetyRoom, safetySwitchGate } from './formats/missionSafety';
@@ -967,6 +968,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                     chapter={isFetchingScripture || !currentBibleChapter.content.length ? null
                       : { book: currentBibleChapter.book, chapter: currentBibleChapter.chapter, verseCount: currentBibleChapter.content.length }}
                     content={isFetchingScripture ? [] : currentBibleChapter.content}
+                    onGoTo={(book, ch) => { void handleSelectScripture(book, ch, true); }} />
+                  {/* V-17 读经计划：主持排今天读哪几章；各人自己点「去读」，不强制翻页。 */}
+                  <ReadingPlanPanel board={board} isManager={isStageManager} showToast={showToast}
+                    here={{ book: currentBibleChapter.book, chapter: currentBibleChapter.chapter }}
                     onGoTo={(book, ch) => { void handleSelectScripture(book, ch, true); }} />
                   <div className="flex items-center justify-between">
                     <button

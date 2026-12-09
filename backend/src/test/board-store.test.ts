@@ -172,3 +172,26 @@ test('仓库：有歌单才在 get 里带 setlist', () => {
   store.apply('r9', host, { type: 'setlist_set', songs: ['奇异恩典'] });
   assert.deepEqual(store.get('r9').setlist, { songs: ['奇异恩典'], current: -1 });
 });
+
+// ---------------------------------------------------------------------------
+// 读经计划（V-17）。设计文档 §5.3 P1：今天读哪几章。与轮流读经 / 背经接龙并存。
+// ---------------------------------------------------------------------------
+
+test('★ 读经计划：只有主持能排、能标当前；改计划后当前跟着那一章走；校验', () => {
+  const items = [{ book: '约翰福音', chapter: 3 }, { book: '约翰福音', chapter: 4 }, { book: '诗篇', chapter: 23 }];
+  let s = ok(applyBoard(empty, host, { type: 'plan_set', items }));
+  assert.deepEqual(s.plan, { items, current: -1 });
+  assert.equal(code(applyBoard(s, a, { type: 'plan_goto', index: 0 })), 'FORBIDDEN');
+  s = ok(applyBoard(s, host, { type: 'plan_goto', index: 2 }));
+  s = ok(applyBoard(s, host, { type: 'plan_set', items: [items[2], items[0]] }));
+  assert.equal(s.plan!.current, 0);
+  s = ok(applyBoard(s, host, { type: 'set', board: rotation }));
+  assert.ok(s.plan && s.board, '轮流读经不影响计划');
+  for (const bad of [[], [{ book: '', chapter: 1 }], [{ book: '诗篇', chapter: 0 }], [{ book: '诗\u0000篇', chapter: 1 }],
+    Array(BOARD_LIMITS.planMax + 1).fill({ book: '诗篇', chapter: 1 }), 'x']) {
+    assert.equal(code(applyBoard(s, host, { type: 'plan_set', items: bad })), 'BAD_REQUEST');
+  }
+  assert.equal(code(applyBoard(empty, host, { type: 'plan_goto', index: 0 })), 'NOT_FOUND');
+  s = ok(applyBoard(s, host, { type: 'plan_clear' }));
+  assert.equal(s.plan, null);
+});

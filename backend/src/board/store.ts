@@ -10,6 +10,7 @@
  *             **不存经文**：每台设备用自己离线的和合本显示，背过的节才显示全文。
  *
  * 另有一张与看板并存的「本场歌单」（V-16，敬拜室）：歌名列表 + 正在唱第几首。换歌词不影响歌单。
+ * 以及「读经计划」（V-17，读经室）：今天读哪几章 + 现在读到第几项。轮流读经 / 背经接龙不影响计划。
  *
  * 谁能改：主持（房主 / 同工）。例外：轮流读经里**正在读的那个人**可以点「读完了」。
  * 背经接龙只有主持能点「对」（next）——背得对不对由主持判断。
@@ -32,6 +33,8 @@ export const BOARD_LIMITS = {
   /** 本场歌单最多几首、歌名多长。 */
   setlistMax: 30,
   songTitleMax: 40,
+  /** 读经计划最多几章。 */
+  planMax: 20,
   idMax: 64,
   idleGcMs: 10 * 60_000,
 } as const;
@@ -81,7 +84,14 @@ export function memoryReciter(b: Pick<MemoryBoard, 'readers'>, i: number): strin
 /** 本场歌单。current = -1 表示还没开始唱。 */
 export interface Setlist { songs: string[]; current: number }
 
-export interface BoardState { roomId: string; revision: number; board: Board | null; setlist?: Setlist | null }
+/** 读经计划。current = -1 表示还没开始。 */
+export interface ReadingPlan { items: { book: string; chapter: number }[]; current: number }
+
+export interface BoardState {
+  roomId: string; revision: number; board: Board | null;
+  setlist?: Setlist | null;
+  plan?: ReadingPlan | null;
+}
 
 export interface BoardActor { userId: string; isManager: boolean }
 
@@ -94,7 +104,10 @@ export type BoardCommand =
   | { type: 'clear' }
   | { type: 'setlist_set'; songs: unknown }
   | { type: 'setlist_goto'; index: number }
-  | { type: 'setlist_clear' };
+  | { type: 'setlist_clear' }
+  | { type: 'plan_set'; items: unknown }
+  | { type: 'plan_goto'; index: number }
+  | { type: 'plan_clear' };
 
 export type BoardErrorCode = 'FORBIDDEN' | 'BAD_REQUEST' | 'NOT_FOUND' | 'CONFLICT';
 export const BOARD_ERROR_MESSAGE: Record<BoardErrorCode, string> = {
@@ -214,6 +227,20 @@ export function parseSongs(raw: unknown): string[] | null {
   return out;
 }
 
+/** 读经计划：1–20 章，每项 { book ≤20 字, chapter 1–150 }。 */
+export function parsePlan(raw: unknown): ReadingPlan['items'] | null {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > BOARD_LIMITS.planMax) return null;
+  const out: ReadingPlan['items'] = [];
+  for (const r of raw) {
+    const o = (r ?? {}) as Record<string, unknown>;
+    const book = str(o.book, BOARD_LIMITS.bookMax);
+    const chapter = int(o.chapter, 1, BOARD_LIMITS.chapterMax);
+    if (!book || CONTROL.test(book) || chapter === null) return null;
+    out.push({ book, chapter });
+  }
+  return out;
+}
+
 export function applyBoard(state: BoardState, actor: BoardActor, cmd: BoardCommand, opts: { expectedRevision?: number } = {}): BoardResult {
   if (opts.expectedRevision !== undefined && opts.expectedRevision !== state.revision) return fail('CONFLICT');
   const b = state.board;
@@ -221,8 +248,28 @@ export function applyBoard(state: BoardState, actor: BoardActor, cmd: BoardComma
   const withSetlist = (setlist: Setlist | null): BoardResult => ({ ok: true, state: { ...state, revision: state.revision + 1, setlist }, changed: true });
   const same: BoardResult = { ok: true, state, changed: false };
   const sl = state.setlist ?? null;
+  const plan = state.plan ?? null;
+  const withPlan = (p: ReadingPlan | null): BoardResult => ({ ok: true, state: { ...state, revision: state.revision + 1, plan: p }, changed: true });
 
   switch (cmd.type) {
+    case 'plan_set': {
+      if (!actor.isManager) return fail('FORBIDDEN');
+      const items = parsePlan(cmd.items);
+      if (!items) return fail('BAD_REQUEST');
+      // 改计划后，正在读的那一章如果还在，跟着它走
+      const cur = plan && plan.current >= 0 ? plan.items[plan.current] : undefined;
+      const current = cur ? items.findIndex(x => x.book === cur.book && x.chapter === cur.chapter) : -1;
+      return withPlan({ items, current });
+    }
+    case 'plan_goto': {
+      if (!actor.isManager) return fail('FORBIDDEN');
+      if (!plan) return fail('NOT_FOUND', '还没有读经计划');
+      if (!Number.isInteger(cmd.index) || cmd.index < -1 || cmd.index >= plan.items.length) return fail('BAD_REQUEST');
+      return cmd.index === plan.current ? same : withPlan({ ...plan, current: cmd.index });
+    }
+    case 'plan_clear':
+      if (!actor.isManager) return fail('FORBIDDEN');
+      return plan ? withPlan(null) : same;
     case 'setlist_set': {
       if (!actor.isManager) return fail('FORBIDDEN');
       const songs = parseSongs(cmd.songs);
@@ -284,7 +331,11 @@ export class BoardStore {
   get(roomId: string): BoardState {
     const r = this.rooms.get(roomId);
     if (!r) return { roomId, revision: 0, board: null };
-    return { roomId, revision: r.revision, board: r.board, ...(r.setlist ? { setlist: r.setlist } : {}) };
+    return {
+      roomId, revision: r.revision, board: r.board,
+      ...(r.setlist ? { setlist: r.setlist } : {}),
+      ...(r.plan ? { plan: r.plan } : {}),
+    };
   }
 
   apply(roomId: string, actor: BoardActor, cmd: BoardCommand, opts: { expectedRevision?: number } = {}): BoardResult {
