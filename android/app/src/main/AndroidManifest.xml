@@ -60,4 +60,10 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 语音房（V-13）：上麦发言要用麦克风。WebView 里的 getUserMedia 需要 App 先声明，
+         Capacitor 会在第一次开麦时向用户弹系统授权框；只听（加入语音不开麦）不碰麦克风，不会请求。
+         MODIFY_AUDIO_SETTINGS：WebRTC 切换听筒 / 扬声器、回声消除要用，普通权限，不弹框。
+         与 iOS 的 NSMicrophoneUsageDescription（ios/App/App/Info.plist）对应。 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 </manifest>
