@@ -129,3 +129,46 @@ test('★ 背经：每人一节轮转；只有主持能点「对」（next）推
   s = ok(applyBoard(s, host, { type: 'prev' }));
   assert.equal(s.board!.current, 5);
 });
+
+// ---------------------------------------------------------------------------
+// 本场歌单（V-16）。设计文档 §5.2 P1：主持建立、排序、当前首。与歌词看板并存。
+// ---------------------------------------------------------------------------
+
+test('★ 歌单：只有主持能改；重排后「正在唱」跟着那首歌走；删掉了就回到还没开始', () => {
+  let s = ok(applyBoard(empty, host, { type: 'setlist_set', songs: ['奇异恩典', '恩典之路', '祢是我的力量'] }));
+  assert.deepEqual(s.setlist, { songs: ['奇异恩典', '恩典之路', '祢是我的力量'], current: -1 });
+  assert.equal(code(applyBoard(s, a, { type: 'setlist_goto', index: 0 })), 'FORBIDDEN');
+  assert.equal(code(applyBoard(s, a, { type: 'setlist_set', songs: ['x'] })), 'FORBIDDEN');
+  s = ok(applyBoard(s, host, { type: 'setlist_goto', index: 1 }));
+  assert.equal(s.setlist!.current, 1);
+  s = ok(applyBoard(s, host, { type: 'setlist_set', songs: ['恩典之路', '奇异恩典'] }));
+  assert.deepEqual(s.setlist, { songs: ['恩典之路', '奇异恩典'], current: 0 });
+  s = ok(applyBoard(s, host, { type: 'setlist_set', songs: ['奇异恩典'] }));
+  assert.equal(s.setlist!.current, -1);
+  assert.equal(code(applyBoard(s, host, { type: 'setlist_goto', index: 1 })), 'BAD_REQUEST');
+  assert.equal(code(applyBoard(s, host, { type: 'setlist_goto', index: -2 })), 'BAD_REQUEST');
+});
+
+test('歌单与歌词看板互不影响；校验歌名；清空', () => {
+  let s = ok(applyBoard(empty, host, { type: 'setlist_set', songs: ['奇异恩典'] }));
+  s = ok(applyBoard(s, host, { type: 'set', board: lyrics }));
+  assert.ok(s.setlist && s.board);
+  s = ok(applyBoard(s, host, { type: 'clear' }));
+  assert.equal(s.board, null);
+  assert.deepEqual(s.setlist, { songs: ['奇异恩典'], current: -1 });
+  for (const bad of [[], ['  '], ['字'.repeat(BOARD_LIMITS.songTitleMax + 1)], ['a\u0000'], Array(BOARD_LIMITS.setlistMax + 1).fill('歌'), 'x']) {
+    assert.equal(code(applyBoard(s, host, { type: 'setlist_set', songs: bad })), 'BAD_REQUEST');
+  }
+  assert.equal(code(applyBoard(empty, host, { type: 'setlist_goto', index: 0 })), 'NOT_FOUND');
+  s = ok(applyBoard(s, host, { type: 'setlist_clear' }));
+  assert.equal(s.setlist, null);
+  const r = applyBoard(s, host, { type: 'setlist_clear' });
+  assert.ok(r.ok && !r.changed);
+});
+
+test('仓库：有歌单才在 get 里带 setlist', () => {
+  const store = new BoardStore(() => 0);
+  assert.deepEqual(store.get('r9'), { roomId: 'r9', revision: 0, board: null });
+  store.apply('r9', host, { type: 'setlist_set', songs: ['奇异恩典'] });
+  assert.deepEqual(store.get('r9').setlist, { songs: ['奇异恩典'], current: -1 });
+});

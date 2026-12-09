@@ -24,7 +24,9 @@ export interface MemoryBoard {
   current: number;
 }
 export type Board = SlidesBoard | RotationBoard | MemoryBoard;
-export interface BoardState { roomId: string; revision: number; board: Board | null }
+/** 本场歌单（V-16，与看板并存）。current = -1 表示还没开始唱。 */
+export interface Setlist { songs: string[]; current: number }
+export interface BoardState { roomId: string; revision: number; board: Board | null; setlist?: Setlist | null }
 
 export type SlidesInput = Omit<SlidesBoard, 'current' | 'seconds'> & { seconds?: number[] };
 export type RotationInput = Omit<RotationBoard, 'current'>;
@@ -33,7 +35,8 @@ export type MemoryInput = Omit<MemoryBoard, 'current'>;
 export type BoardCommand =
   | { type: 'set'; board: SlidesInput | RotationInput | MemoryInput }
   | { type: 'goto'; index: number }
-  | { type: 'next' } | { type: 'prev' } | { type: 'done' } | { type: 'clear' };
+  | { type: 'next' } | { type: 'prev' } | { type: 'done' } | { type: 'clear' }
+  | { type: 'setlist_set'; songs: string[] } | { type: 'setlist_goto'; index: number } | { type: 'setlist_clear' };
 
 export type BoardErrorCode = 'FORBIDDEN' | 'BAD_REQUEST' | 'NOT_FOUND' | 'CONFLICT' | 'NETWORK' | 'NOT_CONFIGURED' | 'SERVER';
 export const BOARD_ERROR_TEXT: Record<BoardErrorCode, string> = {
@@ -47,7 +50,7 @@ export const BOARD_ERROR_TEXT: Record<BoardErrorCode, string> = {
 };
 export type BoardResult = { ok: true; state: BoardState } | { ok: false; code: BoardErrorCode; message: string };
 
-export const BOARD_LIMITS = { titleMax: 40, itemsMax: 60, itemMax: 600, totalMax: 12_000, memoryMax: 30 } as const;
+export const BOARD_LIMITS = { titleMax: 40, itemsMax: 60, itemMax: 600, totalMax: 12_000, memoryMax: 30, setlistMax: 30, songTitleMax: 40 } as const;
 
 const KNOWN = new Set(Object.keys(BOARD_ERROR_TEXT));
 const enc = encodeURIComponent;

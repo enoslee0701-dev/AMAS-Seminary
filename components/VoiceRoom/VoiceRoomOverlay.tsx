@@ -25,6 +25,7 @@ import { DEFAULT_SERMON_NOTES } from './SermonNotesPanel';
 import { readScoped } from '../../services/scopedLocalStore';
 import ReadingRotation, { currentSegment } from './board/ReadingRotation';
 import MemoryRelay, { memoryVerseHidden } from './board/MemoryRelay';
+import SetlistPanel from './board/SetlistPanel';
 import DevotionGuide from './formats/DevotionGuide';
 import MissionSafetyBanner from './formats/MissionSafetyBanner';
 import { SAFETY_PASSWORD_LENGTH, needsSafetyMode, registerSafetyRoom, safetySwitchGate } from './formats/missionSafety';
@@ -1034,6 +1035,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                 <SermonNotesPanel roomId={activeVoiceRoom.id} isHost fontSize={fontSize} onFontSizeChange={setFontSize} />
               )}
 
+              {/* V-16 本场歌单：唱到第几首全房同步；与歌词看板并存 */}
+              {currentType === 'praise' && (
+                <SetlistPanel board={board} isManager={isStageManager} showToast={showToast} presets={songPresets} />
+              )}
               {currentType === 'praise' && (
                 <SlidesPanel board={board} variant="lyrics" isManager={isStageManager} showToast={showToast} presets={songPresets} />
               )}

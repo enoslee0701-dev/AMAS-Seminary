@@ -2519,3 +2519,15 @@ test('V-14 背经接龙：背的人必须是成员；只有主持能点「对」
   assert.equal((await boardCmd(roomId, a, { type: 'done' })).status, 400);
   assert.equal((await boardCmd(roomId, host, { type: 'next' })).json<BoardView>().board!.current, 1);
 });
+
+test('V-16 本场歌单：只有主持能排；成员看到正在唱哪一首', async () => {
+  const host = await p5User('bd-h4');
+  const a = await p5User('bd-a4');
+  const roomId = await p5Room('bd-4', host, [a]);
+  assert.equal((await boardCmd(roomId, a, { type: 'setlist_set', songs: ['奇异恩典'] })).status, 403);
+  assert.equal((await boardCmd(roomId, host, { type: 'setlist_set', songs: [] })).status, 400);
+  assert.equal((await boardCmd(roomId, host, { type: 'setlist_set', songs: ['奇异恩典', '恩典之路'] })).status, 200);
+  assert.equal((await boardCmd(roomId, host, { type: 'setlist_goto', index: 1 })).status, 200);
+  const seen = await request('GET', `/api/rooms/${roomId}/board`, undefined, bearer(a));
+  assert.deepEqual(seen.json<{ setlist: unknown }>().setlist, { songs: ['奇异恩典', '恩典之路'], current: 1 });
+});

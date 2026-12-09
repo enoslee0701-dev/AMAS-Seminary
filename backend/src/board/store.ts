@@ -9,6 +9,8 @@
  *   memory    背经接龙（V-14）：书卷 / 章 / 第几节到第几节 / 背的人（顺序，每人一节轮转）/ 背到第几节。
  *             **不存经文**：每台设备用自己离线的和合本显示，背过的节才显示全文。
  *
+ * 另有一张与看板并存的「本场歌单」（V-16，敬拜室）：歌名列表 + 正在唱第几首。换歌词不影响歌单。
+ *
  * 谁能改：主持（房主 / 同工）。例外：轮流读经里**正在读的那个人**可以点「读完了」。
  * 背经接龙只有主持能点「对」（next）——背得对不对由主持判断。
  * 每次变化 revision + 1，经房间事件流发 `board` 通知（只带 revision），客户端回 GET 拿全量。
@@ -27,6 +29,9 @@ export const BOARD_LIMITS = {
   readersMax: 9,
   /** 背经接龙一次最多几节。 */
   memoryMax: 30,
+  /** 本场歌单最多几首、歌名多长。 */
+  setlistMax: 30,
+  songTitleMax: 40,
   idMax: 64,
   idleGcMs: 10 * 60_000,
 } as const;
@@ -73,7 +78,10 @@ export function memoryReciter(b: Pick<MemoryBoard, 'readers'>, i: number): strin
   return b.readers.length ? b.readers[i % b.readers.length]! : null;
 }
 
-export interface BoardState { roomId: string; revision: number; board: Board | null }
+/** 本场歌单。current = -1 表示还没开始唱。 */
+export interface Setlist { songs: string[]; current: number }
+
+export interface BoardState { roomId: string; revision: number; board: Board | null; setlist?: Setlist | null }
 
 export interface BoardActor { userId: string; isManager: boolean }
 
@@ -83,7 +91,10 @@ export type BoardCommand =
   | { type: 'next' }
   | { type: 'prev' }
   | { type: 'done' }
-  | { type: 'clear' };
+  | { type: 'clear' }
+  | { type: 'setlist_set'; songs: unknown }
+  | { type: 'setlist_goto'; index: number }
+  | { type: 'setlist_clear' };
 
 export type BoardErrorCode = 'FORBIDDEN' | 'BAD_REQUEST' | 'NOT_FOUND' | 'CONFLICT';
 export const BOARD_ERROR_MESSAGE: Record<BoardErrorCode, string> = {
@@ -191,13 +202,45 @@ function lastIndex(b: Board): number {
   return rotationSegments(b).length;                           // rotation：= 段数 表示读完
 }
 
+/** 歌名列表：1–30 首，每首 1–40 字，不许控制字符。 */
+export function parseSongs(raw: unknown): string[] | null {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > BOARD_LIMITS.setlistMax) return null;
+  const out: string[] = [];
+  for (const r of raw) {
+    const t = str(r, BOARD_LIMITS.songTitleMax);
+    if (!t || CONTROL.test(t)) return null;
+    out.push(t);
+  }
+  return out;
+}
+
 export function applyBoard(state: BoardState, actor: BoardActor, cmd: BoardCommand, opts: { expectedRevision?: number } = {}): BoardResult {
   if (opts.expectedRevision !== undefined && opts.expectedRevision !== state.revision) return fail('CONFLICT');
   const b = state.board;
   const next = (board: Board | null): BoardResult => ({ ok: true, state: { ...state, revision: state.revision + 1, board }, changed: true });
+  const withSetlist = (setlist: Setlist | null): BoardResult => ({ ok: true, state: { ...state, revision: state.revision + 1, setlist }, changed: true });
   const same: BoardResult = { ok: true, state, changed: false };
+  const sl = state.setlist ?? null;
 
   switch (cmd.type) {
+    case 'setlist_set': {
+      if (!actor.isManager) return fail('FORBIDDEN');
+      const songs = parseSongs(cmd.songs);
+      if (!songs) return fail('BAD_REQUEST');
+      // 重排 / 增删后，正在唱的那首如果还在，跟着它走；不在了就回到「还没开始」
+      const playing = sl && sl.current >= 0 ? sl.songs[sl.current] : undefined;
+      const current = playing === undefined ? -1 : songs.indexOf(playing);
+      return withSetlist({ songs, current });
+    }
+    case 'setlist_goto': {
+      if (!actor.isManager) return fail('FORBIDDEN');
+      if (!sl) return fail('NOT_FOUND', '还没有歌单');
+      if (!Number.isInteger(cmd.index) || cmd.index < -1 || cmd.index >= sl.songs.length) return fail('BAD_REQUEST');
+      return cmd.index === sl.current ? same : withSetlist({ ...sl, current: cmd.index });
+    }
+    case 'setlist_clear':
+      if (!actor.isManager) return fail('FORBIDDEN');
+      return sl ? withSetlist(null) : same;
     case 'set': {
       if (!actor.isManager) return fail('FORBIDDEN');
       const parsed = parseBoard(cmd.board);
@@ -240,7 +283,8 @@ export class BoardStore {
 
   get(roomId: string): BoardState {
     const r = this.rooms.get(roomId);
-    return r ? { roomId, revision: r.revision, board: r.board } : { roomId, revision: 0, board: null };
+    if (!r) return { roomId, revision: 0, board: null };
+    return { roomId, revision: r.revision, board: r.board, ...(r.setlist ? { setlist: r.setlist } : {}) };
   }
 
   apply(roomId: string, actor: BoardActor, cmd: BoardCommand, opts: { expectedRevision?: number } = {}): BoardResult {

@@ -8,14 +8,15 @@ import { boardStore, parseBoard, type BoardCommand, type BoardErrorCode } from '
  * 语音房 2.0 · 房间看板接口（V-09）。设计文档 §5.2、§5.3。
  *
  *   GET  /api/rooms/:roomId/board            { roomId, revision, board }
- *   POST /api/rooms/:roomId/board/commands   { type: set|goto|next|prev|done|clear, board?, index?, expectedRevision? }
+ *   POST /api/rooms/:roomId/board/commands   { type: set|goto|next|prev|done|clear|setlist_set|setlist_goto|setlist_clear,
+ *                                             board?, index?, songs?, expectedRevision? }
  *
  * 守卫：登录 → 房间存在 → 是成员。放看板 / 翻页只有主持；轮流读经正在读的人可以点「读完了」。
  * 只在内存（board/store.ts），不写数据库。变化经房间事件流发 `board` 通知（只带 revision）。
  */
 
 const STATUS: Record<BoardErrorCode, number> = { FORBIDDEN: 403, BAD_REQUEST: 400, NOT_FOUND: 404, CONFLICT: 409 };
-const TYPES = ['set', 'goto', 'next', 'prev', 'done', 'clear'] as const;
+const TYPES = ['set', 'goto', 'next', 'prev', 'done', 'clear', 'setlist_set', 'setlist_goto', 'setlist_clear'] as const;
 const SWEEP_MS = 30_000;
 let sweeper: NodeJS.Timeout | null = null;
 
@@ -24,6 +25,8 @@ function parseCommand(body: unknown): BoardCommand | null {
   if (!TYPES.includes(b.type as typeof TYPES[number])) return null;
   if (b.type === 'set') return { type: 'set', board: b.board };
   if (b.type === 'goto') return Number.isInteger(b.index) ? { type: 'goto', index: b.index as number } : null;
+  if (b.type === 'setlist_set') return { type: 'setlist_set', songs: b.songs };
+  if (b.type === 'setlist_goto') return Number.isInteger(b.index) ? { type: 'setlist_goto', index: b.index as number } : null;
   return { type: b.type } as BoardCommand;
 }
 
