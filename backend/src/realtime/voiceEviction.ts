@@ -1,6 +1,6 @@
 import { RoomServiceClient } from 'livekit-server-sdk';
 import { config } from '../config.js';
-import { toLiveKitRoomName } from '../routes/voice.js';
+import { toLiveKitRoomName } from './liveKitRoomName.js';
 
 /**
  * 语音踢出（Phase 4B §16）。

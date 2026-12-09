@@ -2226,3 +2226,50 @@ test('V-03 Stage：台上变化通过房间事件流发 stage 通知（只带 re
   assert.equal(stageEvents.length, 1, text);
   assert.deepEqual(JSON.parse(stageEvents[0]!.split('data: ')[1]!), { revision: rev });
 });
+
+// ---------------------------------------------------------------------------
+// 语音房 2.0 · 语音令牌按台上身份发权限（V-04）。设计文档 §7.4
+// ---------------------------------------------------------------------------
+
+interface VoiceClaims {
+  sub: string;
+  video: { room: string; canPublish?: boolean; canSubscribe?: boolean; canPublishData?: boolean; canPublishSources?: string[] };
+}
+async function voiceClaims(roomId: string, who: ProvisionedUser): Promise<VoiceClaims> {
+  const r = await request('POST', `/api/rooms/${roomId}/voice/token`, {}, bearer(who));
+  assert.equal(r.status, 200, r.body);
+  const token = r.json<{ token: string; identity: string }>().token;
+  return JSON.parse(Buffer.from(token.split('.')[1]!, 'base64url').toString('utf8')) as VoiceClaims;
+}
+
+test('V-04 语音令牌：identity 是 Supabase UUID（与成员 / 在线 / 台上同源）', async () => {
+  const host = await p5User('vt-h1');
+  const a = await p5User('vt-a1');
+  const roomId = await p5Room('vt-1', host, [a]);
+  const c = await voiceClaims(roomId, a);
+  assert.equal(c.sub, a.supabaseUserId);
+  const r = await request('POST', `/api/rooms/${roomId}/voice/token`, {}, bearer(a));
+  assert.equal(r.json<{ identity: string }>().identity, a.supabaseUserId);
+});
+
+test('V-04 语音令牌：台下只能听；上麦后才能发布麦克风；下麦后重新取令牌又只能听', async () => {
+  const host = await p5User('vt-h2');
+  const a = await p5User('vt-a2');
+  const roomId = await p5Room('vt-2', host, [a]);
+  let c = await voiceClaims(roomId, a);
+  assert.equal(c.video.canPublish, false, '台下听众不能发布');
+  assert.equal(c.video.canSubscribe, true);
+  assert.equal(c.video.canPublishData, false);
+  // 主持不在台上也只能听
+  assert.equal((await voiceClaims(roomId, host)).video.canPublish, false);
+
+  await stageCmd(roomId, a, { type: 'raise_hand' });
+  await stageCmd(roomId, host, { type: 'approve', userId: a.supabaseUserId });
+  await stageCmd(roomId, a, { type: 'accept_invite' });
+  c = await voiceClaims(roomId, a);
+  assert.equal(c.video.canPublish, true);
+  assert.deepEqual(c.video.canPublishSources, ['microphone']);
+
+  await stageCmd(roomId, a, { type: 'leave_seat' });
+  assert.equal((await voiceClaims(roomId, a)).video.canPublish, false);
+});

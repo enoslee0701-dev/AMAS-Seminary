@@ -4,7 +4,9 @@ import { AccessToken, TrackSource } from 'livekit-server-sdk';
 import agoraTokenPkg from 'agora-token';
 const { RtcRole, RtcTokenBuilder } = agoraTokenPkg as unknown as typeof import('agora-token');
 import { config, voiceCapability } from '../config.js';
-import { requireRoomExists, requireRoomMember } from '../middleware/roomAuth.js';
+import { activeUserUuid, requireRoomExists, requireRoomMember } from '../middleware/roomAuth.js';
+import { canPublish } from '../stage/engine.js';
+import { stageStore } from '../stage/store.js';
 import { db } from '../db.js';
 
 /**
@@ -37,12 +39,9 @@ interface TokenRequestBody {
  *   主题或代祷正文**。mapping 一目了然且可逆。
  */
 export const VOICE_TOKEN_TTL_SECONDS = 15 * 60;
-export const VOICE_ROOM_PREFIX = 'amas_prayer_';
-
-/** 内部 roomId → LiveKit room name。唯一的映射入口。 */
-export function toLiveKitRoomName(roomId: string): string {
-  return (VOICE_ROOM_PREFIX + roomId).replace(/[^A-Za-z0-9_\-:.]/g, '_').slice(0, 64);
-}
+// 映射函数搬到无依赖的小模块（stage/livekitSync 不必为了它连带打开数据库），这里原样转出。
+import { toLiveKitRoomName } from '../realtime/liveKitRoomName.js';
+export { VOICE_ROOM_PREFIX, toLiveKitRoomName } from '../realtime/liveKitRoomName.js';
 
 /** 可信显示名只从 users 表取，绝不采用客户端传入。 */
 const stmtVoiceUser = db.prepare<[string], { name: string }>(
@@ -81,33 +80,42 @@ export function registerVoiceRoutes(app: Express): void {
       const p = req.principal;
       if (!p || p.kind !== 'user') return res.status(401).json({ error: 'User token required.' });
       const safeRoom = toLiveKitRoomName(req.params.roomId);
-      // §2 identity = crypto.randomUUID() 生成的内部 user id —— 天然 opaque，
-      //    **不含姓名 / email / 手机号**。显示名走 LiveKit 的 `name` 字段，
-      //    取自 users 表，客户端无法覆盖。
-      const safeIdentity = p.user.id.slice(0, 64);
+      // §2 identity 是 opaque 的内部编号，**不含姓名 / email / 手机号**。
+      //    V-04：改用 Supabase UUID —— 与成员表、在线表、台上状态、踢出语音（voiceEviction）同源。
+      //    原来用的是 canonical SQLite id，结果「谁在说话」对不上在线列表里的人，
+      //    移出房间时按 UUID 踢也踢不到这条连接。
+      //    显示名走 LiveKit 的 `name` 字段，取自 users 表，客户端无法覆盖。
+      const uuid = activeUserUuid(req);
+      if (!uuid) return res.status(401).json({ error: 'User token required.' });
+      const safeIdentity = uuid;
       const name = stmtVoiceUser.get(p.user.id)?.name;
+      // 语音房 2.0（V-04）：谁能说话由服务器决定 —— 只有坐在麦位上的人能发布麦克风。
+      //   台下听众只订阅。上下麦之后已连着的人由 stage/livekitSync.ts 即时改权限，
+      //   重新连接时以这里为准。
+      const onStage = canPublish(stageStore.get(req.params.roomId), uuid);
 
       const at = new AccessToken(config.liveKit.apiKey, config.liveKit.apiSecret, {
         identity: safeIdentity,
         name: name?.slice(0, 64),
         ttl: VOICE_TOKEN_TTL_SECONDS,
       });
-      // §5 最小权限：只发布麦克风。
+      // §5 最小权限：台上只发布麦克风，台下不发布。
       //    canPublishData / camera / screen share 一律关闭；
       //    roomAdmin 与 roomRecord **绝不下发给普通用户**。
       at.addGrant({
         roomJoin: true,
         room: safeRoom,
-        canPublish: true,
+        canPublish: onStage,
         canSubscribe: true,
         canPublishData: false,
-        canPublishSources: [TrackSource.MICROPHONE],
+        ...(onStage ? { canPublishSources: [TrackSource.MICROPHONE] } : {}),
       });
       const token = await at.toJwt();
       res.json({
         url: config.liveKit.url,
         token,
         identity: safeIdentity,
+        canPublish: onStage,
         expiresAt: Math.floor(Date.now() / 1000) + VOICE_TOKEN_TTL_SECONDS,
       });
     } catch (err) {

@@ -9,6 +9,7 @@ import {
   type MicMode, type StageCommand, type StageErrorCode, type StageState,
 } from '../stage/engine.js';
 import { stageStore } from '../stage/store.js';
+import { createLiveKitEffectSink, liveKitRoomApiFromConfig } from '../stage/livekitSync.js';
 
 /**
  * 语音房 2.0 · Stage 接口（V-03）。设计文档 §7.7。
@@ -187,6 +188,9 @@ export function registerStageRoutes(app: Express): void {
     }
     res.json(stageView(r.state, uid, isManager, Date.now()));
   });
+
+  // 上下麦 / 闭麦 / 移出 → 同步到 LiveKit（未配置时为空操作）
+  stageStore.setEffectSink(createLiveKitEffectSink(liveKitRoomApiFromConfig()));
 
   if (!sweeper) {
     sweeper = setInterval(() => { void stageStore.sweepAll(onlineSet); }, SWEEP_MS);
