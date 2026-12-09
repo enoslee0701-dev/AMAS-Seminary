@@ -51,6 +51,8 @@ import {
   readPersonalReadingPosition, writePersonalReadingPosition,
 } from '../../services/personalReadingPosition';
 import { registerRoom, isBackendConfigured } from '../../services/roomService';
+import { publishRoomProfile } from '../../services/liveDirectoryService';
+import { matchFormat, openingConfig } from './themes/catalog';
 import { loadScripture } from '../../services/scriptureService';
 import { getScopedIdentity } from '../../services/scopedLocalStore';
 
@@ -288,6 +290,36 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     /** V-09 房间看板：敬拜歌词、轮流读经（之后讲道提纲、话题卡也用它）。只在服务器内存里。 */
     const board = useRoomBoard(activeVoiceRoom.id, stageOn, { realtimeHealthy: rt.healthy });
     boardRef.current = board;
+
+    /** V-12 房主开房后第一次进房：台上还是新的，就按开房时选的聚会形式设台上（每次进房只试一次）。 */
+    const openedFor = useRef<string | null>(null);
+    useEffect(() => {
+      if (!isHost || !isStageManager || !stage.view || openedFor.current === activeVoiceRoom.id) return;
+      openedFor.current = activeVoiceRoom.id;
+      const cfg = openingConfig(currentType, activeVoiceRoom.format, stage.view.stage);
+      if (cfg) void runStage(stage, { type: 'set_config', ...cfg }, showToast, { withRevision: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isHost, isStageManager, stage.view, activeVoiceRoom.id, activeVoiceRoom.format, currentType]);
+
+    /** V-12 房主把本场资料报给大厅「正在进行」（只在服务器内存）。宣教分享服务器永不列出；房主没选显示的只给成员看。 */
+    const profileWarned = useRef(false);
+    useEffect(() => {
+      if (!isHost || !isBackendConfigured()) return;
+      const listed = !safety && activeVoiceRoom.listed === true;
+      const format = activeVoiceRoom.format?.startsWith(`${currentType}.`) ? activeVoiceRoom.format : null;
+      void publishRoomProfile(activeVoiceRoom.id, {
+        theme: currentType, format, title: activeVoiceRoom.label.slice(0, 40),
+        notice: activeVoiceRoom.notice ?? null, listed,
+      }).then(r => {
+        if (r.ok === false && listed && !profileWarned.current) {
+          profileWarned.current = true;
+          showToast(`没能登记到大厅「正在进行」：${r.message}。房间照常可用`);
+        }
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isHost, safety, activeVoiceRoom.id, activeVoiceRoom.label, activeVoiceRoom.notice, activeVoiceRoom.listed, activeVoiceRoom.format, currentType]);
+    /** 标题下显示此刻的聚会形式（按台上设置认出来；认不出就不显示）。 */
+    const formatNow = stage.view ? matchFormat(currentType, stage.view.stage.config) : null;
     /** 讲道 / 宣教分享：主持可以把自己在本机写的讲道大纲直接放上去（按身份分桶的那一份）。 */
     const outlinePresets = React.useMemo<SlidesPreset[]>(() => {
       if (!isStageManager || (currentType !== 'preaching' && currentType !== 'mission')) return [];
@@ -871,6 +903,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                 </button>
                 <h2 className="flex-1 min-w-0 text-center text-base font-bold truncate">
                   {activeVoiceRoom.label}
+                  {formatNow && <span className="font-normal text-white/70"> · {formatNow.label}</span>}
                   {(activeVoiceRoom.password || activeVoiceRoom.locked) && <Lock size={12} className="inline ml-1.5 text-white/60" aria-label="有密码" />}
                 </h2>
                 <button type="button" onClick={() => setModal('info')} aria-label={t('voiceRoom.header.settings')} className="w-11 h-11 flex items-center justify-center rounded-full active:bg-white/10">
@@ -880,6 +913,12 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+24px)] space-y-3">
+              {/* V-12 开房时填的公告 */}
+              {activeVoiceRoom.notice && (
+                <p className="rounded-2xl bg-white/5 px-4 py-3 text-sm text-white/85">
+                  <span className="font-bold">公告：</span><bdi dir="auto">{activeVoiceRoom.notice}</bdi>
+                </p>
+              )}
               {/* P1-1 真实在线成员。每一项都对应后端 room_presence 的一行记录。 */}
               <StageSection stage={stage} voice={voice} people={people} online={presence.members.map(m => m.userId)}
                 showToast={showToast} manageOpen={manageOpen} onCloseManage={() => setManageOpen(false)} theme={currentType} />

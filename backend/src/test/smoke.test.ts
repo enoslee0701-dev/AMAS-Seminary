@@ -2435,3 +2435,74 @@ test('V-09 轮流读经：读的人必须是成员；只有正在读的人能点
   assert.equal((await boardCmd(roomId, a, { type: 'done' })).json<BoardView>().board!.current, 1);
   assert.equal((await boardCmd(roomId, b, { type: 'done' })).json<BoardView>().board!.current, 2);
 });
+
+// ---------------------------------------------------------------------------
+// 语音房 2.0 · 大厅「正在进行」（V-12）。设计文档 §6.1、§7.5
+// ---------------------------------------------------------------------------
+
+interface LiveList { rooms: { roomId: string; theme: string; title: string; hostName: string | null; online: number; onStage: number; locked: boolean; isMember: boolean }[] }
+const liveList = async (who: ProvisionedUser, q = '') => {
+  const r = await request('GET', `/api/rooms/live${q}`, undefined, bearer(who));
+  assert.equal(r.status, 200, r.body);
+  return r.json<LiveList>().rooms;
+};
+const putProfile = (roomId: string, who: ProvisionedUser, body: Record<string, unknown>) =>
+  request('PUT', `/api/rooms/${roomId}/live/profile`, body, bearer(who));
+const beat = (roomId: string, who: ProvisionedUser) =>
+  request('POST', `/api/rooms/${roomId}/presence/heartbeat`, {}, bearer(who));
+
+test('V-12 大厅：只有主持能登记；有人在线、房主选了显示的公开房间才列出；在线 / 台上是真数', async () => {
+  const host = await p5User('dir-h1');
+  const a = await p5User('dir-a1');
+  const outsider = await p5User('dir-o1');
+  const roomId = await p5Room('dir-1', host, [a]);
+  const body = { theme: 'prayer', format: 'prayer.relay', title: '周三晚祷告会', listed: true };
+  assert.equal((await request('GET', '/api/rooms/live')).status, 401);
+  assert.equal((await putProfile(roomId, a, body)).status, 403);
+  assert.equal((await putProfile(roomId, outsider, body)).status, 403);
+  assert.equal((await putProfile(roomId, host, { ...body, title: '' })).status, 400);
+  assert.equal((await putProfile(roomId, host, body)).status, 200);
+  // 没人在线：不列
+  assert.equal((await liveList(outsider)).some(r => r.roomId === roomId), false);
+  await beat(roomId, host);
+  await beat(roomId, a);
+  const seen = (await liveList(outsider)).find(r => r.roomId === roomId);
+  assert.ok(seen, '有人在线后应当列出');
+  assert.equal(seen.title, '周三晚祷告会');
+  assert.equal(seen.online, 2);
+  assert.equal(seen.onStage, 0);
+  assert.equal(seen.locked, false);
+  assert.equal(seen.isMember, false);
+  assert.ok(seen.hostName, '主持在线时带主持名（服务器给的名字）');
+  assert.equal((await liveList(outsider, '?theme=praise')).some(r => r.roomId === roomId), false);
+  assert.equal((await request('GET', '/api/rooms/live?theme=care', undefined, bearer(outsider))).status, 400);
+  assert.equal((await request('DELETE', `/api/rooms/${roomId}/live/profile`, undefined, bearer(a))).status, 403);
+  assert.equal((await request('DELETE', `/api/rooms/${roomId}/live/profile`, undefined, bearer(host))).status, 200);
+  assert.equal((await liveList(outsider)).some(r => r.roomId === roomId), false);
+});
+
+test('V-12 大厅：有密码的只给成员看；房主没选显示的不给外人看；宣教分享谁也看不到', async () => {
+  const host = await p5User('dir-h2');
+  const a = await p5User('dir-a2');
+  const outsider = await p5User('dir-o2');
+  const locked = 'p5-room-dir-2';
+  assert.equal((await request('POST', '/api/rooms', { roomId: locked, password: '1234' }, bearer(host))).status, 200);
+  assert.equal((await request('POST', `/api/rooms/${locked}/join`, { password: '1234' }, bearer(a))).status, 200);
+  assert.equal((await putProfile(locked, host, { theme: 'fellowship', title: '小组', listed: true })).status, 200);
+  await beat(locked, host);
+  assert.equal((await liveList(outsider)).some(r => r.roomId === locked), false);
+  const mine = (await liveList(a)).find(r => r.roomId === locked);
+  assert.ok(mine && mine.locked && mine.isMember);
+
+  const unlisted = await p5Room('dir-3', host);
+  assert.equal((await putProfile(unlisted, host, { theme: 'bible', title: '读经', listed: false })).status, 200);
+  await beat(unlisted, host);
+  assert.equal((await liveList(outsider)).some(r => r.roomId === unlisted), false);
+  assert.ok((await liveList(host)).some(r => r.roomId === unlisted));
+
+  const mission = await p5Room('dir-4', host);
+  assert.equal((await putProfile(mission, host, { theme: 'mission', title: '禾场', listed: true })).status, 200);
+  await beat(mission, host);
+  assert.equal((await liveList(outsider)).some(r => r.roomId === mission), false);
+  assert.equal((await liveList(host)).some(r => r.roomId === mission), false);
+});

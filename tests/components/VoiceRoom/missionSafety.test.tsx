@@ -131,15 +131,18 @@ describe('切主题的关卡', () => {
 });
 
 describe('开房弹窗', () => {
-  it('★ 选宣教分享：出现 6 位密码（必填）与安全说明；不满 6 位不能开；只收数字', async () => {
+  // V-12 起开房改为三步（选主题 → 选聚会形式 → 填资料），onCreate 收一份 RoomDraft；密码栏在第三步。
+  it('★ 选宣教分享：第三步出现 6 位密码（必填）与安全说明；不满 6 位不能开；只收数字；不在大厅显示', async () => {
     const onCreate = vi.fn();
     await render(<CreateRoomDialog onClose={() => {}} onCreate={onCreate} />);
-    await typeInto(document.getElementById('create-room-name') as HTMLInputElement, '某地禾场');
-    expect(document.getElementById('create-room-password')).toBeNull();
     await click(btn(THEME_CONFIGS.mission.label));
+    await click(btn('下一步：选聚会形式'));
+    await click(btn('下一步'));
+    await typeInto(document.getElementById('create-room-name') as HTMLInputElement, '某地禾场');
     const pw = document.getElementById('create-room-password') as HTMLInputElement;
     expect(pw).not.toBeNull();
     expect(text()).toContain(SAFETY_LIMIT);
+    expect(document.querySelector('input[type="checkbox"]')).toBeNull();
     await typeInto(pw, '12ab3');
     expect(pw.value).toBe('123');
     expect(btn('开启')!.disabled).toBe(true);
@@ -147,15 +150,19 @@ describe('开房弹窗', () => {
     expect(pw.value).toBe('123456');
     expect(btn('开启')!.disabled).toBe(false);
     await click(btn('开启'));
-    expect(onCreate).toHaveBeenCalledWith('某地禾场', 'mission', '123456');
+    expect(onCreate).toHaveBeenCalledWith({ name: '某地禾场', type: 'mission', format: 'mission.field', listed: false, password: '123456' });
   });
 
   it('其它主题：没有密码这一栏，也不带密码', async () => {
     const onCreate = vi.fn();
     await render(<CreateRoomDialog onClose={() => {}} onCreate={onCreate} />);
+    await click(btn('下一步：选聚会形式'));
+    await click(btn('下一步'));
+    expect(document.getElementById('create-room-password')).toBeNull();
     await typeInto(document.getElementById('create-room-name') as HTMLInputElement, '周三团契');
     await click(btn('开启'));
-    expect(onCreate).toHaveBeenCalledWith('周三团契', 'fellowship', undefined);
+    expect(onCreate.mock.calls[0]![0]).not.toHaveProperty('password');
+    expect(onCreate.mock.calls[0]![0]).toMatchObject({ name: '周三团契', type: 'fellowship' });
   });
 });
 

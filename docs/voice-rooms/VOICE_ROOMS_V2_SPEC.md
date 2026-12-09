@@ -575,6 +575,10 @@ interface StageState {
 `GET /api/rooms/live?theme=` 只返回**非密码房间**与调用者自己是成员的房间；宣教分享房（安全模式）不列出。
 标题与主题由开房的人在第一次进房时上报（只有房主 / 同工能改），**只存内存**。
 
+> **实现说明（V-12）**：非成员只看得到「没有密码、且房主开房时勾了『在大厅显示』」的房间——V-12 之前开的房没有这个选择，
+> 房主从没同意被公开列出，所以默认不列给外人；成员看得到自己进过的房间（有密码也列）。主持名取 presence 里服务器给的名字，
+> 主持不在线就不写。接口：`GET /api/rooms/live`、`PUT|DELETE /api/rooms/:roomId/live/profile`（backend/src/routes/directory.ts）。
+
 ### 7.6 实时通知
 
 沿用 `GET /api/rooms/:roomId/stream`，新增一种事件名 `stage`（不写 `app_room_realtime_events`，

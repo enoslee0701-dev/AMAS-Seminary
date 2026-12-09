@@ -188,3 +188,5 @@ export const friendRequestLimiter = perUser('friend_request', 20, 'Too many frie
 export const uploadLimiter = perUser('upload', 100, 'Too many uploads, please slow down.');
 /** 只数输错的，输对了不占次数。 */
 export const roomPasswordLimiter = perUser('room_password', 10, 'Too many password attempts, please try again later.', true);
+/** 语音房大厅（V-12）：主持上报本场资料。一场里改几次标题够用，刷的会被挡。 */
+export const roomProfileLimiter = perUser('room_profile', 30, 'Too many room profile updates, please slow down.');

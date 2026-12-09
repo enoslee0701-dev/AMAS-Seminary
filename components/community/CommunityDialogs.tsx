@@ -5,7 +5,8 @@ import { press } from '../ui/press';
 import { features } from '../../services/features';
 import { initialAvatar } from '../../services/imageFallback';
 import { THEME_CONFIGS, type RoomType } from '../VoiceRoom';
-import { creatableThemes } from '../VoiceRoom/themes/catalog';
+import { creatableThemes, defaultFormat, readyFormats, type RoomFormat } from '../VoiceRoom/themes/catalog';
+import { MIC_MODE_LABEL } from '../../services/stageService';
 import { SAFETY_LIMIT, SAFETY_PASSWORD_LENGTH, needsSafetyMode, validSafetyPassword } from '../VoiceRoom/formats/missionSafety';
 import type { CommunityPost, Conversation, Liker } from './data';
 
@@ -116,35 +117,67 @@ export const ImageViewer: React.FC<{ src: string; onClose: () => void }> = ({ sr
 
 /* 没有「私密房间」开关：进房校验在断网时会回落到本机比对，
    不能对外宣称私密。房主建好房后可以在房间设置里设密码。 */
+/** 开房三步填好的东西（V-12，设计文档 §6.2）。 */
+export interface RoomDraft {
+  name: string;
+  type: RoomType;
+  /** 聚会形式 id（themes/catalog.ts）。 */
+  format: string;
+  notice?: string;
+  /** 在大厅「正在进行」显示。宣教分享永远 false。 */
+  listed: boolean;
+  /** 只有宣教分享（安全模式）带，6 位数字。 */
+  password?: string;
+}
+
+const NOTICE_MAX = 140;
+const formatMeta = (f: RoomFormat) =>
+  `${f.seatCount} 个麦位 · ${MIC_MODE_LABEL[f.micMode]}${f.speakSeconds ? ` · 每人 ${Math.round(f.speakSeconds / 60)} 分钟` : ''}`;
+
+/**
+ * 开房三步（V-12）：选主题 → 选聚会形式（带默认麦位、上麦方式、计时）→ 填名称、公告、是否在大厅显示。
+ * 只列已接通的主题与形式。宣教分享第三步必须设 6 位密码（V-11b），且不在大厅显示。
+ * 普通房间这里仍不提供密码（进房后在「房间密码」里设）：见 CommunityView.handleCreateRoom 上的说明。
+ */
 export const CreateRoomDialog: React.FC<{
   onClose: () => void;
-  /** 宣教分享（安全模式）一定带 6 位数字密码；其它主题不带。 */
-  onCreate: (name: string, type: RoomType, password?: string) => void;
+  onCreate: (draft: RoomDraft) => void;
 }> = ({ onClose, onCreate }) => {
-  const [name, setName] = useState('');
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [type, setType] = useState<RoomType>('fellowship');
+  const [formatId, setFormatId] = useState<string>(() => defaultFormat('fellowship')?.id ?? '');
+  const [name, setName] = useState('');
+  const [notice, setNotice] = useState('');
+  const [listed, setListed] = useState(true);
   const [password, setPassword] = useState('');
   const safety = needsSafetyMode(type);
-  const ok = Boolean(name.trim()) && (!safety || validSafetyPassword(password));
+  const formats = readyFormats(type);
+  const pickType = (t: RoomType) => { setType(t); setFormatId(defaultFormat(t)?.id ?? ''); };
+  const ok = Boolean(name.trim()) && Boolean(formatId) && (!safety || validSafetyPassword(password));
+  const submit = () => {
+    if (!ok) return;
+    onCreate({
+      name: name.trim(), type, format: formatId,
+      ...(notice.trim() ? { notice: notice.trim() } : {}),
+      listed: safety ? false : listed,
+      ...(safety ? { password } : {}),
+    });
+  };
+  const footer = step === 1
+    ? <button type="button" onClick={() => setStep(2)} className={PRIMARY}>下一步：选聚会形式</button>
+    : (
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" onClick={() => setStep(step === 3 ? 2 : 1)} className={SECONDARY}>上一步</button>
+        {step === 2
+          ? <button type="button" disabled={!formatId} onClick={() => setStep(3)} className={PRIMARY}>下一步</button>
+          : <button type="submit" form="create-room" disabled={!ok} className={PRIMARY}>开启</button>}
+      </div>
+    );
   return (
-    <Dialog
-      title="开启新房间"
-      onClose={onClose}
-      footer={<button type="submit" form="create-room" disabled={!ok} className={PRIMARY}>开启</button>}
-    >
-      <form id="create-room" onSubmit={e => { e.preventDefault(); if (ok) onCreate(name.trim(), type, safety ? password : undefined); }}>
-        <label htmlFor="create-room-name" className="block text-[14px] font-bold text-slate-700 mb-2">房间名称</label>
-        <input
-          id="create-room-name"
-          value={name}
-          onChange={e => setName(e.target.value)}
-          maxLength={40}
-          autoFocus
-          placeholder="例如：周三晚祷"
-          className="w-full min-h-[48px] rounded-xl border border-slate-300 px-4 text-base text-slate-900 placeholder-slate-500"
-        />
-        <fieldset className="mt-5">
-          <legend className="text-[14px] font-bold text-slate-700 mb-2">房间主题</legend>
+    <Dialog title={`开启新房间 · ${step}/3`} onClose={onClose} footer={footer}>
+      {step === 1 && (
+        <fieldset>
+          <legend className="text-[14px] font-bold text-slate-700 mb-2">选主题</legend>
           <div className="grid grid-cols-2 gap-2">
             {/* 只列此刻能开的主题（至少一种聚会形式已接通，themes/catalog.ts）。 */}
             {creatableThemes().map(t => {
@@ -155,7 +188,7 @@ export const CreateRoomDialog: React.FC<{
                   key={t}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => setType(t)}
+                  onClick={() => pickType(t)}
                   className={`min-h-[48px] px-3 rounded-xl border flex items-center gap-2 text-[16px] text-left ${on ? 'border-navy-900 bg-blue-50 font-bold text-navy-900' : 'border-slate-300 text-slate-800'}`}
                 >
                   <cfg.icon size={18} aria-hidden="true" className="shrink-0" />{cfg.label}
@@ -163,30 +196,82 @@ export const CreateRoomDialog: React.FC<{
               );
             })}
           </div>
+          <p className="mt-3 text-[14px] text-slate-600 leading-relaxed">{THEME_CONFIGS[type].desc}</p>
         </fieldset>
-        {/* V-11b 宣教分享 = 安全模式：必须设密码；密码先登记到服务器才开房（CommunityView.handleCreateRoom）。 */}
-        {safety && (
-          <div className="mt-5 rounded-xl bg-cyan-50 border border-cyan-200 p-4">
-            <label htmlFor="create-room-password" className="block text-[14px] font-bold text-slate-700 mb-2">
-              房间密码（{SAFETY_PASSWORD_LENGTH} 位数字，必填）
-            </label>
-            <input
-              id="create-room-password"
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              value={password}
-              onChange={e => setPassword(e.target.value.replace(/[^0-9]/g, '').slice(0, SAFETY_PASSWORD_LENGTH))}
-              maxLength={SAFETY_PASSWORD_LENGTH}
-              aria-describedby="create-room-safety"
-              className="w-full min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 tracking-widest"
-            />
-            <p id="create-room-safety" className="mt-2 text-[14px] text-slate-700 leading-relaxed">
-              宣教分享房是安全模式：进房要密码，由服务器核对；不能分享到校友圈，也不能取消密码。{SAFETY_LIMIT}
-            </p>
+      )}
+      {step === 2 && (
+        <fieldset>
+          <legend className="text-[14px] font-bold text-slate-700 mb-2">{THEME_CONFIGS[type].label} · 选聚会形式</legend>
+          <div className="flex flex-col gap-2">
+            {formats.map(f => {
+              const on = formatId === f.id;
+              return (
+                <button key={f.id} type="button" aria-pressed={on} onClick={() => setFormatId(f.id)}
+                  className={`rounded-xl border px-4 py-3 text-left ${on ? 'border-navy-900 bg-blue-50' : 'border-slate-300'}`}>
+                  <span className={`block text-[16px] ${on ? 'font-bold text-navy-900' : 'font-bold text-slate-900'}`}>{f.label}</span>
+                  <span className="block text-[14px] text-slate-700 mt-0.5">{f.desc}</span>
+                  <span className="block text-[12px] text-slate-600 mt-1">{formatMeta(f)}</span>
+                </button>
+              );
+            })}
           </div>
-        )}
-      </form>
+          <p className="mt-3 text-[12px] text-slate-600">进房后主持随时可以在「管理」里改麦位数、上麦方式和计时。</p>
+        </fieldset>
+      )}
+      {step === 3 && (
+        <form id="create-room" onSubmit={e => { e.preventDefault(); submit(); }}>
+          <label htmlFor="create-room-name" className="block text-[14px] font-bold text-slate-700 mb-2">房间名称</label>
+          <input
+            id="create-room-name"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            maxLength={40}
+            autoFocus
+            placeholder="例如：周三晚祷"
+            className="w-full min-h-[48px] rounded-xl border border-slate-300 px-4 text-base text-slate-900 placeholder-slate-500"
+          />
+          <label htmlFor="create-room-notice" className="block text-[14px] font-bold text-slate-700 mt-4 mb-2">公告（可不填）</label>
+          <textarea
+            id="create-room-notice"
+            value={notice}
+            onChange={e => setNotice(e.target.value.slice(0, NOTICE_MAX))}
+            rows={2}
+            placeholder="例如：今晚为宣教士和病患祷告"
+            className="w-full rounded-xl border border-slate-300 px-4 py-3 text-base text-slate-900 placeholder-slate-500 resize-none"
+          />
+          {!safety && (
+            <label className="mt-4 flex items-start gap-3 min-h-[48px] cursor-pointer">
+              <input type="checkbox" checked={listed} onChange={e => setListed(e.target.checked)} className="mt-1 w-5 h-5 shrink-0" />
+              <span className="text-[14px] text-slate-700 leading-relaxed">
+                在大厅「正在进行」显示：有人在线时，登录的弟兄姊妹能看到房间名、公告、主持名和人数，可以直接进来。
+                之后设了房间密码就只给已进过房的人看。
+              </span>
+            </label>
+          )}
+          {/* V-11b 宣教分享 = 安全模式：必须设密码；密码先登记到服务器才开房（CommunityView.handleCreateRoom）。 */}
+          {safety && (
+            <div className="mt-5 rounded-xl bg-cyan-50 border border-cyan-200 p-4">
+              <label htmlFor="create-room-password" className="block text-[14px] font-bold text-slate-700 mb-2">
+                房间密码（{SAFETY_PASSWORD_LENGTH} 位数字，必填）
+              </label>
+              <input
+                id="create-room-password"
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                value={password}
+                onChange={e => setPassword(e.target.value.replace(/[^0-9]/g, '').slice(0, SAFETY_PASSWORD_LENGTH))}
+                maxLength={SAFETY_PASSWORD_LENGTH}
+                aria-describedby="create-room-safety"
+                className="w-full min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 tracking-widest"
+              />
+              <p id="create-room-safety" className="mt-2 text-[14px] text-slate-700 leading-relaxed">
+                宣教分享房是安全模式：进房要密码，由服务器核对；不能分享到校友圈，也不在大厅显示，不能取消密码。{SAFETY_LIMIT}
+              </p>
+            </div>
+          )}
+        </form>
+      )}
     </Dialog>
   );
 };

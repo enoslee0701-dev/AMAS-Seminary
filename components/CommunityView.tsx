@@ -6,6 +6,7 @@ import { Toast, useToast } from './ui/Toast';
 import { UserProfileModal, THEME_CONFIGS } from './VoiceRoom';
 import PostCard, { type PersonRef } from './community/PostCard';
 import RoomsTab from './community/RoomsTab';
+import LiveNowSection from './community/LiveNowSection';
 import FeedTab from './community/FeedTab';
 import PrayerTab from './community/PrayerTab';
 import DirectoryTab from './community/DirectoryTab';
@@ -52,7 +53,7 @@ import UnfriendConfirmDialog from './community/UnfriendConfirmDialog';
 import FriendRequestsModal from './community/FriendRequestsModal';
 import PostComposer from './community/PostComposer';
 import {
-  CreateRoomDialog, ImageViewer, JoinGroupDialog, LikersDialog, RoomPasswordDialog, SharePostDialog,
+  CreateRoomDialog, ImageViewer, JoinGroupDialog, LikersDialog, RoomPasswordDialog, SharePostDialog, type RoomDraft,
 } from './community/CommunityDialogs';
 
 // Types + seed data live in ./community/data so App.tsx can import the
@@ -474,13 +475,16 @@ const CommunityView: React.FC<CommunityViewProps> = ({
 
   /* 建房弹窗没有「私密房间」开关，是故意的：进房密码在连不上服务器时会回落到本机明文比对，
      不能对外宣称私密（docs/VOICE_ROOMS_INVENTORY.md §3.4）。 */
-  const handleCreateRoom = async (name: string, type: RoomType, password?: string) => {
+  const handleCreateRoom = async (draft: RoomDraft) => {
+    const { name, type, password } = draft;
     const config = THEME_CONFIGS[type];
     const newRoom: Room = {
       id: `custom-${Date.now()}`, type, label: name,
       icon: config.icon, color: config.color, bg: config.bg, desc: config.desc,
       action: 'voice', isCustom: true, hostId: 'me',
       password,
+      // V-12：聚会形式、公告、是否在大厅显示。房主进房后由房间页按形式设台上、上报大厅。
+      format: draft.format, notice: draft.notice, listed: draft.listed,
     };
     /* V-11b 宣教分享（安全模式）：密码先登记到服务器、服务器确认有密码，才开房。
        登记不上就不开——不能回落成「只在本机有密码」的房间。 */
@@ -805,7 +809,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
         
         {showCreateMoment && <PostComposer courses={courses} onClose={() => setShowCreateMoment(false)} onPost={handleCreatePost} />}
         
-        {showCreateRoom && <CreateRoomDialog onClose={() => setShowCreateRoom(false)} onCreate={(n, t, p) => { void handleCreateRoom(n, t, p); }} />}
+        {showCreateRoom && <CreateRoomDialog onClose={() => setShowCreateRoom(false)} onCreate={(d) => { void handleCreateRoom(d); }} />}
 
         {showCreateGroup && <CreateGroupModal onClose={() => setShowCreateGroup(false)} onCreate={handleCreateGroupChat} contacts={contacts} />}
 
@@ -958,7 +962,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
             
             {/* Rooms View */}
             {activeTab === 'rooms' && (
-                <RoomsTab rooms={displayRooms} onJoin={handleJoinRoom} onCreate={() => setShowCreateRoom(true)} />
+                <RoomsTab rooms={displayRooms} onJoin={handleJoinRoom} onCreate={() => setShowCreateRoom(true)} liveNow={<LiveNowSection onJoin={handleJoinRoom} />} />
             )}
 
             {/* Feed View */}

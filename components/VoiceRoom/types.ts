@@ -29,6 +29,12 @@ export interface Room {
   password?: string; // Room password
   /** 别人分享过来的房间设了密码（密码本身不跟着分享）。 */
   locked?: boolean;
+  /** V-12 聚会形式（themes/catalog.ts 的 id，如 `prayer.relay`）。房主第一次进房时按它设台上。 */
+  format?: string;
+  /** V-12 房间公告（开房时填，可空）。 */
+  notice?: string;
+  /** V-12 房主选了在大厅「正在进行」显示。宣教分享永不显示。 */
+  listed?: boolean;
 }
 
 export interface BibleChapter {

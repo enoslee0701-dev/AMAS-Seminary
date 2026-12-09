@@ -131,3 +131,21 @@ export const SILENT_PRAYER_LABEL = '安静祷告';
 export function stageConfigOf(format: RoomFormat): { micMode: MicMode; seatCount: number; speakSeconds: number | null } {
   return { micMode: format.micMode, seatCount: format.seatCount, speakSeconds: format.speakSeconds };
 }
+
+/**
+ * 房主开房后第一次进房（V-12）：台上还是新的（revision 1，没人动过），就按开房时选的形式设台上。
+ * 返回要发的 set_config；不需要（没选形式、形式不属于当前主题 / 没接通、台上已经动过、已经是这个设置）→ null。
+ * 只认新台上，是为了不覆盖主持进房后自己改过的设置。
+ */
+export function openingConfig(
+  theme: RoomType, formatId: string | undefined | null,
+  stage: { revision: number; config: { micMode: MicMode; seatCount: number; speakSeconds: number | null } },
+): { micMode: MicMode; seatCount: number; speakSeconds: number | null } | null {
+  if (!formatId || stage.revision !== 1) return null;
+  const f = findFormat(formatId);
+  if (!f || f.theme !== theme || !f.ready) return null;
+  const want = stageConfigOf(f);
+  const c = stage.config;
+  if (c.micMode === want.micMode && c.seatCount === want.seatCount && (c.speakSeconds ?? null) === (want.speakSeconds ?? null)) return null;
+  return want;
+}

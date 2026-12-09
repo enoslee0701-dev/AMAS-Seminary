@@ -6,11 +6,14 @@ interface Props {
   rooms: Room[];
   onJoin: (room: Room) => void;
   onCreate: () => void;
+  /** V-12 大厅「正在进行」（服务器数据），放在房间列表上面。 */
+  liveNow?: React.ReactNode;
 }
 
 /** 房间列表。没有真实数据的东西（人数、排期、带领人）一律不写。 */
-const RoomsTab: React.FC<Props> = ({ rooms, onJoin, onCreate }) => (
+const RoomsTab: React.FC<Props> = ({ rooms, onJoin, onCreate, liveNow }) => (
   <div className="p-4 pb-28 animate-fade-in">
+    {liveNow}
     <ul className="rounded-2xl bg-white border border-slate-100 overflow-hidden">
       {rooms.map(room => (
         /* 整行可点；里面是真的 button，键盘和读屏都进得来。 */
