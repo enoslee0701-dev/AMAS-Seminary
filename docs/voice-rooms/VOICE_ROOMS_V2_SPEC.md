@@ -96,7 +96,44 @@ AMAS App 的特色入口：「随时有人一起祷告、一起读经、一起�
 引导式祷告 / 默想（分段 + 安静计时）、读经计划与共读、代祷请求列表（可标「已蒙应允」）、
 24 小时守望的「整点认领」节奏、讲道笔记、对代祷内容的保密约定。
 
-详细对照表见 §3A（调研完成后补入）。
+### 3A. 对照表（2026-12-09 调研；† = 官方页无法直接抓取，取自搜索摘录；来源编号见附录 E）
+
+**主流语音房**
+
+| 产品 | 台上台下 / 麦位 | 管控 | 值得学的 |
+|---|---|---|---|
+| Clubhouse [1][2][3] | 主持 / 讲者 / 听众；举手由主持批准或主持邀请；主持可关闭举手 | 静音讲者、移下台 | 公开 / 关注者 / 邀请制三种房；30 秒片段与回放（可关） |
+| X Spaces† [5] | 主持 1 + 联合主持 ≤2 + 发言 ≤11；听众「Request」申请 | 移出、静音、举报、屏蔽（全站生效）；主持离开由联合主持接管 | 提前 14 天预约；默认字幕；预设表情 |
+| Discord Stage† [7] | 观众默认静音，举手由主持批准；主持可移回观众席 | Stage 只在社区服务器开放 | 大规模单向分享 |
+| Telegram [11][12][13] | 群里常驻语音，被静音的听众可举手 | 录音时全员看到红点；「发言者链接」「听众链接」分开 | 预约 + 倒计时，到点由管理员手动开始 |
+| 国内语音房（腾讯 TRTC 文档为业界参考）[15][16] | 申请上麦；邀请上麦（**需对方接受**）；踢下麦；闭麦（远端能关不能开）；锁麦；移麦；自由麦 / 申请麦两种模式 | YY 麦序 + 场控 [17] | 麦位网格本身就是用户熟悉的界面 |
+| 娱乐类（TT、Soul、鱼耳、hello、Yalla 等）[18]–[26] | 多麦位、团战、点唱、海龟汤、卧底等游戏 | — | 话题派对、点唱 → 我们改成点诗分享；**礼物 / 付费锁房不做** |
+
+**基督徒产品**
+
+| 产品 | 有无实时语音房 | 值得学的 |
+|---|---|---|
+| Hallow [27][28][29] | 无（有小组消息） | 代祷意向 240 字、私密 / 指定小组可见；「某某和另外 20 人为你祷告」聚合通知；代祷运动 |
+| YouVersion [30][31][32] | 无 | 祷告列表可私密或分享给好友；一起「庆祝已蒙应允」 |
+| Pray.com [33][34] | 无 | 代祷墙可匿名；教会群组 |
+| Lectio 365（24-7 Prayer）[35] | 录播 | 早 P.R.A.Y. / 午主祷文 / 晚省察 的一日节律 |
+| Church Online Platform [37][38] | 直播 + 聊天 | 观众点「Request Prayer」与同工一对一实时代祷；「Prayer Moment」 |
+| FaithTime、Prayer Rooms 等 [39][41] | FaithTime 有语音空间（主打「不必发言」） | 私密房管理员审批；角色分牧者 / 协调人 / 成员 / 访客；「已祷告」标记 |
+| 24-7 Prayer 祷告室 [43][44] | — | **按 1 小时认领时段**，一周日历，多人可同签，显示是否接近排满 |
+| 线上接力祷告（Exeter 教区）[46] | Zoom | 每人认领 1 小时，上一棒欢迎并移交主持 |
+| Lectio Divina 小组 [47][48][49] | — | 同一段经文读三遍，每遍后安静 4–10 分钟；第一轮只说一个词；4–8 人为宜 |
+| 华人线上读经 / 守望 [53][55] | 微信 / Zoom | 带领者 + 助手；每日 5–10 章；守望按凌晨 / 上午 / 下午 / 晚上认领 |
+
+调研里**没有找到**把「歌词同步」「讲道提纲」与语音房联在一起的现成产品——这正是 AMAS 可以做出特色的地方。
+
+**开源参考**（只借思路；无许可证的不拷代码）
+
+| 仓库 | 许可 | 借什么 |
+|---|---|---|
+| livekit-examples/livestream [89] | 无 LICENSE | 「举手 + 被邀请」两个都满足才给 canPublish；raise_hand / invite_to_stage / remove_from_stage 三个接口 |
+| benawad/dogehouse [90][91] | MIT | 房间权限字段（isSpeaker / isMod / askedToSpeak）；屏蔽分「本房 / 全站」两层 |
+| jech/galene [93] | MIT | 主持能远程静音、不能远程开麦（与本文规则 3 一致）；录音开关 |
+| jam-systems/jam [92] | AGPL | 邀请上台、表情动画（AGPL，只看不拷） |
 
 ---
 
@@ -185,8 +222,8 @@ AMAS App 的特色入口：「随时有人一起祷告、一起读经、一起�
 
 **功能**
 - P0：麦位 + 举手 / 排麦；接力计时；议程当前项显示在台上上方；代祷墙沿用；回应「🙏 我在代祷」「阿们」。
-- P1：代祷事项标「已蒙应允」（需加字段 → 第 2 期）；祷告会结束纪要里列出「本场为哪些事项祷告了」（已有纪要能力）。
-- P2：守望时段认领与提醒。
+- P1：代祷事项三种状态「代祷中 / 已蒙应允 / 已归档」，蒙应允时为它祷告过的人收到「一起感恩」提醒（参照 YouVersion、Hallow；需加字段 → 第 2 期）；祷告会结束纪要里列出「本场为哪些事项祷告了」（已有纪要能力）。
+- P2：守望时段认领与提醒：按整点认领（参照 24-7 Prayer），一周日历，多人可同签，显示哪些时段还空着；上一棒结束时把主持交给下一棒。
 
 **主持工具**：开始 / 结束祷告会、切议程项、请某人祷告（邀请上麦）、接力顺序调整、全员闭麦。
 
@@ -268,7 +305,7 @@ AMAS App 的特色入口：「随时有人一起祷告、一起读经、一起�
 | 形式 | 步骤（每步一个共同计时） |
 |---|---|
 | 晨更 | 诗篇朗读（3 分）→ 安静（3 分）→ 感恩祷告（排麦，每人 1 分）→ 一起读主祷文 |
-| 默想读经（Lectio Divina） | 读（主持朗读经文）→ 默想（安静 3 分）→ 回应（申请上麦说一个打动你的词）→ 安息（安静 2 分） |
+| 默想读经（Lectio Divina） | 同一段经文读三遍，每遍后安静：① 读 → 安静 4 分 → 每人只说一个打动你的词或短语 ② 再读 → 安静 4 分 → 说说它对你说了什么 ③ 三读 → 安静 4 分 → 为右手边的人祷告（4–8 人为宜） |
 | 省察祷告（Examen） | 感恩 → 求光照 → 回顾一天 → 认罪 → 展望（每步 2 分，全程不开麦也可以） |
 
 **功能**：P0 引导步骤条（当前第几步、剩余时间，全房同步）+ 安静时段自动全员闭麦 + 经文自动显示；
@@ -575,13 +612,29 @@ components/VoiceRoom/
 `useRoomVoice` 增加一个输入：`canPublish`（来自 Stage）。不在台上时不显示开麦按钮、并保证本地麦克风关着。
 
 ### 7.9 移动端
-- iOS：`NSMicrophoneUsageDescription` 与后台音频已有；音乐模式需要 `AVAudioSession` 的 playAndRecord + 允许蓝牙（第 2 期真机调）。
-- 安卓：补 `RECORD_AUDIO`、`MODIFY_AUDIO_SETTINGS`（本期）；后台保活需要前台服务（第 2 期，需真机）。
+- iOS：`NSMicrophoneUsageDescription` 与后台音频（`UIBackgroundModes: audio`）已有——没有它，App 一退后台麦克风就被静音 [79]。
+- 安卓：补 `RECORD_AUDIO`、`MODIFY_AUDIO_SETTINGS`（本期）；后台保活需要前台服务，安卓 14 起必须声明 microphone 类型
+  并申请 `FOREGROUND_SERVICE_MICROPHONE` [87]，可用 MIT 许可的 capawesome 前台服务插件 [88]（第 2 期，需真机）。
 - 进房不申请麦克风权限；第一次上麦时才申请（P3）。
 
-### 7.10 部署（需 Enos）
-LiveKit 自建：一台 VPS（2 核 4G 起步），开放 UDP 50000–60000 与 443（内置 TURN/TLS，穿透公司 / 学校网络），
-一个域名 + 证书。纯语音每路约 30–50 kbps。部署、域名、证书属于生产环境操作，**不在本期**。
+已知的 WebView 语音坑（第 2 期真机逐条验）：
+1. WKWebView 的 getUserMedia 从 iOS 14.3 起才有，App 内自定义协议页面约 iOS 14.5 才修好 [77]——本 App 最低系统版本需 ≥ 14.5。
+2. WKWebView 的音频在独立进程，原生层的 AVAudioSession 设置不一定管得到；iOS 16.4 起可用 `navigator.audioSession.type = 'play-and-record'` [81]，但有回归问题 [82]。
+3. 蓝牙 / AirPods：拿到麦克风后外放中断、麦克风在内置与耳机间跳变 [83][84]。音乐模式与耳机组合要重点测。
+4. iOS 18 上 WebRTC 远端音频自动播放受限，需 `mediaTypesRequiringUserActionForPlayback` 置空 [86]。
+5. 不用 CallKit（与 WebView 里的 getUserMedia 冲突 [85]）。
+6. 兜底：若 WebView 后台通话始终不稳，第 2 期写一个只管音频的薄原生插件（LiveKit Swift / Android SDK）。
+
+### 7.10 部署与容量（需 Enos）
+LiveKit 自建：Docker host 网络 + Redis；开放 UDP 50000–60000、7881/TCP，内置 TURN 走 TLS 443（穿透公司 / 学校网络）；
+需要一个域名与受信证书 [62][63]。语音预设码率最高 24 kbps，单声道默认开 DTX（不说话不占流量）[59]。
+
+容量估算（以压测为准）：服务器负载 ≈「台上人数 × 听众人数」个订阅。官方基准 16 核机器 10 人发言 + 3000 人在听时 CPU 约 80% [58]。
+本设计台上最多 9 人（主持位 + 8 麦位）：9 × 500 = 4500 个订阅，估计 4–8 vCPU 足够；小组房 30 人全员可发言约 900 个订阅，很轻。
+峰值出口带宽：3 人同时说 × 500 人 × 约 32 kbps ≈ 48 Mbps。
+听众远超 500 人时（如全院大会），改用「台上 LiveKit + 台下只听的音频直播流」，第 3 期再议。
+
+部署、域名、证书属于生产环境操作，**不在本期**。
 
 ---
 
@@ -597,7 +650,12 @@ LiveKit 自建：一台 VPS（2 核 4G 起步），开放 UDP 50000–60000 与 
 | 未成年人 | 本期不做一对一房；关怀室待政策（§12 决定 4） |
 | 举报与拉黑 | App Store 1.2 要求；需新表 → 第 2 期 |
 | 宣教安全 | 密码进房、不上大厅、不分享、不录音、化名；并**如实告知**挡不住外部录音 |
-| 隐私最小化 | Stage 状态里只有内部 userId 与显示名；不含 email、电话、代祷正文 |
+| 隐私最小化 | Stage 状态里只有内部 userId；显示名由客户端从在线列表取；不含 email、电话、代祷正文 |
+| App Store 1.2（用户生成内容）| 上架前必须**同时**具备：内容过滤、举报并及时处理、屏蔽用户、公开联系方式 [94]。本期有过滤与本场移出；举报与屏蔽需第 2 期建表 → **公开上架前必须完成第 2 期** |
+| 代祷数据 | 宗教信仰在中国《个人信息保护法》第 28 条属敏感个人信息，处理需单独同意 [98]；欧盟 GDPR 第 9 条同样是特殊类别 [99]。代祷内容只在房内、可匿名、不进搜索与推荐；建议第 2 期加「到期归档」 |
+| 录音同意 | 美国约 11–12 个州要求全体同意才能录音 [97]。录音必须主持开启、全员可见红点、上麦前再提示（参照 Telegram [12]） |
+| 未成年人 | 《未成年人网络保护条例》要求音视频社交服务设未成年人模式 [96]。建议：未成年人只能进有同工在场的房间，不开一对一 |
+| 中国大陆 | 《互联网宗教信息服务管理办法》（2022-03-01 施行）对通过 App 提供宗教信息、直播礼拜等有许可与禁止性规定 [100]。是否对大陆用户开放语音房、是否按地区开关，**属法务与业务决定（§12 决定 7）**，本期不做任何地区判断 |
 
 ---
 
@@ -664,6 +722,7 @@ LiveKit 部署与 webhook（有人掉线即时下麦）· 安卓前台服务 · 
 | 4 | 关怀室（一对一）与未成年人政策 | 先不做一对一 | 无 |
 | 5 | 敬拜歌词：只允许房主自己输入，还是建内置公版圣诗库（需逐首核版权） | 先只许自己输入 | 敬拜室没有内置歌词 |
 | 6 | 五个公共房间各至少 2 位同工（现有检查表） | 先定人 | 公共房间无人主持，只能自由麦 |
+| 7 | 语音房对哪些地区的用户开放（涉及中国大陆宗教信息管理规定，§8） | 请法务意见后定 | 本期代码不做地区判断；正式上线前必须定 |
 
 ---
 
@@ -719,6 +778,34 @@ create table public.app_room_bans (
 );
 ```
 
-## 附录 E · 参考资料
+## 附录 E · 参考资料（2026-12-09 调研，正文方括号编号对应）
 
-（调研链接补入）
+[1] allthings.how/how-to-change-or-disable-raise-hand-feature-in-clubhouse/ · [2] allthings.how/how-to-start-a-room-in-clubhouse ·
+[3] techcrunch.com/2021/09/30/clubhouse-adds-clips-replays-… · [5] help.x.com/en/using-x/spaces-hosting ·
+[7] support.discord.com/hc/articles/1500005513722 · [11] telegram.org/blog/voice-chats · [12] telegram.org/blog/voice-chats-on-steroids ·
+[13] telegram.org/blog/payments-2-0-scheduled-voice-chats · [15] www-sg.tencentcloud.com/zh/document/product/647/77562 ·
+[16] cloud.tencent.com/document/product/647/124974 · [17] damodev.csdn.net/6880a4eabb9d8e0ecec2b003.html ·
+[18]–[26] 各 App 的 App Store 页面（TT 语音 id1012317813、鱼耳 id1376410848、hello id885737901、荔枝 id1093693053、Yalla id1091902866 等）·
+[27] help.hallow.com/en/articles/3949390 · [28] help.hallow.com/en/articles/10618520 · [29] intercom.help/hallow-inc/en/articles/9456778 ·
+[30] apps.apple.com/us/app/bible/id282935706 · [31] bible.com/prayer · [32] bible.com/refresh · [33] faith.tools/app/pray-com ·
+[35] apps.apple.com/app/lectio-365/id1483974820 · [37] churchonlineplatform.com/features · [38] online.church/features ·
+[39] apps.apple.com/us/app/id6503560893 · [41] apps.apple.com/app/id1406257551 · [43] signup.24-7prayer.com/PrayerRoomFAQs ·
+[44] 24-7prayer.com/prayer-room-help/ · [46] exeter.anglican.org/?p=28052 · [47] rca.org/lectio-divina ·
+[48] fgcquaker.org/fgcresources/religious-education/adapting-lectio-divina/ · [49] beliefnet.com/…/how-to-practice-lectio-divina.aspx ·
+[53] chinachristiandaily.com/article/9057 · [55] 守望认领表样例（Google 表单）·
+[58] docs.livekit.io/transport/self-hosting/benchmark/ · [59] github.com/livekit/client-sdk-js/blob/main/src/room/track/options.ts ·
+[61] docs.livekit.io/intro/basics/rooms-participants-tracks/participants/ · [62] docs.livekit.io/transport/self-hosting/deployment/ ·
+[63] docs.livekit.io/transport/self-hosting/ports-firewall/ · [77] bugs.webkit.org/show_bug.cgi?id=220184 ·
+[79] developer.apple.com/forums/thread/689182 · [81] developer.mozilla.org/en-US/docs/Web/API/Audio_Session_API ·
+[82] bugs.webkit.org/show_bug.cgi?id=264473 · [83] bugs.webkit.org/show_bug.cgi?id=252175 · [84] bugs.webkit.org/show_bug.cgi?id=259777 ·
+[85] developer.apple.com/forums/thread/767949 · [86] developer.apple.com/forums/thread/764453 ·
+[87] developer.android.com/develop/background-work/services/fgs/service-types · [88] capawesome.io/plugins/android-foreground-service/ ·
+[89] github.com/livekit-examples/livestream · [90] github.com/benawad/dogehouse · [91] dogehouse …/room_permission.ex ·
+[92] github.com/jam-systems/jam · [93] github.com/jech/galene/blob/master/galene.md ·
+[94] developer.apple.com/app-store/review/guidelines/ · [96] gov.cn/zhengce/202310/content_6912391.htm ·
+[97] justia.com/50-state-surveys/recording-phone-calls-and-conversations/ · [98] cac.gov.cn/2021-08/20/c_1631050028355286.htm ·
+[99] gdpr-info.eu/art-9-gdpr/ · [100] gov.cn/zhengce/2021-12/20/content_5728896.htm
+
+技术选型对比（LiveKit / mediasoup / Janus / Jitsi / Pion / 网状直连 / 付费云）的完整表格在调研原稿里，结论已写进 §6.5、§7.10：
+主选 **LiveKit 自建**（Apache-2.0）；备选 Janus AudioBridge（服务器混音，弱网友好，但 GPL）或 mediasoup（需自写信令）；
+付费云（Agora / 腾讯 TRTC / ZEGO，约 0.99 美元每千参与者分钟、每月 1 万分钟免费）只在 Enos 批准后考虑。
