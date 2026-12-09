@@ -799,7 +799,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
             <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+24px)] space-y-3">
               {/* P1-1 真实在线成员。每一项都对应后端 room_presence 的一行记录。 */}
               <StageSection stage={stage} voice={voice} people={people} online={presence.members.map(m => m.userId)}
-                showToast={showToast} manageOpen={manageOpen} onCloseManage={() => setManageOpen(false)} />
+                showToast={showToast} manageOpen={manageOpen} onCloseManage={() => setManageOpen(false)} theme={currentType} />
               <RoomMembers presence={presence} meId={authUser?.id} onViewAll={() => setModal('members')} />
 
               {isBibleRoom && (

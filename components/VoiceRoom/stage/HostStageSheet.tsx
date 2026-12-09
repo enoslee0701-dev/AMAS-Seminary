@@ -5,6 +5,8 @@ import { MIC_MODE_HINT, MIC_MODE_LABEL, type MicMode } from '../../../services/s
 import type { RoomStage } from './useRoomStage';
 import type { StagePerson } from './StageGrid';
 import { runStage } from './stageActions';
+import type { RoomType } from '../types';
+import { matchFormat, readyFormats, stageConfigOf, SILENT_PRAYER_LABEL, LAYOUT_LABEL } from '../themes/catalog';
 
 /**
  * 语音房 2.0 · 主持的「管理」面板（V-05）。设计文档 §6.4 权限矩阵里主持的那一列。
@@ -23,7 +25,11 @@ interface Props {
   showToast: (m: string) => void;
   onClose: () => void;
   dark?: boolean;
+  /** 房间主题：列出这个主题能用的聚会形式（V-08）。 */
+  theme?: RoomType;
 }
+
+const SILENT_MINUTES = [5, 10, 15];
 
 const MODES: MicMode[] = ['request', 'free', 'queue', 'invite'];
 const SPEAK: { label: string; sec: number | null }[] = [
@@ -33,7 +39,7 @@ const TIMERS: { label: string; sec: number }[] = [
   { label: '安静 1 分钟', sec: 60 }, { label: '安静 3 分钟', sec: 180 }, { label: '安静 5 分钟', sec: 300 }, { label: '安静 10 分钟', sec: 600 },
 ];
 
-const HostStageSheet: React.FC<Props> = ({ stage, people, online, showToast, onClose, dark = true }) => {
+const HostStageSheet: React.FC<Props> = ({ stage, people, online, showToast, onClose, dark = true, theme }) => {
   const v = stage.view;
   if (!v) return null;
   const s = v.stage;
@@ -42,6 +48,9 @@ const HostStageSheet: React.FC<Props> = ({ stage, people, online, showToast, onC
   const queued = new Set(s.queue);
   const audience = online.filter(id => id !== v.me.userId && !seated.has(id) && !invited.has(id) && !queued.has(id));
   const name = (id: string) => people.get(id)?.name ?? '弟兄姊妹';
+  const formats = theme ? readyFormats(theme) : [];
+  const current = theme ? matchFormat(theme, s.config) : null;
+  const silentOn = Boolean(s.timer && !s.timer.userId && s.timer.label === SILENT_PRAYER_LABEL);
   const run = (cmd: Parameters<typeof runStage>[1], withRevision = false) =>
     void runStage(stage, cmd, showToast, { withRevision });
 
@@ -61,6 +70,41 @@ const HostStageSheet: React.FC<Props> = ({ stage, people, online, showToast, onC
   return (
     <Dialog title="管理台上" onClose={onClose} placement="sheet" tone={dark ? 'dark' : 'light'}>
       <div>
+        {formats.length > 0 && (
+          <>
+            <p className={sub}>聚会形式</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="聚会形式">
+              {formats.map(f => (
+                <button key={f.id} type="button" aria-pressed={current?.id === f.id} className={chip(current?.id === f.id)}
+                  onClick={() => run({ type: 'set_config', ...stageConfigOf(f) }, true)}>{f.label}</button>
+              ))}
+            </div>
+            <p className={`text-xs mt-2 ${dark ? 'text-white/70' : 'text-slate-600'}`}>
+              {current ? `${current.desc}（${LAYOUT_LABEL[current.layout]} · ${current.seatCount} 个发言位）` : '切换后按这种形式调整麦位数、上麦方式与每人时长；麦位变少时多出来的人会下麦。'}
+            </p>
+          </>
+        )}
+
+        {theme === 'prayer' && (
+          <>
+            <p className={sub}>安静祷告</p>
+            {silentOn ? (
+              <button type="button" className={small} onClick={() => run({ type: 'stop_timer' })}>结束安静祷告</button>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {SILENT_MINUTES.map(m => (
+                  <button key={m} type="button" className={small} onClick={async () => {
+                    // 先全员闭麦，再开全房共同计时；到点只提示，不替人开麦
+                    const r = await runStage(stage, { type: 'mute_all' }, showToast);
+                    if (r) await runStage(stage, { type: 'start_timer', label: SILENT_PRAYER_LABEL, seconds: m * 60 }, showToast);
+                  }}>开始 {m} 分钟</button>
+                ))}
+              </div>
+            )}
+            <p className={`text-xs mt-2 ${dark ? 'text-white/70' : 'text-slate-600'}`}>开始时全员闭麦，全房一起倒数；结束后大家一起说「阿们」。</p>
+          </>
+        )}
+
         <p className={sub}>上麦方式</p>
         <div className="flex flex-wrap gap-2" role="group" aria-label="上麦方式">
           {MODES.map(m => (

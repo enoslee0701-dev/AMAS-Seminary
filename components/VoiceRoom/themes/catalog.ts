@@ -54,7 +54,7 @@ export const ROOM_FORMATS: Record<RoomType, RoomFormat[]> = {
   prayer: [
     f('prayer', 'together', '同心祷告会', '按议程逐项祷告，主持请弟兄姊妹上麦', 'circle', 'request', null, true),
     f('prayer', 'relay', '接力祷告', '举手排队，轮到谁谁上麦，每人 3 分钟，到时自动请下一位', 'circle', 'queue', 180, true),
-    f('prayer', 'silent', '安静祷告', '不开麦，全房一个共同计时，各自默祷，结束时一起说阿们', 'small', 'invite', null, false, 'V-08'),
+    f('prayer', 'silent', '安静祷告', '不开麦，全房一个共同计时，各自默祷，结束时一起说阿们', 'small', 'invite', null, true),
   ],
   praise: [
     f('praise', 'worship', '诗歌敬拜', '领唱带领，歌词按段同步到每个人的屏幕', 'worship', 'invite', null, false, 'V-09'),
@@ -117,6 +117,15 @@ export function findFormat(id: string | null | undefined): RoomFormat | null {
   const theme = id.split('.')[0] as RoomType;
   return ROOM_FORMATS[theme]?.find(x => x.id === id) ?? null;
 }
+
+/** 此刻的台上设置对应本主题的哪一种已接通形式；对不上（主持自己调过）为 null。 */
+export function matchFormat(theme: RoomType, cfg: { micMode: MicMode; seatCount: number; speakSeconds: number | null }): RoomFormat | null {
+  return readyFormats(theme).find(f => f.micMode === cfg.micMode && f.seatCount === cfg.seatCount
+    && (f.speakSeconds ?? null) === (cfg.speakSeconds ?? null)) ?? null;
+}
+
+/** 安静祷告的共同计时名称（SilentPrayer 按它认出「这是安静祷告」）。 */
+export const SILENT_PRAYER_LABEL = '安静祷告';
 
 /** 形式 → 台上设置（主持开场时发 set_config）。 */
 export function stageConfigOf(format: RoomFormat): { micMode: MicMode; seatCount: number; speakSeconds: number | null } {

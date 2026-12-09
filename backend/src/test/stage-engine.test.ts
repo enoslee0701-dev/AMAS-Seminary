@@ -15,6 +15,7 @@ const mod: Actor = { userId: 'mod', isManager: true };
 const a: Actor = { userId: 'a', isManager: false };
 const b: Actor = { userId: 'b', isManager: false };
 const c: Actor = { userId: 'c', isManager: false };
+const d: Actor = { userId: 'd', isManager: false };
 
 function ok(r: StageResult): StageState {
   if (!r.ok) assert.fail(`expected ok, got ${r.code}: ${r.message}`);
@@ -317,4 +318,50 @@ test('currentSpeaker：计时对象优先，否则坐得最早的发言人', () 
 test('未知命令 BAD_REQUEST', () => {
   const r = applyCommand(createStage('r1', T0), a, { type: 'nope' } as unknown as StageCommand, T0);
   assert.equal(code(r), 'BAD_REQUEST');
+});
+
+// ── V-08 接力不断档：排麦时台上没人发言、也没有待接受的邀请，sweep 自动邀请队首 ──
+
+test('V-08 接力：发言人自己下麦后，排在后面的人自动收到邀请（不用等主持点下一位）', () => {
+  let s = run(createStage('r1', T0), host, { type: 'set_config', micMode: 'queue', speakSeconds: 180 });
+  s = bringUp(s, a);
+  s = run(s, b, { type: 'raise_hand' });
+  s = run(s, c, { type: 'raise_hand' });
+  s = run(s, a, { type: 'leave_seat' }, T0 + 60_000);
+  s = ok(sweep(s, T0 + 61_000, null));
+  assert.deepEqual(s.invites.map(i => i.userId), ['b']);
+  assert.deepEqual(s.queue.map(q => q.userId), ['c']);
+});
+
+test('V-08 接力：被轮到的人 30 秒没接受（或婉拒），自动轮到下一位', () => {
+  let s = run(createStage('r1', T0), host, { type: 'set_config', micMode: 'queue', speakSeconds: 180 });
+  s = run(s, b, { type: 'raise_hand' });
+  s = run(s, c, { type: 'raise_hand' });
+  s = run(s, d, { type: 'raise_hand' });
+  s = ok(sweep(s, T0 + 1_000, null));
+  assert.deepEqual(s.invites.map(i => i.userId), ['b'], '队首先被邀请');
+  s = ok(sweep(s, T0 + 1_000 + STAGE_LIMITS.inviteTtlMs + 1, null));
+  assert.deepEqual(s.invites.map(i => i.userId), ['c'], 'b 没接受 → 轮到 c');
+  s = run(s, c, { type: 'decline_invite' }, T0 + 40_000);
+  s = ok(sweep(s, T0 + 41_000, null));
+  assert.deepEqual(s.invites.map(i => i.userId), ['d'], 'c 婉拒 → 轮到 d');
+});
+
+test('V-08 接力：台上有人在发言、或已有人被邀请时不再多邀请；不是排麦不自动邀请', () => {
+  let s = run(createStage('r1', T0), host, { type: 'set_config', micMode: 'queue', speakSeconds: 180 });
+  s = bringUp(s, a);
+  s = run(s, b, { type: 'raise_hand' });
+  let r = sweep(s, T0 + 1_000, null);
+  assert.ok(r.ok && !r.changed, '有人在发言：不动');
+
+  let q = run(createStage('r2', T0), b, { type: 'raise_hand' });
+  r = sweep(q, T0 + 1_000, null);
+  assert.ok(r.ok && !r.changed, '申请麦：举手要等主持同意');
+  q = run(createStage('r3', T0), host, { type: 'set_config', micMode: 'queue' });
+  q = run(q, host, { type: 'take_seat', seat: 0 });
+  q = run(q, b, { type: 'raise_hand' });
+  q = ok(sweep(q, T0 + 1_000, null));
+  assert.deepEqual(q.invites.map(i => i.userId), ['b'], '主持坐在主持位不算「台上有人发言」');
+  r = sweep(q, T0 + 2_000, null);
+  assert.ok(r.ok && !r.changed, '已有待接受的邀请：不重复邀请');
 });

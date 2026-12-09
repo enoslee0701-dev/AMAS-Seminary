@@ -7,6 +7,7 @@ import SeatSheet from './SeatSheet';
 import HostStageSheet from './HostStageSheet';
 import { runStage } from './stageActions';
 import { remainingSec } from './TimerBadge';
+import type { RoomType } from '../types';
 
 /**
  * 语音房 2.0 · 台上区域（麦位网格 + 点麦位的面板 + 主持管理面板）。V-05。
@@ -25,9 +26,11 @@ interface Props {
   manageOpen: boolean;
   onCloseManage: () => void;
   dark?: boolean;
+  /** 房间主题：主持面板据此列出聚会形式（V-08）。 */
+  theme?: RoomType;
 }
 
-const StageSection: React.FC<Props> = ({ stage, voice, people, online, showToast, manageOpen, onCloseManage, dark = true }) => {
+const StageSection: React.FC<Props> = ({ stage, voice, people, online, showToast, manageOpen, onCloseManage, dark = true, theme }) => {
   const [picked, setPicked] = useState<StageSeat | null>(null);
   const speaking = useMemo(
     () => new Set(voice.state === 'connected' ? voice.peers.filter(p => p.isSpeaking).map(p => p.userId) : []),
@@ -85,7 +88,7 @@ const StageSection: React.FC<Props> = ({ stage, voice, people, online, showToast
       )}
       {manageOpen && v.me.isManager && (
         <HostStageSheet stage={stage} people={people} online={online} showToast={showToast}
-          onClose={onCloseManage} dark={dark} />
+          onClose={onCloseManage} dark={dark} theme={theme} />
       )}
     </>
   );

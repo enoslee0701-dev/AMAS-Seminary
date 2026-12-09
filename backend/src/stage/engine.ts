@@ -504,7 +504,8 @@ function done(prev: StageState, s: StageState, effects: StageEffect[], now: numb
  * 周期调用：
  *   · 过期邀请清掉；
  *   · `online` 给出时，不在线的人自动下麦、移出排队（离线 = 在线心跳已超时，宽限由 presence 自己的 TTL 决定）；
- *   · 排麦：发言人计时到点再过 autoAdvanceGraceMs，自动换下一位。
+ *   · 排麦：发言人计时到点再过 autoAdvanceGraceMs，自动换下一位；
+ *     发言位上没人、也没有待接受的邀请时，邀请队首（接力不断档，V-08）。
  * 没有变化时返回原状态、changed=false。
  */
 export function sweep(state: StageState, now: number, online: ReadonlySet<string> | null): StageResult {
@@ -537,6 +538,13 @@ export function sweep(state: StageState, now: number, online: ReadonlySet<string
     if (seatOf(s, t.userId)) advance(s, now, effects);
     else s.timer = null;
     changed = true;
+  }
+
+  // V-08 接力不断档：排麦时发言位上没人、也没有待接受的邀请，就邀请排在最前面的人。
+  // 覆盖「发言人自己下麦」「被轮到的人 30 秒没接受 / 婉拒」两种情况；仍须本人接受才上麦（规则 1）。
+  if (s.config.micMode === 'queue' && s.queue.length > 0 && s.invites.length === 0
+    && !s.seats.some(x => x.index >= 1 && x.userId) && freeSeat(s, null)) {
+    if (inviteUser(s, s.queue[0]!.userId, null, now) === null) changed = true;
   }
 
   return done(state, s, effects, now, changed);

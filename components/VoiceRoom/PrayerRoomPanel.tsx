@@ -26,6 +26,7 @@ import { useRoomStage } from './stage/useRoomStage';
 import { useRoomLive } from './live/useRoomLive';
 import ChatPanel from './live/ChatPanel';
 import ReactionBar from './live/ReactionBar';
+import SilentPrayer, { isSilentPrayer } from './formats/SilentPrayer';
 import StageSection from './stage/StageSection';
 import StageControls from './stage/StageControls';
 import type { StagePerson } from './stage/StageGrid';
@@ -670,6 +671,12 @@ const PrayerRoomPanel: React.FC<Props> = ({
    */
   const online = server.presence;
   const shown = ui.expandedMembers ? online : online.slice(0, 6);
+  const agendaNow = useMemo(() => {
+    const sess = ps.session;
+    if (!sess) return null;
+    const i = sess.items.findIndex(it => it.id === sess.currentItemId);
+    return i >= 0 ? { title: sess.items[i]!.title, index: i + 1, total: sess.items.length } : null;
+  }, [ps.session]);
   const stagePeople = useMemo(
     () => new Map<string, StagePerson>(online.map(m => [m.userId, { name: m.name, avatar: m.avatar ?? null }])),
     [online],
@@ -885,10 +892,23 @@ const PrayerRoomPanel: React.FC<Props> = ({
 
       <div className="px-4 pb-5">
         {/* ===== 0. 台上（麦位 / 举手 / 接力计时）——语音房 2.0 ===== */}
+        {/* 议程当前项放在台上上方（§5.1）：大家知道此刻在为什么祷告 */}
+        {stage.status === 'ready' && ps.session?.status === 'active' && agendaNow && (
+          <p role="status" className="mb-2 text-sm font-bold" style={{ color: PT.navy }}>
+            正在祷告：<bdi dir="auto">{agendaNow.title}</bdi>（{agendaNow.index}/{agendaNow.total}）
+          </p>
+        )}
         {stage.status !== 'off' && (
           <div className="mb-4">
             <StageSection stage={stage} voice={voice} people={stagePeople} online={online.map(m => m.userId)}
-              showToast={showToast} manageOpen={stageManage} onCloseManage={() => setStageManage(false)} dark={false} />
+              showToast={showToast} manageOpen={stageManage} onCloseManage={() => setStageManage(false)} dark={false}
+              theme="prayer" />
+          </div>
+        )}
+        {/* V-08 安静祷告：主持开始后全房一起倒数，结束一起说阿们 */}
+        {isSilentPrayer(stage) && (
+          <div className="mb-4">
+            <SilentPrayer stage={stage} live={live} showToast={showToast} />
           </div>
         )}
         {live.status !== 'off' && (
