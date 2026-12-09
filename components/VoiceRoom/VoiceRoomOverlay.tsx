@@ -20,7 +20,9 @@ import ReactionBar from './live/ReactionBar';
 import QuestionsPanel from './live/QuestionsPanel';
 import { runStage } from './stage/stageActions';
 import { useRoomBoard, type RoomBoard } from './board/useRoomBoard';
-import SlidesPanel, { type SlidesPreset } from './board/SlidesPanel';
+import SlidesPanel, { notesToSectionsText, type SlidesPreset } from './board/SlidesPanel';
+import { DEFAULT_SERMON_NOTES } from './SermonNotesPanel';
+import { readScoped } from '../../services/scopedLocalStore';
 import ReadingRotation, { currentSegment } from './board/ReadingRotation';
 import { loadSongs } from '../../services/songs';
 import StageSection from './stage/StageSection';
@@ -278,6 +280,15 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     /** V-09 房间看板：敬拜歌词、轮流读经（之后讲道提纲、话题卡也用它）。只在服务器内存里。 */
     const board = useRoomBoard(activeVoiceRoom.id, stageOn, { realtimeHealthy: rt.healthy });
     boardRef.current = board;
+    /** 讲道 / 宣教分享：主持可以把自己在本机写的讲道大纲直接放上去（按身份分桶的那一份）。 */
+    const outlinePresets = React.useMemo<SlidesPreset[]>(() => {
+      if (!isStageManager || (currentType !== 'preaching' && currentType !== 'mission')) return [];
+      let notes: string | null = null;
+      try { notes = readScoped(`amas_sermon_notes_${activeVoiceRoom.id}`); } catch { notes = null; }
+      return notes && notes.trim() && notes !== DEFAULT_SERMON_NOTES
+        ? [{ title: '我在本机写的大纲', text: notesToSectionsText(notes) }] : [];
+    // 打开编辑框时才读；房间 / 身份变了重新读
+    }, [isStageManager, currentType, activeVoiceRoom.id, board.state?.revision]);
     /** 敬拜室：主持可以从「推荐诗歌」里挑现成歌词放上去（与诗歌列表里给大家看的是同一份）。 */
     const [songPresets, setSongPresets] = useState<SlidesPreset[]>([]);
     useEffect(() => {
@@ -914,6 +925,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                 </>
               )}
 
+              {/* V-10 讲道提纲同步：主持放上去，讲到哪一点全房高亮哪一点；可以直接用自己在本机写的大纲 */}
+              {(currentType === 'preaching' || currentType === 'mission') && (
+                <SlidesPanel board={board} variant="outline" isManager={isStageManager} showToast={showToast} presets={outlinePresets} />
+              )}
               {/* 提纲只存在本机，谁都可以写，用不着是房主。 */}
               {currentType === 'preaching' && (
                 <SermonNotesPanel roomId={activeVoiceRoom.id} isHost fontSize={fontSize} onFontSizeChange={setFontSize} />
@@ -942,7 +957,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
               {/* V-06 提问（讲道 / 课堂 / 宣教）与公屏 */}
               {showQuestions && (
                 <QuestionsPanel live={live} isManager={isStageManager} people={people} showToast={showToast}
-                  onInvite={(userId) => { void runStage(stage, { type: 'invite', userId }, showToast); }} />
+                  onInvite={(userId) => { void runStage(stage, { type: 'invite', userId }, showToast); }}
+                  onOpenHands={stage.view?.stage.config.micMode === 'invite'
+                    ? () => { void runStage(stage, { type: 'set_config', micMode: 'request' }, showToast, { withRevision: true }); }
+                    : undefined} />
               )}
               <ChatPanel live={live} meId={meId} isManager={isStageManager} people={people} showToast={showToast} />
             </div>

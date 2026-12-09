@@ -13,6 +13,16 @@ import type { RoomBoard } from './useRoomBoard';
 
 export interface SlidesPreset { title: string; text: string; note?: string }
 
+/**
+ * 把一段笔记变成「每项之间空一行」的文本：已经用空行分段的原样保留；
+ * 只有一段（像「1. 引言\n2. 经文释义」这样一行一点）就按行拆。
+ */
+export function notesToSectionsText(text: string): string {
+  const t = text.replace(/\r\n?/g, '\n').trim();
+  if (/\n\s*\n/.test(t)) return t;
+  return t.split('\n').map(x => x.trim()).filter(Boolean).join('\n\n');
+}
+
 interface VariantCopy {
   heading: string; start: string; itemName: string; editorHint: string; placeholder: string; legal?: string;
 }
@@ -79,10 +89,32 @@ const SlidesPanel: React.FC<Props> = ({ board, variant, isManager, showToast, pr
             </h3>
             <span className={`text-xs ${sub}`} aria-live="polite">第 {mine.current + 1} / {mine.items.length} {copy.itemName}</span>
           </div>
-          <p className="mt-3 text-lg leading-loose whitespace-pre-line font-serif" aria-live="polite">
-            <bdi dir="auto">{mine.items[mine.current]}</bdi>
-          </p>
-          {mine.current + 1 < mine.items.length && (
+          {variant === 'outline' ? (
+            /* 讲道提纲：整份提纲都列出来，讲到的那一点高亮——听的人知道前后在哪 */
+            <ol className="mt-3 space-y-2">
+              {mine.items.map((it, i) => {
+                const on = i === mine.current;
+                const cls = `w-full text-left rounded-xl px-3 py-2 text-base leading-relaxed whitespace-pre-line ${
+                  on ? 'bg-amber-400/20 ring-1 ring-amber-300 font-bold' : i < mine.current ? 'opacity-60' : ''}`;
+                return (
+                  <li key={i} aria-current={on ? 'step' : undefined}>
+                    {isManager ? (
+                      <button type="button" className={cls} onClick={async () => { if (!on) say(await board.send({ type: 'goto', index: i })); }}>
+                        <bdi dir="auto">{it}</bdi>{on && <span className="sr-only">（正在讲）</span>}
+                      </button>
+                    ) : (
+                      <p className={cls}><bdi dir="auto">{it}</bdi>{on && <span className="sr-only">（正在讲）</span>}</p>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <p className="mt-3 text-lg leading-loose whitespace-pre-line font-serif" aria-live="polite">
+              <bdi dir="auto">{mine.items[mine.current]}</bdi>
+            </p>
+          )}
+          {variant !== 'outline' && mine.current + 1 < mine.items.length && (
             <p className={`mt-3 text-sm whitespace-pre-line line-clamp-2 ${sub}`}>
               下一{copy.itemName}：<bdi dir="auto">{mine.items[mine.current + 1]}</bdi>
             </p>

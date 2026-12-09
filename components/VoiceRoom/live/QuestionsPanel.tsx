@@ -18,10 +18,12 @@ interface Props {
   showToast: (m: string) => void;
   /** 主持「请提问人上麦」：发台上邀请（V-05 的 invite 命令）。 */
   onInvite?: (userId: string) => void;
+  /** 讲道「仅邀请」时，主持一键开放举手进入问答（改成申请麦）。不在仅邀请模式时不传。 */
+  onOpenHands?: () => void;
   dark?: boolean;
 }
 
-const QuestionsPanel: React.FC<Props> = ({ live, isManager, people, showToast, onInvite, dark = true }) => {
+const QuestionsPanel: React.FC<Props> = ({ live, isManager, people, showToast, onInvite, onOpenHands, dark = true }) => {
   const [text, setText] = useState('');
   const [anonymous, setAnonymous] = useState(false);
   const [sending, setSending] = useState(false);
@@ -51,6 +53,12 @@ const QuestionsPanel: React.FC<Props> = ({ live, isManager, people, showToast, o
         <span className={`text-xs ${sub}`}>本场结束即清空</span>
       </div>
 
+      {isManager && onOpenHands && (
+        <div className="flex items-center gap-2 mb-3">
+          <p className={`flex-1 text-xs ${sub}`}>现在是「仅邀请」。进入问答时可以开放举手，大家举手后由你同意上麦。</p>
+          <button type="button" className={small} onClick={onOpenHands}>开放举手</button>
+        </div>
+      )}
       {live.questions.length === 0 ? <p className={`text-sm ${sub} py-1`}>还没有问题。</p> : (
         <ul className="space-y-3">
           {live.questions.map(q => (

@@ -69,8 +69,8 @@ export const ROOM_FORMATS: Record<RoomType, RoomFormat[]> = {
     f('study', 'inductive', '归纳查经', '观察 → 解释 → 应用，每步一张问题卡，先安静读再分享', 'circle', 'request', null, false, 'V-11'),
   ],
   preaching: [
-    f('preaching', 'sermon', '讲道', '讲员上台，提纲同步高亮，最后文字提问与问答', 'podium', 'invite', null, false, 'V-10'),
-    f('preaching', 'lecture', '专题讲座', '讲员分享专题，听众文字提问、投「我也想问」', 'podium', 'invite', null, false, 'V-10'),
+    f('preaching', 'sermon', '讲道', '讲员上台，提纲同步高亮，最后文字提问与问答', 'podium', 'invite', null, true),
+    f('preaching', 'lecture', '专题讲座', '讲员分享专题，听众文字提问、投「我也想问」', 'podium', 'invite', null, true),
     f('preaching', 'testimony', '见证会', '分享者排麦，每人 5 分钟，主持回应后请下一位', 'podium', 'queue', 300, true),
   ],
   fellowship: [
@@ -84,7 +84,7 @@ export const ROOM_FORMATS: Record<RoomType, RoomFormat[]> = {
     f('devotion', 'examen', '省察祷告', '感恩 → 求光照 → 回顾一天 → 认罪 → 展望', 'small', 'invite', null, false, 'V-11'),
   ],
   classroom: [
-    f('classroom', 'qa', '答疑时间', '学员文字提问，老师选题回答，可请提问人上麦追问', 'podium', 'request', null, false, 'V-06 提问'),
+    f('classroom', 'qa', '答疑时间', '学员文字提问，老师选题回答，可请提问人上麦追问', 'podium', 'request', null, true),
     f('classroom', 'reading', '读书会', '围绕一本书分享读后所得，举手上麦', 'circle', 'request', null, true),
   ],
   mission: [
