@@ -1,0 +1,143 @@
+import React from 'react';
+import Dialog from '../../ui/Dialog';
+import { initialAvatar } from '../../../services/imageFallback';
+import { MIC_MODE_HINT, MIC_MODE_LABEL, type MicMode } from '../../../services/stageService';
+import type { RoomStage } from './useRoomStage';
+import type { StagePerson } from './StageGrid';
+import { runStage } from './stageActions';
+
+/**
+ * 语音房 2.0 · 主持的「管理」面板（V-05）。设计文档 §6.4 权限矩阵里主持的那一列。
+ *
+ *   上麦方式 · 每人发言时长（排麦）· 举手的人（同意 / 不同意）· 已邀请（撤回）
+ *   台下在线的人（邀请上麦）· 全员闭麦 · 下一位 · 共同计时
+ *
+ * 主持只能**闭**别人的麦，这里没有「替别人开麦」的按钮（规则 3）。
+ */
+
+interface Props {
+  stage: RoomStage;
+  people: ReadonlyMap<string, StagePerson>;
+  /** 在线名单（userId 顺序），用来列出台下的人。 */
+  online: string[];
+  showToast: (m: string) => void;
+  onClose: () => void;
+  dark?: boolean;
+}
+
+const MODES: MicMode[] = ['request', 'free', 'queue', 'invite'];
+const SPEAK: { label: string; sec: number | null }[] = [
+  { label: '不计时', sec: null }, { label: '1 分钟', sec: 60 }, { label: '3 分钟', sec: 180 }, { label: '5 分钟', sec: 300 },
+];
+const TIMERS: { label: string; sec: number }[] = [
+  { label: '安静 1 分钟', sec: 60 }, { label: '安静 3 分钟', sec: 180 }, { label: '安静 5 分钟', sec: 300 }, { label: '安静 10 分钟', sec: 600 },
+];
+
+const HostStageSheet: React.FC<Props> = ({ stage, people, online, showToast, onClose, dark = true }) => {
+  const v = stage.view;
+  if (!v) return null;
+  const s = v.stage;
+  const seated = new Set(s.seats.map(x => x.userId).filter(Boolean) as string[]);
+  const invited = new Set(s.invites.map(i => i.userId));
+  const queued = new Set(s.queue);
+  const audience = online.filter(id => id !== v.me.userId && !seated.has(id) && !invited.has(id) && !queued.has(id));
+  const name = (id: string) => people.get(id)?.name ?? '弟兄姊妹';
+  const run = (cmd: Parameters<typeof runStage>[1], withRevision = false) =>
+    void runStage(stage, cmd, showToast, { withRevision });
+
+  const chip = (on: boolean) => `min-h-[44px] px-3 rounded-full text-sm font-bold border ${
+    on ? 'bg-blue-600 border-blue-600 text-white' : dark ? 'border-white/20 text-white' : 'border-slate-300 text-slate-900'}`;
+  const small = `min-h-[44px] px-3 rounded-full text-sm font-bold ${dark ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`;
+  const sub = `text-xs font-bold mt-5 mb-2 ${dark ? 'text-white/70' : 'text-slate-600'}`;
+
+  const Row: React.FC<{ id: string; children: React.ReactNode }> = ({ id, children }) => (
+    <li className="flex items-center gap-3 py-2">
+      <img src={people.get(id)?.avatar || initialAvatar(id, name(id))} alt="" className="w-9 h-9 rounded-full object-cover" />
+      <span className="flex-1 min-w-0 truncate text-sm"><bdi dir="auto">{name(id)}</bdi></span>
+      {children}
+    </li>
+  );
+
+  return (
+    <Dialog title="管理台上" onClose={onClose} placement="sheet" tone={dark ? 'dark' : 'light'}>
+      <div>
+        <p className={sub}>上麦方式</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="上麦方式">
+          {MODES.map(m => (
+            <button key={m} type="button" aria-pressed={s.config.micMode === m} className={chip(s.config.micMode === m)}
+              onClick={() => run({ type: 'set_config', micMode: m }, true)}>{MIC_MODE_LABEL[m]}</button>
+          ))}
+        </div>
+        <p className={`text-xs mt-2 ${dark ? 'text-white/70' : 'text-slate-600'}`}>{MIC_MODE_HINT[s.config.micMode]}</p>
+
+        {s.config.micMode === 'queue' && (
+          <>
+            <p className={sub}>每人发言时长</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="每人发言时长">
+              {SPEAK.map(o => (
+                <button key={o.label} type="button" aria-pressed={s.config.speakSeconds === o.sec} className={chip(s.config.speakSeconds === o.sec)}
+                  onClick={() => run({ type: 'set_config', speakSeconds: o.sec })}>{o.label}</button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <p className={sub}>举手（{s.queue.length}）</p>
+        {s.queue.length === 0 ? <p className="text-sm opacity-70">现在没有人举手。</p> : (
+          <ul>
+            {s.queue.map((id, i) => (
+              <Row key={id} id={id}>
+                <span className="text-xs opacity-70">第 {i + 1} 位</span>
+                <button type="button" className={small} onClick={() => run({ type: 'approve', userId: id })}>同意</button>
+                <button type="button" className={small} onClick={() => run({ type: 'deny', userId: id })}>不同意</button>
+              </Row>
+            ))}
+          </ul>
+        )}
+
+        {s.invites.length > 0 && (
+          <>
+            <p className={sub}>已邀请，等对方接受</p>
+            <ul>
+              {s.invites.map(i => (
+                <Row key={i.userId} id={i.userId}>
+                  <button type="button" className={small} onClick={() => run({ type: 'cancel_invite', userId: i.userId })}>撤回</button>
+                </Row>
+              ))}
+            </ul>
+          </>
+        )}
+
+        <p className={sub}>台下在线（{audience.length}）</p>
+        {audience.length === 0 ? <p className="text-sm opacity-70">台下暂时没有别人。</p> : (
+          <ul>
+            {audience.map(id => (
+              <Row key={id} id={id}>
+                <button type="button" className={small} onClick={() => run({ type: 'invite', userId: id })}>邀请上麦</button>
+              </Row>
+            ))}
+          </ul>
+        )}
+
+        <p className={sub}>全场</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={small} onClick={() => run({ type: 'mute_all' })}>全员闭麦</button>
+          {(s.config.micMode === 'queue' || s.queue.length > 0) && (
+            <button type="button" className={small} onClick={() => run({ type: 'next_speaker' }, true)}>请下一位</button>
+          )}
+        </div>
+
+        <p className={sub}>共同计时</p>
+        <div className="flex flex-wrap gap-2">
+          {TIMERS.map(t => (
+            <button key={t.sec} type="button" className={small}
+              onClick={() => run({ type: 'start_timer', label: t.label.replace(/ .*$/, ''), seconds: t.sec })}>{t.label}</button>
+          ))}
+          {s.timer && <button type="button" className={small} onClick={() => run({ type: 'stop_timer' })}>停止计时</button>}
+        </div>
+      </div>
+    </Dialog>
+  );
+};
+
+export default HostStageSheet;

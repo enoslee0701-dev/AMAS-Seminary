@@ -11,7 +11,12 @@ import SharedReadingBar from './SharedReadingBar';
 import SermonNotesPanel from './SermonNotesPanel';
 import FellowshipShareWall from './FellowshipShareWall';
 import { useRoomPresence } from './useRoomPresence';
-import { useRoomVoice } from './useRoomVoice';
+import { useRoomVoice, type RoomVoice } from './useRoomVoice';
+import { usePrayerRoomRealtime } from './usePrayerRoomRealtime';
+import { useRoomStage } from './stage/useRoomStage';
+import StageSection from './stage/StageSection';
+import StageControls from './stage/StageControls';
+import type { StagePerson } from './stage/StageGrid';
 import { useSharedReading } from './useSharedReading';
 import { INITIAL_BIBLE_DATA, THEME_CONFIGS } from './constants';
 import type { BibleChapter, Room, RoomType } from './types';
@@ -238,9 +243,39 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      */
     const presence = useRoomPresence(activeVoiceRoom.id, authUser?.id, !isPrayerRoom, activeVoiceRoom.password);
 
+    /**
+     * 语音房 2.0（V-05）：台上（麦位 / 举手 / 邀请 / 计时）。服务器是唯一真相源。
+     * 进房（成为成员）之后才启用；台上变化经房间事件流的 stage 通知到达，事件流不通时 5 秒轮询兜底。
+     * 祷告室由面板自己接，这里关掉。
+     */
+    const stageOn = !isPrayerRoom && presence.meJoined;
+    const stageRefresh = useRef<() => void>(() => {});
+    const voiceRef = useRef<RoomVoice | null>(null);
+    const rt = usePrayerRoomRealtime(activeVoiceRoom.id, stageOn, {
+      onStage: () => stageRefresh.current(),
+      onFullRefresh: () => stageRefresh.current(),
+    });
+    const stage = useRoomStage(activeVoiceRoom.id, stageOn, {
+      realtimeHealthy: rt.healthy,
+      onRemoved: () => {
+        showToast('你已被主持移出本场聚会');
+        void voiceRef.current?.leaveVoice();
+        setActiveVoiceRoom(null);
+      },
+    });
+    stageRefresh.current = () => { void stage.refresh(); };
+    const [manageOpen, setManageOpen] = useState(false);
+    const people = React.useMemo(
+      () => new Map<string, StagePerson>(presence.members.map(m => [m.userId, { name: m.name, avatar: m.avatar }])),
+      [presence.members],
+    );
+
     /* 语音与祷告室用同一个 hook：没配语音服务就完全不出现入口，
-       点「加入语音」才申请麦克风，进来先静音。祷告室由面板自己管，这里关掉。 */
-    const voice = useRoomVoice(activeVoiceRoom.id, meId, meName, isPrayerRoom ? false : presence.voiceAvailable);
+       点「加入语音」才申请麦克风，进来先静音。祷告室由面板自己管，这里关掉。
+       V-05：不在麦位上就不许开麦（服务器也只给台上的人发布权限）。 */
+    const voice = useRoomVoice(activeVoiceRoom.id, meId, meName, isPrayerRoom ? false : presence.voiceAvailable,
+      stage.view?.me.canPublish);
+    voiceRef.current = voice;
     useEffect(() => {
       if (!voice.error) return;
       showToast(voice.error);
@@ -758,6 +793,8 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
 
             <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+24px)] space-y-3">
               {/* P1-1 真实在线成员。每一项都对应后端 room_presence 的一行记录。 */}
+              <StageSection stage={stage} voice={voice} people={people} online={presence.members.map(m => m.userId)}
+                showToast={showToast} manageOpen={manageOpen} onCloseManage={() => setManageOpen(false)} />
               <RoomMembers presence={presence} meId={authUser?.id} onViewAll={() => setModal('members')} />
 
               {isBibleRoom && (
@@ -858,8 +895,13 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
               )}
             </div>
 
-            {/* 语音服务真的可用时才有这一条。 */}
-            {voice.available && (
+            {/* V-05：有台上状态时，底栏由台上身份决定（举手 / 上麦 / 开关麦 / 下麦 / 管理 / 加入语音）。
+                拿不到台上状态（旧后端）时保留原来的语音条。语音服务真的可用时才有语音按钮。 */}
+            {stage.status === 'ready' ? (
+              <div className="shrink-0 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+                <StageControls stage={stage} voice={voice} showToast={showToast} onOpenManage={() => setManageOpen(true)} />
+              </div>
+            ) : voice.available && (
               <div className="shrink-0 flex gap-3 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)]">
                 {voice.state === 'connected' ? (
                   <>

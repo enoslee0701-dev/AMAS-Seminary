@@ -29,6 +29,8 @@ export interface RealtimeHandlers {
   onPrayer?: () => void;
   onTheme?: () => void;
   onModeration?: () => void;
+  /** 语音房 2.0：台上（麦位 / 举手 / 计时）有变化。事件只带 revision，收到后回 GET /stage。 */
+  onStage?: () => void;
   /** 连接就绪 / 重新可见时的全量刷新 */
   onFullRefresh?: () => void;
   /**
@@ -80,16 +82,20 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
   const markHealthy = useCallback((v: boolean) => { healthyRef.current = v; setHealthy(v); }, []);
   const alive = useRef(true);
   const pendingTypes = useRef<Set<RoomEventType>>(new Set());
+  /** stage 通知不在事件日志里（没有 eventId / type），单独记一个「待刷新」标记，与其它事件一起合并。 */
+  const stageDirty = useRef(false);
   const coalesceTimer = useRef<number>(0);
 
   /** §11 合并短时间内的多个事件，最后只刷新一次。 */
-  const scheduleInvalidate = useCallback((type: RoomEventType) => {
-    pendingTypes.current.add(type);
+  const scheduleInvalidate = useCallback((type: RoomEventType | 'stage') => {
+    if (type === 'stage') stageDirty.current = true;
+    else pendingTypes.current.add(type);
     window.clearTimeout(coalesceTimer.current);
     coalesceTimer.current = window.setTimeout(() => {
       const types = new Set(pendingTypes.current);
       pendingTypes.current.clear();
       const h = hRef.current;
+      if (stageDirty.current) { stageDirty.current = false; h.onStage?.(); }
       if (types.has('session.changed')) h.onSession?.();
       if (types.has('theme.changed')) h.onTheme?.();
       // moderation 也影响代祷墙的可见内容，合并为一次刷新
@@ -147,6 +153,9 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
           try { parsed = JSON.parse(dt); } catch { continue; }
           if (ev === 'ready') {
             if (typeof parsed.cursor === 'number') cursor.current = Math.max(cursor.current, parsed.cursor);
+          } else if (ev === 'stage') {
+            // 台上状态在服务器内存里，不走事件日志、不推进 cursor
+            scheduleInvalidate('stage');
           } else if (ev === 'closed') {
             const reason = (parsed as { reason?: unknown }).reason;
             throw reason === 'membership_revoked'

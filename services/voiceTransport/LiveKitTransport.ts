@@ -16,6 +16,7 @@ import type {
   Participant,
   RemoteParticipant,
   LocalParticipant,
+  RemoteTrack,
 } from 'livekit-client';
 import type {
   ParticipantInfo,
@@ -46,8 +47,8 @@ function backendBase(): string {
  * - **不再传 identity / name**：服务器从 JWT 与 users 表派生，客户端无法冒充他人
  * - token 只在内存里用完即弃，不写 localStorage
  */
-async function fetchToken(roomId: string): Promise<TokenResponse> {
-  const base = backendBase();
+async function fetchToken(roomId: string, baseOverride?: string): Promise<TokenResponse> {
+  const base = baseOverride ?? backendBase();
   if (!base) {
     throw new Error('VITE_API_BASE_URL is not set — cannot fetch LiveKit token.');
   }
@@ -103,11 +104,16 @@ export class LiveKitTransport implements VoiceTransport {
   private room: Room | null = null;
   private lastSnapshot: ParticipantInfo[] = [];
   private lastSpeaking = new Map<string, boolean>();
+  /** 远端音轨挂出来的 <audio> 元素。**不挂就听不到**——livekit-client 不会自己播放远端音频。 */
+  private audioEls = new Map<string, HTMLMediaElement[]>();
+
+  /** @param opts.baseUrl 只给测试用：不经环境变量指定后端地址。 */
+  constructor(private readonly opts: { baseUrl?: string } = {}) {}
 
   async join(roomId: string, userId: string, userName: string): Promise<void> {
     if (this.connected) return;
     void userId; void userName;   // identity 由服务器决定，客户端参数仅保留接口兼容
-    const { url, token } = await fetchToken(roomId);
+    const { url, token } = await fetchToken(roomId, this.opts.baseUrl);
 
     // Lazy-load livekit-client only when the LiveKit transport is actually used.
     if (!LK) LK = await import('livekit-client');
@@ -136,15 +142,39 @@ export class LiveKitTransport implements VoiceTransport {
     });
     room.on(RoomEvent.Disconnected, () => {
       this.connected = false;
+      this.detachAll();
       this.emit('onDisconnected');
     });
+    // V-05：远端音频必须挂到 <audio> 上才会出声。原来没有这一步——真机上「连上了但一片安静」。
+    room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+      if (track.kind !== 'audio') return;
+      const el = track.attach();
+      el.setAttribute('data-amas-voice', '');
+      el.style.display = 'none';
+      document.body.appendChild(el);
+      const key = track.sid ?? '';
+      this.audioEls.set(key, [...(this.audioEls.get(key) ?? []), el]);
+    });
+    room.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
+      if (track.kind !== 'audio') return;
+      for (const el of track.detach()) el.remove();
+      this.audioEls.delete(track.sid ?? '');
+    });
+    // 本机麦克风状态的任何变化（自己开关、被主持服务端静音、下麦后权限被收回）都要反映到界面
+    room.on(RoomEvent.LocalTrackPublished, () => this.emitSnapshot());
+    room.on(RoomEvent.LocalTrackUnpublished, () => this.emitSnapshot());
+    room.on(RoomEvent.ParticipantPermissionsChanged, () => this.emitSnapshot());
 
     await room.connect(url, token);
     this.connected = true;
-    try {
-      await room.localParticipant.setMicrophoneEnabled(this.micEnabled);
-    } catch (err) {
-      console.warn('[LiveKitTransport] setMicrophoneEnabled failed:', err);
+    // 浏览器 / WebView 的自动播放限制：用户点「加入语音」这一下就是允许播放的手势
+    try { await room.startAudio(); } catch { /* 被拦时下一次点击再试，不影响连接 */ }
+    if (this.micEnabled) {
+      try {
+        await room.localParticipant.setMicrophoneEnabled(true);
+      } catch (err) {
+        console.warn('[LiveKitTransport] setMicrophoneEnabled failed:', err);
+      }
     }
     this.emit('onConnected');
     this.emitSnapshot();
@@ -153,6 +183,7 @@ export class LiveKitTransport implements VoiceTransport {
   async leave(): Promise<void> {
     if (!this.room) return;
     try { await this.room.disconnect(); } catch { /* ignore */ }
+    this.detachAll();
     this.room = null;
     this.connected = false;
     this.lastSnapshot = [];
@@ -165,12 +196,26 @@ export class LiveKitTransport implements VoiceTransport {
     try {
       await this.room.localParticipant.setMicrophoneEnabled(enabled);
     } catch (err) {
-      console.warn('[LiveKitTransport] setMicEnabled error:', err);
+      // 没有发布权限（不在台上）、权限被拒等：如实抛给调用方，界面以 isMicEnabled 的真实值为准
+      this.micEnabled = this.room.localParticipant.isMicrophoneEnabled;
+      throw err;
+    } finally {
+      this.emitSnapshot();
     }
   }
 
+  /**
+   * 「麦克风开着」以 SDK 的真实状态为准（useRoomVoice 规则 2）。
+   * 原来返回的是上一次想要的值：开麦失败、或被主持在服务端静音后，界面仍显示「已打开」。
+   */
   isMicEnabled(): boolean {
+    if (this.room && this.connected) return this.room.localParticipant.isMicrophoneEnabled;
     return this.micEnabled;
+  }
+
+  private detachAll(): void {
+    for (const els of this.audioEls.values()) for (const el of els) el.remove();
+    this.audioEls.clear();
   }
 
   subscribe(events: Partial<VoiceTransportEvents>): () => void {

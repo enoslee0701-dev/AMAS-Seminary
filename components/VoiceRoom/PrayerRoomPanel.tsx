@@ -21,7 +21,11 @@ import {
 import { PT, prayerCard } from './prayerTheme';
 import { usePrayerSession } from './usePrayerSession';
 import { usePrayerRoomRealtime } from './usePrayerRoomRealtime';
-import { useRoomVoice } from './useRoomVoice';
+import { useRoomVoice, type RoomVoice } from './useRoomVoice';
+import { useRoomStage } from './stage/useRoomStage';
+import StageSection from './stage/StageSection';
+import StageControls from './stage/StageControls';
+import type { StagePerson } from './stage/StageGrid';
 import VoiceDiagnostics, { voiceDebugEnabled } from './VoiceDiagnostics';
 import { elapsedText, ERROR_TEXT, type DraftItem } from '../../services/prayerSessionService';
 import PrayerSessionBuilder from './PrayerSessionBuilder';
@@ -546,7 +550,24 @@ const PrayerRoomPanel: React.FC<Props> = ({
    */
   /** B-1：join 响应带回的语音能力；拿到之前是 undefined（只看 env）。 */
   const [serverVoice, setServerVoice] = useState<boolean | undefined>(undefined);
-  const voice = useRoomVoice(roomId, meId, meName, serverVoice);
+  /**
+   * 语音房 2.0（V-05）：台上（麦位 / 举手 / 接力计时）。join 成功之后才启用；
+   * 变化经同一条事件流的 stage 通知到达（见下方 usePrayerRoomRealtime 的 onStage）。
+   */
+  const [joinedOk, setJoinedOk] = useState(false);
+  const voiceRef = useRef<RoomVoice | null>(null);
+  const stage = useRoomStage(roomId, backend && joinedOk, {
+    realtimeHealthy: rtHealthy,
+    onRemoved: () => {
+      showToast('你已被主持移出本场聚会');
+      void voiceRef.current?.leaveVoice();
+      onBack?.();
+    },
+  });
+  const [stageManage, setStageManage] = useState(false);
+  /** 不在麦位上就不许开麦（服务器也只给台上的人发布权限）。 */
+  const voice = useRoomVoice(roomId, meId, meName, serverVoice, stage.view?.me.canPublish);
+  voiceRef.current = voice;
   // §4 诊断面板只在 ?voiceDebug=1 且（开发构建 或 显式 VITE_ALLOW_VOICE_DEBUG=1）时可用
   const [showDiag, setShowDiag] = useState(voiceDebugEnabled());
   /**
@@ -579,6 +600,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
     void (async () => {
       const joined = await joinRoom(roomId, roomPassword);
       setServerVoice(joined?.voiceCapability?.available);
+      setJoinedOk(Boolean(joined?.ok));
       await sendHeartbeat(roomId);
       await refresh();
       if (!alive) return;
@@ -619,7 +641,8 @@ const PrayerRoomPanel: React.FC<Props> = ({
     onPrayer: () => { void refresh(); },
     onTheme: () => { void refresh(); },
     onModeration: () => { void refresh(); },
-    onFullRefresh: () => { void refresh(); void ps.refresh(); },
+    onStage: () => { void stage.refresh(); },
+    onFullRefresh: () => { void refresh(); void ps.refresh(); void stage.refresh(); },
     /* realtime 因失去访问权停止重连（C-008）：立刻按 REST 刷一次，让界面马上反映真实状态 */
     onAccessLost: () => { void refresh(); void ps.refresh(); },
   });
@@ -641,6 +664,10 @@ const PrayerRoomPanel: React.FC<Props> = ({
    */
   const online = server.presence;
   const shown = ui.expandedMembers ? online : online.slice(0, 6);
+  const stagePeople = useMemo(
+    () => new Map<string, StagePerson>(online.map(m => [m.userId, { name: m.name, avatar: m.avatar ?? null }])),
+    [online],
+  );
 
   /**
    * 这一次发布的幂等身份。
@@ -757,10 +784,16 @@ const PrayerRoomPanel: React.FC<Props> = ({
       {showDiag && voiceDebugEnabled() && (
         <VoiceDiagnostics diag={voice.diagnostics} peers={voice.peers} onClose={() => setShowDiag(false)} />
       )}
+      {/* V-05：有台上状态时，举手 / 上麦 / 开关麦 / 下麦 / 管理都在这一条；动作栏里不再放语音按钮 */}
+      {stage.status === 'ready' && (
+        <div className="shrink-0 px-4 pt-2" style={{ background: PT.page }}>
+          <StageControls stage={stage} voice={voice} showToast={showToast} onOpenManage={() => setStageManage(true)} dark={false} />
+        </div>
+      )}
       <PrayerRoomActionBar
         onAction={onAction}
         active={ui.subPage}
-        voiceAvailable={voice.available}
+        voiceAvailable={voice.available && stage.status !== 'ready'}
         voiceConnected={voice.state === 'connected'}
         voiceBusy={voice.state === 'connecting' || voice.state === 'requesting_permission'}
         micOn={voice.micOn}
@@ -844,6 +877,13 @@ const PrayerRoomPanel: React.FC<Props> = ({
         onBack={onBack} onOpenInfo={onOpenInfo} />
 
       <div className="px-4 pb-5">
+        {/* ===== 0. 台上（麦位 / 举手 / 接力计时）——语音房 2.0 ===== */}
+        {stage.status !== 'off' && (
+          <div className="mb-4">
+            <StageSection stage={stage} voice={voice} people={stagePeople} online={online.map(m => m.userId)}
+              showToast={showToast} manageOpen={stageManage} onCloseManage={() => setStageManage(false)} dark={false} />
+          </div>
+        )}
 
         {/* ===== 1. 本次祷告主题（重点白卡） ===== */}
         <div ref={topicsRef} style={{ ...prayerCard, overflow: 'hidden' }}>

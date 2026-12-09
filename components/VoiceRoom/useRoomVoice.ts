@@ -85,6 +85,11 @@ export interface RoomVoice {
   joinVoice: () => Promise<void>;
   leaveVoice: () => Promise<void>;
   toggleMic: () => Promise<void>;
+  /**
+   * 语音房 2.0：直接设定麦克风开 / 关（台上按钮用）。
+   * 打开只在「已连接 + 允许发布」时生效；关闭任何时候都执行。
+   */
+  setMic: (on: boolean) => Promise<void>;
   clearError: () => void;
 }
 
@@ -96,7 +101,12 @@ const ACCEPTANCE_RUN_ID = (globalThis.crypto?.randomUUID?.()
  * @param serverAvailable 进房时 join 响应下发的 `voiceCapability.available`（B-1）。
  *   undefined = 还不知道 / 老后端没带 → 只看 env；false → 从第一屏起不显示入口。
  */
-export function useRoomVoice(roomId: string, meId: string, meName: string, serverAvailable?: boolean): RoomVoice {
+/**
+ * @param canPublish 语音房 2.0（V-05）：此刻是否坐在麦位上。服务器只给台上的人发布权限，
+ *   这里同步执行：不在台上就不许开麦，**一旦下麦（或被请下麦）立即关掉本机麦克风**。
+ *   undefined = 调用方还没接台上状态，按旧行为处理（只看连接状态）。
+ */
+export function useRoomVoice(roomId: string, meId: string, meName: string, serverAvailable?: boolean, canPublish?: boolean): RoomVoice {
   const available = isVoiceEnabled() && serverAvailable !== false;
   const [state, setState] = useState<VoiceState>(available ? 'idle' : 'disabled');
   const [peers, setPeers] = useState<VoicePeer[]>([]);
@@ -160,7 +170,11 @@ export function useRoomVoice(roomId: string, meId: string, meName: string, serve
       const t = createVoiceTransport();
       transport.current = t;
       t.subscribe({
-        onParticipantsChange: mapPeers,
+        onParticipantsChange: (list) => {
+          mapPeers(list);
+          // 被主持服务端静音、下麦后权限被收回 → 本机麦克风状态跟着真实值走
+          if (alive.current && transport.current === t) setMicOn(t.isMicEnabled());
+        },
         onSpeakingChange: (id, speaking) => {
           setPeers(prev => prev.map(p => (p.userId === id ? { ...p, isSpeaking: speaking } : p)));
         },
@@ -222,6 +236,7 @@ export function useRoomVoice(roomId: string, meId: string, meName: string, serve
     const t = transport.current;
     if (!t || state !== 'connected') return;
     const target = !t.isMicEnabled();
+    if (target && canPublish === false) return;   // 不在台上不能开麦
     try {
       await t.setMicEnabled(target);
     } catch (e) {
@@ -229,7 +244,27 @@ export function useRoomVoice(roomId: string, meId: string, meName: string, serve
     } finally {
       setMicOn(t.isMicEnabled());   // 永远以 SDK 的实际状态为准
     }
-  }, [state]);
+  }, [state, canPublish]);
+
+  /** V-05：开 / 关麦。读回 SDK 的真实状态（规则 2），失败回滚到真实值。 */
+  const setMic = useCallback(async (on: boolean) => {
+    const t = transport.current;
+    if (!t) { setMicOn(false); return; }
+    if (on && canPublish === false) return;
+    if (t.isMicEnabled() === on) { setMicOn(on); return; }
+    try {
+      await t.setMicEnabled(on);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '麦克风切换失败');
+    } finally {
+      setMicOn(t.isMicEnabled());
+    }
+  }, [canPublish]);
+
+  // V-05：下麦 / 被请下麦 / 被移出 → 立即关掉本机麦克风（服务器也会收回发布权限，这里不等它）
+  useEffect(() => {
+    if (canPublish === false && transport.current?.isMicEnabled()) void setMic(false);
+  }, [canPublish, setMic]);
 
   // §19 卸载即清理：刷新 / 返回 / 切换账号都不能残留麦克风轨
   useEffect(() => {
@@ -270,7 +305,7 @@ export function useRoomVoice(roomId: string, meId: string, meName: string, serve
     // §3 真实能力 = env 允许 **且** 服务端没有告诉我们 503
     state, available: available && !serviceUnavailable, peers, micOn, error, errorCode,
     diagnostics,
-    joinVoice, leaveVoice, toggleMic,
+    joinVoice, leaveVoice, toggleMic, setMic,
     clearError: () => { setError(null); setErrorCode(null); },
   };
 }
