@@ -106,7 +106,8 @@ describe('群组那一栏 · 数不出来的就不写', () => {
 
   it('★ 源码里也不再留 members 这个数字', async () => {
     const fs = await import('node:fs');
-    const src = fs.readFileSync('components/CommunityView.tsx', 'utf8');
+    // U-06 起校友圈拆成了几个文件，一起查
+    const src = ['components/CommunityView.tsx', 'components/community/FeedTab.tsx', 'components/community/PrayerTab.tsx', 'components/community/DirectoryTab.tsx', 'components/community/CommentBar.tsx', 'components/community/CreateGroupModal.tsx'].map(f => fs.readFileSync(f, 'utf8')).join('\n');
     expect(src).not.toMatch(/members:\s*\d+/);
   });
 });

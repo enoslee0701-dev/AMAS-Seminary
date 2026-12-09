@@ -1,17 +1,16 @@
 import React, { useCallback, useState, useEffect, useRef } from 'react';
-import { press } from './ui/press';
-import { createPortal } from 'react-dom';
-import {
-  AlertCircle, Bell, BookOpen, Camera, Check, ChevronLeft, ChevronRight,
-  Globe, LayoutGrid, MessageCircle, MessageSquare, Plus, Search,
-  UserMinus, UserPlus, Users, X,
-} from 'lucide-react';
+import { Bell, ChevronLeft } from 'lucide-react';
 import type { Course } from '../types';
 import { features } from '../services/features';
 import { Toast, useToast } from './ui/Toast';
 import { UserProfileModal, THEME_CONFIGS } from './VoiceRoom';
 import PostCard, { type PersonRef } from './community/PostCard';
 import RoomsTab from './community/RoomsTab';
+import FeedTab from './community/FeedTab';
+import PrayerTab from './community/PrayerTab';
+import DirectoryTab from './community/DirectoryTab';
+import CommentBar from './community/CommentBar';
+import CreateGroupModal from './community/CreateGroupModal';
 import UserFeed from './community/UserFeed';
 import type { Room, RoomType } from './VoiceRoom';
 import { registerRoom, validateRoomPassword, isBackendConfigured } from '../services/roomService';
@@ -19,7 +18,7 @@ import { initialAvatar } from '../services/imageFallback';
 import { addCustomGroup } from '../services/customGroups';
 import { appendToChats } from '../services/chatMessages';
 import { readScoped, writeScoped } from '../services/scopedLocalStore';
-import { failed, failureMessage, isRetryable, type FailureReason } from '../services/apiResult';
+import { failed, failureMessage, type FailureReason } from '../services/apiResult';
 /* 「能不能断言服务端没做」的判据与祷告室共用，见 services/writeOutcome.ts */
 import { didNotHappen } from '../services/writeOutcome';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
@@ -85,49 +84,6 @@ import {
 } from './community/data';
 
 /**
- * 官方群组。**这里没有人数。**
- *
- * 原来四张卡片各挂一个数字（42 / 156 / 850 / 1205「位校友」），而全仓没有
- * 群组面 —— 没有成员接口，也没有任何地方能数出这些人。
- * ARCHITECTURE_RULES 的 Deprecated 清单点过同一类：**✗ 写死房间人数**。
- * 卡片改为显示群组自己的说明文字（那是内容，不是断言）。
- */
-const OFFICIAL_GROUPS = [
-  {
-    id: 'og1',
-    name: '神学院教授群',
-    description: '神学院教授与讲师的官方交流群',
-    icon: Users,
-    color: 'text-purple-600',
-    bg: 'bg-purple-50'
-  },
-  {
-    id: 'og2',
-    name: 'AMAS青年使命群',
-    description: 'AMAS 青年宣教使命相关讨论',
-    icon: Globe,
-    color: 'text-orange-700',
-    bg: 'bg-orange-50'
-  },
-  {
-    id: 'og3',
-    name: '教务处群组',
-    description: '教务行政通知与学生问答',
-    icon: BookOpen,
-    color: 'text-blue-600',
-    bg: 'bg-blue-50'
-  },
-  {
-    id: 'og4',
-    name: '校友录',
-    description: '历届校友联络与资源共享',
-    icon: BookOpen,
-    color: 'text-emerald-700',
-    bg: 'bg-emerald-50'
-  }
-];
-
-/**
  * 通知列表。**这一版是空的，而且必须是空的。**
  *
  * 原来这里写死三条：「张彼得赞了你的动态」「Sarah Chen 评论: 加油！」
@@ -150,41 +106,6 @@ interface AppNotification {
 }
 
 const INITIAL_NOTIFICATIONS: AppNotification[] = [];
-
-/**
- * 发起群聊。
- *
- * 本轮走完整使用流程时修掉的四件事：
- *  1. 关闭键 20×20 且没有可访问名称 —— 读屏念到一个没名字的按钮
- *  2. Esc 关不掉 —— 只能点叉或点背景，键盘用户没有出路
- *  3. 打开后焦点不进弹窗 —— 键盘用户得从页面开头一路 Tab 过来
- *  4. 提交键 disabled 但**没有任何说明为什么** —— 用户只看到一个灰按钮，
- *     不知道是缺群名还是缺成员（实测「选择成员 (0)」那个计数不足以说明）
- */
-const CreateGroupModal: React.FC<{onClose: () => void, onCreate: (name: string, members: string[]) => void, contacts: Contact[]}> = ({ onClose, onCreate, contacts }) => {
-    const [groupName, setGroupName] = useState("");
-    const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
-    const nameRef = useRef<HTMLInputElement>(null);
-    const toggleMember = (id: string) => { if (selectedMembers.includes(id)) { setSelectedMembers(selectedMembers.filter(m => m !== id)); } else { setSelectedMembers([...selectedMembers, id]); } };
-
-    // Esc 关闭 + 打开后把焦点带进弹窗（群名输入框是第一件要做的事）。
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
-        document.addEventListener('keydown', onKey);
-        nameRef.current?.focus();
-        return () => document.removeEventListener('keydown', onKey);
-    }, [onClose]);
-
-    const missingName = !groupName.trim();
-    const missingMembers = selectedMembers.length === 0;
-    const blocked = missingName || missingMembers;
-    /** 灰掉的按钮必须说清为什么。 */
-    const reason = missingName && missingMembers ? '请填写群名称，并至少选择一位成员'
-        : missingName ? '请填写群名称'
-        : '请至少选择一位成员';
-
-    return (<div className="absolute inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={onClose} role="dialog" aria-modal="true" aria-label="发起群聊"><div className="bg-white w-full max-sm rounded-3xl p-6 animate-scale-in relative shadow-2xl flex flex-col max-h-[80vh]" onClick={e => e.stopPropagation()}><button onClick={onClose} aria-label="关闭" className="absolute top-4 right-4 text-slate-500 hover:text-slate-600 before:absolute before:-inset-3 before:content-['']"><X size={20}/></button><h3 className="text-lg font-bold text-slate-900 mb-6">发起群聊</h3><div className="mb-4"><label htmlFor="create-group-name" className="block text-xs font-bold text-slate-600 mb-2">群名称</label><input id="create-group-name" ref={nameRef} type="text" value={groupName} onChange={(e) => setGroupName(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm text-slate-900 focus:ring-2 focus:ring-navy-900 outline-none" placeholder="例如：神学讨论组" /></div><div className="flex-1 overflow-y-auto mb-4 -mx-2 px-2 custom-scrollbar"><label className="block text-xs font-bold text-slate-600 mb-2">选择成员 ({selectedMembers.length})</label><div className="space-y-2">{contacts.map(contact => { const on = selectedMembers.includes(contact.id); return (<button type="button" key={contact.id} onClick={() => toggleMember(contact.id)} aria-pressed={on} className={`w-full text-left flex items-center p-3 rounded-xl border cursor-pointer transition-all ${on ? 'border-blue-500 bg-blue-50' : 'border-slate-100 hover:bg-slate-50'}`}><div className={`w-5 h-5 rounded-full border flex items-center justify-center mr-3 shrink-0 ${on ? 'bg-blue-600 border-blue-600' : 'bg-white border-slate-300'}`}>{on && <Check size={12} className="text-white" strokeWidth={3}/>}</div><img src={contact.avatar} alt="" className="w-10 h-10 rounded-squircle mr-3 object-cover" /><div><div className="text-sm font-bold text-slate-900">{contact.name}</div></div></button>); })}</div></div><p id="create-group-hint" className={`text-[12px] mb-2 leading-relaxed ${blocked ? 'text-rose-700 font-semibold' : 'text-slate-500'}`}>{blocked ? reason : `将创建「${groupName.trim()}」，成员 ${selectedMembers.length} 人`}</p><button onClick={(e) => { e.preventDefault(); if (blocked) return; onCreate(groupName, selectedMembers); }} disabled={blocked} aria-describedby="create-group-hint" className="w-full bg-navy-900 text-white py-3.5 rounded-xl font-bold shadow-lg hover:bg-navy-700 disabled:opacity-50 disabled:shadow-none transition-all">创建群组</button></div></div>);
-};
 
 /** 服务器上的好友并进列表：已有的标成好友，没有的补上。 */
 export function mergeFriends(current: Contact[], friends: { id: string; name: string; avatar?: string; role: string }[]): Contact[] {
@@ -325,25 +246,8 @@ const CommunityView: React.FC<CommunityViewProps> = ({
 
   /* 封面图是自己挑的，属于私人记录，按身份分桶。 */
   const [feedCoverImage, setFeedCoverImage] = useState<string>(() => { try { return readScoped('amas_feed_cover') || STOCK_PHOTOS.campusCommunity; } catch { return STOCK_PHOTOS.campusCommunity; } });
-  const feedCoverInputRef = useRef<HTMLInputElement>(null);
   const handleFeedCoverChange = (e: React.ChangeEvent<HTMLInputElement>) => { if (e.target.files && e.target.files[0]) { const reader = new FileReader(); reader.onload = (event) => { const result = event.target?.result as string; setFeedCoverImage(result); /* 封面按身份分桶；图片是 dataURL，很容易把存储撑爆，所以写不成要说一声。 */ if (!writeScoped('amas_feed_cover', result)) { showToast('封面已换上，但这台设备没能保存（存储可能已满），下次打开会回到原来的封面'); } }; reader.readAsDataURL(e.target.files[0]); } };
   
-  /**
-   * 校友圈这一栏的代祷事项：**源码里写死的三条示例**。
-   *
-   * 原来它还配了三样编出来的东西：`count: 128/85/256`（「N 位正在代祷」）、
-   * 三个 `initialAvatar` 生成的头像、`timestamp: '刚刚更新'`，外加一个
-   * 「已参与代祷」的 toast —— 而那个 toast 背后只改了本机 state，谁也收不到。
-   * ARCHITECTURE_RULES 的 Deprecated 清单里逐条点过名。
-   *
-   * 真的代祷墙在**祷告室**，有后端（prayer 12 个端点）。这里是那个功能的
-   * 假复制品，所以只保留文字示例并说清楚，把人引去真的那一个。
-   */
-  const prayerRequests = [
-    { id: '1', title: '为世界和平祷告', content: '求主止息各地的战争与纷争，赐下平安在地上。' },
-    { id: '2', title: '为神学院的发展', content: '愿神预备更多的师资与资源，造就合用的工人。' },
-    { id: '3', title: '为未得之民', content: '求庄稼的主打发工人出去，收他的庄稼。' },
-  ];
 
   useEffect(() => { setActiveTab(initialTab); if(initialTab === 'directory') setDirectoryTab(firstDirectoryTab); }, [initialTab]);
   // Keep a ref to the latest posts list so async backend callbacks (which
@@ -856,9 +760,6 @@ const CommunityView: React.FC<CommunityViewProps> = ({
   };
   const handleMarkAllNotificationsAsRead = () => { setNotifications(prev => prev.map(n => ({ ...n, isRead: true }))); showToast("已全部标为已读"); };
   const unreadNotifications = notifications.some(n => !n.isRead);
-  const filteredConversations = conversations.filter(c => c.userName.toLowerCase().includes(searchQuery.toLowerCase()) || c.lastMessage.toLowerCase().includes(searchQuery.toLowerCase()));
-  const filteredContacts = contacts.filter(c => c.name.toLowerCase().includes(searchQuery.toLowerCase()) || c.role.toLowerCase().includes(searchQuery.toLowerCase()));
-  const filteredGroups = OFFICIAL_GROUPS.filter(g => g.name.toLowerCase().includes(searchQuery.toLowerCase()) || (g.description || '').toLowerCase().includes(searchQuery.toLowerCase()));
 
   const openPrayerRoom = () => handleJoinRoom(staticRooms.find(r => r.type === 'prayer')!);
   const isMine = (post: CommunityPost) => post.userId === 'me' || (Boolean(currentUserId) && post.userId === currentUserId);
@@ -1049,414 +950,58 @@ const CommunityView: React.FC<CommunityViewProps> = ({
 
             {/* Feed View */}
             {activeTab === 'feed' && (
-                <div className="animate-fade-in pb-24">
-                    <div className="relative mb-14">
-                        <div className="h-44 w-full bg-slate-200 overflow-hidden relative">
-                           <img src={feedCoverImage} className="w-full h-full object-cover" alt="Cover" />
-                           <button aria-label="更换封面" 
-                             onClick={() => feedCoverInputRef.current?.click()}
-                             className="tap absolute top-4 right-4 p-1.5 bg-black/30 backdrop-blur-md rounded-full text-white/70 hover:text-white transition z-10"
-                           >
-                             <Camera size={14} />
-                           </button>
-                           <input type="file" ref={feedCoverInputRef} className="hidden" accept="image/*" onChange={handleFeedCoverChange} />
-                        </div>
-                        <div className="absolute -bottom-6 right-5 flex items-end">
-                            <span className="text-white font-bold text-shadow-lg mb-10 mr-4">{meName}</span>
-                            <div 
-                                className="w-20 h-20 p-0.5 bg-white shadow-xl rounded-squircle overflow-hidden cursor-pointer"
-                                {...press(() => setViewingUserProfile({ id: 'me', name: meName, avatar: meAvatar, role: meRole }))}
-                            >
-                                <img src={meAvatar} className="w-full h-full object-cover rounded-squircle" alt="Me" />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* 发帖入口。
-                        CreateMomentModal 与 handleCreatePost 早就写好了（正文、
-                        最多 9 张图、关联课程、乐观插入 + 失败提示），但全仓
-                        **没有任何一处调用 setShowCreateMoment(true)** ——
-                        弹窗挂在一个永远为 false 的 state 上，用户根本打不开它，
-                        「校友圈发帖」这条流程实际是走不通的。
-                        这里把入口接上：动态流列表顶部一行，点了直接开写。 */}
-                    <div className="px-4 mt-12">
-                        <button
-                            type="button"
-                            onClick={() => setShowCreateMoment(true)}
-                            aria-label="发布动态"
-                            className="w-full flex items-center bg-white border border-slate-200 rounded-2xl shadow-sm px-4 active:scale-[0.99] transition min-h-[56px] text-left"
-                        >
-                            <img src={meAvatar} className="w-9 h-9 rounded-full object-cover border border-slate-100 shrink-0" alt="" />
-                            <span className="ml-3 flex-1 text-sm text-slate-500">分享这一刻的想法…</span>
-                            <span className="shrink-0 flex items-center justify-center w-9 h-9 rounded-full bg-navy-900 text-white">
-                                <Plus size={18} strokeWidth={2.6} />
-                            </span>
-                        </button>
-                    </div>
-
-                    {/* 这次没取到（断网 / 5xx / 答复读不出）：说清是没取到，不是「还没接通」（C-016） */}
-                    {feedFailure && (feedFailure !== 'not-configured' || posts.length > 0) && (
-                        <div className="px-4 mt-4">
-                            <div role="status" className="text-[12px] text-amber-800 leading-relaxed bg-amber-50 border border-amber-100 rounded-2xl px-3 py-2">
-                                <p>这次没能取到学院动态。{failureMessage(feedFailure, '加载动态')}{posts.length > 0 ? '下面显示的仍是这台设备上原有的内容。' : ''}</p>
-                                {isRetryable(feedFailure) && (
-                                    <button
-                                        type="button"
-                                        onClick={() => { void loadFeed(); }}
-                                        className="mt-1 inline-flex items-center px-3 rounded-full bg-amber-700 text-white text-[12px] font-bold"
-                                        style={{ minHeight: 44, marginBottom: -6 }}
-                                    >
-                                        重新加载
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* 后端没内容时这一栏落回内置示例（见 community/data.ts）。
-                        内容留着，但要说清楚它是什么 —— 真动态回来时 isSample
-                        不在，这句说明也就不出现。 */}
-                    {!feedFailure && posts.some(p => p.isSample) && (
-                        <div className="px-4 mt-4">
-                            <p className="text-[12px] text-slate-500 leading-relaxed bg-slate-50 border border-slate-100 rounded-2xl px-3 py-2">
-                                以下是 App 内置的示例动态，<b>不是同工们真实发布的内容</b>；学院后端接通后会换成真实动态。
-                            </p>
-                        </div>
-                    )}
-
-                    <div className="px-4 mt-4 pb-10">
-                        {posts.length === 0 && (!feedFailure || feedFailure === 'not-configured') && (
-                            <p className="py-14 text-center text-[16px] text-slate-600">还没有动态，来发第一条吧</p>
-                        )}
-                        {posts.map(post => <PostCard key={post.id} {...postProps(post)} />)}
-                    </div>
-                </div>
+                <FeedTab
+                    coverImage={feedCoverImage}
+                    onCoverChange={handleFeedCoverChange}
+                    meName={meName}
+                    meAvatar={meAvatar}
+                    onOpenMe={() => setViewingUserProfile({ id: 'me', name: meName, avatar: meAvatar, role: meRole })}
+                    onCompose={() => setShowCreateMoment(true)}
+                    failure={feedFailure}
+                    onRetry={() => { void loadFeed(); }}
+                    posts={posts}
+                    postProps={postProps}
+                />
             )}
 
             {/* Prayer View */}
             {activeTab === 'prayer' && (
-                <div className="p-4 space-y-4 animate-fade-in pb-24">
-                    <div className="px-1 pt-2">
-                        <h2 className="text-2xl font-bold text-slate-900">国度代祷墙</h2>
-                        <p className="mt-2 text-[16px] text-slate-600 leading-relaxed">
-                            若是你们中间有两个人在地上同心合意地求什么事，我在天上的父必为他们成全。（太 18:19）
-                        </p>
-                    </div>
-                    {!features.samples && (
-                        <div>
-                            <p className="px-1 text-[16px] text-slate-700 leading-relaxed">
-                                代祷墙在祷告室里。进去可以写下代祷事项（可以匿名），也可以为别人代祷。
-                            </p>
-                            <button type="button" onClick={openPrayerRoom} className="w-full mt-4 h-12 rounded-full bg-navy-900 text-white font-bold">
-                                进入祷告室
-                            </button>
-                        </div>
-                    )}
-
-                    {features.samples && <>
-                    {/* 这三条是写死的示例。说清楚它是什么、这里没有发布通道、
-                        真的代祷墙在哪儿 —— 不编人数、不摆凭空生成的头像、
-                        不给一个谁也收不到的「加入代祷」。 */}
-                    <div
-                      data-testid="prayer-wall-sample"
-                      role="status"
-                      className="p-4 rounded-2xl bg-amber-50 border border-amber-100 text-[12px] text-amber-800 leading-relaxed"
-                    >
-                        <p>
-                            以下三条是 App 内置的示例内容，不是同工们真实发布的代祷事项；
-                            校友圈这里还没有发布通道。真正的代祷墙在祷告室，
-                            那里可以发布代祷、也能看到别人发的。
-                        </p>
-                        <button
-                            type="button"
-                            onClick={openPrayerRoom}
-                            className="mt-2 inline-flex items-center px-4 rounded-full bg-rose-600 text-white text-[12px] font-bold"
-                            style={{ minHeight: 44, minWidth: 44, paddingTop: 12, paddingBottom: 12, marginBottom: -6 }}
-                        >
-                            去祷告室代祷墙
-                        </button>
-                    </div>
-
-                    <div className="space-y-4">
-                        {prayerRequests.map(req => (
-                            <div key={req.id} className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex flex-col">
-                                <h4 className="font-bold text-slate-900 text-[16px] mb-3">{req.title}</h4>
-                                <p className="text-xs text-slate-600 leading-relaxed text-justify">{req.content}</p>
-                            </div>
-                        ))}
-                    </div>
-                    </>}
-                </div>
+                <PrayerTab onOpenPrayerRoom={openPrayerRoom} />
             )}
 
             {/* Directory View */}
             {activeTab === 'directory' && (
-                <div className="animate-fade-in flex flex-col h-[calc(100vh-140px)]">
-                    {features.chat && <div className="bg-white px-4 py-2 flex items-center border-b border-slate-50">
-                        <div className="flex bg-slate-100 p-1 rounded-2xl w-full">
-                            <button 
-                                onClick={() => setDirectoryTab('messages')}
-                                className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${directoryTab === 'messages' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-500'}`}
-                            >
-                                <MessageCircle size={14} className="mr-1.5" />
-                                最近消息
-                            </button>
-                            <button 
-                                onClick={() => setDirectoryTab('groups')}
-                                className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${directoryTab === 'groups' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-500'}`}
-                            >
-                                <LayoutGrid size={14} className="mr-1.5" />
-                                官方群组
-                            </button>
-                            <button 
-                                onClick={() => setDirectoryTab('contacts')}
-                                className={`flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center ${directoryTab === 'contacts' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-500'}`}
-                            >
-                                <UserPlus size={14} className="mr-1.5" />
-                                通讯录
-                            </button>
-                        </div>
-                    </div>}
-
-                    {(features.chat || contacts.length > 0) && <div className="px-4 py-3 bg-white">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-300" size={16} />
-                            <input aria-label="搜索" 
-                                type="text" 
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder="搜索..."
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-xs focus:bg-white outline-none transition-all"
-                            />
-                        </div>
-                    </div>}
-
-                    <div className="flex-1 overflow-y-auto px-4 pb-24 scrollbar-hide">
-                        {/* 发起群聊入口。CreateGroupModal 与 handleCreateGroupChat 都是完整
-                            实现（挑联系人、建会话、落 localStorage、toast），但
-                            showCreateGroup 全仓没有任何一处被置为 true —— 弹窗挂在一个
-                            永远为 false 的 state 上，用户根本打不开。
-                            放在「最近消息」这一栏：建出来的群是一条 Conversation，
-                            正是在这一栏里显示（带 GROUP 角标），而不是「官方群组」。 */}
-                        {directoryTab === 'messages' && (
-                            <button
-                                type="button"
-                                onClick={() => setShowCreateGroup(true)}
-                                aria-label="发起群聊"
-                                className="w-full mt-1 mb-2 flex items-center justify-center min-h-[44px] rounded-xl border border-dashed border-blue-200 bg-blue-50/60 text-navy-900 text-xs font-bold active:scale-[0.99] transition"
-                            >
-                                <Plus size={15} className="mr-1.5" /> 发起群聊
-                            </button>
-                        )}
-                        {directoryTab === 'messages' && (
-                            filteredConversations.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-16 text-slate-500">
-                                    <MessageCircle size={32} className="mb-3 opacity-40" />
-                                    <p className="text-xs font-bold">{searchQuery ? '未找到匹配的会话' : '暂无消息'}</p>
-                                </div>
-                            ) : (
-                            <div className="space-y-1 mt-1">
-                                {filteredConversations.map(conv => (
-                                    <div 
-                                        key={conv.id}
-                                        {...press(() => onChatClick?.(conv.id))}
-                                        className="flex items-center p-3 rounded-3xl hover:bg-white active:bg-slate-50 transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100 hover:shadow-sm"
-                                    >
-                                        <div className="relative shrink-0">
-                                            <img src={conv.userAvatar} className="w-12 h-12 rounded-squircle mr-3 object-cover shadow-sm group-hover:scale-105 transition-transform" />
-                                            {conv.isOnline && <div className="absolute bottom-0 right-3 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></div>}
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex justify-between items-start mb-0.5">
-                                                <h4 className="font-bold text-slate-900 text-[14px] truncate flex items-center">
-                                                    {conv.userName}
-                                                    {conv.isGroup && <span className="ml-1.5 text-[12px] font-black text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded leading-none uppercase">GROUP</span>}
-                                                </h4>
-                                                <span className="text-[12px] text-slate-500 font-medium">{conv.time}</span>
-                                            </div>
-                                            <div className="flex justify-between items-center">
-                                                <p className="text-xs text-slate-500 truncate mr-4 leading-tight">{conv.lastMessage}</p>
-                                                {conv.unread > 0 && (
-                                                    <span className="bg-rose-600 text-white text-[12px] font-black px-1.5 py-0.5 rounded-full">
-                                                        {conv.unread}
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                            )
-                        )}
-
-                        {directoryTab === 'groups' && (
-                            filteredGroups.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-16 text-slate-500">
-                                    <LayoutGrid size={32} className="mb-3 opacity-40" />
-                                    <p className="text-xs font-bold">未找到匹配的群组</p>
-                                </div>
-                            ) : (
-                            <div className="grid grid-cols-2 gap-3 mt-1">
-                                {filteredGroups.map(group => {
-                                    const GroupIcon = group.icon || BookOpen;
-                                    const joined = joinedGroupIds.has(group.id);
-                                    return (
-                                    <div
-                                        key={group.id}
-                                        {...press(() => joined ? onChatClick?.(group.id) : setJoinGroupModal({show: true, groupId: group.id, groupName: group.name}))}
-                                        className="bg-white p-4 rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-all active:scale-[0.98] cursor-pointer flex flex-col items-center text-center relative"
-                                    >
-                                        {joined && <span className="absolute top-2 right-2 text-[12px] font-black text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full uppercase tracking-wider">已加入</span>}
-                                        <div className={`w-12 h-12 rounded-squircle flex items-center justify-center mb-3 shadow-sm border border-white ${group.bg} ${group.color}`}>
-                                            <GroupIcon size={24} />
-                                        </div>
-                                        <h4 className="font-bold text-slate-800 text-xs mb-1 truncate w-full">{group.name}</h4>
-                                        <span className="text-[12px] text-slate-500 font-bold line-clamp-2">{group.description}</span>
-                                    </div>
-                                    );
-                                })}
-                            </div>
-                            )
-                        )}
-
-                        {/* 入口原来只在「收到的 > 0」时出现 —— 那样「我发出的」那一栏永远
-                            看不到：你发了申请、对方没回，界面上没有任何地方能进去撤回。 */}
-                        {directoryTab === 'contacts' && (incomingRequests.length > 0 || outgoingRequests.length > 0) && (
-                            <button
-                                onClick={() => setShowFriendRequests(true)}
-                                className="w-full flex items-center justify-between bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3 mb-2 active:bg-blue-100 transition-colors"
-                            >
-                                <div className="flex items-center">
-                                    <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center mr-3 shadow-sm">
-                                        <UserPlus size={16} />
-                                    </div>
-                                    <div className="text-left">
-                                        <p className="text-xs font-black text-navy-900">好友申请</p>
-                                        <p className="text-[12px] text-blue-700 font-bold">{incomingRequests.length} 条待处理</p>
-                                    </div>
-                                </div>
-                                <ChevronRight size={16} className="text-blue-700" />
-                            </button>
-                        )}
-                        {/* 这五位是源码里的示例校友。后端接上之后也只是把匹配到的 id
-                            标成好友，列表本身还是这五条 —— 说清楚它是什么，
-                            免得被当成学院给的名录。 */}
-                        {features.samples && directoryTab === 'contacts' && (
-                            <p className="text-xs text-slate-600 leading-relaxed px-1 py-2 mb-2">
-                                以下是 App 内置的示例校友，<b>不是学院的真实名录</b>；加好友要等学院后端接通后才有人收得到。
-                            </p>
-                        )}
-                        {directoryTab === 'contacts' && (
-                            filteredContacts.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-16 text-slate-500">
-                                    <UserPlus size={32} className="mb-3 opacity-40" />
-                                    <p className="px-6 text-[16px] leading-relaxed text-slate-600 text-center">
-                                        {searchQuery ? '没有找到这个人'
-                                          : friendsLoadFailed ? '这次没能取到好友名单，请检查网络后再试'
-                                            : '还没有好友。在动态或房间里点对方的头像，就可以发送好友申请。'}
-                                    </p>
-                                </div>
-                            ) : (
-                            <div className="space-y-1 mt-1">
-                                {filteredContacts.map(contact => (
-                                    <div 
-                                        key={contact.id} 
-                                        {...press(() => setViewingUserProfile({ id: contact.id, name: contact.name, avatar: contact.avatar, role: contact.role }))}
-                                        className="flex items-center p-3 rounded-3xl hover:bg-white transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100"
-                                    >
-                                        <img src={contact.avatar} className="w-11 h-11 rounded-squircle mr-3 object-cover shadow-sm group-hover:scale-105 transition-transform" />
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center justify-between">
-                                                <h4 className="font-bold text-slate-900 text-sm">{contact.name}</h4>
-                                                {contact.location && <span className="text-[12px] text-slate-500 font-bold bg-slate-50 px-1.5 py-0.5 rounded uppercase tracking-wider">{contact.location}</span>}
-                                            </div>
-                                            <div className="flex justify-between items-center mt-0.5">
-                                                <p className="text-[12px] text-slate-500 font-bold uppercase">{contact.role}</p>
-                                                {contact.status === 'received' && <span className="text-[12px] text-blue-600 font-black flex items-center"><AlertCircle size={10} className="mr-0.5" /> 待通过</span>}
-                                            </div>
-                                        </div>
-                                        <div className="ml-3 flex items-center space-x-1.5">
-                                            {/* 解除好友的入口此前完全不存在 —— unfriend 与
-                                                DELETE /api/friends/:userId 一直都在、没人调用，
-                                                所以加上好友之后就没有退路了。 */}
-                                            {contact.status === 'connected' && (
-                                              <button
-                                                type="button"
-                                                onClick={(e) => { e.stopPropagation(); setUnfriendTarget(contact); }}
-                                                aria-label={`解除与 ${contact.name} 的好友关系`}
-                                                className="w-11 h-11 rounded-full flex items-center justify-center bg-white border border-slate-200 text-slate-600 transition-colors"
-                                              >
-                                                <UserMinus size={15} />
-                                              </button>
-                                            )}
-                                            {(contact.status === 'none' || features.chat) && <button
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    if(contact.status === 'none') {
-                                                        handleSendFriendRequest(contact.id, contact.name);
-                                                    } else {
-                                                        onChatClick?.(contact.id);
-                                                    }
-                                                }}
-                                                aria-label={contact.status === 'none' ? `加 ${contact.name} 为好友` : `发消息给 ${contact.name}`}
-                                                className={`w-11 h-11 rounded-full flex items-center justify-center transition-all shadow-sm ${contact.status === 'none' ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-500'}`}
-                                            >
-                                                {contact.status === 'none' ? <UserPlus size={16} /> : <MessageSquare size={16} />}
-                                            </button>}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                            )
-                        )}
-                    </div>
-                </div>
+                <DirectoryTab
+                    tab={directoryTab}
+                    onTab={setDirectoryTab}
+                    query={searchQuery}
+                    onQuery={setSearchQuery}
+                    conversations={conversations}
+                    contacts={contacts}
+                    joinedGroupIds={joinedGroupIds}
+                    incomingCount={incomingRequests.length}
+                    outgoingCount={outgoingRequests.length}
+                    friendsLoadFailed={friendsLoadFailed}
+                    onChat={(id) => onChatClick?.(id)}
+                    onJoinGroup={(groupId, groupName) => setJoinGroupModal({ show: true, groupId, groupName })}
+                    onCreateGroup={() => setShowCreateGroup(true)}
+                    onShowFriendRequests={() => setShowFriendRequests(true)}
+                    onViewProfile={(c) => setViewingUserProfile({ id: c.id, name: c.name, avatar: c.avatar, role: c.role })}
+                    onUnfriend={setUnfriendTarget}
+                    onAddFriend={handleSendFriendRequest}
+                />
             )}
         </div>
 
         {/* Floating Comment Input Bar */}
-        {activeCommentPostId && createPortal(
-            <div className="fixed bottom-0 left-0 right-0 z-[10001] bg-white border-t border-slate-200 p-3 pb-[calc(env(safe-area-inset-bottom)+8px)] flex items-end space-x-3 animate-slide-up shadow-[0_-8px_30px_rgba(0,0,0,0.08)] max-w-md mx-auto">
-                <div className="flex-1 bg-slate-100 rounded-2xl px-4 py-2.5 flex items-center border border-slate-200 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100 transition-all max-h-32">
-                    <textarea
-                        aria-label="写评论"
-                        value={commentInput}
-                        maxLength={500}
-                        onChange={(e) => {
-                            setCommentInput(e.target.value.slice(0, 500));
-                            e.target.style.height = 'auto';
-                            e.target.style.height = `${Math.min(e.target.scrollHeight, 128)}px`;
-                        }}
-                        placeholder={`回复 ${posts.find(p => p.id === activeCommentPostId)?.userName}...`}
-                        className="w-full bg-transparent text-base focus:outline-none text-slate-900 placeholder:text-slate-500 resize-none min-h-[20px] scrollbar-hide py-0.5"
-                        autoFocus
-                        rows={1}
-                        onKeyDown={(e) => {
-                            if (e.key === 'Enter' && !e.shiftKey) {
-                                e.preventDefault();
-                                handleCommentSubmit(activeCommentPostId);
-                            }
-                        }}
-                    />
-                </div>
-                <button 
-                    onClick={() => handleCommentSubmit(activeCommentPostId)}
-                    disabled={!commentInput.trim()}
-                    className="bg-navy-900 text-white px-5 py-2.5 rounded-full text-xs font-bold disabled:opacity-50 transition-all active:scale-95 shadow-md shadow-navy-900/10 shrink-0 mb-0.5"
-                >
-                    发送
-                </button>
-                <button aria-label="关闭评论" 
-                    onClick={() => {
-                        setActiveCommentPostId(null);
-                        setCommentInput("");
-                    }}
-                    className="tap p-1.5 text-slate-500 hover:text-slate-600 transition-colors shrink-0 mb-1"
-                >
-                    <X size={22} strokeWidth={2.5} />
-                </button>
-            </div>,
-            document.body
+        {activeCommentPostId && (
+            <CommentBar
+                replyTo={posts.find(p => p.id === activeCommentPostId)?.userName}
+                value={commentInput}
+                onChange={setCommentInput}
+                onSubmit={() => handleCommentSubmit(activeCommentPostId)}
+                onClose={() => { setActiveCommentPostId(null); setCommentInput(""); }}
+            />
         )}
     </div>
   );

@@ -87,7 +87,8 @@ describe('没有投递就没有未读', () => {
 
   it('★ 未读仍是每条会话自己的字段，渲染分支没被删掉', async () => {
     const fs = await import('node:fs');
-    const src = fs.readFileSync('components/CommunityView.tsx', 'utf8');
+    // U-06 起通讯录一栏拆到了 community/DirectoryTab.tsx
+    const src = fs.readFileSync('components/community/DirectoryTab.tsx', 'utf8');
     expect(src).toContain('conv.unread > 0');   // 真接上以后照常能用
     expect(INITIAL_CONVERSATIONS.every(c => typeof c.unread === 'number')).toBe(true);
   });

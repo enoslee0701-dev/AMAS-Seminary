@@ -17,8 +17,8 @@ const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: tr
 /** 还留着自己遮罩的：都接了 useDialogBehavior，或只在开发时出现（聊天、群聊）。只许减少。 */
 const ALLOWED = [
   'components/ChatView.tsx',
-  'components/CommunityView.tsx',
   'components/VoiceRoom/modals/PasswordSettingsModal.tsx',
+  'components/community/CreateGroupModal.tsx', // U-06 从 CommunityView.tsx 原样搬出（群聊，开发时才出现）
   'components/community/FriendRequestsModal.tsx',
   'components/community/UnfriendConfirmDialog.tsx',
   'components/ui/Dialog.tsx',
