@@ -24,7 +24,7 @@ const GlossaryView: React.FC<{ expandTerm?: string }> = ({ expandTerm }) => {
       <div className="px-4 py-4">
         <div className="relative mb-4">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={14} />
-          <input aria-label="搜索术语" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索术语..." className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-[13px] outline-none focus:ring-2 focus:ring-navy-900/20" />
+          <input aria-label="搜索术语" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜索术语..." className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-[14px] outline-none focus:ring-2 focus:ring-navy-900/20" />
         </div>
         <div className="space-y-2">
           {entries.length === 0 ? <p className="text-center text-[12px] text-slate-500 py-8">没有匹配的术语</p> : entries.map(([term, info]) => {
@@ -39,7 +39,7 @@ const GlossaryView: React.FC<{ expandTerm?: string }> = ({ expandTerm }) => {
                   <ChevronRight size={14} className="text-slate-300" />
                 </summary>
                 <div className="px-4 pb-4 border-t border-slate-50 pt-3">
-                  <p className="text-[13px] text-slate-700 leading-relaxed">{info.detail}</p>
+                  <p className="text-[14px] text-slate-700 leading-relaxed">{info.detail}</p>
                   {info.refs && info.refs.length > 0 && (
                     <div className="mt-3 flex flex-wrap" style={{ gap: 6 }}>
                       {info.refs.map(r => <span key={r} className="text-[12px] font-bold bg-gold-50 text-gold-800 px-2 py-1 rounded-full">{r}</span>)}

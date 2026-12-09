@@ -13,7 +13,7 @@ const BadgesView: React.FC = () => {
       <div className="bg-gradient-to-br from-navy-900 to-navy-700 rounded-2xl p-4 text-white mb-4">
         <p className="text-[12px] font-black tracking-widest text-gold-300 uppercase">{currentTier.title}</p>
         <div className="flex items-end justify-between mt-1">
-          <p className="text-[26px] font-black">Lv. {currentTier.lv}</p>
+          <p className="text-[24px] font-black">Lv. {currentTier.lv}</p>
           <p className="text-[14px] font-bold">{state.xp} XP</p>
         </div>
         <div className="h-1.5 bg-white/10 rounded-full mt-3 overflow-hidden">
@@ -36,7 +36,7 @@ const BadgesView: React.FC = () => {
           );
         })}
       </div>
-      <button onClick={() => setRoute({ name: 'weekly' })} className="w-full mt-5 py-3 bg-white border border-slate-200 rounded-2xl text-[13px] font-bold text-slate-700 flex items-center justify-center active:scale-95 transition" style={{ gap: 6 }}>
+      <button onClick={() => setRoute({ name: 'weekly' })} className="w-full mt-5 py-3 bg-white border border-slate-200 rounded-2xl text-[14px] font-bold text-slate-700 flex items-center justify-center active:scale-95 transition" style={{ gap: 6 }}>
         <Calendar size={14} className="text-navy-900" /> 查看本周回顾
       </button>
     </div>

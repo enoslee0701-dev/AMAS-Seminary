@@ -21,7 +21,7 @@ export const RestrictedAccessView = ({ onBack, selectedItem }: RestrictedAccessP
       <PageHeader title={selectedItem} onBack={onBack} />
       <div className="px-5 pt-content-safe">
          <p className="mt-8 text-base text-slate-900 font-semibold">这里还没有接通</p>
-         <p className="mt-2 text-[15px] leading-relaxed text-slate-700">
+         <p className="mt-2 text-[16px] leading-relaxed text-slate-700">
             {selectedItem === '教授评价' ? '目前不能在 App 里评教。' : '目前不能在 App 里查成绩。'}
             需要的话请写信给教务处：<a href={`mailto:${SCHOOL.email}`} className="font-semibold text-navy-900 underline underline-offset-2">{SCHOOL.email}</a>
          </p>

@@ -783,7 +783,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                     <button
                       type="button"
                       onClick={() => setModal('bible')}
-                      className="flex items-center gap-1.5 px-4 h-11 rounded-full bg-white/10 text-[15px] font-bold"
+                      className="flex items-center gap-1.5 px-4 h-11 rounded-full bg-white/10 text-[16px] font-bold"
                     >
                       <span>{currentBibleChapter.book} {currentBibleChapter.chapter}</span>
                       <ChevronDown size={16} aria-hidden="true" />
@@ -844,7 +844,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                 <button type="button" onClick={() => setModal('playlist')} className="w-full flex items-center gap-3 rounded-2xl bg-white/10 p-4 text-left">
                   <ListMusic size={22} className="text-amber-200 shrink-0" aria-hidden="true" />
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[15px] font-bold">推荐诗歌</span>
+                    <span className="block text-[16px] font-bold">推荐诗歌</span>
                     <span className="block text-xs text-amber-200/80 mt-0.5">看歌词、播放录音</span>
                   </span>
                   <ChevronRight size={18} className="text-white/50 shrink-0" aria-hidden="true" />

@@ -107,7 +107,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
             style={{
               margin: 0,
               fontFamily: '"PingFang SC", -apple-system, "Helvetica Neue", sans-serif',
-              fontSize: 15, fontWeight: 800, letterSpacing: '2px',
+              fontSize: 16, fontWeight: 800, letterSpacing: '2px',
               color: 'rgb(var(--fg-gold-300))', whiteSpace: 'nowrap',
             }}
           >
@@ -140,7 +140,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
               className="flex flex-col items-center"
               style={{
                 border: '1px solid rgb(var(--bd-gold-300) / .3)',
-                borderRadius: 10,
+                borderRadius: 12,
                 padding: '9px 3px 8px',
                 background: 'rgba(255,255,255,0.03)',
               }}
@@ -153,7 +153,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
                   fontSize: 12, fontWeight: 600, letterSpacing: '0.5px',
                   color: 'rgb(var(--fg-gold-300))',
                   border: '1px solid rgb(var(--bd-gold-300) / .45)',
-                  borderRadius: 7,
+                  borderRadius: 8,
                   padding: '3px 7px',
                   whiteSpace: 'nowrap',
                 }}
@@ -201,7 +201,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
 
               {/* Text Content INSIDE Image */}
               <div className="absolute inset-0 p-5 flex flex-col justify-center items-start z-10">
-                 <h3 className="text-white font-bold text-xl tracking-wide text-shadow-sm mb-1">{section.title}</h3>
+                 <h3 className="text-white font-bold text-lg tracking-wide text-shadow-sm mb-1">{section.title}</h3>
                  <div className="flex items-center space-x-2">
                     <div className="h-0.5 w-6 bg-blue-400 rounded-full"></div>
                     <p className="text-blue-100 text-xs font-medium uppercase tracking-wider opacity-90">{section.subtitle}</p>

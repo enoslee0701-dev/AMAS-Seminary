@@ -76,7 +76,7 @@ const HomeView: React.FC = () => {
           onClick={() => recommendedLesson && setRoute({ name: 'lesson', lessonId: recommendedLesson.id })}
           className="keep-colors relative overflow-hidden text-left active:scale-[0.99] transition"
           style={{
-            borderRadius: 26,
+            borderRadius: 24,
             padding: '18px 20px',
             background: 'linear-gradient(135deg,rgb(var(--bg-indigo-500)) 0%,rgb(var(--bg-indigo-500)) 100%)',
             minHeight: 164,
@@ -92,8 +92,8 @@ const HomeView: React.FC = () => {
               </div>
             </div>
             {/* Book */}
-            <div className="absolute" style={{ right: 22, bottom: 14, width: 88, height: 46, borderRadius: 6, background: 'linear-gradient(135deg,rgb(var(--bg-navy-900)),rgb(var(--bg-navy-800)))', transform: 'rotate(-6deg)', boxShadow: '0 6px 14px rgba(0,0,0,0.25)' }}>
-              <div className="absolute inset-1.5 flex items-center justify-center" style={{ background: 'rgb(var(--bg-slate-50))', borderRadius: 3 }}>
+            <div className="absolute" style={{ right: 22, bottom: 14, width: 88, height: 46, borderRadius: 8, background: 'linear-gradient(135deg,rgb(var(--bg-navy-900)),rgb(var(--bg-navy-800)))', transform: 'rotate(-6deg)', boxShadow: '0 6px 14px rgba(0,0,0,0.25)' }}>
+              <div className="absolute inset-1.5 flex items-center justify-center" style={{ background: 'rgb(var(--bg-slate-50))', borderRadius: 4 }}>
                 <Cross size={14} color="rgb(var(--fg-gold-500))" strokeWidth={3} />
               </div>
             </div>
@@ -117,11 +117,11 @@ const HomeView: React.FC = () => {
             </div>
             <div className="flex-1 min-w-0 relative" style={{ zIndex: 1 }}>
               <p className="text-[12px] font-bold text-white/80 leading-none">今日学习</p>
-              <p className="text-[28px] font-black text-white leading-none mt-1.5">{minutesToday} <span className="text-[18px] font-black text-white/85">/ {dailyGoal} 分钟</span></p>
+              <p className="text-[30px] font-black text-white leading-none mt-1.5">{minutesToday} <span className="text-[18px] font-black text-white/85">/ {dailyGoal} 分钟</span></p>
               <div className="overflow-hidden mt-3" style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.32)', maxWidth: 200 }}>
                 <div style={{ width: `${Math.max(goalPct * 100, 3)}%`, height: '100%', borderRadius: 999, background: 'rgb(var(--bg-white))' }} />
               </div>
-              {goalDone && <p className="text-[13px] text-white mt-2.5 font-semibold leading-tight">今日目标已完成</p>}
+              {goalDone && <p className="text-[14px] text-white mt-2.5 font-semibold leading-tight">今日目标已完成</p>}
             </div>
           </div>
         </button>
@@ -133,7 +133,7 @@ const HomeView: React.FC = () => {
           className="w-full min-h-[56px] flex items-center gap-3 px-4 rounded-2xl border border-slate-200 bg-white text-left active:bg-slate-50"
         >
           <Calendar size={20} className="text-navy-900 shrink-0" aria-hidden="true" />
-          <span className="flex-1 text-[15px] text-slate-900">本周已完成 <b>{lessonsThisWeek.length}</b> / {weeklyTarget} 关</span>
+          <span className="flex-1 text-[16px] text-slate-900">本周已完成 <b>{lessonsThisWeek.length}</b> / {weeklyTarget} 关</span>
           <ChevronRight size={18} className="text-slate-400 shrink-0" aria-hidden="true" />
         </button>
         <button
@@ -142,7 +142,7 @@ const HomeView: React.FC = () => {
           className="w-full min-h-[56px] flex items-center gap-3 px-4 rounded-2xl border border-slate-200 bg-white text-left active:bg-slate-50"
         >
           <Target size={20} className="text-navy-900 shrink-0" aria-hidden="true" />
-          <span className="flex-1 text-[15px] text-slate-900">每日目标 <b>{dailyGoal}</b> 分钟</span>
+          <span className="flex-1 text-[16px] text-slate-900">每日目标 <b>{dailyGoal}</b> 分钟</span>
           <ChevronRight size={18} className="text-slate-400 shrink-0" aria-hidden="true" />
         </button>
 
@@ -198,13 +198,13 @@ const HomeView: React.FC = () => {
                 <Sparkles size={10} color="rgb(var(--fg-amber-200))" />
                 <p className="text-[12px] font-black text-amber-200 leading-none tracking-wide">今日推荐 · {recLevel?.id} {recLevel?.title}</p>
               </div>
-              <h2 className="text-[22px] font-black text-white leading-tight mt-3 max-w-[220px]">{recommendedLesson.title}</h2>
+              <h2 className="text-[24px] font-black text-white leading-tight mt-3 max-w-[220px]">{recommendedLesson.title}</h2>
               <p className="text-[12px] text-white/75 mt-1.5 font-bold">{recommendedLesson.estimatedMinutes} 分钟 · {recommendedLesson.steps?.length || 5} 步 · +{recommendedLesson.xpReward} XP</p>
               <div
                 className="inline-flex items-center mt-3.5"
                 style={{ background: 'rgb(var(--bg-amber-300))', color: 'rgb(var(--fg-navy-950))', borderRadius: 999, padding: '9px 14px 9px 16px', gap: 6, boxShadow: '0 6px 14px rgb(var(--c-amber-300) / .4)' }}
               >
-                <span className="text-[13px] font-black">开始今天 {dailyGoal} 分钟</span>
+                <span className="text-[14px] font-black">开始今天 {dailyGoal} 分钟</span>
                 <ChevronRight size={14} strokeWidth={3} />
               </div>
             </div>
@@ -213,7 +213,7 @@ const HomeView: React.FC = () => {
 
         {/* ============ Stats Row ============ */}
         <div className="grid grid-cols-2" style={{ gap: 10 }}>
-          <button onClick={() => setRoute({ name: 'badges' })} className="flex items-center text-left active:scale-95 transition" style={{ background: 'rgb(var(--bg-white))', borderRadius: 18, padding: '12px 12px', gap: 10, boxShadow: '0 4px 12px rgb(var(--c-navy-950) / .04)' }}>
+          <button onClick={() => setRoute({ name: 'badges' })} className="flex items-center text-left active:scale-95 transition" style={{ background: 'rgb(var(--bg-white))', borderRadius: 16, padding: '12px 12px', gap: 10, boxShadow: '0 4px 12px rgb(var(--c-navy-950) / .04)' }}>
             <div className="flex items-center justify-center flex-shrink-0" style={{ width: 34, height: 34, borderRadius: 12, background: 'rgb(var(--bg-orange-100))' }}>
               <Zap size={18} color="rgb(var(--fg-amber-400))" strokeWidth={2.4} fill="rgb(var(--fg-amber-400))" />
             </div>
@@ -222,7 +222,7 @@ const HomeView: React.FC = () => {
               <p className="text-[12px] font-bold text-slate-500 mt-1 leading-none">总 XP</p>
             </div>
           </button>
-          <button onClick={() => setRoute({ name: 'badges' })} className="flex items-center text-left active:scale-95 transition" style={{ background: 'rgb(var(--bg-white))', borderRadius: 18, padding: '12px 12px', gap: 10, boxShadow: '0 4px 12px rgb(var(--c-navy-950) / .04)' }}>
+          <button onClick={() => setRoute({ name: 'badges' })} className="flex items-center text-left active:scale-95 transition" style={{ background: 'rgb(var(--bg-white))', borderRadius: 16, padding: '12px 12px', gap: 10, boxShadow: '0 4px 12px rgb(var(--c-navy-950) / .04)' }}>
             <div className="flex items-center justify-center flex-shrink-0" style={{ width: 34, height: 34, borderRadius: 12, background: 'rgb(var(--bg-plum-100))' }}>
               <Trophy size={18} color="rgb(var(--fg-violet-500))" strokeWidth={2.4} />
             </div>
@@ -238,7 +238,7 @@ const HomeView: React.FC = () => {
           <button
             onClick={() => setRoute({ name: 'map' })}
             className="relative overflow-hidden text-left active:scale-[0.98] transition"
-            style={{ borderRadius: 22, padding: 16, background: 'linear-gradient(135deg,rgb(var(--bg-sage-600)) 0%,rgb(var(--bg-sage-400)) 100%)', minHeight: 134, color: 'rgb(var(--fg-white))', boxShadow: '0 8px 20px rgb(var(--c-sage-600) / .28)' }}
+            style={{ borderRadius: 24, padding: 16, background: 'linear-gradient(135deg,rgb(var(--bg-sage-600)) 0%,rgb(var(--bg-sage-400)) 100%)', minHeight: 134, color: 'rgb(var(--fg-white))', boxShadow: '0 8px 20px rgb(var(--c-sage-600) / .28)' }}
           >
             {/* Path + flag illustration */}
             <div className="absolute pointer-events-none" style={{ right: -6, bottom: -8, width: 110, height: 70 }} aria-hidden>
@@ -249,10 +249,10 @@ const HomeView: React.FC = () => {
                 <path d="M98 6 L 108 10 L 98 14 Z" fill="rgb(var(--fg-orange-500))" />
               </svg>
             </div>
-            <div className="flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 10, background: 'rgba(255,255,255,0.22)' }}>
+            <div className="flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 12, background: 'rgba(255,255,255,0.22)' }}>
               <Map size={18} color="rgb(var(--fg-white))" strokeWidth={2.4} />
             </div>
-            <p className="font-black text-[15px] leading-tight mt-3">信仰成长地图</p>
+            <p className="font-black text-[16px] leading-tight mt-3">信仰成长地图</p>
             <p className="text-[12px] mt-1 opacity-85 font-bold">L0 → L8 进阶</p>
             <div className="flex items-center mt-2" style={{ gap: 4 }}>
               <p className="text-[12px] opacity-75 font-bold">{LEVELS.length} 级 · 进度路线</p>
@@ -262,20 +262,20 @@ const HomeView: React.FC = () => {
           <button
             onClick={() => setRoute({ name: 'traditions' })}
             className="relative overflow-hidden text-left active:scale-[0.98] transition"
-            style={{ borderRadius: 22, padding: 16, background: 'linear-gradient(135deg,rgb(var(--bg-indigo-500)) 0%,rgb(var(--bg-plum-500)) 100%)', minHeight: 134, color: 'rgb(var(--fg-white))', boxShadow: '0 8px 20px rgb(var(--c-indigo-500) / .28)' }}
+            style={{ borderRadius: 24, padding: 16, background: 'linear-gradient(135deg,rgb(var(--bg-indigo-500)) 0%,rgb(var(--bg-plum-500)) 100%)', minHeight: 134, color: 'rgb(var(--fg-white))', boxShadow: '0 8px 20px rgb(var(--c-indigo-500) / .28)' }}
           >
             {/* Book + anchor illustration */}
             <div className="absolute pointer-events-none" style={{ right: 8, bottom: 8, width: 78, height: 60 }} aria-hidden>
               <div className="absolute" style={{ right: 4, bottom: 6, width: 70, height: 28, borderRadius: 4, background: 'rgb(var(--bg-white) / .85)', transform: 'rotate(-4deg)' }}>
-                <div className="absolute inset-1" style={{ background: 'rgb(var(--bg-plum-100))', borderRadius: 2 }} />
+                <div className="absolute inset-1" style={{ background: 'rgb(var(--bg-plum-100))', borderRadius: 4 }} />
                 <div className="absolute" style={{ left: 34, top: 0, bottom: 0, width: 1.5, background: 'rgb(var(--bg-plum-500))', opacity: 0.6 }} />
               </div>
               <Anchor size={24} className="absolute" style={{ right: 24, top: 4, color: 'rgb(var(--fg-white))' }} strokeWidth={2.6} />
             </div>
-            <div className="flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 10, background: 'rgba(255,255,255,0.22)' }}>
+            <div className="flex items-center justify-center" style={{ width: 32, height: 32, borderRadius: 12, background: 'rgba(255,255,255,0.22)' }}>
               <Anchor size={18} color="rgb(var(--fg-white))" strokeWidth={2.4} />
             </div>
-            <p className="font-black text-[15px] leading-tight mt-3">信仰传统路线</p>
+            <p className="font-black text-[16px] leading-tight mt-3">信仰传统路线</p>
             <p className="text-[12px] mt-1 opacity-85 font-bold">共同核心 + 宗派视角</p>
             <div className="flex items-center mt-2" style={{ gap: 4 }}>
               <p className="text-[12px] opacity-75 font-bold">{TRADITIONS.length} 个传统</p>
@@ -285,7 +285,7 @@ const HomeView: React.FC = () => {
         </div>
 
         {/* ============ Tool Shortcuts ============ */}
-        <div className="grid grid-cols-4" style={{ background: 'rgb(var(--bg-white))', borderRadius: 18, padding: '14px 6px', gap: 4, boxShadow: '0 4px 12px rgb(var(--c-navy-950) / .04)' }}>
+        <div className="grid grid-cols-4" style={{ background: 'rgb(var(--bg-white))', borderRadius: 16, padding: '14px 6px', gap: 4, boxShadow: '0 4px 12px rgb(var(--c-navy-950) / .04)' }}>
           {[
             { label: '宗派比较', icon: Layers, color: 'rgb(var(--fg-blue-600))', bg: 'rgb(var(--bg-sky-100))', onClick: () => setRoute({ name: 'topics' }) },
             { label: '复习中心', icon: Brain, color: 'rgb(var(--fg-sage-500))', bg: 'rgb(var(--bg-sage-50))', onClick: () => setRoute({ name: 'review' }) },
@@ -294,7 +294,7 @@ const HomeView: React.FC = () => {
           ].map((q: any) => (
             <button key={q.label} onClick={q.onClick} className="flex flex-col items-center text-center active:scale-95 transition relative" style={{ padding: '6px 4px' }}>
               {q.badge && <span className="absolute text-[12px] font-black text-white rounded-full leading-none flex items-center justify-center" style={{ top: 0, right: 8, background: 'rgb(var(--bg-violet-500))', width: 16, height: 16, boxShadow: '0 2px 4px rgb(var(--c-violet-500) / .4)' }}>{q.badge}</span>}
-              <div className="flex items-center justify-center" style={{ width: 42, height: 42, borderRadius: 14, background: q.bg }}>
+              <div className="flex items-center justify-center" style={{ width: 42, height: 42, borderRadius: 16, background: q.bg }}>
                 <q.icon size={20} color={q.color} strokeWidth={2.4} />
               </div>
               <p className="text-[12px] font-bold mt-1.5 leading-none" style={{ color: 'rgb(var(--fg-navy-950))' }}>{q.label}</p>
@@ -303,7 +303,7 @@ const HomeView: React.FC = () => {
         </div>
 
         {/* ============ Life Tree Preview ============ */}
-        <section style={{ background: 'rgb(var(--bg-white))', borderRadius: 22, padding: '14px 14px 16px', boxShadow: '0 4px 12px rgb(var(--c-navy-950) / .04)' }} className="relative overflow-hidden">
+        <section style={{ background: 'rgb(var(--bg-white))', borderRadius: 24, padding: '14px 14px 16px', boxShadow: '0 4px 12px rgb(var(--c-navy-950) / .04)' }} className="relative overflow-hidden">
           {/* Decorative plant branch right-bottom */}
           <div className="absolute pointer-events-none" style={{ right: -6, bottom: 6, width: 84, height: 96 }} aria-hidden>
             <svg width="84" height="96" viewBox="0 0 84 96" fill="none">
@@ -318,10 +318,10 @@ const HomeView: React.FC = () => {
 
           <div className="flex items-center justify-between mb-3 relative" style={{ zIndex: 1 }}>
             <div>
-              <h3 className="text-[15px] font-black text-slate-900 leading-none">生命树</h3>
+              <h3 className="text-[16px] font-black text-slate-900 leading-none">生命树</h3>
               <p className="text-[12px] text-slate-600 mt-1.5 leading-none">现在 {activeLevel.id} {activeLevel.title} · {activeXpEarned}/{activeXpTotal} XP</p>
             </div>
-            <button onClick={() => setRoute({ name: 'map' })} className="min-h-[44px] pl-3 text-[13px] text-navy-700 font-bold flex items-center active:scale-95 transition">查看详情<ChevronRight size={12} strokeWidth={2.6} /></button>
+            <button onClick={() => setRoute({ name: 'map' })} className="min-h-[44px] pl-3 text-[14px] text-navy-700 font-bold flex items-center active:scale-95 transition">查看详情<ChevronRight size={12} strokeWidth={2.6} /></button>
           </div>
 
           {/* Two-row horizontal step path */}
@@ -396,7 +396,7 @@ const HomeView: React.FC = () => {
                     style={{ background: active ? 'rgb(var(--bg-blue-600))' : 'rgb(var(--bg-white))', borderColor: active ? 'rgb(var(--bd-blue-600))' : 'rgb(var(--bd-slate-200))', color: active ? 'rgb(var(--fg-white))' : 'rgb(var(--fg-slate-800))' }}
                   >
                     <div>
-                      <p className="text-[13px] font-black">{opt.value} 分钟 · {opt.label}</p>
+                      <p className="text-[14px] font-black">{opt.value} 分钟 · {opt.label}</p>
                       <p className="text-[12px] mt-0.5" style={{ opacity: active ? 0.7 : 0.55 }}>{opt.desc}</p>
                     </div>
                     {active && <Check size={16} strokeWidth={3} />}

@@ -17,7 +17,7 @@ interface Props {
 }
 
 const Row: React.FC<{ icon: React.ElementType; label: string; onClick: () => void }> = ({ icon: Icon, label, onClick }) => (
-  <button type="button" onClick={onClick} className="w-full flex items-center gap-3 min-h-[52px] border-b border-slate-100 last:border-0 text-left text-[15px] text-slate-900">
+  <button type="button" onClick={onClick} className="w-full flex items-center gap-3 min-h-[52px] border-b border-slate-100 last:border-0 text-left text-[16px] text-slate-900">
     <Icon size={18} className="text-slate-500" aria-hidden="true" />
     <span className="flex-1">{label}</span>
     <ChevronRight size={16} className="text-slate-400" aria-hidden="true" />

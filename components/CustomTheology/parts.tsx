@@ -124,7 +124,7 @@ export const SectionEyebrow: React.FC<{ title: string; en: string }> = ({ title,
 export const ctCard: React.CSSProperties = {
   background: 'rgb(var(--bg-white))',
   border: '1px solid rgb(var(--bd-navy-900) / .08)',
-  borderRadius: 18,
+  borderRadius: 16,
   boxShadow: '0 1px 2px rgb(var(--c-slate-900) / .04), 0 2px 8px rgb(var(--c-slate-900) / .04)',
 };
 
@@ -243,7 +243,7 @@ export const navyBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
   border: '1px solid rgb(var(--bd-gold-300) / .45)', borderRadius: 999,
   background: 'radial-gradient(90% 140% at 12% 0%, rgb(var(--bg-gold-300) / .18) 0%, rgb(var(--bg-gold-300) / 0) 46%), linear-gradient(160deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 100%)',
-  color: 'rgb(var(--fg-gold-200))', fontSize: 13, fontWeight: 800, letterSpacing: '0.3px',
+  color: 'rgb(var(--fg-gold-200))', fontSize: 14, fontWeight: 800, letterSpacing: '0.3px',
   boxShadow: '0 8px 20px rgb(var(--c-navy-950) / .3), inset 0 1px 0 rgb(var(--c-white) / .1)',
   cursor: 'pointer',
 };
@@ -252,7 +252,7 @@ export const goldBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 8,
   padding: '0 20px', height: 44, border: 'none', borderRadius: 999,
   background: 'linear-gradient(180deg, rgb(var(--c-gold-200)) 0%, rgb(var(--c-gold-400)) 100%)',
-  color: 'rgb(var(--c-navy-800))', fontSize: 13.5, fontWeight: 800, letterSpacing: '0.4px',
+  color: 'rgb(var(--c-navy-800))', fontSize: 14, fontWeight: 800, letterSpacing: '0.4px',
   boxShadow: '0 8px 18px rgb(var(--c-gold-600) / .28), inset 0 1px 0 rgb(var(--c-white) / .55)',
   cursor: 'pointer',
 };
@@ -291,7 +291,7 @@ export const QuizShell: React.FC<{
         <X size={22} className="text-slate-500" />
       </button>
       <div className="flex-1 ml-2">
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>{title}</p>
+        <p style={{ margin: 0, fontSize: 16, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>{title}</p>
         <div className="rounded-full overflow-hidden" style={{ height: 4, backgroundColor: 'rgb(var(--bg-slate-100))', marginTop: 5 }}>
           <div style={{ height: '100%', width: `${Math.min(96, (cur / total) * 100)}%`, background: 'linear-gradient(90deg,rgb(var(--bg-navy-900)),rgb(var(--bg-gold-500)))', transition: 'width 0.3s ease' }} />
         </div>
@@ -314,7 +314,7 @@ export const QuizShell: React.FC<{
         >
           第 {cur + 1} 题
         </span>
-        <p style={{ margin: '0 0 16px', fontSize: 15.5, lineHeight: '25px', color: 'rgb(var(--fg-slate-800))', fontWeight: 700 }}>{question}</p>
+        <p style={{ margin: '0 0 16px', fontSize: 16, lineHeight: '25px', color: 'rgb(var(--fg-slate-800))', fontWeight: 700 }}>{question}</p>
         <div className="flex flex-col" style={{ gap: 9 }}>
           {options.map((o, i) => (
             <button
@@ -322,8 +322,8 @@ export const QuizShell: React.FC<{
               onClick={() => onPick(i)}
               className="text-left active:scale-[0.99] transition-transform"
               style={{
-                fontSize: 13.5, lineHeight: '20px', color: 'rgb(var(--fg-navy-900))', fontWeight: 600,
-                border: '1.5px solid rgb(var(--bd-navy-900) / .22)', borderRadius: 13,
+                fontSize: 14, lineHeight: '20px', color: 'rgb(var(--fg-navy-900))', fontWeight: 600,
+                border: '1.5px solid rgb(var(--bd-navy-900) / .22)', borderRadius: 12,
                 padding: '12px 13px', background: 'rgb(var(--bg-slate-50))',
               }}
             >
@@ -338,7 +338,7 @@ export const QuizShell: React.FC<{
           disabled={!canUndo}
           className="inline-flex items-center active:scale-95 transition disabled:opacity-35"
           style={{
-            gap: 6, fontSize: 12.5, fontWeight: 700, color: 'rgb(var(--fg-slate-600))',
+            gap: 6, fontSize: 12, fontWeight: 700, color: 'rgb(var(--fg-slate-600))',
             border: '1px solid rgb(var(--bd-slate-200))', borderRadius: 999, padding: '8px 16px', background: 'rgb(var(--bg-white))',
           }}
         >

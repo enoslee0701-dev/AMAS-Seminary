@@ -29,13 +29,13 @@ interface FormProps<T> {
 }
 
 const INPUT = 'w-full min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 placeholder-slate-500';
-const PRIMARY = 'w-full min-h-[48px] rounded-xl bg-navy-900 text-white text-[15px] font-bold disabled:opacity-60';
+const PRIMARY = 'w-full min-h-[48px] rounded-xl bg-navy-900 text-white text-[16px] font-bold disabled:opacity-60';
 
 const Field: React.FC<{ label: string; required?: boolean; children: (id: string) => React.ReactNode }> = ({ label, required, children }) => {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="block text-[13px] font-bold text-slate-700 mb-1.5">
+      <label htmlFor={id} className="block text-[14px] font-bold text-slate-700 mb-1.5">
         {label}{required && <span className="text-rose-700"> *</span>}
       </label>
       {children(id)}
@@ -45,13 +45,13 @@ const Field: React.FC<{ label: string; required?: boolean; children: (id: string
 
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <section className="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
-    <h3 className="text-[17px] font-bold text-slate-900">{title}</h3>
+    <h3 className="text-[16px] font-bold text-slate-900">{title}</h3>
     {children}
   </section>
 );
 
 const Problem: React.FC<{ text: string | null }> = ({ text }) => (text
-  ? <p role="alert" className="text-[15px] leading-relaxed text-rose-800">{text}</p>
+  ? <p role="alert" className="text-[16px] leading-relaxed text-rose-800">{text}</p>
   : null);
 
 /** 提交之后说清楚：学院收到了没有，接下来做什么。 */
@@ -65,7 +65,7 @@ const Result: React.FC<{ what: string; delivery: FormDelivery; saved: boolean; o
       title={delivery === 'sent' ? `学院收到了你的${what}` : delivery === 'unknown' ? '还不确定有没有送到' : '这份申请还没有送到学院'}
       onClose={onDone}
     >
-      <div className="space-y-3 text-[15px] text-slate-700 leading-relaxed mb-5">
+      <div className="space-y-3 text-[16px] text-slate-700 leading-relaxed mb-5">
         {delivery === 'sent' && <p>教务处会用你留下的联系方式找你。有问题可以写信到 {mail}。</p>}
         {delivery === 'unknown' && (
           <>
@@ -119,7 +119,7 @@ export const AdmissionApplicationView: React.FC<FormProps<AdmissionFormData>> = 
 
         <Section title="申请的课程">
           <fieldset>
-            <legend className="text-[13px] font-bold text-slate-700 mb-1.5">申请状况</legend>
+            <legend className="text-[14px] font-bold text-slate-700 mb-1.5">申请状况</legend>
             <div className="grid grid-cols-3 gap-2">
               {STATUS.map(s => (
                 <button
@@ -127,7 +127,7 @@ export const AdmissionApplicationView: React.FC<FormProps<AdmissionFormData>> = 
                   type="button"
                   aria-pressed={data.status === s}
                   onClick={() => onChange({ ...data, status: s })}
-                  className={`min-h-[48px] rounded-xl border text-[15px] ${data.status === s ? 'border-navy-900 bg-blue-50 font-bold text-navy-900' : 'border-slate-300 text-slate-800'}`}
+                  className={`min-h-[48px] rounded-xl border text-[16px] ${data.status === s ? 'border-navy-900 bg-blue-50 font-bold text-navy-900' : 'border-slate-300 text-slate-800'}`}
                 >
                   {s}
                 </button>
@@ -153,7 +153,7 @@ export const AdmissionApplicationView: React.FC<FormProps<AdmissionFormData>> = 
           )}</Field>
         </Section>
 
-        <label className="flex items-start gap-3 min-h-[44px] text-[15px] text-slate-800 leading-relaxed">
+        <label className="flex items-start gap-3 min-h-[44px] text-[16px] text-slate-800 leading-relaxed">
           <input type="checkbox" required className="mt-1 w-5 h-5 shrink-0 accent-navy-900" />
           以上内容属实。我同意学院用它处理这次申请。
         </label>
@@ -161,7 +161,7 @@ export const AdmissionApplicationView: React.FC<FormProps<AdmissionFormData>> = 
         <button type="submit" disabled={sending} className={PRIMARY}>
           {sending ? '正在提交…' : online ? '提交申请' : '填好了，看怎么送到学院'}
         </button>
-        <p className="text-[13px] text-slate-600 leading-relaxed">
+        <p className="text-[14px] text-slate-600 leading-relaxed">
           网上学习者可以用别名申请，正式学历课程必须填写真实身份。
           {!online && `这一版 App 还不能把申请送到学院：填好后请把内容发到教务处邮箱 ${SCHOOL.email}。`}
         </p>
@@ -184,7 +184,7 @@ export const IssueCertificateView: React.FC<FormProps<CertFormData>> = ({
       {delivery && <Result what="证明申请" delivery={delivery} saved={saved} onDone={onDone} />}
 
       <form onSubmit={onSubmit} className="p-4 pt-content-safe space-y-4">
-        <p className="text-[15px] text-slate-700 leading-relaxed">证明由教务处审核后开具。需要寄送纸质件的，邮费由申请人自付。</p>
+        <p className="text-[16px] text-slate-700 leading-relaxed">证明由教务处审核后开具。需要寄送纸质件的，邮费由申请人自付。</p>
         <Section title="证明申请">
           <Field label="需要开具的证明" required>{id => (
             <select id={id} value={data.type} onChange={set('type')} className={INPUT}>

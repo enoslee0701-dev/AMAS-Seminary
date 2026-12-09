@@ -183,7 +183,7 @@ const CreateGroupModal: React.FC<{onClose: () => void, onCreate: (name: string, 
         : missingName ? '请填写群名称'
         : '请至少选择一位成员';
 
-    return (<div className="absolute inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={onClose} role="dialog" aria-modal="true" aria-label="发起群聊"><div className="bg-white w-full max-sm rounded-3xl p-6 animate-scale-in relative shadow-2xl flex flex-col max-h-[80vh]" onClick={e => e.stopPropagation()}><button onClick={onClose} aria-label="关闭" className="absolute top-4 right-4 text-slate-500 hover:text-slate-600 before:absolute before:-inset-3 before:content-['']"><X size={20}/></button><h3 className="text-xl font-bold text-slate-900 mb-6">发起群聊</h3><div className="mb-4"><label htmlFor="create-group-name" className="block text-xs font-bold text-slate-600 mb-2">群名称</label><input id="create-group-name" ref={nameRef} type="text" value={groupName} onChange={(e) => setGroupName(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm text-slate-900 focus:ring-2 focus:ring-navy-900 outline-none" placeholder="例如：神学讨论组" /></div><div className="flex-1 overflow-y-auto mb-4 -mx-2 px-2 custom-scrollbar"><label className="block text-xs font-bold text-slate-600 mb-2">选择成员 ({selectedMembers.length})</label><div className="space-y-2">{contacts.map(contact => { const on = selectedMembers.includes(contact.id); return (<button type="button" key={contact.id} onClick={() => toggleMember(contact.id)} aria-pressed={on} className={`w-full text-left flex items-center p-3 rounded-xl border cursor-pointer transition-all ${on ? 'border-blue-500 bg-blue-50' : 'border-slate-100 hover:bg-slate-50'}`}><div className={`w-5 h-5 rounded-full border flex items-center justify-center mr-3 shrink-0 ${on ? 'bg-blue-600 border-blue-600' : 'bg-white border-slate-300'}`}>{on && <Check size={12} className="text-white" strokeWidth={3}/>}</div><img src={contact.avatar} alt="" className="w-10 h-10 rounded-squircle mr-3 object-cover" /><div><div className="text-sm font-bold text-slate-900">{contact.name}</div></div></button>); })}</div></div><p id="create-group-hint" className={`text-[12px] mb-2 leading-relaxed ${blocked ? 'text-rose-700 font-semibold' : 'text-slate-500'}`}>{blocked ? reason : `将创建「${groupName.trim()}」，成员 ${selectedMembers.length} 人`}</p><button onClick={(e) => { e.preventDefault(); if (blocked) return; onCreate(groupName, selectedMembers); }} disabled={blocked} aria-describedby="create-group-hint" className="w-full bg-navy-900 text-white py-3.5 rounded-xl font-bold shadow-lg hover:bg-navy-700 disabled:opacity-50 disabled:shadow-none transition-all">创建群组</button></div></div>);
+    return (<div className="absolute inset-0 z-[80] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={onClose} role="dialog" aria-modal="true" aria-label="发起群聊"><div className="bg-white w-full max-sm rounded-3xl p-6 animate-scale-in relative shadow-2xl flex flex-col max-h-[80vh]" onClick={e => e.stopPropagation()}><button onClick={onClose} aria-label="关闭" className="absolute top-4 right-4 text-slate-500 hover:text-slate-600 before:absolute before:-inset-3 before:content-['']"><X size={20}/></button><h3 className="text-lg font-bold text-slate-900 mb-6">发起群聊</h3><div className="mb-4"><label htmlFor="create-group-name" className="block text-xs font-bold text-slate-600 mb-2">群名称</label><input id="create-group-name" ref={nameRef} type="text" value={groupName} onChange={(e) => setGroupName(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm text-slate-900 focus:ring-2 focus:ring-navy-900 outline-none" placeholder="例如：神学讨论组" /></div><div className="flex-1 overflow-y-auto mb-4 -mx-2 px-2 custom-scrollbar"><label className="block text-xs font-bold text-slate-600 mb-2">选择成员 ({selectedMembers.length})</label><div className="space-y-2">{contacts.map(contact => { const on = selectedMembers.includes(contact.id); return (<button type="button" key={contact.id} onClick={() => toggleMember(contact.id)} aria-pressed={on} className={`w-full text-left flex items-center p-3 rounded-xl border cursor-pointer transition-all ${on ? 'border-blue-500 bg-blue-50' : 'border-slate-100 hover:bg-slate-50'}`}><div className={`w-5 h-5 rounded-full border flex items-center justify-center mr-3 shrink-0 ${on ? 'bg-blue-600 border-blue-600' : 'bg-white border-slate-300'}`}>{on && <Check size={12} className="text-white" strokeWidth={3}/>}</div><img src={contact.avatar} alt="" className="w-10 h-10 rounded-squircle mr-3 object-cover" /><div><div className="text-sm font-bold text-slate-900">{contact.name}</div></div></button>); })}</div></div><p id="create-group-hint" className={`text-[12px] mb-2 leading-relaxed ${blocked ? 'text-rose-700 font-semibold' : 'text-slate-500'}`}>{blocked ? reason : `将创建「${groupName.trim()}」，成员 ${selectedMembers.length} 人`}</p><button onClick={(e) => { e.preventDefault(); if (blocked) return; onCreate(groupName, selectedMembers); }} disabled={blocked} aria-describedby="create-group-hint" className="w-full bg-navy-900 text-white py-3.5 rounded-xl font-bold shadow-lg hover:bg-navy-700 disabled:opacity-50 disabled:shadow-none transition-all">创建群组</button></div></div>);
 };
 
 /** 服务器上的好友并进列表：已有的标成好友，没有的补上。 */
@@ -1017,7 +1017,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                             role="tab"
                             aria-selected={active}
                             onClick={() => { setActiveTab(tab); if (tab === 'directory') setDirectoryTab(firstDirectoryTab); }}
-                            className={`relative h-14 text-[15px] ${active ? 'font-bold text-navy-900' : 'text-slate-600'}`}
+                            className={`relative h-14 text-[16px] ${active ? 'font-bold text-navy-900' : 'text-slate-600'}`}
                         >
                             {label}
                             {tab === 'directory' && unreadCount > 0 && <span className="absolute top-3 right-2 w-2 h-2 bg-rose-600 rounded-full" aria-label="有未读消息" />}
@@ -1126,7 +1126,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
 
                     <div className="px-4 mt-4 pb-10">
                         {posts.length === 0 && (!feedFailure || feedFailure === 'not-configured') && (
-                            <p className="py-14 text-center text-[15px] text-slate-600">还没有动态，来发第一条吧</p>
+                            <p className="py-14 text-center text-[16px] text-slate-600">还没有动态，来发第一条吧</p>
                         )}
                         {posts.map(post => <PostCard key={post.id} {...postProps(post)} />)}
                     </div>
@@ -1138,13 +1138,13 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                 <div className="p-4 space-y-4 animate-fade-in pb-24">
                     <div className="px-1 pt-2">
                         <h2 className="text-2xl font-bold text-slate-900">国度代祷墙</h2>
-                        <p className="mt-2 text-[15px] text-slate-600 leading-relaxed">
+                        <p className="mt-2 text-[16px] text-slate-600 leading-relaxed">
                             若是你们中间有两个人在地上同心合意地求什么事，我在天上的父必为他们成全。（太 18:19）
                         </p>
                     </div>
                     {!features.samples && (
                         <div>
-                            <p className="px-1 text-[15px] text-slate-700 leading-relaxed">
+                            <p className="px-1 text-[16px] text-slate-700 leading-relaxed">
                                 代祷墙在祷告室里。进去可以写下代祷事项（可以匿名），也可以为别人代祷。
                             </p>
                             <button type="button" onClick={openPrayerRoom} className="w-full mt-4 h-12 rounded-full bg-navy-900 text-white font-bold">
@@ -1180,7 +1180,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                     <div className="space-y-4">
                         {prayerRequests.map(req => (
                             <div key={req.id} className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex flex-col">
-                                <h4 className="font-bold text-slate-900 text-[15px] mb-3">{req.title}</h4>
+                                <h4 className="font-bold text-slate-900 text-[16px] mb-3">{req.title}</h4>
                                 <p className="text-xs text-slate-600 leading-relaxed text-justify">{req.content}</p>
                             </div>
                         ))}
@@ -1260,7 +1260,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                     <div 
                                         key={conv.id}
                                         {...press(() => onChatClick?.(conv.id))}
-                                        className="flex items-center p-3 rounded-[1.5rem] hover:bg-white active:bg-slate-50 transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100 hover:shadow-sm"
+                                        className="flex items-center p-3 rounded-3xl hover:bg-white active:bg-slate-50 transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100 hover:shadow-sm"
                                     >
                                         <div className="relative shrink-0">
                                             <img src={conv.userAvatar} className="w-12 h-12 rounded-squircle mr-3 object-cover shadow-sm group-hover:scale-105 transition-transform" />
@@ -1350,7 +1350,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                             filteredContacts.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center py-16 text-slate-500">
                                     <UserPlus size={32} className="mb-3 opacity-40" />
-                                    <p className="px-6 text-[15px] leading-relaxed text-slate-600 text-center">
+                                    <p className="px-6 text-[16px] leading-relaxed text-slate-600 text-center">
                                         {searchQuery ? '没有找到这个人'
                                           : friendsLoadFailed ? '这次没能取到好友名单，请检查网络后再试'
                                             : '还没有好友。在动态或房间里点对方的头像，就可以发送好友申请。'}
@@ -1362,7 +1362,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
                                     <div 
                                         key={contact.id} 
                                         {...press(() => setViewingUserProfile({ id: contact.id, name: contact.name, avatar: contact.avatar, role: contact.role }))}
-                                        className="flex items-center p-3 rounded-[1.5rem] hover:bg-white transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100"
+                                        className="flex items-center p-3 rounded-3xl hover:bg-white transition-all cursor-pointer group mb-1 border border-transparent hover:border-slate-100"
                                     >
                                         <img src={contact.avatar} className="w-11 h-11 rounded-squircle mr-3 object-cover shadow-sm group-hover:scale-105 transition-transform" />
                                         <div className="flex-1 min-w-0">

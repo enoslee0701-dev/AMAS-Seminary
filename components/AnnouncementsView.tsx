@@ -248,7 +248,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
             onClick={() => setIsManageMode(!isManageMode)}
             aria-label={isManageMode ? '退出公告管理模式' : '进入公告管理模式'}
             aria-pressed={isManageMode}
-            className={`min-h-[44px] px-3 text-[15px] font-bold ${isManageMode ? 'text-navy-900' : 'text-slate-700'}`}
+            className={`min-h-[44px] px-3 text-[16px] font-bold ${isManageMode ? 'text-navy-900' : 'text-slate-700'}`}
           >
             {isManageMode ? '完成' : '管理'}
           </button>
@@ -310,7 +310,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
         )}
 
         {isManageMode && isAdmin && (
-          <p className="text-[13px] text-slate-700 leading-relaxed">
+          <p className="text-[14px] text-slate-700 leading-relaxed">
             可以发布和删除公告。要修改内容，请删掉后重新发布。
           </p>
         )}
@@ -351,7 +351,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                         {item.date}
                       </span>
                     </div>
-                    <h3 className={`text-[15px] font-bold leading-snug ${styles.title} ${isExpanded ? '' : 'line-clamp-2'}`}>
+                    <h3 className={`text-[16px] font-bold leading-snug ${styles.title} ${isExpanded ? '' : 'line-clamp-2'}`}>
                       {item.title}
                     </h3>
                   </div>
@@ -375,7 +375,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                 </div>
 
                 {isExpanded && (
-                  <p className="mx-4 mb-4 pt-3 border-t border-slate-100 text-[15px] text-slate-800 leading-relaxed whitespace-pre-wrap">
+                  <p className="mx-4 mb-4 pt-3 border-t border-slate-100 text-[16px] text-slate-800 leading-relaxed whitespace-pre-wrap">
                     {item.content || '这条公告没有正文。'}
                   </p>
                 )}
@@ -387,10 +387,10 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
 
       {showDeleteConfirm && (
         <Dialog title="删除这条公告？" onClose={() => { setShowDeleteConfirm(false); setDeletingItemId(null); }}>
-          <p className="text-[15px] text-slate-700 leading-relaxed mb-5">删除后无法找回。</p>
+          <p className="text-[16px] text-slate-700 leading-relaxed mb-5">删除后无法找回。</p>
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => { setShowDeleteConfirm(false); setDeletingItemId(null); }} className="min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[15px]">取消</button>
-            <button type="button" onClick={confirmDelete} className="min-h-[48px] bg-rose-700 text-white rounded-xl font-bold text-[15px]">确认删除</button>
+            <button type="button" onClick={() => { setShowDeleteConfirm(false); setDeletingItemId(null); }} className="min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[16px]">取消</button>
+            <button type="button" onClick={confirmDelete} className="min-h-[48px] bg-rose-700 text-white rounded-xl font-bold text-[16px]">确认删除</button>
           </div>
         </Dialog>
       )}
@@ -399,23 +399,23 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
         <Dialog title="发布公告" onClose={() => setShowEditModal(false)} keepOpenOnBackdrop>
           <form onSubmit={handleAddEditNews} className="space-y-4">
             <div>
-              <label htmlFor="news-title" className="block text-[13px] font-bold text-slate-700 mb-1.5">标题</label>
+              <label htmlFor="news-title" className="block text-[14px] font-bold text-slate-700 mb-1.5">标题</label>
               <input id="news-title" aria-label="通告标题" placeholder="简短的标题" value={newsForm.title} autoFocus
                 onChange={e => setNewsForm({ ...newsForm, title: e.target.value })}
                 className="w-full min-h-[48px] border border-slate-300 rounded-xl px-4 text-base text-slate-900" />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label htmlFor="news-date" className="block text-[13px] font-bold text-slate-700 mb-1.5">日期</label>
+                <label htmlFor="news-date" className="block text-[14px] font-bold text-slate-700 mb-1.5">日期</label>
                 <input id="news-date" aria-label="发布日期" type="date" value={newsForm.date}
                   onChange={e => setNewsForm({ ...newsForm, date: e.target.value })}
-                  className="w-full min-h-[48px] border border-slate-300 rounded-xl px-3 text-[15px] text-slate-900 bg-white" />
+                  className="w-full min-h-[48px] border border-slate-300 rounded-xl px-3 text-[16px] text-slate-900 bg-white" />
               </div>
               <div>
-                <label htmlFor="news-type" className="block text-[13px] font-bold text-slate-700 mb-1.5">类型</label>
+                <label htmlFor="news-type" className="block text-[14px] font-bold text-slate-700 mb-1.5">类型</label>
                 <select id="news-type" aria-label="紧急程度" value={newsForm.type}
                   onChange={e => setNewsForm({ ...newsForm, type: e.target.value as any })}
-                  className="w-full min-h-[48px] border border-slate-300 rounded-xl px-3 text-[15px] text-slate-900 bg-white">
+                  className="w-full min-h-[48px] border border-slate-300 rounded-xl px-3 text-[16px] text-slate-900 bg-white">
                   <option value="Notice">通知</option>
                   <option value="Event">活动</option>
                   <option value="Urgent">紧急</option>
@@ -423,14 +423,14 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
               </div>
             </div>
             <div>
-              <label htmlFor="news-content" className="block text-[13px] font-bold text-slate-700 mb-1.5">正文</label>
+              <label htmlFor="news-content" className="block text-[14px] font-bold text-slate-700 mb-1.5">正文</label>
               <textarea id="news-content" aria-label="正文内容" placeholder="公告正文" value={newsForm.content}
                 onChange={e => setNewsForm({ ...newsForm, content: e.target.value })}
                 className="w-full h-48 border border-slate-300 rounded-xl px-4 py-3 text-base leading-relaxed text-slate-900 resize-none" />
             </div>
             {/* 校验与失败原因必须看得见。 */}
-            {formError && <p role="alert" className="text-[13px] text-rose-800 leading-relaxed">{formError}</p>}
-            <button type="submit" disabled={submitting} className="w-full min-h-[48px] bg-navy-900 text-white rounded-xl font-bold text-[15px] disabled:opacity-60">
+            {formError && <p role="alert" className="text-[14px] text-rose-800 leading-relaxed">{formError}</p>}
+            <button type="submit" disabled={submitting} className="w-full min-h-[48px] bg-navy-900 text-white rounded-xl font-bold text-[16px] disabled:opacity-60">
               {submitting ? '发布中…' : '发布通知'}
             </button>
           </form>

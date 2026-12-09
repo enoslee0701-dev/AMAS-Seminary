@@ -52,7 +52,7 @@ const UserProfileModal: React.FC<Props> = ({ user, meId, onClose, onChat, onView
     <Dialog title="个人资料" onClose={onClose}>
       <div className="flex flex-col items-center text-center pb-5">
         <img src={user.avatar} alt="" className="w-20 h-20 rounded-squircle object-cover bg-slate-100" />
-        <p className="mt-3 text-xl font-bold text-slate-900"><bdi dir="auto">{user.name}</bdi></p>
+        <p className="mt-3 text-lg font-bold text-slate-900"><bdi dir="auto">{user.name}</bdi></p>
         {user.role && <p className="mt-1 text-sm text-slate-600">{user.role}</p>}
       </div>
 

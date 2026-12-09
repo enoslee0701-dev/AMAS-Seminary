@@ -141,7 +141,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
             <span
               style={{
                 fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                fontSize: 22, fontWeight: 700, lineHeight: '28px',
+                fontSize: 24, fontWeight: 700, lineHeight: '28px',
                 color: 'rgb(var(--fg-gold-300))',
                 textShadow: '0 2px 12px rgba(0,0,0,0.6)',
               }}
@@ -165,14 +165,14 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
 
           <div
             className="amas-splash-line"
-            style={{ marginTop: 16, height: 2, borderRadius: 1, backgroundColor: 'rgb(var(--bg-gold-500))' }}
+            style={{ marginTop: 16, height: 2, borderRadius: 4, backgroundColor: 'rgb(var(--bg-gold-500))' }}
           />
 
           <div
             className="amas-splash-cert inline-flex items-center"
             style={{
               marginTop: 14,
-              height: 26, paddingLeft: 12, paddingRight: 14, borderRadius: 13,
+              height: 26, paddingLeft: 12, paddingRight: 14, borderRadius: 12,
               backgroundColor: 'rgb(var(--bg-navy-950) / .72)',
               border: '1px solid rgb(var(--bd-gold-500) / .32)',
               backdropFilter: 'blur(6px)',
@@ -196,7 +196,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
             style={{
               marginTop: 22, marginBottom: 0,
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
-              fontSize: 13, fontWeight: 500, letterSpacing: '2px',
+              fontSize: 14, fontWeight: 500, letterSpacing: '2px',
               color: 'rgb(var(--fg-gold-50) / .88)',
               textShadow: '0 1px 8px rgba(0,0,0,0.6)',
             }}
@@ -224,7 +224,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
             style={{
               margin: '8px 0 0',
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
-              fontSize: 'clamp(38px, 11.5vw, 48px)', fontWeight: 900, lineHeight: 1.15,
+              fontSize: 30, fontWeight: 900, lineHeight: 1.15,
               letterSpacing: '6px', whiteSpace: 'nowrap', textAlign: 'center',
               background: 'linear-gradient(100deg, rgb(var(--c-gold-400)) 0%, rgb(var(--c-amber-100)) 45%, rgb(var(--c-orange-200)) 50%, rgb(var(--c-gold-400)) 55%, rgb(var(--c-gold-400)) 100%)',
               backgroundSize: '200% 100%',
@@ -237,7 +237,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
 
           <div className="flex items-center" style={{ marginTop: 10, gap: 10 }}>
             <span className="amas-splash-slogan-rule" style={{ height: 1, background: 'linear-gradient(90deg, rgb(var(--bg-gold-500) / 0), rgb(var(--bg-gold-500)))' }} />
-            <span style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: 'rgb(var(--bg-gold-300))', boxShadow: '0 0 8px rgb(var(--c-gold-300) / .9)' }} />
+            <span style={{ width: 4, height: 4, borderRadius: 4, backgroundColor: 'rgb(var(--bg-gold-300))', boxShadow: '0 0 8px rgb(var(--c-gold-300) / .9)' }} />
             <span className="amas-splash-slogan-rule" style={{ height: 1, background: 'linear-gradient(90deg, rgb(var(--bg-gold-500)), rgb(var(--bg-gold-500) / 0))' }} />
           </div>
 
@@ -247,7 +247,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
             style={{
               margin: '12px 0 0',
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
-              fontSize: 'clamp(18px, 5.4vw, 22px)', fontWeight: 800, letterSpacing: '3px', lineHeight: 1.3,
+              fontSize: 18, fontWeight: 800, letterSpacing: '3px', lineHeight: 1.3,
               color: 'rgb(var(--fg-orange-100))', textAlign: 'center', whiteSpace: 'nowrap',
               textShadow: '0 2px 12px rgba(0,0,0,0.7)',
             }}
@@ -281,7 +281,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
             className="amas-splash-vcall"
             style={{
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
-              fontSize: 15, fontWeight: 400, lineHeight: '24px',
+              fontSize: 16, fontWeight: 400, lineHeight: '24px',
               letterSpacing: '1.5px', color: 'rgb(var(--fg-gold-50) / .88)',
               textShadow: '0 1px 8px rgba(0,0,0,0.7)',
               margin: 0, padding: '0 36px', textAlign: 'center',
@@ -301,7 +301,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               padding: '12px 24px', cursor: 'pointer',
               color: 'rgb(var(--fg-gold-100))',
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
-              fontSize: 22, fontWeight: 700, letterSpacing: '4px',
+              fontSize: 24, fontWeight: 700, letterSpacing: '4px',
               lineHeight: '30px', whiteSpace: 'nowrap',
             }}
           >

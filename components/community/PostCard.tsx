@@ -43,7 +43,7 @@ const PostCard: React.FC<PostCardProps> = ({
       </button>
       <div className="flex-1 min-w-0">
         <p className="flex items-baseline flex-wrap gap-x-2">
-          <span className="text-[15px] font-bold text-navy-900"><bdi dir="auto">{post.userName}</bdi></span>
+          <span className="text-[16px] font-bold text-navy-900"><bdi dir="auto">{post.userName}</bdi></span>
           {post.userRole && <span className="text-xs text-slate-600">{post.userRole}</span>}
         </p>
         <p className="mt-1 text-base text-slate-900 leading-relaxed whitespace-pre-wrap break-words" dir="auto">{post.content}</p>

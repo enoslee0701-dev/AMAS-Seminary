@@ -259,7 +259,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
             {step.type === 'quiz_life' && (
               <div className="rounded-2xl bg-white border border-slate-100 p-4 mb-3">
                 <p className="text-[12px] font-black text-slate-500 uppercase tracking-widest mb-1">场景</p>
-                <p className="text-[13px] text-slate-700 leading-relaxed">{linkifyTerms(step.scenario)}</p>
+                <p className="text-[14px] text-slate-700 leading-relaxed">{linkifyTerms(step.scenario)}</p>
               </div>
             )}
             <h2 className="text-[18px] font-bold text-slate-900 leading-snug mb-4">{step.question}</h2>
@@ -285,7 +285,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
             {revealed && (
               <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: selectedOption === step.correctIndex ? 'rgb(var(--bg-emerald-50))' : 'rgb(var(--bg-amber-50))', border: `1px solid ${selectedOption === step.correctIndex ? 'rgb(var(--bd-emerald-200))' : 'rgb(var(--bd-amber-300))'}` }}>
                 <p className="text-[12px] font-black uppercase tracking-widest mb-1" style={{ color: selectedOption === step.correctIndex ? 'rgb(var(--fg-emerald-800))' : 'rgb(var(--fg-amber-800))' }}>{selectedOption === step.correctIndex ? '回答正确' : '正确答案解析'}</p>
-                <p className="text-[13px] leading-relaxed" style={{ color: selectedOption === step.correctIndex ? 'rgb(var(--fg-emerald-900))' : 'rgb(var(--fg-amber-900))' }}>{linkifyTerms(step.explanation)}</p>
+                <p className="text-[14px] leading-relaxed" style={{ color: selectedOption === step.correctIndex ? 'rgb(var(--fg-emerald-900))' : 'rgb(var(--fg-amber-900))' }}>{linkifyTerms(step.explanation)}</p>
               </div>
             )}
           </div>
@@ -302,7 +302,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                   if (isMatched) { bg = 'rgb(var(--bg-emerald-100))'; borderColor = 'rgb(var(--bd-emerald-500))'; textColor = 'rgb(var(--fg-emerald-800))'; }
                   else if (isWrong) { bg = 'rgb(var(--bg-red-100))'; borderColor = 'rgb(var(--bd-red-500))'; textColor = 'rgb(var(--fg-red-800))'; }
                   else if (isSel) { bg = 'rgb(var(--bg-plum-200))'; borderColor = 'rgb(var(--bd-violet-600))'; textColor = 'rgb(var(--fg-plum-900))'; }
-                  return <button key={i} onClick={() => { if (!isMatched) setSelLeft(i); }} disabled={isMatched} className="w-full text-center p-3 rounded-xl border-2 text-[13px] font-bold transition active:scale-[0.99]" style={{ background: bg, borderColor, color: textColor, minHeight: 48 }}>{pair.left}</button>;
+                  return <button key={i} onClick={() => { if (!isMatched) setSelLeft(i); }} disabled={isMatched} className="w-full text-center p-3 rounded-xl border-2 text-[14px] font-bold transition active:scale-[0.99]" style={{ background: bg, borderColor, color: textColor, minHeight: 48 }}>{pair.left}</button>;
                 })}
               </div>
               <div className="space-y-2">
@@ -320,7 +320,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
             {matchDone && (
               <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: 'rgb(var(--bg-emerald-50))', border: '1px solid rgb(var(--bd-emerald-200))' }}>
                 <p className="text-[12px] font-black uppercase tracking-widest mb-1 text-emerald-700">全部配对正确</p>
-                <p className="text-[13px] leading-relaxed text-emerald-900">{linkifyTerms(matchStep.explanation)}</p>
+                <p className="text-[14px] leading-relaxed text-emerald-900">{linkifyTerms(matchStep.explanation)}</p>
               </div>
             )}
           </div>
@@ -360,8 +360,8 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                           <button
                             onClick={() => handleSlotTap(i)}
                             disabled={vfRevealed || slotVal === null}
-                            className="inline-flex items-center justify-center mx-1 rounded-md font-black active:scale-95 transition"
-                            style={{ minWidth: 48, padding: '2px 8px', background: bg, border, color, fontSize: 15, verticalAlign: 'middle' }}
+                            className="inline-flex items-center justify-center mx-1 rounded-lg font-black active:scale-95 transition"
+                            style={{ minWidth: 48, padding: '2px 8px', background: bg, border, color, fontSize: 16, verticalAlign: 'middle' }}
                           >
                             {slotVal !== null ? wordBank[slotVal] : <span style={{ opacity: 0.4 }}>＿＿</span>}
                           </button>
@@ -418,7 +418,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                   {!allCorrect && (
                     <p className="text-[12px] text-amber-900 mb-2">正确填空：<span className="font-black">{verseStep.blanks.join(' / ')}</span></p>
                   )}
-                  <p className="text-[13px] leading-relaxed" style={{ color: allCorrect ? 'rgb(var(--fg-emerald-900))' : 'rgb(var(--fg-amber-900))' }}>{linkifyTerms(verseStep.explanation)}</p>
+                  <p className="text-[14px] leading-relaxed" style={{ color: allCorrect ? 'rgb(var(--fg-emerald-900))' : 'rgb(var(--fg-amber-900))' }}>{linkifyTerms(verseStep.explanation)}</p>
                 </div>
               )}
             </div>
@@ -492,7 +492,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                 <div className="mt-4 rounded-2xl p-4 animate-fade-in" style={{ background: score === total ? 'rgb(var(--bg-emerald-50))' : 'rgb(var(--bg-amber-50))', border: `1px solid ${score === total ? 'rgb(var(--bd-emerald-200))' : 'rgb(var(--bd-amber-300))'}` }}>
                   <div className="flex items-center justify-between mb-2">
                     <p className="text-[12px] font-black uppercase tracking-widest" style={{ color: score === total ? 'rgb(var(--fg-emerald-800))' : 'rgb(var(--fg-amber-800))' }}>提到的要点</p>
-                    <p className="text-[20px] font-black" style={{ color: score === total ? 'rgb(var(--fg-emerald-500))' : 'rgb(var(--fg-amber-600))' }}>{score} / {total}</p>
+                    <p className="text-[18px] font-black" style={{ color: score === total ? 'rgb(var(--fg-emerald-500))' : 'rgb(var(--fg-amber-600))' }}>{score} / {total}</p>
                   </div>
                   <p className="text-[12px] leading-relaxed" style={{ color: score === total ? 'rgb(var(--fg-emerald-900))' : 'rgb(var(--fg-amber-900))' }}>
                     这里只核对文字里有没有出现这些要点，不评价讲得好不好。可以讲给一位弟兄姊妹听，请对方说说听懂了什么。
@@ -596,7 +596,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                         background: used ? 'rgb(var(--bg-slate-100))' : 'rgb(var(--bg-white))',
                         borderColor: used ? 'rgb(var(--bd-slate-200))' : 'rgb(var(--bd-violet-600))',
                         color: used ? 'rgb(var(--fg-slate-400))' : 'rgb(var(--fg-plum-900))',
-                        fontSize: 13,
+                        fontSize: 14,
                         opacity: used ? 0.5 : 1,
                         textDecoration: used ? 'line-through' : 'none',
                       }}
@@ -621,7 +621,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                   {!allCorrect && (
                     <p className="text-[12px] mb-2 text-amber-900">{orderStep.items.map((it, i) => `${i + 1}. ${it.label}`).join(' → ')}</p>
                   )}
-                  <p className="text-[13px] leading-relaxed" style={{ color: allCorrect ? 'rgb(var(--fg-emerald-900))' : 'rgb(var(--fg-amber-900))' }}>{linkifyTerms(orderStep.explanation)}</p>
+                  <p className="text-[14px] leading-relaxed" style={{ color: allCorrect ? 'rgb(var(--fg-emerald-900))' : 'rgb(var(--fg-amber-900))' }}>{linkifyTerms(orderStep.explanation)}</p>
                 </div>
               )}
             </div>
@@ -639,7 +639,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
           <div className="animate-fade-in">
             <div className="flex items-center mb-3"><HandHeart size={18} className="mr-2 text-gold-800" /><p className="text-[12px] font-black tracking-widest text-gold-800 uppercase">祷一祷 · 一句回应</p></div>
             <div className="rounded-2xl p-5" style={{ background: 'rgb(var(--bg-gold-50))', border: '1px solid rgb(var(--bd-orange-200))' }}>
-              <p className="text-[15px] text-slate-700 leading-relaxed">{step.text}</p>
+              <p className="text-[16px] text-slate-700 leading-relaxed">{step.text}</p>
             </div>
             <p className="text-[12px] text-slate-500 mt-2 text-center">读完这句，停顿默想片刻再继续。</p>
           </div>
@@ -683,7 +683,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
                         {isDone ? <Check size={14} strokeWidth={3} /> : <BookOpen size={14} />}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[13px] font-bold text-slate-900 truncate">{r.title}</p>
+                        <p className="text-[14px] font-bold text-slate-900 truncate">{r.title}</p>
                         <div className="flex items-center mt-0.5" style={{ gap: 6 }}>
                           <span className="text-[12px] font-black px-1.5 py-0.5 rounded-full" style={{ background: tagBg, color: tagColor }}>{ctxLabel}</span>
                           {isDone && <span className="text-[12px] text-emerald-700 font-bold">已学</span>}
@@ -713,9 +713,9 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
 
       {activeGlossaryTerm && GLOSSARY[activeGlossaryTerm] && (
         <Dialog title={activeGlossaryTerm} placement="sheet" onClose={() => setActiveGlossaryTerm(null)}>
-          <p className="text-[15px] text-slate-800 leading-relaxed mb-4">{GLOSSARY[activeGlossaryTerm].brief}</p>
+          <p className="text-[16px] text-slate-800 leading-relaxed mb-4">{GLOSSARY[activeGlossaryTerm].brief}</p>
           {!!GLOSSARY[activeGlossaryTerm].refs?.length && (
-            <p className="text-[13px] text-slate-600 mb-4">{GLOSSARY[activeGlossaryTerm].refs!.join('、')}</p>
+            <p className="text-[14px] text-slate-600 mb-4">{GLOSSARY[activeGlossaryTerm].refs!.join('、')}</p>
           )}
           <button
             type="button"
@@ -724,7 +724,7 @@ const LessonView: React.FC<{ lessonId: string }> = ({ lessonId }) => {
               setActiveGlossaryTerm(null);
               setRoute({ name: 'glossary', expandTerm: term });
             }}
-            className="w-full min-h-[48px] bg-navy-900 text-white rounded-xl font-bold text-[15px]"
+            className="w-full min-h-[48px] bg-navy-900 text-white rounded-xl font-bold text-[16px]"
           >
             查看完整释义
           </button>

@@ -14,14 +14,14 @@ const AppearanceSetting: React.FC = () => {
     <div className="w-full px-4 py-3 rounded-xl border border-slate-100">
       <p id="appearance-label" className="text-sm font-medium">外观</p>
       <p className="text-[12px] text-slate-600 mt-0.5">深色适合夜里读经、上课</p>
-      <div role="group" aria-labelledby="appearance-label" className="mt-2 grid grid-cols-3 bg-slate-100 p-0.5 rounded-lg text-[13px] font-bold">
+      <div role="group" aria-labelledby="appearance-label" className="mt-2 grid grid-cols-3 bg-slate-100 p-0.5 rounded-lg text-[14px] font-bold">
         {OPTIONS.map(o => (
           <button
             key={o.value}
             type="button"
             onClick={() => setPref(o.value)}
             aria-pressed={pref === o.value}
-            className={`min-h-[44px] flex items-center justify-center rounded-md transition-colors ${pref === o.value ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600'}`}
+            className={`min-h-[44px] flex items-center justify-center rounded-lg transition-colors ${pref === o.value ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600'}`}
           >
             {o.label}
           </button>

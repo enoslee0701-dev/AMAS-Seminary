@@ -166,7 +166,7 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
               placeholder="分享这周的生活点滴或一件感恩的事"
               aria-label="分享内容"
               rows={2}
-              className="w-full rounded-xl bg-black/20 border border-white/10 px-3 py-2 text-[13px] text-white placeholder-white/30 outline-none focus:border-white/25 resize-none"
+              className="w-full rounded-xl bg-black/20 border border-white/10 px-3 py-2 text-[14px] text-white placeholder-white/30 outline-none focus:border-white/25 resize-none"
             />
             <div className="flex items-center justify-between mt-1.5">
               <button onClick={() => setAnonymous(a => !a)} aria-pressed={anonymous}
@@ -227,7 +227,7 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast }) => {
                       )}
                     </div>
                   </div>
-                  <bdi dir="auto" className={`block text-[13px] leading-[1.7] mt-1 break-words ${s.hidden ? 'italic text-white/35' : 'text-white/85'}`}
+                  <bdi dir="auto" className={`block text-[14px] leading-[1.7] mt-1 break-words ${s.hidden ? 'italic text-white/35' : 'text-white/85'}`}
                     style={{ unicodeBidi: 'plaintext' }}>
                     {s.text}
                   </bdi>

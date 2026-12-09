@@ -57,7 +57,7 @@ const VoiceDiagnostics: React.FC<Props> = ({ diag, peers, onClose }) => {
     <div className="fixed inset-0 z-[200] max-w-md mx-auto flex flex-col" style={{ background: PT.page }}>
       <div className="shrink-0 flex items-center px-4"
         style={{ paddingTop: 'calc(var(--safe-top, 0px) + 10px)', paddingBottom: 12, background: PT.card, borderBottom: `1px solid ${PT.divider}` }}>
-        <h2 className="font-bold text-[15px]" style={{ color: PT.navy }}>Voice Diagnostics</h2>
+        <h2 className="font-bold text-[16px]" style={{ color: PT.navy }}>Voice Diagnostics</h2>
         <span className="ml-2 text-[12px] px-2 py-0.5 rounded-full" style={{ color: PT.gold, background: PT.goldWash }}>验收工具</span>
         <button onClick={copy} aria-label="复制" className="tap ml-auto p-1.5 active:scale-90" style={{ color: PT.muted }}>
           <Copy size={16} />

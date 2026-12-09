@@ -16,12 +16,12 @@ const UserFeed: React.FC<Props> = ({ user, onBack, children }) => (
           <ChevronLeft size={24} aria-hidden="true" />
         </button>
         <img src={user.avatar} alt="" className="w-8 h-8 rounded-squircle object-cover bg-slate-100 ml-1" />
-        <h2 className="ml-2.5 text-[17px] font-bold text-slate-900 truncate"><bdi dir="auto">{user.name}</bdi></h2>
+        <h2 className="ml-2.5 text-[16px] font-bold text-slate-900 truncate"><bdi dir="auto">{user.name}</bdi></h2>
       </div>
     </header>
     <div className="flex-1 overflow-y-auto px-4 pb-28">
       {React.Children.count(children) > 0 ? children : (
-        <p className="py-16 text-center text-[15px] text-slate-600">还没有发过动态</p>
+        <p className="py-16 text-center text-[16px] text-slate-600">还没有发过动态</p>
       )}
     </div>
   </div>

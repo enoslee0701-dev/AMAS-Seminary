@@ -241,12 +241,12 @@ const BookAdminPanel: React.FC<BookAdminPanelProps> = ({ books, onChanged }) => 
 
       {confirmDelete && (
         <Dialog title="删除书目" onClose={() => setConfirmDelete(null)}>
-          <p className="text-[15px] text-slate-700 leading-relaxed mb-5">
+          <p className="text-[16px] text-slate-700 leading-relaxed mb-5">
             确定要删除《{confirmDelete.title}》吗？删除之后这本书会从所有人的图书馆里消失，无法撤销。
           </p>
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => setConfirmDelete(null)} className="min-h-[48px] rounded-xl bg-slate-100 text-slate-800 font-bold text-[15px]">取消</button>
-            <button type="button" onClick={() => void doDelete(confirmDelete)} disabled={busy} className="min-h-[48px] rounded-xl bg-rose-700 text-white font-bold text-[15px] disabled:opacity-60">
+            <button type="button" onClick={() => setConfirmDelete(null)} className="min-h-[48px] rounded-xl bg-slate-100 text-slate-800 font-bold text-[16px]">取消</button>
+            <button type="button" onClick={() => void doDelete(confirmDelete)} disabled={busy} className="min-h-[48px] rounded-xl bg-rose-700 text-white font-bold text-[16px] disabled:opacity-60">
               {busy ? '删除中…' : '删除'}
             </button>
           </div>

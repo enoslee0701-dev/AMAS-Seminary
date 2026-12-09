@@ -114,7 +114,7 @@ const MapView: React.FC = () => {
             </div>
             <div className="flex flex-col justify-center px-1 min-w-0">
               <p className="text-[12px] font-bold text-slate-500 leading-none text-center">完成进度</p>
-              <p className="text-[17px] font-black text-slate-900 leading-none mt-1 text-center">{completionPct}%</p>
+              <p className="text-[16px] font-black text-slate-900 leading-none mt-1 text-center">{completionPct}%</p>
               <div className="h-1 rounded-full mt-1.5 overflow-hidden" style={{ background: 'rgb(var(--bg-slate-200))' }}>
                 <div className="h-full rounded-full" style={{ width: `${Math.max(completionPct, 2)}%`, background: 'rgb(var(--bg-amber-400))' }} />
               </div>
@@ -125,7 +125,7 @@ const MapView: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <p className="text-[12px] font-bold text-slate-500 leading-none">总 XP 获得</p>
-                <p className="text-[13px] font-black text-slate-900 leading-tight mt-1">{state.xp} <span className="text-[12px] text-slate-500 font-bold">XP</span></p>
+                <p className="text-[14px] font-black text-slate-900 leading-tight mt-1">{state.xp} <span className="text-[12px] text-slate-500 font-bold">XP</span></p>
               </div>
             </div>
           </div>
@@ -413,7 +413,7 @@ const MapView: React.FC = () => {
                       <Icon size={18} color={lvl.titleColor} strokeWidth={2.4} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-black text-slate-900 leading-tight">
+                      <p className="text-[14px] font-black text-slate-900 leading-tight">
                         {lvl.id} · {lvl.title}
                       </p>
                       <p className="text-[12px] text-slate-500 font-bold mt-0.5 leading-snug">{lvl.description}</p>

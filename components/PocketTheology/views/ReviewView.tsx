@@ -62,7 +62,7 @@ const ReviewView: React.FC = () => {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center" style={{ gap: 6 }}>
-                      <p className="text-[13px] font-bold text-slate-900 truncate">{l.title}</p>
+                      <p className="text-[14px] font-bold text-slate-900 truncate">{l.title}</p>
                       {isFav && <Heart size={11} className="text-rose-700 flex-shrink-0" fill="currentColor" />}
                     </div>
                     <p className="text-[12px] text-slate-500 mt-0.5">{where}{!isCompleted && ' · 未学'}{isCompleted && (state.progress[l.id].score ?? 100) < 100 && ` · 答对 ${state.progress[l.id].score}%`}</p>

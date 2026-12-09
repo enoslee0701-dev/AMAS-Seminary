@@ -47,7 +47,7 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
             />
           </div>
           <div>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'rgb(var(--fg-navy-900))', letterSpacing: '1px' }}>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: 'rgb(var(--fg-navy-900))', letterSpacing: '1px' }}>
               ATA 国际认证
             </h3>
             <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: 'rgb(var(--fg-gold-600))', letterSpacing: '1px', textTransform: 'uppercase' }}>
@@ -82,14 +82,14 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
                 <Icon size={16} strokeWidth={1.8} color="rgb(var(--fg-gold-600))" />
               </div>
               <div className="flex-1 min-w-0">
-                <p style={{ margin: 0, fontSize: 13, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>{cn}</p>
+                <p style={{ margin: 0, fontSize: 14, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>{cn}</p>
                 <p className="truncate" style={{ margin: 0, fontSize: 12, color: 'rgb(var(--fg-stone-500))' }}>{en}</p>
               </div>
               <span
                 className="shrink-0"
                 style={{
                   fontSize: 12, fontWeight: 700, color: 'rgb(var(--fg-navy-900))',
-                  border: '1px solid rgb(var(--bd-gold-500))', borderRadius: 6,
+                  border: '1px solid rgb(var(--bd-gold-500))', borderRadius: 8,
                   padding: '3px 8px', background: 'rgb(var(--bg-orange-50))',
                   letterSpacing: '0.3px', whiteSpace: 'nowrap',
                 }}
@@ -123,7 +123,7 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
             </div>
             <h3 className="font-bold text-base text-slate-800">关于 ATA</h3>
           </div>
-          <p className="text-[13px] text-slate-600 leading-6 text-justify">
+          <p className="text-[14px] text-slate-600 leading-6 text-justify">
             亚洲神学协会（Asia Theological Association，简称 ATA）成立于 1970
             年，是服务亚洲福音派神学教育的区域性认证机构，也是国际福音派神学教育理事会（ICETE）的成员。ATA
             联结亚洲各国数百所神学院校，通过学术评审、课程认证与资源共享，推动亚洲神学教育的质量与合一。
@@ -150,7 +150,7 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
                   {i + 1}
                 </div>
                 <div>
-                  <h4 className="text-[13px] font-bold text-slate-800 mb-0.5">{item.t}</h4>
+                  <h4 className="text-[14px] font-bold text-slate-800 mb-0.5">{item.t}</h4>
                   <p className="text-xs text-slate-500 leading-5 text-justify">{item.d}</p>
                 </div>
               </div>
@@ -216,7 +216,7 @@ export const DeanMessageView = ({ onBack }: SubViewProps) => (
                     // Segoe Script / Brush Script MT on Windows, Snell Roundhand
                     // on iOS/macOS; generic cursive elsewhere (Android).
                     fontFamily: '"Segoe Script", "Brush Script MT", "Snell Roundhand", "Savoye LET", cursive',
-                    fontSize: 26, fontStyle: 'italic', fontWeight: 600,
+                    fontSize: 24, fontStyle: 'italic', fontWeight: 600,
                     letterSpacing: '1px', lineHeight: 1.2,
                     transform: 'rotate(-3deg)', transformOrigin: 'right bottom',
                   }}
@@ -484,7 +484,7 @@ export const OrganizationView = ({ onBack }: SubViewProps) => (
 
     <div className="p-6 pt-content-safe">
        <div className="text-center mb-8">
-          <h3 className="text-xl font-bold text-slate-800">AMAS 组织架构图</h3>
+          <h3 className="text-lg font-bold text-slate-800">AMAS 组织架构图</h3>
           <p className="text-xs text-slate-500 mt-1 uppercase tracking-widest">School Organization Chart</p>
        </div>
 

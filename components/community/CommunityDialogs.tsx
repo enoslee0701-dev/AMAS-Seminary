@@ -9,8 +9,8 @@ import type { CommunityPost, Conversation, Liker } from './data';
 
 /** 校友圈里的小弹窗。外壳统一用 components/ui/Dialog。 */
 
-const PRIMARY = 'w-full min-h-[48px] rounded-xl bg-navy-900 text-white font-bold text-[15px] disabled:bg-slate-200 disabled:text-slate-600';
-const SECONDARY = 'w-full min-h-[48px] rounded-xl bg-slate-100 text-slate-800 font-bold text-[15px]';
+const PRIMARY = 'w-full min-h-[48px] rounded-xl bg-navy-900 text-white font-bold text-[16px] disabled:bg-slate-200 disabled:text-slate-600';
+const SECONDARY = 'w-full min-h-[48px] rounded-xl bg-slate-100 text-slate-800 font-bold text-[16px]';
 
 export const SharePostDialog: React.FC<{
   post: CommunityPost;
@@ -43,7 +43,7 @@ export const SharePostDialog: React.FC<{
 
       {features.chat && (
         <div className="mt-5">
-          <h4 className="text-[13px] font-bold text-slate-700 mb-2">放进我的会话</h4>
+          <h4 className="text-[14px] font-bold text-slate-700 mb-2">放进我的会话</h4>
           <div className="max-h-52 overflow-y-auto border border-slate-200 rounded-2xl">
             {conversations.map(conv => {
               const on = selected.includes(conv.id);
@@ -58,7 +58,7 @@ export const SharePostDialog: React.FC<{
                     {on && <Check size={12} className="text-white" strokeWidth={3} aria-hidden="true" />}
                   </span>
                   <img src={conv.userAvatar} alt="" className="w-9 h-9 rounded-squircle object-cover" />
-                  <span className="text-[15px] text-slate-900">{conv.userName}</span>
+                  <span className="text-[16px] text-slate-900">{conv.userName}</span>
                 </div>
               );
             })}
@@ -73,7 +73,7 @@ export const SharePostDialog: React.FC<{
           >
             放入会话{selected.length > 0 ? ` (${selected.length})` : ''}
           </button>
-          <p id="share-chat-scope" className="text-[13px] text-slate-600 leading-relaxed mt-2">
+          <p id="share-chat-scope" className="text-[14px] text-slate-600 leading-relaxed mt-2">
             只会保存在这台设备的会话记录里，不会发送给对方。
           </p>
         </div>
@@ -85,13 +85,13 @@ export const SharePostDialog: React.FC<{
 export const LikersDialog: React.FC<{ likers: Liker[]; onClose: () => void }> = ({ likers, onClose }) => (
   <Dialog title={`点赞 ${likers.length}`} onClose={onClose}>
     {likers.length === 0
-      ? <p className="py-6 text-center text-[15px] text-slate-600">还没有人点赞。</p>
+      ? <p className="py-6 text-center text-[16px] text-slate-600">还没有人点赞。</p>
       : (
         <ul className="divide-y divide-slate-100">
           {likers.map(u => (
             <li key={u.id} className="flex items-center gap-3 py-3">
               <img src={u.avatar || initialAvatar(u.id, u.name)} alt="" className="w-10 h-10 rounded-squircle object-cover" />
-              <span className="text-[15px] text-slate-900">{u.name}</span>
+              <span className="text-[16px] text-slate-900">{u.name}</span>
             </li>
           ))}
         </ul>
@@ -124,7 +124,7 @@ export const CreateRoomDialog: React.FC<{ onClose: () => void; onCreate: (name: 
       footer={<button type="submit" form="create-room" disabled={!name.trim()} className={PRIMARY}>开启</button>}
     >
       <form id="create-room" onSubmit={e => { e.preventDefault(); if (name.trim()) onCreate(name.trim(), type); }}>
-        <label htmlFor="create-room-name" className="block text-[13px] font-bold text-slate-700 mb-2">房间名称</label>
+        <label htmlFor="create-room-name" className="block text-[14px] font-bold text-slate-700 mb-2">房间名称</label>
         <input
           id="create-room-name"
           value={name}
@@ -135,7 +135,7 @@ export const CreateRoomDialog: React.FC<{ onClose: () => void; onCreate: (name: 
           className="w-full min-h-[48px] rounded-xl border border-slate-300 px-4 text-base text-slate-900 placeholder-slate-500"
         />
         <fieldset className="mt-5">
-          <legend className="text-[13px] font-bold text-slate-700 mb-2">房间主题</legend>
+          <legend className="text-[14px] font-bold text-slate-700 mb-2">房间主题</legend>
           <div className="grid grid-cols-2 gap-2">
             {(Object.keys(THEME_CONFIGS) as RoomType[]).map(t => {
               const cfg = THEME_CONFIGS[t];
@@ -146,7 +146,7 @@ export const CreateRoomDialog: React.FC<{ onClose: () => void; onCreate: (name: 
                   type="button"
                   aria-pressed={on}
                   onClick={() => setType(t)}
-                  className={`min-h-[48px] px-3 rounded-xl border flex items-center gap-2 text-[15px] text-left ${on ? 'border-navy-900 bg-blue-50 font-bold text-navy-900' : 'border-slate-300 text-slate-800'}`}
+                  className={`min-h-[48px] px-3 rounded-xl border flex items-center gap-2 text-[16px] text-left ${on ? 'border-navy-900 bg-blue-50 font-bold text-navy-900' : 'border-slate-300 text-slate-800'}`}
                 >
                   <cfg.icon size={18} aria-hidden="true" className="shrink-0" />{cfg.label}
                 </button>
@@ -162,7 +162,7 @@ export const CreateRoomDialog: React.FC<{ onClose: () => void; onCreate: (name: 
 /* 加入官方群组不会发出任何请求，只在本机记一笔。 */
 export const JoinGroupDialog: React.FC<{ groupName: string; onClose: () => void; onConfirm: () => void }> = ({ groupName, onClose, onConfirm }) => (
   <Dialog title={`加入「${groupName}」`} onClose={onClose}>
-    <p className="text-[15px] text-slate-700 leading-relaxed mb-5">
+    <p className="text-[16px] text-slate-700 leading-relaxed mb-5">
       这一步只是在这台设备上做个记号，方便你自己找到它。不会有人收到加入请求，群里也不会知道。
     </p>
     <div className="grid grid-cols-2 gap-3">
@@ -182,7 +182,7 @@ export const RoomPasswordDialog: React.FC<{
 }> = ({ roomName, value, error, onChange, onClose, onConfirm }) => (
   <Dialog title="输入房间密码" onClose={onClose}>
     <form onSubmit={e => { e.preventDefault(); onConfirm(); }}>
-      <label htmlFor="room-password" className="block text-[15px] text-slate-700 mb-3">「{roomName}」需要密码才能进入。</label>
+      <label htmlFor="room-password" className="block text-[16px] text-slate-700 mb-3">「{roomName}」需要密码才能进入。</label>
       <input
         id="room-password"
         type="password"
@@ -194,7 +194,7 @@ export const RoomPasswordDialog: React.FC<{
         aria-describedby={error ? 'room-password-error' : undefined}
         className={`w-full min-h-[48px] rounded-xl border px-4 text-base text-slate-900 ${error ? 'border-rose-700' : 'border-slate-300'}`}
       />
-      {error && <p id="room-password-error" role="alert" className="mt-2 text-[13px] text-rose-800">{error}</p>}
+      {error && <p id="room-password-error" role="alert" className="mt-2 text-[14px] text-rose-800">{error}</p>}
       <div className="grid grid-cols-2 gap-3 mt-5">
         <button type="button" onClick={onClose} className={SECONDARY}>取消</button>
         <button type="submit" className={PRIMARY}>进入</button>

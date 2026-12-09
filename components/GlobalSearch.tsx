@@ -221,16 +221,16 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
       <button
         onClick={onClick}
         className="w-full flex items-center text-left bg-white active:scale-[0.99] transition-transform"
-        style={{ gap: 11, padding: '11px 12px', borderRadius: 14, border: '1px solid rgb(var(--bd-stone-200))', marginBottom: 7 }}
+        style={{ gap: 11, padding: '11px 12px', borderRadius: 16, border: '1px solid rgb(var(--bd-stone-200))', marginBottom: 7 }}
       >
         <div
           className="flex items-center justify-center shrink-0"
-          style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: iconBg }}
+          style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: iconBg }}
         >
           <Icon size={16} color={iconColor} strokeWidth={2} />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="truncate" style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'rgb(var(--fg-slate-800))' }}>{title}</p>
+          <p className="truncate" style={{ margin: 0, fontSize: 14, fontWeight: 700, color: 'rgb(var(--fg-slate-800))' }}>{title}</p>
           {sub && <p className="truncate" style={{ margin: '2px 0 0', fontSize: 12, color: 'rgb(var(--fg-slate-600))' }}>{sub}</p>}
         </div>
         <ChevronRight size={15} color="rgb(var(--fg-stone-300))" className="shrink-0" />
@@ -263,7 +263,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
             value={query}
             onChange={e => setQuery(e.target.value)}
             placeholder="搜索课程、公告、学校页面…"
-            className="flex-1 min-w-0 h-11 bg-transparent outline-none text-[15px] text-slate-800 placeholder:text-slate-500"
+            className="flex-1 min-w-0 h-11 bg-transparent outline-none text-[16px] text-slate-800 placeholder:text-slate-500"
           />
           {query && (
             <button
@@ -275,7 +275,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
             </button>
           )}
         </div>
-        <button onClick={onClose} className="shrink-0 h-11 min-w-[44px] text-[15px] font-semibold text-navy-900 active:opacity-60 transition">
+        <button onClick={onClose} className="shrink-0 h-11 min-w-[44px] text-[16px] font-semibold text-navy-900 active:opacity-60 transition">
           取消
         </button>
       </div>
@@ -292,7 +292,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
                   onClick={() => setQuery(h)}
                   className="active:scale-95 transition-transform"
                   style={{
-                    fontSize: 13, fontWeight: 600, color: 'rgb(var(--fg-navy-900))',
+                    fontSize: 14, fontWeight: 600, color: 'rgb(var(--fg-navy-900))',
                     border: '1px solid rgb(var(--bd-navy-900) / .2)', borderRadius: 999,
                     padding: '7px 14px', minHeight: 44, background: 'rgb(var(--bg-white))',
                   }}
@@ -316,7 +316,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
         {q && total === 0 && (
           <div className="flex flex-col items-center py-16 text-slate-500">
             <Search size={30} className="opacity-40" />
-            <p className="text-[13px] mt-3">没有找到与「{query}」相关的内容</p>
+            <p className="text-[14px] mt-3">没有找到与「{query}」相关的内容</p>
             {/* **读不到不等于没有**：拿不到学院目录时，搜的是内置示例 / 上次存下的那份，
                 这时候一句「没有找到」会把「我们没问到」说成「学院没有这门课」。 */}
             {catalogNotice && (

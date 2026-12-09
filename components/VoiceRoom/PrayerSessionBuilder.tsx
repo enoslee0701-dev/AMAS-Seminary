@@ -73,7 +73,7 @@ const PrayerSessionBuilder: React.FC<Props> = ({ initialTitle, initialItems, sav
 
   const field: React.CSSProperties = {
     background: PT.neutralWash, color: PT.navy, borderRadius: 12,
-    padding: '10px 12px', fontSize: 13.5, outline: 'none', width: '100%',
+    padding: '10px 12px', fontSize: 14, outline: 'none', width: '100%',
   };
 
   return (
@@ -164,7 +164,7 @@ const PrayerSessionBuilder: React.FC<Props> = ({ initialTitle, initialItems, sav
 
           {items.length < LIMITS.maxItems && (
             <button onClick={() => { setItems(l => [...l, blank()]); setExpanded(items.length); touch(); }}
-              className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 rounded-2xl py-3 text-[12.5px] font-bold active:scale-[.99]"
+              className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 rounded-2xl py-3 text-[12px] font-bold active:scale-[.99]"
               style={{ color: PT.navy, border: `1px dashed ${PT.faintLine}` }}>
               <Plus size={14} /> 添加祷告事项
             </button>
@@ -184,12 +184,12 @@ const PrayerSessionBuilder: React.FC<Props> = ({ initialTitle, initialItems, sav
         )}
         <div className="flex items-center gap-2.5">
           <button onClick={() => submit(false)} disabled={!canSave || saving}
-            className="flex-1 h-11 rounded-full text-[13px] font-bold active:scale-[.98] disabled:opacity-40"
+            className="flex-1 h-11 rounded-full text-[14px] font-bold active:scale-[.98] disabled:opacity-40"
             style={{ color: PT.navy, background: PT.neutralWash }}>
             {saving ? '保存中…' : '保存预备'}
           </button>
           <button onClick={() => setConfirmStart(true)} disabled={!canSave || saving}
-            className="flex-1 h-11 rounded-full text-[13px] font-bold text-white active:scale-[.98] disabled:opacity-40"
+            className="flex-1 h-11 rounded-full text-[14px] font-bold text-white active:scale-[.98] disabled:opacity-40"
             style={{ background: PT.navyFill, boxShadow: '0 5px 14px rgb(var(--c-navy-900) / .26)' }}>
             保存并开始
           </button>
@@ -200,15 +200,15 @@ const PrayerSessionBuilder: React.FC<Props> = ({ initialTitle, initialItems, sav
       {confirmStart && (
         <div className="absolute inset-0 z-10 flex items-center justify-center px-8" style={{ background: 'rgb(var(--bg-navy-950) / .3)' }}>
           <div style={{ ...prayerCard, padding: 20, width: '100%' }}>
-            <p className="text-[15px] font-bold" style={{ color: PT.navy }}>准备开始祷告会？</p>
-            <p className="text-[12.5px] mt-2" style={{ color: PT.muted }}>共 {valid.length} 项祷告事项。</p>
+            <p className="text-[16px] font-bold" style={{ color: PT.navy }}>准备开始祷告会？</p>
+            <p className="text-[12px] mt-2" style={{ color: PT.muted }}>共 {valid.length} 项祷告事项。</p>
             <div className="flex gap-2.5 mt-5">
               <button onClick={() => setConfirmStart(false)}
-                className="flex-1 h-10 rounded-full text-[13px] font-bold" style={{ color: PT.body, background: PT.neutralWash }}>
+                className="flex-1 h-10 rounded-full text-[14px] font-bold" style={{ color: PT.body, background: PT.neutralWash }}>
                 取消
               </button>
               <button onClick={() => { setConfirmStart(false); submit(true); }}
-                className="flex-1 h-10 rounded-full text-[13px] font-bold text-white" style={{ background: PT.navyFill }}>
+                className="flex-1 h-10 rounded-full text-[14px] font-bold text-white" style={{ background: PT.navyFill }}>
                 开始祷告
               </button>
             </div>

@@ -16,7 +16,7 @@ const ProgramCard: React.FC<{ prog: AcademicProgram }> = ({ prog }) => (
       <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shadow-sm">
         {prog.id}
       </div>
-      <h4 className="font-bold text-slate-900 text-[17px] leading-tight">{prog.title}</h4>
+      <h4 className="font-bold text-slate-900 text-[16px] leading-tight">{prog.title}</h4>
     </div>
     {prog.subtitle && <p className="text-xs text-slate-500 font-medium ml-8">{prog.subtitle}</p>}
 
@@ -130,9 +130,9 @@ export const CoursePathView = ({ onBack, focusTier }: CoursePathViewProps) => {
                 {meta.duration}
               </span>
             </div>
-            <h3 className="text-xl font-bold" style={{ color: meta.tone }}>{meta.label}</h3>
+            <h3 className="text-lg font-bold" style={{ color: meta.tone }}>{meta.label}</h3>
             <p className="text-[12px] font-medium mt-0.5" style={{ color: meta.tone, opacity: 0.75 }}>{meta.en}</p>
-            <p className="text-[13px] text-slate-600 mt-2">
+            <p className="text-[14px] text-slate-600 mt-2">
               <span className="font-bold" style={{ color: meta.tone }}>{meta.tagline}</span>
               <span className="mx-1.5 text-slate-300">·</span>
               共 {programs.length} 个课程
@@ -156,7 +156,7 @@ export const CoursePathView = ({ onBack, focusTier }: CoursePathViewProps) => {
       <PageHeader title="课程路径" onBack={onBack} />
 
       <div className="p-4 pt-content-safe">
-        <p className="text-[13px] text-slate-500 leading-relaxed mb-4 px-1">
+        <p className="text-[14px] text-slate-500 leading-relaxed mb-4 px-1">
           从证书到博士，AMAS 提供四个阶段的神学装备路径。无论你是初信的平信徒、正在牧会的同工，还是预备深化研究的牧者，都能找到合适的起点。
         </p>
 

@@ -584,8 +584,8 @@ const LibraryView: React.FC = () => {
 
       {previewBook && (
         <Dialog title={previewBook.title} onClose={() => setPreviewBook(null)}>
-          <p className="text-[13px] text-slate-600 mb-3">{previewBook.author} · {previewBook.type}</p>
-          <p className="text-[15px] text-slate-800 leading-relaxed mb-4">{previewBook.description}</p>
+          <p className="text-[14px] text-slate-600 mb-3">{previewBook.author} · {previewBook.type}</p>
+          <p className="text-[16px] text-slate-800 leading-relaxed mb-4">{previewBook.description}</p>
           {previewContent ? (
             <div className="flex flex-col gap-3">
               {previewContent.chapters.length > 0 && (
@@ -602,7 +602,7 @@ const LibraryView: React.FC = () => {
               )}
             </div>
           ) : (
-            <p className="text-[13px] text-slate-600 leading-relaxed">这本书还没有可以在 App 里打开的文件，目前只有简介。</p>
+            <p className="text-[14px] text-slate-600 leading-relaxed">这本书还没有可以在 App 里打开的文件，目前只有简介。</p>
           )}
         </Dialog>
       )}

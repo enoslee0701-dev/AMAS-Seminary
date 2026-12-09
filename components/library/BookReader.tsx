@@ -49,7 +49,7 @@ const BookReader: React.FC<{ book: AppBook; onClose: () => void }> = ({ book, on
           {book.chapters.map((c, i) => <option key={c.no} value={i}>{c.title}</option>)}
         </select>
       )}
-      <h2 className="mb-4 text-xl font-bold text-slate-900">{chapter.title}</h2>
+      <h2 className="mb-4 text-lg font-bold text-slate-900">{chapter.title}</h2>
       {(chapter.video || chapter.audio) && <LessonMedia key={chapter.no} courseId={recordKey(book.id)} lesson={chapter} />}
       {chapter.body && <RichText source={chapter.body} />}
     </Dialog>

@@ -16,15 +16,18 @@
 
 ## 字号
 
-| 用途 | 大小 |
-|---|---|
-| 页面标题 | 18px，粗体 |
-| 大标题（一页最多一个） | 22–26px，粗体 |
-| 正文、按钮 | 15–17px |
-| 次要说明 | 13px |
-| 最小 | 12px，再小不用 |
+全 App 只用 6 种（`styles/theme.mjs` 的 `FONT_SIZES`）：
 
-正文行高 1.6 以上。输入框用 16px，iPhone 才不会自动放大页面。
+| 用途 | 大小 | 类名 |
+|---|---|---|
+| 说明、标签（最小） | 12px | `text-xs` / `text-[12px]` |
+| 次要文字 | 14px | `text-sm` / `text-[14px]` |
+| 正文、按钮、输入框 | 16px | `text-base` / `text-[16px]` |
+| 页面标题、卡片标题 | 18px | `text-lg` / `text-[18px]` |
+| 大标题（一页最多一个） | 24px | `text-2xl` / `text-[24px]` |
+| 启动页、大数字 | 30px | `text-3xl` / `text-[30px]` |
+
+不用 `text-xl`、`clamp()` 或别的数值。正文行高 1.6 以上。输入框 16px，iPhone 才不会自动放大页面。经文阅读里用户自己调的字号不在此列。
 
 ## 颜色
 
@@ -69,7 +72,7 @@
 
 ## 形状与间距
 
-- 圆角：按钮、输入框 `rounded-xl`，卡片 `rounded-2xl`，弹窗 `rounded-3xl`。
+- 圆角只用 5 种加胶囊：细条 `rounded`（4），小标签 `rounded-lg`（8），按钮、输入框 `rounded-xl`（12），卡片 `rounded-2xl`（16），弹窗、大卡 `rounded-3xl`（24），胶囊与圆 `rounded-full`。写在 `style` 里也只用这几个数。
 - 阴影只给浮在页面上的东西（弹窗、提示）。卡片用边框。
 - 页面左右留白 16px，卡片之间 12–16px。
 - 可点的东西至少 44×44；主要按钮高 48px。一屏只有一个主要按钮。
@@ -82,6 +85,6 @@
 
 ## 自动检查
 
-`tests/scripts/accessibleNames.test.ts` 与 `tests/scripts/designStandard.test.ts` 会拦住：没有名称的图标按钮、用 `div` 冒充的按钮、小于 12px 的字、另写的弹窗遮罩、写死的颜色值。
+`tests/scripts/accessibleNames.test.ts` 与 `tests/scripts/designStandard.test.ts` 会拦住：没有名称的图标按钮、用 `div` 冒充的按钮、规范以外的字号与圆角、另写的弹窗遮罩、写死的颜色值、同一件事两种说法（如「退出登录」）。
 
 改界面前后可以逐页截图对照：`node tests/visual/tour.mjs --out <目录> --scheme both`，再用 `node tests/visual/diff.mjs <改前> <改后>` 比对。

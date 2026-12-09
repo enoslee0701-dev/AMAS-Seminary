@@ -108,7 +108,7 @@ function uiReducer(s: UiState, a: UiAction): UiState {
 const Head: React.FC<{ title: string; right?: React.ReactNode; rule?: boolean }> = ({ title, right, rule }) => (
   <div className="flex items-end px-1">
     <div>
-      <h3 className="font-bold text-[15.5px] tracking-wide" style={{ color: PT.navy }}>{title}</h3>
+      <h3 className="font-bold text-[16px] tracking-wide" style={{ color: PT.navy }}>{title}</h3>
       {rule && <div className="mt-1.5 h-[2.5px] w-6 rounded-full" style={{ background: PT.goldFill }} />}
     </div>
     {right && <div className="ml-auto">{right}</div>}
@@ -215,7 +215,7 @@ const Hero: React.FC<{ online: number; voiceCount?: number; onBack?: () => void;
 
       {/* 标题区 */}
       <div className="absolute inset-x-0 flex flex-col items-center" style={{ top: 'calc(var(--safe-top, 0px) + 52px)' }}>
-        <h1 className="font-serif font-bold" style={{ fontSize: 25, letterSpacing: '5px', color: PT.navy }}>祷告室</h1>
+        <h1 className="font-serif font-bold" style={{ fontSize: 24, letterSpacing: '5px', color: PT.navy }}>祷告室</h1>
         <div className="flex items-center gap-2 mt-1.5">
           <span style={{ width: 34, height: 1, background: `linear-gradient(90deg, transparent, ${PT.gold}88)` }} />
           <svg width="8" height="11" viewBox="0 0 8 11" aria-hidden>
@@ -351,7 +351,7 @@ const PrayerSessionBlock: React.FC<{
           </div>
 
           <div className="flex items-start gap-3 mt-3">
-            <span className="font-mono text-[15px] font-bold tabular-nums shrink-0" style={{ color: PT.gold }}>
+            <span className="font-mono text-[16px] font-bold tabular-nums shrink-0" style={{ color: PT.gold }}>
               {String(current.position).padStart(2, '0')}
             </span>
             <bdi dir="auto" className="block text-[16px] font-bold leading-[1.5]" style={{ color: PT.navy }}>
@@ -367,7 +367,7 @@ const PrayerSessionBlock: React.FC<{
 
           {current.scriptureText && (
             <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${PT.divider}` }}>
-              <bdi dir="auto" className="block font-serif text-[13px] leading-[1.9]" style={{ color: PT.body }}>
+              <bdi dir="auto" className="block font-serif text-[14px] leading-[1.9]" style={{ color: PT.body }}>
                 「{current.scriptureText}」
               </bdi>
               {current.scriptureRef && (
@@ -380,8 +380,8 @@ const PrayerSessionBlock: React.FC<{
 
       {s.status === 'scheduled' && (
         <div style={{ ...prayerCard, padding: '14px 18px' }}>
-          {s.title && <bdi dir="auto" className="block text-[15px] font-bold mb-1" style={{ color: PT.navy }}>{s.title}</bdi>}
-          <p className="text-[13px]" style={{ color: PT.navy }}>祷告会已准备好，等待开始。</p>
+          {s.title && <bdi dir="auto" className="block text-[16px] font-bold mb-1" style={{ color: PT.navy }}>{s.title}</bdi>}
+          <p className="text-[14px]" style={{ color: PT.navy }}>祷告会已准备好，等待开始。</p>
           <p className="text-[12px] mt-1" style={{ color: PT.muted }}>共 {s.items.length} 项祷告事项。</p>
           {canManage && (
             <button onClick={() => setBuilder(true)}
@@ -416,7 +416,7 @@ const PrayerSessionBlock: React.FC<{
                   style={{ color: isCur ? PT.gold : PT.faint }}>
                   {String(it.position).padStart(2, '0')}
                 </span>
-                <bdi dir="auto" className="block text-[13px] leading-[1.7] flex-1"
+                <bdi dir="auto" className="block text-[14px] leading-[1.7] flex-1"
                   style={{ color: isCur ? PT.navy : passed ? PT.faint : PT.body, fontWeight: isCur ? 700 : 400 }}>
                   {it.title}
                 </bdi>
@@ -473,7 +473,7 @@ const PrayerSessionBlock: React.FC<{
           {/* §17 结束确认，避免误触 */}
           {confirmEnd && (
             <div className="mt-3 rounded-xl p-3" style={{ background: PT.card }}>
-              <p className="text-[13px] font-bold" style={{ color: PT.navy }}>确定结束本次祷告会？</p>
+              <p className="text-[14px] font-bold" style={{ color: PT.navy }}>确定结束本次祷告会？</p>
               <p className="text-[12px] mt-1" style={{ color: PT.muted }}>结束后仍可查看本次祷告记录。</p>
               <div className="flex gap-2 mt-3">
                 <button onClick={() => setConfirmEnd(false)}
@@ -800,11 +800,11 @@ const PrayerRoomPanel: React.FC<Props> = ({
         <div className="w-20 h-20 rounded-full flex items-center justify-center mb-7" style={{ background: PT.sageWash }}>
           <Leaf size={28} style={{ color: PT.sage }} />
         </div>
-        <p className="font-serif text-[19px] font-bold mb-3" style={{ color: PT.navy }}>安静等候</p>
-        <p className="text-[12.5px] mb-8 text-center leading-loose font-serif" style={{ color: PT.muted }}>
+        <p className="font-serif text-[18px] font-bold mb-3" style={{ color: PT.navy }}>安静等候</p>
+        <p className="text-[12px] mb-8 text-center leading-loose font-serif" style={{ color: PT.muted }}>
           「你们要休息，要知道我是神。」<br />不必说话，也不必做什么。
         </p>
-        <p className="font-mono text-[32px] tracking-[6px] tabular-nums" style={{ color: PT.navy }}>{mm}:{ss}</p>
+        <p className="font-mono text-[30px] tracking-[6px] tabular-nums" style={{ color: PT.navy }}>{mm}:{ss}</p>
         <p className="text-[12px] mt-3" style={{ color: PT.faint }}>这段计时只属于你，不会同步给房内其他人。</p>
       </div>,
     );
@@ -826,7 +826,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
             </div>
             <p className="font-serif leading-[2.1]" style={{ fontSize: fontSize + 2, color: PT.navy }}>{verse.text}</p>
             <div className="mt-6 pt-4" style={{ borderTop: `1px solid ${PT.divider}` }}>
-              <p className="text-[13px] font-bold font-serif" style={{ color: PT.gold }}>{verse.ref}</p>
+              <p className="text-[14px] font-bold font-serif" style={{ color: PT.gold }}>{verse.ref}</p>
             </div>
           </div>
           <p className="text-[12px] leading-relaxed mt-5 text-center font-serif" style={{ color: PT.faint }}>
@@ -873,7 +873,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
                       value={t} autoFocus={i === ui.draft.length - 1}
                       onChange={e => dispatch({ t: 'setDraft', draft: ui.draft.map((x, j) => (j === i ? e.target.value : x)) })}
                       placeholder="例如：为教会复兴祷告"
-                      className="flex-1 rounded-xl px-3.5 py-3 text-[13.5px] outline-none"
+                      className="flex-1 rounded-xl px-3.5 py-3 text-[14px] outline-none"
                       style={{ background: PT.neutralWash, color: PT.navy }}
                     />
                     <button aria-label="移除" onClick={() => dispatch({ t: 'setDraft', draft: ui.draft.filter((_, j) => j !== i) })}
@@ -899,7 +899,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
               <p className="text-[14px] leading-[1.85]" style={{ color: PT.navy }}>{server.topics[0].text}</p>
             ) : (
               /* 轻量空状态：不占大版面，也不伪造 description / scripture */
-              <p className="text-[12.5px] leading-relaxed" style={{ color: PT.muted }}>
+              <p className="text-[12px] leading-relaxed" style={{ color: PT.muted }}>
                 房主还没有设置本次祷告主题。
               </p>
             )}
@@ -994,7 +994,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
         {/* ===== 5. 代祷墙（重点白卡） ===== */}
         <div className="mt-6">
           <Head title="代祷墙" rule right={server.isManager ? (
-            <button type="button" onClick={() => setShowReports(true)} className="min-h-[44px] px-2 text-[13px] font-bold" style={{ color: PT.gold }}>
+            <button type="button" onClick={() => setShowReports(true)} className="min-h-[44px] px-2 text-[14px] font-bold" style={{ color: PT.gold }}>
               查看举报
             </button>
           ) : (
@@ -1048,7 +1048,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
                 <Avatar src={s.isAnonymous ? null : undefined} name={s.authorState === 'deleted_account' ? '注' : (s.isAnonymous ? '友' : (s.isMine ? meName : (s.authorName || '弟')))} size={38} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <bdi dir="auto" className="text-[12.5px] font-bold truncate" style={{ color: PT.navy }}>
+                    <bdi dir="auto" className="text-[12px] font-bold truncate" style={{ color: PT.navy }}>
                       {/* 作者已注销：显示「已注销用户」。刻意**不**显示成「匿名用户」——
                           那会把系统状态冒充成作者主动选择匿名（D-AUTH-1 第 5 条）。 */}
                       {s.authorState === 'deleted_account'
@@ -1063,7 +1063,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
                       </button>
                     )}
                   </div>
-                  <bdi dir="auto" className="block text-[13px] leading-[1.75] mt-1.5 break-words"
+                  <bdi dir="auto" className="block text-[14px] leading-[1.75] mt-1.5 break-words"
                   style={{ color: s.hidden ? PT.faint : PT.body, unicodeBidi: 'plaintext', fontStyle: s.hidden ? 'italic' : undefined }}>
                   {s.text}
                 </bdi>

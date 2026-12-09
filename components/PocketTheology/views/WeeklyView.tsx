@@ -95,7 +95,7 @@ const WeeklyView: React.FC = () => {
               <div className="absolute right-0 top-0 bottom-0 w-32 opacity-15 pointer-events-none" style={{ backgroundImage: `url(${STOCK_STUDY_BG})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
               <div className="relative p-5">
                 <p className="text-[12px] font-black tracking-widest text-gold-300 uppercase mb-1">{fmtDate(weekStart)} – {fmtDate(weekEnd)}</p>
-                <h2 className="text-[26px] font-black leading-tight">完成 {weekLessons.length} 关</h2>
+                <h2 className="text-[24px] font-black leading-tight">完成 {weekLessons.length} 关</h2>
                 <div className="grid grid-cols-3 gap-3 mt-5">
                   <div>
                     <p className="text-[18px] font-black text-gold-300">{totalMinutes}</p>
@@ -154,7 +154,7 @@ const WeeklyView: React.FC = () => {
                     <p className="text-[12px] font-bold text-slate-500">{topReflection.lessonTitle}</p>
                   </div>
                   <p className="text-[12px] text-slate-500 italic mb-2 leading-relaxed border-l-2 border-slate-200 pl-2.5">{topReflection.prompt}</p>
-                  <p className="text-[13px] text-slate-800 leading-relaxed whitespace-pre-wrap">{topReflection.text}</p>
+                  <p className="text-[14px] text-slate-800 leading-relaxed whitespace-pre-wrap">{topReflection.text}</p>
                 </div>
               </section>
             )}

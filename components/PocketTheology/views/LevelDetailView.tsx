@@ -82,7 +82,7 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
             let circleBorder = `3px solid ${lvl.titleColor}`;
             let iconColor = lvl.titleColor;
             let circleShadow = '0 4px 12px rgba(0,0,0,0.08)';
-            let badge: React.ReactNode = <span className="text-[20px] font-black">{l.order}</span>;
+            let badge: React.ReactNode = <span className="text-[18px] font-black">{l.order}</span>;
 
             if (isCompleted) {
               circleBg = 'rgb(var(--bg-emerald-500))';

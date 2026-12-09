@@ -22,7 +22,7 @@ const PlaylistModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           </button>
         )}
       >
-        {open.credit && <p className="mb-3 text-[13px] text-slate-600">{open.credit}</p>}
+        {open.credit && <p className="mb-3 text-[14px] text-slate-600">{open.credit}</p>}
         {open.audio && <audio controls src={open.audio} onError={() => setFailed(true)} className="mb-4 w-full" />}
         {failed && <p role="alert" className="mb-4 text-sm text-rose-700">这首歌放不出来。可能是没有网络，或文件还没有放上去。</p>}
         {open.lyrics && <p className="whitespace-pre-line text-base leading-8 text-slate-800">{open.lyrics}</p>}
@@ -39,14 +39,14 @@ const PlaylistModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
             {song.audio || song.lyrics ? (
               <button type="button" onClick={() => setOpen(song)} className="flex min-h-[56px] w-full items-center py-3 text-left">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-medium text-slate-900">{song.title}</span>
+                  <span className="block text-[16px] font-medium text-slate-900">{song.title}</span>
                   <span className="mt-0.5 block text-xs text-slate-600">{song.credit}</span>
                 </span>
                 <ChevronRight size={18} className="shrink-0 text-slate-500" aria-hidden="true" />
               </button>
             ) : (
               <div className="py-3">
-                <p className="text-[15px] font-medium text-slate-900">{song.title}</p>
+                <p className="text-[16px] font-medium text-slate-900">{song.title}</p>
                 <p className="mt-0.5 text-xs text-slate-600">{song.credit}</p>
               </div>
             )}

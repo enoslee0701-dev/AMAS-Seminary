@@ -66,7 +66,7 @@ const JournalView: React.FC = () => {
                 <div key={e.id} className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm relative">
                   <div className="flex items-start justify-between mb-2" style={{ gap: 8 }}>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-extrabold text-slate-900 leading-tight">{e.lessonTitle}</p>
+                      <p className="text-[14px] font-extrabold text-slate-900 leading-tight">{e.lessonTitle}</p>
                       <div className="flex items-center mt-1" style={{ gap: 6 }}>
                         <span className="text-[12px] font-black bg-gold-50 text-gold-800 px-1.5 py-0.5 rounded-full uppercase tracking-wider">{e.context}</span>
                         <span className="text-[12px] text-slate-500">{formatDate(e.savedAt)}</span>
@@ -75,7 +75,7 @@ const JournalView: React.FC = () => {
                     <button aria-label="删除" onClick={() => setConfirmDelete(e.id)} className="tap p-1.5 text-slate-300 hover:text-rose-700 transition rounded-full"><X size={14} /></button>
                   </div>
                   <p className="text-[12px] text-slate-500 italic leading-relaxed mb-2 border-l-2 border-slate-200 pl-2.5">{e.prompt}</p>
-                  <p className="text-[13px] text-slate-800 leading-relaxed whitespace-pre-wrap">{e.text}</p>
+                  <p className="text-[14px] text-slate-800 leading-relaxed whitespace-pre-wrap">{e.text}</p>
                 </div>
               ))}
             </div>
@@ -84,10 +84,10 @@ const JournalView: React.FC = () => {
 
         {confirmDelete && (
           <Dialog title="删除这条反思？" onClose={() => setConfirmDelete(null)}>
-            <p className="text-[15px] text-slate-700 mb-5">删除后无法恢复。</p>
+            <p className="text-[16px] text-slate-700 mb-5">删除后无法恢复。</p>
             <div className="grid grid-cols-2 gap-3">
-              <button type="button" onClick={() => setConfirmDelete(null)} className="min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[15px]">取消</button>
-              <button type="button" onClick={() => handleDelete(confirmDelete)} className="min-h-[48px] bg-rose-700 text-white rounded-xl font-bold text-[15px]">删除</button>
+              <button type="button" onClick={() => setConfirmDelete(null)} className="min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[16px]">取消</button>
+              <button type="button" onClick={() => handleDelete(confirmDelete)} className="min-h-[48px] bg-rose-700 text-white rounded-xl font-bold text-[16px]">删除</button>
             </div>
           </Dialog>
         )}

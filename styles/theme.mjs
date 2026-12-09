@@ -108,6 +108,9 @@ export function darkValue(name, role) {
   return t ? mix(c(500), DARK.card, t) : c(shade);
 }
 
+/** 全 App 只用这 6 种字号（px）：说明与标签 12、次要文字 14、正文与按钮 16、页面标题 18、大标题 24、启动页与大数字 30。 */
+export const FONT_SIZES = [12, 14, 16, 18, 24, 30];
+
 /* ── 生成 CSS 变量与 Tailwind 主题 ───────────────────────────────────────── */
 
 const channels = (hex) => hex2rgb(hex).join(' ');

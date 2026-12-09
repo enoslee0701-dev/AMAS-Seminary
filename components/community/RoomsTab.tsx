@@ -19,7 +19,7 @@ const RoomsTab: React.FC<Props> = ({ rooms, onJoin, onCreate }) => (
             <button type="button" className="w-full flex items-center gap-4 px-4 py-4 text-left active:bg-slate-50">
               <room.icon size={24} className={`${room.color} shrink-0`} aria-hidden="true" />
               <span className="flex-1 min-w-0">
-                <span className="flex items-center gap-1.5 text-[17px] font-bold text-slate-900">
+                <span className="flex items-center gap-1.5 text-[16px] font-bold text-slate-900">
                   <span className="truncate">{room.label}</span>
                   {room.password && <Lock size={13} className="text-slate-500 shrink-0" aria-label="有密码" />}
                 </span>

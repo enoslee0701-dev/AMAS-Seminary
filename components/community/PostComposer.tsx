@@ -75,8 +75,8 @@ const PostComposer: React.FC<{
               >
                 <img src={c.thumbnail} alt="" className="w-12 h-12 rounded-lg object-cover bg-slate-200 shrink-0" />
                 <span className="flex-1 min-w-0">
-                  <span className="block text-[15px] font-bold text-slate-900 truncate">{c.title}</span>
-                  <span className="block text-[13px] text-slate-600">{c.instructor}</span>
+                  <span className="block text-[16px] font-bold text-slate-900 truncate">{c.title}</span>
+                  <span className="block text-[14px] text-slate-600">{c.instructor}</span>
                 </span>
                 {course?.id === c.id && <Check size={18} aria-hidden="true" className="text-navy-900 shrink-0" />}
               </button>
@@ -98,7 +98,7 @@ const PostComposer: React.FC<{
           type="button"
           disabled={empty}
           onClick={() => onPost(text, images, course?.id)}
-          className="w-full min-h-[48px] rounded-xl bg-navy-900 text-white font-bold text-[15px] disabled:bg-slate-200 disabled:text-slate-600"
+          className="w-full min-h-[48px] rounded-xl bg-navy-900 text-white font-bold text-[16px] disabled:bg-slate-200 disabled:text-slate-600"
         >
           发布
         </button>
@@ -134,13 +134,13 @@ const PostComposer: React.FC<{
         )}
       </div>
       <input ref={fileRef} type="file" aria-label="选择图片" className="hidden" accept="image/png,image/jpeg,image/webp,image/gif" multiple onChange={addImages} />
-      {imageNote && <p role="status" className="text-[13px] text-amber-800 leading-relaxed mb-4">{imageNote}</p>}
+      {imageNote && <p role="status" className="text-[14px] text-amber-800 leading-relaxed mb-4">{imageNote}</p>}
 
       {courses.length > 0 && (
-        <button type="button" onClick={() => setPicking(true)} className="w-full min-h-[52px] flex items-center gap-3 border-y border-slate-200 text-left text-[15px] text-slate-900 active:bg-slate-50">
+        <button type="button" onClick={() => setPicking(true)} className="w-full min-h-[52px] flex items-center gap-3 border-y border-slate-200 text-left text-[16px] text-slate-900 active:bg-slate-50">
           <BookOpen size={20} strokeWidth={1.5} aria-hidden="true" />
           <span className="flex-1">关联课程</span>
-          <span className="max-w-[160px] truncate text-[13px] text-slate-600">{course ? course.title : '可选'}</span>
+          <span className="max-w-[160px] truncate text-[14px] text-slate-600">{course ? course.title : '可选'}</span>
           <ChevronRight size={16} aria-hidden="true" className="text-slate-400" />
         </button>
       )}

@@ -29,7 +29,7 @@ const DeepDiveBlock: React.FC<{ dive: PTDeepDive }> = ({ dive }) => {
       {open && (
         <div className="mt-3 rounded-xl bg-amber-50/50 border border-amber-100 p-4 animate-fade-in">
           <p className="text-[12px] font-black tracking-widest text-amber-700 uppercase mb-2">{dive.title}</p>
-          <p className="text-[13px] text-slate-700 leading-relaxed whitespace-pre-wrap">{dive.content}</p>
+          <p className="text-[14px] text-slate-700 leading-relaxed whitespace-pre-wrap">{dive.content}</p>
           {dive.sources && dive.sources.length > 0 && (
             <div className="mt-3 pt-3 border-t border-amber-100">
               <p className="text-[12px] font-black tracking-widest text-amber-700 uppercase mb-1.5">参考来源</p>

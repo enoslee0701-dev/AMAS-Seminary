@@ -26,18 +26,18 @@ const PrayerReportsDialog: React.FC<{ roomId: string; onClose: () => void; onCha
 
   return (
     <Dialog title="收到的举报" placement="sheet" onClose={onClose}>
-      {problem && <p role="alert" className="pb-3 text-[15px] text-rose-800 leading-relaxed">{problem}</p>}
-      {!reports && !problem && <p role="status" className="py-4 text-[15px] text-slate-600">正在读取…</p>}
-      {reports?.length === 0 && <p className="py-4 text-[15px] text-slate-600">没有收到举报。</p>}
+      {problem && <p role="alert" className="pb-3 text-[16px] text-rose-800 leading-relaxed">{problem}</p>}
+      {!reports && !problem && <p role="status" className="py-4 text-[16px] text-slate-600">正在读取…</p>}
+      {reports?.length === 0 && <p className="py-4 text-[16px] text-slate-600">没有收到举报。</p>}
       <ul className="divide-y divide-slate-200">
         {reports?.map(r => (
           <li key={r.id} className="py-3 flex items-start gap-3">
             <div className="flex-1 min-w-0">
-              <p className="text-[15px] text-slate-900 leading-relaxed break-words">{r.excerpt}</p>
-              <p className="mt-1 text-[13px] text-slate-600">{REPORT_REASON_LABEL[r.reason]}{r.hidden && ' · 已隐藏'}</p>
+              <p className="text-[16px] text-slate-900 leading-relaxed break-words">{r.excerpt}</p>
+              <p className="mt-1 text-[14px] text-slate-600">{REPORT_REASON_LABEL[r.reason]}{r.hidden && ' · 已隐藏'}</p>
             </div>
             <button type="button" disabled={busy === r.shareId} onClick={() => void toggle(r)}
-              className="shrink-0 min-h-[44px] px-4 rounded-xl border border-slate-300 text-[15px] font-bold text-slate-800 disabled:opacity-60">
+              className="shrink-0 min-h-[44px] px-4 rounded-xl border border-slate-300 text-[16px] font-bold text-slate-800 disabled:opacity-60">
               {r.hidden ? '恢复' : '隐藏'}
             </button>
           </li>

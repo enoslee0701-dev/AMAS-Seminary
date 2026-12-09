@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { FONT_SIZES } from '../../styles/theme.mjs';
 
 /**
  * 弹窗只有一套外壳（docs/design/design-standard.md）。
@@ -63,6 +64,55 @@ describe('设计规范', () => {
         if (/gradient\(/.test(line) && /backgroundClip|bg-clip-text/.test(near) && /var\(--(bg|fg|bd)-/.test(line)) {
           bad.push(`${path.relative(ROOT, f)}:${i + 1}`);
         }
+      });
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('字号只用规范里的 6 种', () => {
+    const ok = new Set(FONT_SIZES.map(String));
+    const okClass = new Set(['xs', 'sm', 'base', 'lg', '2xl', '3xl']); // 12 14 16 18 24 30
+    const bad: string[] = [];
+    const sources = [...files(path.join(ROOT, 'components')), path.join(ROOT, 'App.tsx')];
+    const tsFiles = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+      e.isDirectory() ? tsFiles(path.join(dir, e.name)) : /\.ts$/.test(e.name) ? [path.join(dir, e.name)] : []);
+    sources.push(...tsFiles(path.join(ROOT, 'components')));
+    for (const f of sources) {
+      fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+        const code = line.replace(/\/\/.*$/, '').replace(/^\s*\*.*$/, '');
+        const at = `${path.relative(ROOT, f)}:${i + 1}`;
+        for (const m of code.matchAll(/(?<![\w-])text-\[([0-9.]+)px\]/g)) if (!ok.has(m[1])) bad.push(`${at}  text-[${m[1]}px]`);
+        for (const m of code.matchAll(/(?<![\w-])text-(xs|sm|base|lg|xl|[2-9]xl)(?![\w-])/g)) if (!okClass.has(m[1])) bad.push(`${at}  text-${m[1]}`);
+        for (const m of code.matchAll(/fontSize:\s*['"`]?([0-9.]+)(px)?['"`]?(?![0-9.]|\s*[*+\-/])/g)) if (!ok.has(m[1])) bad.push(`${at}  fontSize ${m[1]}`);
+        if (/fontSize:\s*['"`]clamp\(/.test(code)) bad.push(`${at}  clamp()`);
+      });
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('同一件事全 App 一个说法', () => {
+    // 不用的说法 → 统一用的说法
+    const WORDING: Record<string, string> = { '退出神学院平台': '退出登录' };
+    const bad: string[] = [];
+    for (const f of [...files(path.join(ROOT, 'components')), path.join(ROOT, 'App.tsx')]) {
+      fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+        for (const [no, yes] of Object.entries(WORDING)) {
+          if (line.includes(no)) bad.push(`${path.relative(ROOT, f)}:${i + 1}  「${no}」应为「${yes}」`);
+        }
+      });
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('圆角只用规范里的几种：4 / 8 / 12 / 16 / 24、胶囊、圆', () => {
+    const ok = new Set(['0', '4', '8', '12', '16', '24', '99', '999', '9999']);
+    const bad: string[] = [];
+    for (const f of [...files(path.join(ROOT, 'components')), path.join(ROOT, 'App.tsx')]) {
+      fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+        const code = line.replace(/\/\/.*$/, '').replace(/^\s*\*.*$/, '');
+        const at = `${path.relative(ROOT, f)}:${i + 1}`;
+        for (const m of code.matchAll(/(?<![\w-])rounded(?:-(?:t|b|l|r|tl|tr|bl|br))?-(md|sm|\[[^\]]+\])(?![\w-])/g)) bad.push(`${at}  ${m[0]}`);
+        for (const m of code.matchAll(/border(?:TopLeft|TopRight|BottomLeft|BottomRight)?Radius:\s*([0-9.]+)(?![0-9.%a-z])(?!\s*[*+\-/])/g)) if (!ok.has(m[1])) bad.push(`${at}  radius ${m[1]}`);
       });
     }
     expect(bad).toEqual([]);

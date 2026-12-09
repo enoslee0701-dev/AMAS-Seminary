@@ -638,11 +638,11 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
                 <div className="flex bg-slate-100 p-0.5 rounded-lg text-[12px] font-bold">
                   <button
                     onClick={() => handleLanguageChange('zh-CN')}
-                    className={`px-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md transition-colors ${currentLang === 'zh-CN' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600'}`}
+                    className={`px-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors ${currentLang === 'zh-CN' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600'}`}
                   >中文</button>
                   <button
                     onClick={() => handleLanguageChange('en')}
-                    className={`px-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md transition-colors ${currentLang === 'en' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600'}`}
+                    className={`px-4 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors ${currentLang === 'en' ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600'}`}
                   >English</button>
                 </div>
               </div>
@@ -751,7 +751,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
          {settingsPanel === 'about' && (
            <div className="space-y-3 text-sm text-slate-700">
              <div className="flex items-center mb-2">
-               <div className="w-12 h-12 rounded-2xl bg-navy-900 flex items-center justify-center text-gold-300 font-serif font-bold text-xl mr-3">A</div>
+               <div className="w-12 h-12 rounded-2xl bg-navy-900 flex items-center justify-center text-gold-300 font-serif font-bold text-lg mr-3">A</div>
                <div>
                  <p className="font-bold text-slate-900">{SCHOOL.name}</p>
                  <p className="text-xs text-slate-600">{SCHOOL.nameEn}</p>
@@ -776,7 +776,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
       <Toast message={pushToast} />
 
       {/* Header — role-aware identity */}
-      <div className="relative bg-slate-900 rounded-b-[2rem] overflow-hidden" style={{ paddingTop: 'var(--safe-top)', paddingBottom: 48 }}>
+      <div className="relative bg-slate-900 rounded-b-3xl overflow-hidden" style={{ paddingTop: 'var(--safe-top)', paddingBottom: 48 }}>
         <div className="absolute inset-0 bg-gradient-to-b from-navy-900/40 to-transparent"></div>
 
         <button
@@ -806,9 +806,9 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
           <div className="text-white min-w-0">
             <h2 className="text-2xl font-bold tracking-tight truncate">{user.name}</h2>
             <div className="mt-1.5 flex items-center flex-wrap gap-1.5">
-              <span className={`inline-flex items-center px-2 py-0.5 rounded-md border text-[12px] font-bold ${role.accent}`}>{role.label}</span>
+              <span className={`inline-flex items-center px-2 py-0.5 rounded-lg border text-[12px] font-bold ${role.accent}`}>{role.label}</span>
               {user.degree && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-[12px] font-bold text-white/80">{user.degree}</span>
+                <span className="inline-flex items-center px-2 py-0.5 rounded-lg bg-white/10 border border-white/15 text-[12px] font-bold text-white/80">{user.degree}</span>
               )}
             </div>
             {user.studentId && <p className="text-[12px] text-white/50 mt-1.5">学号 {user.studentId}</p>}
@@ -1026,7 +1026,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({ favoriteCourseIds = [], onLog
           className="w-full bg-rose-50 text-rose-700 py-4 rounded-2xl font-bold text-sm border border-rose-100 hover:bg-rose-100 transition-colors active:scale-[0.98] flex items-center justify-center space-x-2"
         >
           <LogOut size={18} />
-          <span>退出神学院平台</span>
+          <span>退出登录</span>
         </button>
       </div>
     </div>

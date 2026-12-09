@@ -79,7 +79,7 @@ const OnboardingView: React.FC = () => {
             <div className="w-20 h-20 rounded-full bg-gold-300 flex items-center justify-center mx-auto mb-6 shadow-2xl">
               <Sparkles size={36} className="text-navy-900" />
             </div>
-            <h1 className="text-[26px] font-black mb-3 tracking-tight leading-tight">欢迎来到口袋神学</h1>
+            <h1 className="text-[24px] font-black mb-3 tracking-tight leading-tight">欢迎来到口袋神学</h1>
             <p className="text-[14px] text-white/75 leading-relaxed mb-8 max-w-xs mx-auto">花 30 秒回答 3 个简单问题，我们为你定制一条适合的起步路线。</p>
             <button onClick={() => setStep(1)} className="bg-gold-300 text-navy-900 rounded-full font-black px-8 py-3.5 text-[14px] active:scale-95 transition flex items-center mx-auto" style={{ gap: 6 }}>
               开始 <ChevronRight size={16} strokeWidth={3} />
@@ -92,7 +92,7 @@ const OnboardingView: React.FC = () => {
         {step === 1 && (
           <div className="animate-fade-in">
             <p className="text-[12px] font-black tracking-widest text-gold-300 uppercase mb-2">问题 1 / 3</p>
-            <h2 className="text-[22px] font-black mb-2 leading-tight">你目前的信仰状态是？</h2>
+            <h2 className="text-[24px] font-black mb-2 leading-tight">你目前的信仰状态是？</h2>
             <p className="text-[12px] text-white/60 mb-6">诚实选择最贴近你的，没有对错。</p>
             <div className="space-y-2.5">
               {stageOptions.map(opt => (
@@ -117,7 +117,7 @@ const OnboardingView: React.FC = () => {
         {step === 2 && (
           <div className="animate-fade-in">
             <p className="text-[12px] font-black tracking-widest text-gold-300 uppercase mb-2">问题 2 / 3</p>
-            <h2 className="text-[22px] font-black mb-2 leading-tight">你愿意每天投入多少时间？</h2>
+            <h2 className="text-[24px] font-black mb-2 leading-tight">你愿意每天投入多少时间？</h2>
             <p className="text-[12px] text-white/60 mb-6">小而稳，胜过大而稀。</p>
             <div className="space-y-2.5">
               {timeOptions.map(opt => (
@@ -143,7 +143,7 @@ const OnboardingView: React.FC = () => {
         {step === 3 && (
           <div className="animate-fade-in">
             <p className="text-[12px] font-black tracking-widest text-gold-300 uppercase mb-2">问题 3 / 3</p>
-            <h2 className="text-[22px] font-black mb-2 leading-tight">你的教会背景？</h2>
+            <h2 className="text-[24px] font-black mb-2 leading-tight">你的教会背景？</h2>
             <p className="text-[12px] text-white/60 mb-6">用于推荐适合你的传统路线。可以选「不确定」。</p>
             <div className="space-y-2">
               {tradOptions.map(opt => (
@@ -157,7 +157,7 @@ const OnboardingView: React.FC = () => {
                     color: tradId === opt.value ? 'rgb(var(--fg-navy-900))' : 'rgb(var(--fg-white))',
                   }}
                 >
-                  <p className="text-[13px] font-black leading-tight">{opt.label}</p>
+                  <p className="text-[14px] font-black leading-tight">{opt.label}</p>
                   <p className="text-[12px] mt-0.5 opacity-80">{opt.desc}</p>
                 </button>
               ))}
@@ -172,23 +172,23 @@ const OnboardingView: React.FC = () => {
               <Check size={42} className="text-navy-900" strokeWidth={3.5} />
             </div>
             <p className="text-[12px] font-black tracking-widest text-gold-300 uppercase mb-2">为你推荐</p>
-            <h2 className="text-[26px] font-black mb-2 leading-tight">{recLevel?.id} · {recLevel?.title}</h2>
-            <p className="text-[13px] text-white/70 mb-1">「{recLevel?.friendlyTitle}」</p>
+            <h2 className="text-[24px] font-black mb-2 leading-tight">{recLevel?.id} · {recLevel?.title}</h2>
+            <p className="text-[14px] text-white/70 mb-1">「{recLevel?.friendlyTitle}」</p>
             <p className="text-[12px] text-white/60 mb-6 max-w-xs mx-auto leading-relaxed">{recLevel?.description}</p>
 
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 mb-6 max-w-xs mx-auto border border-white/10">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[12px] text-white/70">每日目标</span>
-                <span className="text-[13px] font-black text-gold-300">{time} 分钟</span>
+                <span className="text-[14px] font-black text-gold-300">{time} 分钟</span>
               </div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[12px] text-white/70">起始等级</span>
-                <span className="text-[13px] font-black">{recLevel?.id}</span>
+                <span className="text-[14px] font-black">{recLevel?.id}</span>
               </div>
               {recTrad && (
                 <div className="flex items-center justify-between">
                   <span className="text-[12px] text-white/70">关注传统</span>
-                  <span className="text-[13px] font-black">{recTrad.name}</span>
+                  <span className="text-[14px] font-black">{recTrad.name}</span>
                 </div>
               )}
             </div>

@@ -11,7 +11,7 @@ const SharedRoomCard: React.FC<{ room: Room; onJoin: (room: Room) => void }> = (
   >
     <room.icon size={22} className={`${room.color} shrink-0`} aria-hidden="true" />
     <span className="flex-1 min-w-0">
-      <span className="block text-[15px] font-bold text-slate-900 truncate">
+      <span className="block text-[16px] font-bold text-slate-900 truncate">
         {room.label}{room.locked && <Lock size={12} className="inline ml-1.5 text-slate-500" aria-label="有密码" />}
       </span>
       <span className="block text-xs text-slate-600 truncate mt-0.5">{room.desc}</span>

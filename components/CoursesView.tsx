@@ -378,17 +378,17 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
 
       {enrollPrompt && (
         <Dialog title="这门课需要报名入学" onClose={() => setEnrollPrompt(null)}>
-          <p className="text-[15px] font-bold text-slate-900">{enrollPrompt.title}</p>
-          <p className="text-[13px] text-slate-600 mb-3">{enrollPrompt.instructor} · {enrollPrompt.category}</p>
+          <p className="text-[16px] font-bold text-slate-900">{enrollPrompt.title}</p>
+          <p className="text-[14px] text-slate-600 mb-3">{enrollPrompt.instructor} · {enrollPrompt.category}</p>
           {/* 照实说：课程这边没有任何报名通道，这里不能替他提交。 */}
-          <p className="text-[15px] text-slate-700 leading-relaxed mb-5">
+          <p className="text-[16px] text-slate-700 leading-relaxed mb-5">
             学位课程报名入学之后才开放学习。这里<b>不能</b>替你提交报名，
             报名入口在「了解学校 → 入学和毕业 → <b>入学申请表</b>」。
           </p>
           <div className="flex gap-3">
-            <button type="button" onClick={() => setEnrollPrompt(null)} className="flex-1 min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[15px]">知道了</button>
+            <button type="button" onClick={() => setEnrollPrompt(null)} className="flex-1 min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[16px]">知道了</button>
             {onOpenAdmission && (
-              <button type="button" onClick={handleGoAdmission} className="flex-1 min-h-[48px] bg-navy-900 text-white rounded-xl font-bold text-[15px]">去填入学申请表</button>
+              <button type="button" onClick={handleGoAdmission} className="flex-1 min-h-[48px] bg-navy-900 text-white rounded-xl font-bold text-[16px]">去填入学申请表</button>
             )}
           </div>
         </Dialog>
@@ -710,7 +710,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                 <div className="w-8 h-8 rounded-lg bg-navy-900 flex items-center justify-center">
                   <GraduationCap size={16} color="rgb(var(--fg-gold-300))" strokeWidth={2.4} />
                 </div>
-                <h1 className="text-[20px] font-extrabold text-slate-900 tracking-tight">学习中心</h1>
+                <h1 className="text-[18px] font-extrabold text-slate-900 tracking-tight">学习中心</h1>
               </div>
               <div className="flex items-center" style={{ gap: 8 }}>
                 <button
@@ -746,7 +746,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
               <div
                 className="keep-colors relative overflow-hidden"
                 style={{
-                  borderRadius: 18,
+                  borderRadius: 16,
                   background: 'linear-gradient(135deg,rgb(var(--bg-navy-900)) 0%,rgb(var(--bg-navy-700)) 60%,rgb(var(--bg-navy-600)) 100%)',
                   minHeight: 168,
                 }}
@@ -769,7 +769,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                   }}
                 />
                 <div className="relative z-10 px-5 pt-5 pb-5">
-                  <h2 className="text-white font-extrabold tracking-tight" style={{ fontSize: 20, lineHeight: '26px' }}>
+                  <h2 className="text-white font-extrabold tracking-tight" style={{ fontSize: 18, lineHeight: '26px' }}>
                     定制化神学
                   </h2>
                   <p className="text-white/75 mt-2" style={{ fontSize: 12, lineHeight: '18px', maxWidth: '60%' }}>
@@ -793,7 +793,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
             <section id="academic-tracks" className="px-4 mt-4 scroll-mt-24">
               <div className="flex items-end justify-between mb-2.5">
                 <div>
-                  <h3 className="text-[15px] font-bold text-slate-900">学位轨道</h3>
+                  <h3 className="text-[16px] font-bold text-slate-900">学位轨道</h3>
                   <p className="text-[12px] text-slate-500 mt-0.5">按培养层级选择适合你的课程</p>
                 </div>
                 {activeLevel !== '全部' && (
@@ -817,7 +817,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                       className="relative overflow-hidden text-left active:scale-[0.98] transition"
                       style={{
                         background: tr.baseColor,
-                        borderRadius: 18,
+                        borderRadius: 16,
                         minHeight: 152,
                         boxShadow: active
                           ? '0 10px 24px rgb(var(--c-slate-900) / .18), 0 0 0 2px rgb(var(--c-gold-300)) inset'
@@ -882,7 +882,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                         <div className="mt-3" style={{ maxWidth: '62%' }}>
                           <div
                             className="font-black tracking-tight"
-                            style={{ fontSize: 17, lineHeight: '20px', color: tr.titleColor }}
+                            style={{ fontSize: 16, lineHeight: '20px', color: tr.titleColor }}
                           >
                             {tr.label}
                           </div>
@@ -937,7 +937,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
             {inProgress && (
               <section className="px-4 mt-4">
                 <div className="flex items-end justify-between mb-2.5">
-                  <h3 className="text-[15px] font-bold text-slate-900">我的学习进度</h3>
+                  <h3 className="text-[16px] font-bold text-slate-900">我的学习进度</h3>
                   <button
                     className="text-[12px] text-navy-900 font-semibold flex items-center"
                     onClick={() => onCourseClick?.(inProgress.id)}
@@ -987,7 +987,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                   <button
                     onClick={() => setActiveLevel('全部')}
                     className="flex items-center text-navy-900 font-semibold mb-3 active:scale-95 transition"
-                    style={{ fontSize: 15, height: 28 }}
+                    style={{ fontSize: 16, height: 28 }}
                   >
                     <ArrowLeft size={18} className="mr-1.5" strokeWidth={2.4} /> 返回学习中心
                   </button>
@@ -1033,7 +1033,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                           <Icon size={16} color="rgb(var(--fg-white))" strokeWidth={2.4} />
                         </div>
                         <div className="min-w-0">
-                          <div className="font-extrabold tracking-tight leading-none" style={{ fontSize: 17, color: tr.titleColor }}>
+                          <div className="font-extrabold tracking-tight leading-none" style={{ fontSize: 16, color: tr.titleColor }}>
                             {tr.label}
                           </div>
                           <div className="font-semibold tracking-wider" style={{ fontSize: 12, color: tr.subColor, marginTop: 4 }}>
@@ -1100,7 +1100,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
             <section className="px-4 mt-6">
               {/* 标题行与卡片之间留 16px：「查看全部」的热区伪元素要往下扩才够 44（C-011） */}
               <div className="flex items-end justify-between mb-4">
-                <h3 className="text-[15px] font-bold text-slate-900">
+                <h3 className="text-[16px] font-bold text-slate-900">
                   {myCoursesOnly ? '我的课程' : (activeLevel === '全部' ? '精选课程' : '全部课程')}
                 </h3>
                 {/* 截断了就得说清还有多少、并且真的能看到。 */}
@@ -1161,7 +1161,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             <div className="flex items-start" style={{ gap: 8 }}>
                               <h4
                                 className="font-bold text-slate-900 line-clamp-1 tracking-tight flex-1 min-w-0"
-                                style={{ fontSize: 15, lineHeight: '18px' }}
+                                style={{ fontSize: 16, lineHeight: '18px' }}
                               >
                                 {course.title}
                               </h4>
@@ -1200,7 +1200,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                               <span
                                 className="font-semibold"
                                 style={{
-                                  fontSize: 12, padding: '2px 7px', borderRadius: 6,
+                                  fontSize: 12, padding: '2px 7px', borderRadius: 8,
                                   backgroundColor: tone.tagBg, color: tone.tagText,
                                   lineHeight: '14px',
                                 }}
@@ -1210,7 +1210,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                               <span
                                 className="font-semibold"
                                 style={{
-                                  fontSize: 12, padding: '2px 7px', borderRadius: 6,
+                                  fontSize: 12, padding: '2px 7px', borderRadius: 8,
                                   backgroundColor: 'rgb(var(--bg-slate-100))', color: 'rgb(var(--fg-slate-600))',
                                   lineHeight: '14px',
                                 }}
@@ -1220,7 +1220,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                               <span
                                 className="font-semibold"
                                 style={{
-                                  fontSize: 12, padding: '2px 7px', borderRadius: 6,
+                                  fontSize: 12, padding: '2px 7px', borderRadius: 8,
                                   backgroundColor: 'rgb(var(--bg-slate-100))', color: 'rgb(var(--fg-slate-600))',
                                   lineHeight: '14px',
                                 }}

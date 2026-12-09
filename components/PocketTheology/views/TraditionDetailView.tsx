@@ -45,7 +45,7 @@ const TraditionDetailView: React.FC<{ traditionId: string }> = ({ traditionId })
                   {isCompleted ? <Check size={14} strokeWidth={3} /> : isPlayable ? <span className="text-[12px] font-black">{l.order}</span> : <Lock size={12} />}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-bold text-slate-900 truncate">{l.title}</p>
+                  <p className="text-[14px] font-bold text-slate-900 truncate">{l.title}</p>
                   <p className="text-[12px] text-slate-500 mt-0.5">{l.estimatedMinutes} 分钟 · +{l.xpReward} XP {!isPlayable && '· 敬请期待'}</p>
                 </div>
                 {isPlayable && <ChevronRight size={14} className="text-slate-300 flex-shrink-0" />}

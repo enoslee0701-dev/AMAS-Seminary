@@ -85,7 +85,7 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <Headset size={19} color="rgb(var(--fg-gold-300))" strokeWidth={2} />
         </div>
         <div className="flex-1 min-w-0" style={{ marginLeft: 10 }}>
-          <p className="text-white font-bold" style={{ fontSize: 15, margin: 0, lineHeight: '20px' }}>AMAS 智能客服</p>
+          <p className="text-white font-bold" style={{ fontSize: 16, margin: 0, lineHeight: '20px' }}>AMAS 智能客服</p>
           <p style={{ fontSize: 12, margin: 0, color: 'rgb(var(--fg-gold-300) / .9)', lineHeight: '14px' }}>
             招生与学务咨询
           </p>
@@ -104,7 +104,7 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               style={{
                 padding: '10px 13px',
                 borderRadius: m.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
-                fontSize: 13.5, lineHeight: '21px',
+                fontSize: 14, lineHeight: '21px',
                 ...(m.role === 'user'
                   ? { background: 'rgb(var(--bg-navy-900))', color: 'rgb(var(--fg-white))' }
                   : { background: 'rgb(var(--bg-white))', color: 'rgb(var(--fg-slate-800))', border: '1px solid rgb(var(--bd-stone-200))', boxShadow: '0 1px 3px rgb(var(--c-slate-900) / .05)' }),

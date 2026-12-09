@@ -72,7 +72,7 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
         >
           <div className="flex items-center" style={{ gap: 8, marginBottom: 6 }}>
             <Sparkles size={16} color="rgb(var(--fg-gold-500))" />
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>
               免费试听，从这里开始
             </h3>
           </div>
@@ -110,13 +110,13 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
 
               {/* Info */}
               <div className="flex-1 min-w-0">
-                <h4 className="truncate" style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>
+                <h4 className="truncate" style={{ margin: 0, fontSize: 14, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>
                   {course.title}
                 </h4>
                 <div className="flex items-center flex-wrap" style={{ gap: 5, marginTop: 5 }}>
                   <span
                     style={{
-                      fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 6,
+                      fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 8,
                       backgroundColor: 'rgb(var(--bg-emerald-100))', color: 'rgb(var(--fg-emerald-700))',
                     }}
                   >
@@ -124,7 +124,7 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
                   </span>
                   <span
                     style={{
-                      fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 6,
+                      fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 8,
                       backgroundColor: 'rgb(var(--bg-slate-100))', color: 'rgb(var(--fg-slate-600))',
                     }}
                   >

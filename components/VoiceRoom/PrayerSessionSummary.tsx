@@ -103,7 +103,7 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
         {state === 'loading' && <Skeleton />}
 
         {state === 'error' && (
-          <p className="text-[13px] text-center mt-16 leading-relaxed" style={{ color: PT.muted }}>
+          <p className="text-[14px] text-center mt-16 leading-relaxed" style={{ color: PT.muted }}>
             没能取到这场祷告会的纪要。<br />请稍后再试。
           </p>
         )}
@@ -112,10 +112,10 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
           <>
             {/* ---- 抬头：只放确凿的事实 ---- */}
             <section className="px-1 mb-5">
-              <h3 className="font-bold text-[19px] leading-snug" style={{ color: PT.navy }}>
+              <h3 className="font-bold text-[18px] leading-snug" style={{ color: PT.navy }}>
                 {data.session.title || '祷告会'}
               </h3>
-              <p className="text-[12.5px] mt-1.5" style={{ color: PT.muted }}>
+              <p className="text-[12px] mt-1.5" style={{ color: PT.muted }}>
                 {formatSessionDate(data.session.startedAt, data.serverNow) ?? '时间未记录'}
               </p>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3">
@@ -141,9 +141,9 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
                       {idx + 1}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-[14.5px] leading-snug" style={{ color: PT.navy }}>{j.title}</p>
+                      <p className="font-semibold text-[14px] leading-snug" style={{ color: PT.navy }}>{j.title}</p>
                       {j.description && (
-                        <p className="text-[12.5px] mt-1 leading-relaxed" style={{ color: PT.body }}>{j.description}</p>
+                        <p className="text-[12px] mt-1 leading-relaxed" style={{ color: PT.body }}>{j.description}</p>
                       )}
                       {j.scriptureRef && (
                         <p className="flex items-center gap-1.5 text-[12px] mt-1.5" style={{ color: PT.sage }}>
@@ -168,7 +168,7 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
                   {data.notVisited.map(n => (
                     <li key={n.itemId} className="flex items-start gap-2.5 py-1.5">
                       <span className="shrink-0 w-1 h-1 rounded-full mt-[9px]" style={{ background: PT.faintFill }} />
-                      <span className="text-[13.5px] leading-relaxed" style={{ color: PT.muted }}>{n.title}</span>
+                      <span className="text-[14px] leading-relaxed" style={{ color: PT.muted }}>{n.title}</span>
                     </li>
                   ))}
                 </ul>
@@ -231,11 +231,11 @@ const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => 
 );
 
 const Fact: React.FC<{ icon: React.ReactNode; text: string }> = ({ icon, text }) => (
-  <span className="flex items-center gap-1.5 text-[12.5px]" style={{ color: PT.body }}>{icon}{text}</span>
+  <span className="flex items-center gap-1.5 text-[12px]" style={{ color: PT.body }}>{icon}{text}</span>
 );
 
 const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="text-[13px] leading-relaxed mb-6 px-1" style={{ color: PT.muted }}>{children}</p>
+  <p className="text-[14px] leading-relaxed mb-6 px-1" style={{ color: PT.muted }}>{children}</p>
 );
 
 const Skeleton: React.FC = () => (

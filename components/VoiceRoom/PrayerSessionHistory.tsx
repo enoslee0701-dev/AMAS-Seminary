@@ -119,13 +119,13 @@ const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose 
           const copy = failureCopy(errorCode);
           return (
             <div role="status" className="text-center mt-16 px-6">
-              <p className="text-[13px] leading-relaxed" style={{ color: PT.muted }}>
+              <p className="text-[14px] leading-relaxed" style={{ color: PT.muted }}>
                 没能取到历史记录。<br />{copy.detail}
               </p>
               {copy.retry && (
                 <button
                   onClick={() => void load()}
-                  className="mt-4 px-5 rounded-full text-[13px] font-semibold active:scale-[.98] transition-transform"
+                  className="mt-4 px-5 rounded-full text-[14px] font-semibold active:scale-[.98] transition-transform"
                   style={{ minHeight: 44, background: PT.neutralWash, color: PT.body }}
                 >
                   重新加载
@@ -138,7 +138,7 @@ const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose 
         {state === 'ready' && entries.length === 0 && (
           <div className="text-center mt-20 px-6">
             <p className="text-[14px] font-semibold" style={{ color: PT.navy }}>还没有结束过的祷告会</p>
-            <p className="text-[12.5px] mt-2 leading-relaxed" style={{ color: PT.muted }}>
+            <p className="text-[12px] mt-2 leading-relaxed" style={{ color: PT.muted }}>
               祷告会结束后会自动留在这里，可以随时回来看看那天一同祷告了什么。
             </p>
           </div>
@@ -155,7 +155,7 @@ const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose 
                     style={prayerCard}
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="font-semibold text-[14.5px] truncate" style={{ color: PT.navy }}>
+                      <p className="font-semibold text-[14px] truncate" style={{ color: PT.navy }}>
                         {e.title || '祷告会'}
                       </p>
                       <p className="text-[12px] mt-1" style={{ color: PT.muted }}>
@@ -191,7 +191,7 @@ const PrayerSessionHistory: React.FC<Props> = ({ roomId, onOpenSummary, onClose 
               <button
                 onClick={() => void loadMore()}
                 disabled={loadingMore}
-                className="w-full mt-4 py-3 rounded-2xl text-[13px] font-semibold active:scale-[.98] transition-transform disabled:opacity-50"
+                className="w-full mt-4 py-3 rounded-2xl text-[14px] font-semibold active:scale-[.98] transition-transform disabled:opacity-50"
                 style={{ background: PT.neutralWash, color: PT.body }}
               >
                 {loadingMore ? '加载中…' : '加载更早的祷告会'}

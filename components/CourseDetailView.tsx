@@ -742,7 +742,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
         <Dialog title={reportSubmitted ? '举报还没有送出' : '举报该课程'} onClose={() => setReportModal(false)}>
           {!reportSubmitted ? (
             <>
-              <p className="text-[15px] text-slate-700 leading-relaxed mb-4">这个版本还没有接通受理通道，选择只会记在本机，教务处不会收到。</p>
+              <p className="text-[16px] text-slate-700 leading-relaxed mb-4">这个版本还没有接通受理通道，选择只会记在本机，教务处不会收到。</p>
               <div className="space-y-2 mb-5">
                 {['内容不准确或错误', '不当或冒犯性内容', '版权或盗用问题', '视频/资料无法打开', '其他问题'].map(r => (
                   <button
@@ -750,22 +750,22 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                     type="button"
                     aria-pressed={reportReason === r}
                     onClick={() => setReportReason(r)}
-                    className={`w-full min-h-[48px] text-left px-4 rounded-xl border text-[15px] ${reportReason === r ? 'border-navy-900 bg-blue-50 font-bold text-navy-900' : 'border-slate-300 text-slate-800'}`}
+                    className={`w-full min-h-[48px] text-left px-4 rounded-xl border text-[16px] ${reportReason === r ? 'border-navy-900 bg-blue-50 font-bold text-navy-900' : 'border-slate-300 text-slate-800'}`}
                   >{r}</button>
                 ))}
               </div>
               <div className="flex gap-3">
-                <button type="button" onClick={() => setReportModal(false)} className="flex-1 min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[15px]">取消</button>
-                <button type="button" onClick={submitReport} disabled={!reportReason} className="flex-1 min-h-[48px] bg-rose-700 text-white rounded-xl font-bold text-[15px] disabled:bg-slate-200 disabled:text-slate-600">提交举报</button>
+                <button type="button" onClick={() => setReportModal(false)} className="flex-1 min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[16px]">取消</button>
+                <button type="button" onClick={submitReport} disabled={!reportReason} className="flex-1 min-h-[48px] bg-rose-700 text-white rounded-xl font-bold text-[16px] disabled:bg-slate-200 disabled:text-slate-600">提交举报</button>
               </div>
             </>
           ) : (
             <>
-              <p className="text-[15px] text-slate-700 leading-relaxed mb-5">
+              <p className="text-[16px] text-slate-700 leading-relaxed mb-5">
                 这个版本还没有接通课程举报的受理通道，你选的原因{reportSaved ? '只记在了这台设备上' : '没能记下来'}，教务处不会收到。
                 如果需要尽快处理，请直接联系教务处，不要等这里。
               </p>
-              <button type="button" onClick={() => setReportModal(false)} className="w-full min-h-[48px] bg-navy-900 text-white rounded-xl text-[15px] font-bold">关闭</button>
+              <button type="button" onClick={() => setReportModal(false)} className="w-full min-h-[48px] bg-navy-900 text-white rounded-xl text-[16px] font-bold">关闭</button>
             </>
           )}
         </Dialog>
@@ -809,7 +809,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
          <div className="mb-3">
             {/* Updated Title Layout: Title then Badge */}
             <div className="flex items-center flex-wrap gap-2">
-               <h2 className="text-xl font-bold text-slate-900 leading-tight">{course.title}</h2>
+               <h2 className="text-lg font-bold text-slate-900 leading-tight">{course.title}</h2>
                <span className="text-[12px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100 whitespace-nowrap align-middle">{course.category}</span>
             </div>
          </div>

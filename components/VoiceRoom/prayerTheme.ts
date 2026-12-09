@@ -55,13 +55,13 @@ export const PT = {
 /** 白卡：圆角 18–22，阴影极浅。祷告室只有两处配用它。 */
 export const prayerCard: React.CSSProperties = {
   background: PT.card,
-  borderRadius: 20,
+  borderRadius: 16,
   boxShadow: '0 1px 2px rgb(var(--c-navy-900) / .04), 0 6px 18px rgb(var(--c-navy-900) / .05)',
 };
 
 /** 辅助内容：不给卡，只给一条极浅的分隔或完全裸露在背景上。 */
 export const prayerSection: React.CSSProperties = {
-  borderRadius: 18,
+  borderRadius: 16,
 };
 
 /** 共用弹窗的主题变体。default 保持原深色，prayer 走浅色。 */

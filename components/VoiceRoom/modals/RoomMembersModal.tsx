@@ -44,7 +44,7 @@ const RoomMembersModal: React.FC<Props> = ({ members, meId, onClose, onPick }) =
                 className="w-full flex items-center gap-3 py-2.5 min-h-[56px] text-left"
               >
                 <img src={avatar} alt="" className="w-10 h-10 rounded-squircle object-cover bg-slate-100" />
-                <span className="flex-1 min-w-0 truncate text-[15px] font-medium text-slate-900">
+                <span className="flex-1 min-w-0 truncate text-[16px] font-medium text-slate-900">
                   <bdi dir="auto">{m.name}</bdi>{m.userId === meId ? '（我）' : ''}
                 </span>
                 {m.role === 'host' && <span className="text-xs text-amber-700">房主</span>}

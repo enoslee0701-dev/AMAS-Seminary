@@ -56,7 +56,7 @@ const PrayerBottomSheet: React.FC<Props> = ({ open, onClose, onSubmit, disabled,
       <div className={`relative ${MODAL_WIDTH} w-full animate-slide-up`}
         style={{
           background: PT.card,
-          borderTopLeftRadius: 22, borderTopRightRadius: 22,
+          borderTopLeftRadius: 24, borderTopRightRadius: 24,
           boxShadow: '0 -8px 32px rgb(var(--c-navy-900) / .16)',
           paddingBottom: 'calc(env(safe-area-inset-bottom) + 14px)',
         }}>
@@ -77,7 +77,7 @@ const PrayerBottomSheet: React.FC<Props> = ({ open, onClose, onSubmit, disabled,
             autoFocus
             disabled={disabled}
             placeholder={disabled ? (disabledHint ?? '暂时无法发布') : '写下需要代祷的事…'}
-            className="w-full rounded-2xl px-4 py-3 text-[13.5px] outline-none resize-none disabled:opacity-50"
+            className="w-full rounded-2xl px-4 py-3 text-[14px] outline-none resize-none disabled:opacity-50"
             style={{ background: PT.neutralWash, color: PT.navy, lineHeight: 1.8 }}
           />
           <div className="flex items-center mt-3">
@@ -106,12 +106,12 @@ const PrayerBottomSheet: React.FC<Props> = ({ open, onClose, onSubmit, disabled,
 
           <div className="flex items-center gap-2.5 mt-4">
             <button onClick={onClose}
-              className="flex-1 h-11 rounded-full text-[13px] font-medium active:scale-[.98] transition"
+              className="flex-1 h-11 rounded-full text-[14px] font-medium active:scale-[.98] transition"
               style={{ color: PT.body, background: PT.neutralWash }}>
               取消
             </button>
             <button onClick={submit} disabled={disabled || !text.trim() || sending}
-              className="flex-1 h-11 rounded-full text-[13px] font-bold text-white inline-flex items-center justify-center gap-2 disabled:opacity-40 active:scale-[.98] transition"
+              className="flex-1 h-11 rounded-full text-[14px] font-bold text-white inline-flex items-center justify-center gap-2 disabled:opacity-40 active:scale-[.98] transition"
               style={{ background: PT.navyFill, boxShadow: '0 5px 14px rgb(var(--c-navy-900) / .26)' }}>
               <Send size={15} strokeWidth={2.2} /> {sending ? '发布中…' : '发布'}
             </button>

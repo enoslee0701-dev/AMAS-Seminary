@@ -28,7 +28,7 @@ const TopicDetailView: React.FC<{ topicId: string }> = ({ topicId }) => {
                   </div>
                   <p className="text-[12px] font-black" style={{ color: trad.titleColor }}>{trad.name} 视角</p>
                 </div>
-                <p className="text-[13px] text-slate-700 leading-relaxed">{v.summary}</p>
+                <p className="text-[14px] text-slate-700 leading-relaxed">{v.summary}</p>
               </div>
             );
           })}

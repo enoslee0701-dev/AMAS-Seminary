@@ -377,7 +377,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
           >
             <div
               className="shrink-0 flex items-center justify-center"
-              style={{ width: 34, height: 34, borderRadius: 11, background: 'linear-gradient(160deg, rgb(var(--bg-navy-900)), rgb(var(--bg-navy-950)))', color: 'rgb(var(--fg-gold-300))', boxShadow: '0 6px 14px rgb(var(--c-navy-900) / .22)' }}
+              style={{ width: 34, height: 34, borderRadius: 12, background: 'linear-gradient(160deg, rgb(var(--bg-navy-900)), rgb(var(--bg-navy-950)))', color: 'rgb(var(--fg-gold-300))', boxShadow: '0 6px 14px rgb(var(--c-navy-900) / .22)' }}
             >
               <ShieldCheck size={16} strokeWidth={1.9} />
             </div>
@@ -421,7 +421,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
           <button onClick={() => setMode('home')} aria-label="返回" className="tap p-2.5 -ml-3 rounded-full hover:bg-slate-100 transition">
             <ChevronLeft size={24} className="text-slate-900" />
           </button>
-          <p className="ml-2" style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>记录一次实际服事</p>
+          <p className="ml-2" style={{ margin: 0, fontSize: 16, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>记录一次实际服事</p>
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-5">
           <div style={{ ...ctCard, padding: '18px 16px' }}>
@@ -449,7 +449,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
               onChange={e => setServeRole(e.target.value)}
               placeholder="例如：带领周三小组查经"
               className="w-full bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-navy-900"
-              style={{ fontSize: 13.5, padding: '10px 12px', marginBottom: 14 }}
+              style={{ fontSize: 14, padding: '10px 12px', marginBottom: 14 }}
             />
             <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 800, color: 'rgb(var(--fg-navy-800))' }}>简单反思（可选）</p>
             <textarea aria-label="简单反思（可选）"
@@ -458,7 +458,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
               placeholder="进行得如何？哪里顺利、哪里吃力？"
               rows={3}
               className="w-full bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-navy-900"
-              style={{ fontSize: 13.5, padding: '10px 12px', resize: 'none' }}
+              style={{ fontSize: 14, padding: '10px 12px', resize: 'none' }}
             />
             <button
               onClick={saveServe}
@@ -502,7 +502,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
           <button onClick={() => setRoleDetail(null)} aria-label="返回" className="tap p-2.5 -ml-3 rounded-full hover:bg-slate-100 transition">
             <ChevronLeft size={24} className="text-slate-900" />
           </button>
-          <p className="ml-2 flex-1 min-w-0 truncate" style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>{num} {a.label}</p>
+          <p className="ml-2 flex-1 min-w-0 truncate" style={{ margin: 0, fontSize: 16, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>{num} {a.label}</p>
           <span className="shrink-0" style={{ fontSize: 12, fontWeight: 800, letterSpacing: '1px', color: 'rgb(var(--fg-gold-700))', background: 'rgb(var(--bg-gold-50))', border: '1px solid rgb(var(--bd-gold-500) / .28)', borderRadius: 999, padding: '3px 9px', marginRight: 6 }}>
             {grp.cn}
           </span>
@@ -522,7 +522,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
             <img
               src={archImg(a.key)}
               alt={a.label}
-              style={{ width: '100%', borderRadius: 18, border: '1px solid rgb(var(--bd-navy-900) / .1)', boxShadow: '0 8px 20px rgb(var(--c-slate-900) / .1)', display: 'block' }}
+              style={{ width: '100%', borderRadius: 16, border: '1px solid rgb(var(--bd-navy-900) / .1)', boxShadow: '0 8px 20px rgb(var(--c-slate-900) / .1)', display: 'block' }}
             />
             {([[-1, prevA, 'left'], [1, nextA, 'right']] as const).map(([dir, target, side]) => (
               <button
@@ -557,7 +557,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
           </div>
 
           {myScore !== null && (
-            <div className="flex items-center" style={{ gap: 10, marginTop: 12, padding: '11px 14px', background: 'linear-gradient(160deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 100%)', borderRadius: 14, border: '1px solid rgb(var(--bd-gold-300) / .22)' }}>
+            <div className="flex items-center" style={{ gap: 10, marginTop: 12, padding: '11px 14px', background: 'linear-gradient(160deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 100%)', borderRadius: 16, border: '1px solid rgb(var(--bd-gold-300) / .22)' }}>
               <Sparkles size={15} color="rgb(var(--fg-gold-200))" className="shrink-0" />
               <p style={{ margin: 0, fontSize: 12, color: 'rgb(var(--fg-indigo-50) / .92)', lineHeight: 1.7 }}>
                 你在这一维度的当前<b style={{ color: 'rgb(var(--fg-gold-200))' }}>倾向指数 {myScore}</b>，
@@ -583,7 +583,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
             </div>
             <p style={{ margin: '0 0 5px', fontSize: 12, fontWeight: 800, color: 'rgb(var(--fg-red-700))' }}>✦ 潜在盲点</p>
             {a.risks.map(r => (
-              <p key={r} style={{ margin: '0 0 3px', fontSize: 12.5, color: 'rgb(var(--fg-slate-600))', lineHeight: '19px' }}>· {r}</p>
+              <p key={r} style={{ margin: '0 0 3px', fontSize: 12, color: 'rgb(var(--fg-slate-600))', lineHeight: '19px' }}>· {r}</p>
             ))}
           </div>
 
@@ -606,7 +606,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
             <button
               onClick={() => { setRoleDetail(null); openCp('quick'); }}
               className="w-full active:scale-[0.98] transition"
-              style={{ ...goldBtn, justifyContent: 'center', marginTop: 14, fontSize: 12.5, whiteSpace: 'nowrap' }}
+              style={{ ...goldBtn, justifyContent: 'center', marginTop: 14, fontSize: 12, whiteSpace: 'nowrap' }}
             >
               完成精简版画像，看这一维度在你身上的表现
               <ChevronRight size={15} strokeWidth={2.6} />
@@ -621,7 +621,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                   key={x.key}
                   onClick={() => setRoleDetail(x.key)}
                   className="active:scale-95 transition"
-                  style={{ padding: 0, border: x.key === a.key ? '1.5px solid rgb(var(--bd-gold-500) / .7)' : '1px solid rgb(var(--bd-indigo-50))', borderRadius: 10, overflow: 'hidden', background: x.key === a.key ? 'rgb(var(--bg-gold-50))' : 'rgb(var(--bg-white))' }}
+                  style={{ padding: 0, border: x.key === a.key ? '1.5px solid rgb(var(--bd-gold-500) / .7)' : '1px solid rgb(var(--bd-indigo-50))', borderRadius: 12, overflow: 'hidden', background: x.key === a.key ? 'rgb(var(--bg-gold-50))' : 'rgb(var(--bg-white))' }}
                 >
                   <img src={archImg(x.key)} alt={x.label} loading="lazy" style={{ width: '100%', display: 'block' }} />
                   <span style={{ display: 'block', fontSize: 12, fontWeight: 800, color: x.key === a.key ? 'rgb(var(--fg-gold-700))' : 'rgb(var(--fg-slate-600))', padding: '3px 0' }}>{x.label}</span>
@@ -646,7 +646,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
   const orientationGallery = (
     <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px dashed rgb(var(--bd-stone-200))' }}>
       <div className="flex items-baseline" style={{ gap: 8, marginBottom: 4 }}>
-        <span style={{ fontSize: 12.5, fontWeight: 900, color: 'rgb(var(--fg-navy-900))' }}>探索 12 项事奉倾向</span>
+        <span style={{ fontSize: 12, fontWeight: 900, color: 'rgb(var(--fg-navy-900))' }}>探索 12 项事奉倾向</span>
         <span style={{ marginLeft: 'auto', fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: 12, fontWeight: 700, letterSpacing: '2px', color: 'rgb(var(--fg-slate-600))', textTransform: 'uppercase' }}>Ministry Orientation</span>
       </div>
       <p style={{ margin: '0 0 8px', fontSize: 12, color: 'rgb(var(--fg-slate-600))', lineHeight: 1.65 }}>每个人都有全部 12 项倾向，只是强弱组合不同。指数表示这个方向当前有多明显，指数低不代表不适合。点击卡片了解每一项。</p>
@@ -692,7 +692,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
         <section
           className="keep-colors relative overflow-hidden"
           style={{
-            borderRadius: 18, minHeight: 148,
+            borderRadius: 16, minHeight: 148,
             border: '1px solid rgb(var(--bd-gold-300) / .22)',
             boxShadow: '0 10px 24px rgb(var(--c-navy-950) / .22), 0 2px 6px rgb(var(--c-navy-950) / .1)',
           }}
@@ -716,7 +716,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
             </p>
             <h1
               style={{
-                margin: '0 0 7px', fontSize: 21, lineHeight: 1.3, fontWeight: 900, letterSpacing: '0.8px',
+                margin: '0 0 7px', fontSize: 24, lineHeight: 1.3, fontWeight: 900, letterSpacing: '0.8px',
                 background: 'linear-gradient(180deg, rgb(var(--c-orange-200)) 10%, rgb(var(--c-gold-400)) 90%)',
                 WebkitBackgroundClip: 'text', backgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
@@ -731,7 +731,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
               onClick={() => (cp ? setMode('cpResult') : openCp('quick'))}
               className="active:scale-95 transition-transform"
               /* 实测 38 高。这是整页最主要的行动点。 */
-              style={{ ...goldBtn, minHeight: 44, fontSize: 12.5 }}
+              style={{ ...goldBtn, minHeight: 44, fontSize: 12 }}
             >
               {cp ? '查看我的成长档案' : '测出我的事奉定位（30 题）'}
               <ChevronRight size={14} strokeWidth={2.6} />
@@ -760,7 +760,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                   <p style={{ margin: 0, fontSize: 12, fontWeight: 800, letterSpacing: '1.5px', color: 'rgb(var(--fg-gold-700))' }}>FROM WEB · 快速探索</p>
                   {/* 认领之前不说「你做的」—— 这份结果是登录前带进来的，
                       同一台设备上可能是别人做的。 */}
-                  <p style={{ margin: '3px 0 0', fontSize: 13, fontWeight: 900, color: 'rgb(var(--fg-gold-900))' }}>
+                  <p style={{ margin: '3px 0 0', fontSize: 14, fontWeight: 900, color: 'rgb(var(--fg-gold-900))' }}>
                     {discoverState?.claimed
                       ? '你在网页上做的 10 题，结果带过来了'
                       : '这台设备上做过一份网页 10 题，结果带过来了'}
@@ -837,7 +837,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                       </button>
                     </div>
                   </div>
-                  <h3 style={{ margin: '0 0 6px', fontSize: 22, fontWeight: 900, letterSpacing: '1px', background: 'linear-gradient(180deg, rgb(var(--c-orange-200)) 10%, rgb(var(--c-gold-400)) 90%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                  <h3 style={{ margin: '0 0 6px', fontSize: 24, fontWeight: 900, letterSpacing: '1px', background: 'linear-gradient(180deg, rgb(var(--c-orange-200)) 10%, rgb(var(--c-gold-400)) 90%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
                     {cp.multiBlend ? '多元事奉组合' : cp.topTie ? `${rows[0].a.label} × ${rows[1].a.label}` : cp.combinedLabel}
                   </h3>
                   <p style={{ margin: 0, fontSize: 12, lineHeight: 1.8, color: 'rgb(var(--fg-indigo-50) / .9)' }}>
@@ -852,14 +852,14 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                 <div style={{ padding: '12px 16px 14px' }}>
                   <div className="grid grid-cols-3" style={{ gap: 8 }}>
                     {rows.slice(0, 3).map((r, i) => (
-                      <div key={r.a.key} {...press(() => setRoleDetail(r.a.key))} style={{ cursor: 'pointer', textAlign: 'center', borderRadius: 13, padding: 6, background: (cp.topTie ? i < 2 : i === 0) ? 'rgb(var(--bg-gold-50))' : 'rgb(var(--bg-slate-50))', border: (cp.topTie ? i < 2 : i === 0) ? '1.2px solid rgb(var(--bd-gold-500) / .45)' : '1px solid rgb(var(--bd-slate-100))' }}>
-                        <img src={archImg(r.a.key)} alt={r.a.label} loading="lazy" style={{ width: '100%', borderRadius: 9, display: 'block' }} />
+                      <div key={r.a.key} {...press(() => setRoleDetail(r.a.key))} style={{ cursor: 'pointer', textAlign: 'center', borderRadius: 12, padding: 6, background: (cp.topTie ? i < 2 : i === 0) ? 'rgb(var(--bg-gold-50))' : 'rgb(var(--bg-slate-50))', border: (cp.topTie ? i < 2 : i === 0) ? '1.2px solid rgb(var(--bd-gold-500) / .45)' : '1px solid rgb(var(--bd-slate-100))' }}>
+                        <img src={archImg(r.a.key)} alt={r.a.label} loading="lazy" style={{ width: '100%', borderRadius: 8, display: 'block' }} />
                         <p style={{ margin: '5px 0 0', fontSize: 12, fontWeight: 800, letterSpacing: '1px', color: (cp.topTie ? i < 2 : i === 0) ? 'rgb(var(--fg-gold-700))' : 'rgb(var(--fg-slate-600))' }}>
                           {cp.topTie && i < 2 ? '并列最高' : ['PRIMARY', 'SECONDARY', 'SUPPORTING'][i]}
                         </p>
-                        <p style={{ margin: 0, fontSize: 12.5, fontWeight: 900, color: 'rgb(var(--fg-slate-800))' }}>{r.a.label}</p>
+                        <p style={{ margin: 0, fontSize: 12, fontWeight: 900, color: 'rgb(var(--fg-slate-800))' }}>{r.a.label}</p>
                         <p style={{ margin: '2px 0 0', fontSize: 12, color: 'rgb(var(--fg-slate-600))', fontWeight: 700 }}>倾向指数</p>
-                        <p style={{ margin: 0, fontSize: 15, fontWeight: 900, color: i === 0 ? 'rgb(var(--fg-gold-700))' : 'rgb(var(--fg-navy-900))', lineHeight: 1.1 }}>{r.score}</p>
+                        <p style={{ margin: 0, fontSize: 16, fontWeight: 900, color: i === 0 ? 'rgb(var(--fg-gold-700))' : 'rgb(var(--fg-navy-900))', lineHeight: 1.1 }}>{r.score}</p>
                       </div>
                     ))}
                   </div>
@@ -867,18 +867,18 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                     倾向指数表示这个方向当前有多明显；系统凭什么这样判断，请在完整结果中查看「判断依据」。
                   </p>
                   {cp.orientationReadiness && (
-                    <p style={{ margin: '10px 0 0', fontSize: 12, color: 'rgb(var(--fg-navy-900))', lineHeight: 1.7, padding: '9px 11px', background: 'rgb(var(--bg-slate-50))', border: '1px solid rgb(var(--bd-navy-100))', borderRadius: 11 }}>
+                    <p style={{ margin: '10px 0 0', fontSize: 12, color: 'rgb(var(--fg-navy-900))', lineHeight: 1.7, padding: '9px 11px', background: 'rgb(var(--bg-slate-50))', border: '1px solid rgb(var(--bd-navy-100))', borderRadius: 12 }}>
                       {cp.orientationReadiness.text}
                     </p>
                   )}
                   <div className="flex" style={{ gap: 8, marginTop: 12 }}>
-                    <button onClick={() => setMode('cpResult')} className="flex-1 active:scale-[0.98] transition" style={{ ...goldBtn, height: 40, fontSize: 12.5, justifyContent: 'center' }}>查看完整结果</button>
+                    <button onClick={() => setMode('cpResult')} className="flex-1 active:scale-[0.98] transition" style={{ ...goldBtn, height: 40, fontSize: 12, justifyContent: 'center' }}>查看完整结果</button>
                     <button
                       onClick={() => openCp('standard')}
                       className="flex-1 active:scale-[0.98] transition"
                       style={cp.level === 'quick'
-                        ? { ...navyBtn, height: 40, fontSize: 12.5 }
-                        : { height: 40, borderRadius: 999, border: '1px solid rgb(var(--bd-navy-900) / .3)', background: 'rgb(var(--bg-slate-50))', color: 'rgb(var(--fg-navy-900))', fontSize: 12.5, fontWeight: 800 }}
+                        ? { ...navyBtn, height: 40, fontSize: 12 }
+                        : { height: 40, borderRadius: 999, border: '1px solid rgb(var(--bd-navy-900) / .3)', background: 'rgb(var(--bg-slate-50))', color: 'rgb(var(--fg-navy-900))', fontSize: 12, fontWeight: 800 }}
                     >
                       {cp.level === 'quick' ? '完成完整版（84 题）' : '重新评估'}
                     </button>
@@ -957,15 +957,15 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                     <>
                       <div className="flex items-center justify-between" style={{ marginBottom: 6 }}>
                         <span style={{ fontSize: 12, fontWeight: 800, color: 'rgb(var(--fg-navy-800))' }}>档案完成度</span>
-                        <span style={{ fontSize: 13, fontWeight: 900, color: 'rgb(var(--fg-navy-900))' }}>{pct}%</span>
+                        <span style={{ fontSize: 14, fontWeight: 900, color: 'rgb(var(--fg-navy-900))' }}>{pct}%</span>
                       </div>
                       <div className="rounded-full overflow-hidden" style={{ height: 6, backgroundColor: 'rgb(var(--bg-slate-100))', marginBottom: 12 }}>
-                        <div style={{ height: '100%', width: `${pct}%`, background: 'linear-gradient(90deg,rgb(var(--bg-navy-900)),rgb(var(--bg-gold-500)))', borderRadius: 99, transition: 'width .5s ease' }} />
+                        <div style={{ height: '100%', width: `${pct}%`, background: 'linear-gradient(90deg,rgb(var(--bg-navy-900)),rgb(var(--bg-gold-500)))', borderRadius: 999, transition: 'width .5s ease' }} />
                       </div>
                       {rows.map(r => (
                         <div key={r.t} className="flex items-center justify-between" style={{ padding: '7px 0', borderTop: '1px solid rgb(var(--bd-stone-100))' }}>
                           <div>
-                            <span style={{ fontSize: 12.5, fontWeight: 600, color: 'rgb(var(--fg-slate-700))' }}>{r.t}</span>
+                            <span style={{ fontSize: 12, fontWeight: 600, color: 'rgb(var(--fg-slate-700))' }}>{r.t}</span>
                             {r.sub && <p style={{ margin: 0, fontSize: 12, color: 'rgb(var(--fg-slate-600))' }}>{r.sub}</p>}
                           </div>
                           {r.done && <span style={{ fontSize: 12, fontWeight: 800, color: 'rgb(var(--fg-emerald-700))' }}>✓ 已完成</span>}
@@ -1048,7 +1048,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
               <div className="rounded-2xl p-4 border" style={{ marginTop: 14, backgroundColor: 'rgb(var(--bg-amber-50))', borderColor: 'rgb(var(--bd-amber-300))' }}>
                 <div className="flex items-center mb-2">
                   <AlertTriangle size={15} className="text-amber-700 mr-2" />
-                  <p style={{ margin: 0, fontSize: 12.5, fontWeight: 800, color: 'rgb(var(--fg-amber-800))' }}>装备顾问提醒</p>
+                  <p style={{ margin: 0, fontSize: 12, fontWeight: 800, color: 'rgb(var(--fg-amber-800))' }}>装备顾问提醒</p>
                 </div>
                 {portrait.risks.map((r, i) => (
                   <p key={i} style={{ margin: '0 0 4px', fontSize: 12, lineHeight: '18px', color: 'rgb(var(--fg-amber-900))' }}>· {r}</p>
@@ -1102,11 +1102,11 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                     {matches.map((r, i) => (
                       <div key={r.name} className="flex items-center" style={{ gap: 10, padding: '10px 0', borderTop: i > 0 ? '1px solid rgb(var(--bd-stone-100))' : 'none' }}>
                         <div className="flex-1 min-w-0">
-                          <p style={{ margin: 0, fontSize: 13.5, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>{r.name}</p>
+                          <p style={{ margin: 0, fontSize: 14, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>{r.name}</p>
                           <p style={{ margin: '1px 0 0', fontSize: 12, color: 'rgb(var(--fg-slate-600))' }}>{r.desc}</p>
                         </div>
                         <div className="shrink-0 text-right" style={{ width: 62 }}>
-                          <span style={{ fontSize: 13, fontWeight: 900, color: i === 0 ? 'rgb(var(--fg-gold-700))' : 'rgb(var(--fg-navy-900))' }}>{r.pct}%</span>
+                          <span style={{ fontSize: 14, fontWeight: 900, color: i === 0 ? 'rgb(var(--fg-gold-700))' : 'rgb(var(--fg-navy-900))' }}>{r.pct}%</span>
                           <div className="rounded-full overflow-hidden" style={{ height: 4, backgroundColor: 'rgb(var(--bg-slate-100))', marginTop: 4 }}>
                             <div style={{ height: '100%', width: `${r.pct}%`, background: i === 0 ? 'linear-gradient(90deg,rgb(var(--bg-gold-500)),rgb(var(--bg-gold-300)))' : 'linear-gradient(90deg,rgb(var(--bg-navy-700)),rgb(var(--bg-navy-500)))' }} />
                           </div>
@@ -1148,7 +1148,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                         {ARCHETYPES.find(x => x.key === e.gift)?.label ?? GIFT_LABEL[e.gift as GiftKey] ?? e.gift}
                       </span>
                       <div className="flex-1 min-w-0">
-                        <p className="truncate" style={{ margin: 0, fontSize: 12.5, fontWeight: 700, color: 'rgb(var(--fg-slate-800))' }}>{e.role}</p>
+                        <p className="truncate" style={{ margin: 0, fontSize: 12, fontWeight: 700, color: 'rgb(var(--fg-slate-800))' }}>{e.role}</p>
                         {e.note && <p className="truncate" style={{ margin: 0, fontSize: 12, color: 'rgb(var(--fg-slate-600))' }}>{e.note}</p>}
                       </div>
                       <span className="shrink-0" style={{ fontSize: 12, color: 'rgb(var(--fg-navy-300))' }}>{fmtTime(e.at).slice(0, 10)}</span>
@@ -1167,7 +1167,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                     <Target size={19} />
                   </div>
                   <div>
-                    <p style={{ margin: 0, fontSize: 17, fontWeight: 900, color: 'rgb(var(--fg-slate-800))' }}>{portrait.path[0].meta.label}</p>
+                    <p style={{ margin: 0, fontSize: 16, fontWeight: 900, color: 'rgb(var(--fg-slate-800))' }}>{portrait.path[0].meta.label}</p>
                     <p style={{ margin: 0, fontSize: 12, color: 'rgb(var(--fg-slate-600))', fontWeight: 700 }}>你现在最值得优先强化的能力</p>
                   </div>
                 </div>
@@ -1181,7 +1181,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                     className="inline-flex items-center active:scale-95 transition"
                     style={{
                       background: 'rgb(var(--bg-navy-900))', color: 'rgb(var(--fg-gold-300))', borderRadius: 999,
-                      fontWeight: 800, fontSize: 12.5, height: 34, paddingLeft: 14, paddingRight: 10, gap: 4, border: 'none',
+                      fontWeight: 800, fontSize: 12, height: 34, paddingLeft: 14, paddingRight: 10, gap: 4, border: 'none',
                     }}
                   >
                     继续训练：{c!.title}
@@ -1202,9 +1202,9 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                         <ArrowDown size={14} color="rgb(var(--fg-stone-300))" />
                       </div>
                     )}
-                    <div style={{ border: '1px solid rgb(var(--bd-stone-200))', borderRadius: 14, padding: '12px 13px' }}>
+                    <div style={{ border: '1px solid rgb(var(--bd-stone-200))', borderRadius: 16, padding: '12px 13px' }}>
                       <div className="flex items-center justify-between">
-                        <p style={{ margin: 0, fontSize: 13.5, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>
+                        <p style={{ margin: 0, fontSize: 14, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>
                           第{['一', '二', '三'][i]}阶段 · {p.meta.label}
                         </p>
                         <span style={{ fontSize: 12, fontWeight: 700, color: 'rgb(var(--fg-gold-700))' }}>约 {p.meta.weeks} 周</span>
@@ -1265,7 +1265,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                     >
                       {g.icon}
                     </div>
-                    <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 900, color: 'rgb(var(--fg-navy-900))', lineHeight: 1.3 }}>{g.t}</p>
+                    <p style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 900, color: 'rgb(var(--fg-navy-900))', lineHeight: 1.3 }}>{g.t}</p>
                     <p style={{ margin: 0, fontSize: 12, lineHeight: 1.65, color: 'rgb(var(--fg-slate-600))', fontWeight: 500 }}>{g.d}</p>
                   </div>
                 ))}
@@ -1291,7 +1291,7 @@ const CustomTheologyView: React.FC<Props> = ({ onBack, courses, onCourseClick, u
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="10.4" y="3" width="3.2" height="18" rx="1.6" /><rect x="4.5" y="8" width="15" height="3.2" rx="1.6" /></svg>
                 </div>
                 <div>
-                  <p style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 900, color: 'rgb(var(--fg-gold-200))', letterSpacing: '0.3px' }}>准备开始你的专属装备旅程？</p>
+                  <p style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 900, color: 'rgb(var(--fg-gold-200))', letterSpacing: '0.3px' }}>准备开始你的专属装备旅程？</p>
                   <p style={{ margin: 0, fontSize: 12, color: 'rgb(var(--fg-indigo-50) / .82)', lineHeight: 1.6, fontWeight: 500 }}>开启更有方向的成长与事奉。</p>
                 </div>
               </div>

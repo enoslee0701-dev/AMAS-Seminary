@@ -31,30 +31,30 @@ const SubmissionsDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       <div role="tablist" aria-label="表单类型" className="grid grid-cols-4 mb-3 border-b border-slate-200">
         {KINDS.map(k => (
           <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}
-            className={`min-h-[44px] text-[15px] border-b-2 ${kind === k ? 'border-navy-900 font-bold text-navy-900' : 'border-transparent text-slate-600'}`}>
+            className={`min-h-[44px] text-[16px] border-b-2 ${kind === k ? 'border-navy-900 font-bold text-navy-900' : 'border-transparent text-slate-600'}`}>
             {k}
           </button>
         ))}
       </div>
 
       {problem && (
-        <div role="alert" className="py-4 text-[15px] text-slate-800 leading-relaxed">
+        <div role="alert" className="py-4 text-[16px] text-slate-800 leading-relaxed">
           <p>{problem}</p>
           <button type="button" onClick={() => void load()} className="mt-2 min-h-[44px] font-bold text-navy-900">再试一次</button>
         </div>
       )}
-      {!items && !problem && <p role="status" className="py-4 text-[15px] text-slate-600">正在读取…</p>}
-      {items && shown.length === 0 && <p className="py-4 text-[15px] text-slate-600">还没有收到{kind === '全部' ? '表单' : kind}。</p>}
+      {!items && !problem && <p role="status" className="py-4 text-[16px] text-slate-600">正在读取…</p>}
+      {items && shown.length === 0 && <p className="py-4 text-[16px] text-slate-600">还没有收到{kind === '全部' ? '表单' : kind}。</p>}
 
       <ul className="divide-y divide-slate-200">
         {shown.map(s => (
           <li key={s.id}>
             <details className="group">
               <summary className="list-none py-3 min-h-[60px] cursor-pointer">
-                <span className="block text-[15px] font-bold text-slate-900">{s.name}<span className="ml-2 font-normal text-slate-700">{kindOf(s) === '机构合作' ? s.organization : s.type}</span></span>
-                <span className="block text-[13px] text-slate-600">{when(s.receivedAt)}</span>
+                <span className="block text-[16px] font-bold text-slate-900">{s.name}<span className="ml-2 font-normal text-slate-700">{kindOf(s) === '机构合作' ? s.organization : s.type}</span></span>
+                <span className="block text-[14px] text-slate-600">{when(s.receivedAt)}</span>
               </summary>
-              <div className="pb-4 text-[15px] text-slate-800 leading-relaxed">
+              <div className="pb-4 text-[16px] text-slate-800 leading-relaxed">
                 <a href={`mailto:${s.email}`} className="inline-flex items-center min-h-[44px] font-bold text-navy-900 underline underline-offset-2">{s.email}</a>
                 {kindOf(s) === '机构合作' && s.type && <p>合作类型：{s.type}</p>}
                 <p className="whitespace-pre-wrap break-words">{s.message || '没有填写其他内容。'}</p>

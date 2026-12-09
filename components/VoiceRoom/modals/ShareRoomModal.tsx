@@ -33,7 +33,7 @@ const ShareRoomModal: React.FC<Props> = ({ room, onClose, onShare }) => {
     >
       <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3.5">
         {room.icon && <room.icon size={22} className={room.color} aria-hidden="true" />}
-        <span className="text-[15px] font-bold">{room.label}</span>
+        <span className="text-[16px] font-bold">{room.label}</span>
       </div>
       <textarea
         value={comment}
@@ -42,7 +42,7 @@ const ShareRoomModal: React.FC<Props> = ({ room, onClose, onShare }) => {
         maxLength={500}
         aria-label="想说的话"
         placeholder="想说的话（可以不写）"
-        className="w-full mt-3 rounded-2xl border border-slate-200 p-3.5 text-[15px] resize-none outline-none focus:border-blue-700"
+        className="w-full mt-3 rounded-2xl border border-slate-200 p-3.5 text-[16px] resize-none outline-none focus:border-blue-700"
       />
       {(room.password || room.locked) && (
         <p className="mt-2 text-xs text-slate-500">密码不会跟着公开，想让谁进来请私下告诉对方。</p>

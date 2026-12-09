@@ -43,17 +43,17 @@ const Panel: React.FC<UnfriendConfirmDialogProps & { target: { id: string; name:
         onClick={e => e.stopPropagation()}
       >
         <h3 className="text-lg font-bold text-slate-900 mb-2">解除好友关系</h3>
-        <p className="text-[15px] text-slate-700 leading-relaxed mb-1">
+        <p className="text-[16px] text-slate-700 leading-relaxed mb-1">
           确定要解除与「{target.name}」的好友关系吗？
         </p>
-        <p className="text-[13px] text-slate-600 leading-relaxed mb-5">
+        <p className="text-[14px] text-slate-600 leading-relaxed mb-5">
           解除之后需要重新发送申请并等对方同意才能加回来。已有的会话记录不会被删除。
         </p>
         <div className="flex space-x-3">
           <button
             type="button"
             onClick={onCancel}
-            className="flex-1 min-h-[48px] rounded-xl bg-slate-100 text-slate-800 font-bold text-[15px]"
+            className="flex-1 min-h-[48px] rounded-xl bg-slate-100 text-slate-800 font-bold text-[16px]"
           >
             取消
           </button>
@@ -61,7 +61,7 @@ const Panel: React.FC<UnfriendConfirmDialogProps & { target: { id: string; name:
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="flex-1 min-h-[48px] rounded-xl bg-rose-700 text-white font-bold text-[15px] disabled:opacity-50"
+            className="flex-1 min-h-[48px] rounded-xl bg-rose-700 text-white font-bold text-[16px] disabled:opacity-50"
           >
             {busy ? '解除中…' : '解除好友'}
           </button>

@@ -95,7 +95,7 @@ const Panel: React.FC<FriendRequestsModalProps> = ({
               role="tab"
               aria-selected={tab === key}
               onClick={() => onTabChange(key)}
-              className={`flex-1 min-h-[44px] text-[15px] font-bold rounded-lg transition-all ${tab === key ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-500'}`}
+              className={`flex-1 min-h-[44px] text-[16px] font-bold rounded-lg transition-all ${tab === key ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-500'}`}
             >
               {label}
             </button>
@@ -122,7 +122,7 @@ const Panel: React.FC<FriendRequestsModalProps> = ({
                       type="button"
                       onClick={() => onReject(req)}
                       aria-label={`拒绝 ${req.fromUserName} 的好友申请`}
-                      className="min-h-[44px] px-4 rounded-xl border border-slate-300 text-slate-800 text-[13px] font-bold"
+                      className="min-h-[44px] px-4 rounded-xl border border-slate-300 text-slate-800 text-[14px] font-bold"
                     >
                       拒绝
                     </button>
@@ -130,7 +130,7 @@ const Panel: React.FC<FriendRequestsModalProps> = ({
                       type="button"
                       onClick={() => onAccept(req)}
                       aria-label={`接受 ${req.fromUserName} 的好友申请`}
-                      className="min-h-[44px] px-4 rounded-xl bg-navy-900 text-white text-[13px] font-bold"
+                      className="min-h-[44px] px-4 rounded-xl bg-navy-900 text-white text-[14px] font-bold"
                     >
                       接受
                     </button>
@@ -159,7 +159,7 @@ const Panel: React.FC<FriendRequestsModalProps> = ({
                     onClick={() => onCancel(req)}
                     disabled={busyIds.has(req.id)}
                     aria-label={`撤回发给 ${req.toUserName} 的好友申请`}
-                    className="ml-3 min-h-[44px] px-4 rounded-xl border border-slate-300 text-slate-800 text-[13px] font-bold disabled:opacity-50"
+                    className="ml-3 min-h-[44px] px-4 rounded-xl border border-slate-300 text-slate-800 text-[14px] font-bold disabled:opacity-50"
                   >
                     {busyIds.has(req.id) ? '撤回中…' : '撤回'}
                   </button>

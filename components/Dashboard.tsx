@@ -28,7 +28,7 @@ const SectionHeader: React.FC<{ title: string; action?: string; onAction?: () =>
     <h3
       style={{
         fontFamily: '"PingFang SC", -apple-system, "Helvetica Neue", sans-serif',
-        fontSize: 17, fontWeight: 700, lineHeight: '24px', color: 'rgb(var(--fg-slate-800))', margin: 0,
+        fontSize: 16, fontWeight: 700, lineHeight: '24px', color: 'rgb(var(--fg-slate-800))', margin: 0,
       }}
     >
       {title}
@@ -43,7 +43,7 @@ const SectionHeader: React.FC<{ title: string; action?: string; onAction?: () =>
         onClick={onAction}
         className="flex items-center hover:text-blue-700 transition-colors active:scale-95"
         style={{
-          fontFamily: '"PingFang SC", -apple-system, sans-serif', fontSize: 13, fontWeight: 400, color: 'rgb(var(--fg-slate-600))',
+          fontFamily: '"PingFang SC", -apple-system, sans-serif', fontSize: 14, fontWeight: 400, color: 'rgb(var(--fg-slate-600))',
           minHeight: 44,
           marginTop: -16, paddingTop: 16,
           marginBottom: -8, paddingBottom: 8,
@@ -283,7 +283,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
             <span
               style={{
                 fontFamily: '"Cormorant Garamond", Georgia, serif',
-                fontSize: 17, fontWeight: 700, lineHeight: '20px',
+                fontSize: 16, fontWeight: 700, lineHeight: '20px',
                 color: 'rgb(var(--fg-gold-300))', letterSpacing: '0.4px',
               }}
             >
@@ -440,13 +440,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                     </div>
                     <div
                       className="text-white font-extrabold tracking-tight"
-                      style={{ fontSize: 26, lineHeight: '32px' }}
+                      style={{ fontSize: 24, lineHeight: '32px' }}
                     >
                       {s.title}
                     </div>
                     <div
                       className="text-white/80"
-                      style={{ fontSize: 13, marginTop: 6, marginBottom: 14, maxWidth: '70%' }}
+                      style={{ fontSize: 14, marginTop: 6, marginBottom: 14, maxWidth: '70%' }}
                     >
                       {s.sub}
                     </div>
@@ -518,7 +518,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                       <div
                         style={{
                           fontFamily: '-apple-system, "SF Pro Display", "Helvetica Neue", sans-serif',
-                          fontSize: 'clamp(12px, 3.3vw, 13px)', fontWeight: 600, lineHeight: '16px',
+                          fontSize: 12, fontWeight: 600, lineHeight: '16px',
                           color: 'rgb(var(--fg-stone-800))', letterSpacing: '-0.2px',
                         }}
                       >
@@ -552,7 +552,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
         <div
           className="bg-white"
           style={{
-            borderRadius: 18,
+            borderRadius: 16,
             boxShadow: '0 6px 20px rgb(var(--c-slate-900) / .05), 0 1px 3px rgb(var(--c-slate-900) / .04)',
             paddingTop: 18, paddingBottom: 18, paddingLeft: 8, paddingRight: 8,
           }}
@@ -580,7 +580,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                   <span
                     style={{
                       fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                      fontSize: 13, fontWeight: 700, lineHeight: '18px',
+                      fontSize: 14, fontWeight: 700, lineHeight: '18px',
                       color: 'rgb(var(--fg-slate-800))',
                     }}
                   >
@@ -612,7 +612,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           className="keep-colors w-full text-left active:scale-[0.99] transition-transform"
           style={{
             display: 'block', position: 'relative', overflow: 'hidden',
-            padding: '16px 16px 15px', borderRadius: 20, color: 'rgb(var(--fg-white))',
+            padding: '16px 16px 15px', borderRadius: 16, color: 'rgb(var(--fg-white))',
             background:
               'radial-gradient(90% 120% at 12% 0%, rgb(var(--bg-gold-300) / .18) 0%, rgb(var(--bg-gold-300) / 0) 42%), linear-gradient(160deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 100%)',
             border: '1px solid rgb(var(--bd-gold-300) / .28)',
@@ -631,7 +631,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                   loading="lazy"
                   className="animate-fade-in"
                   style={{
-                    position: 'absolute', width: 74, borderRadius: 9,
+                    position: 'absolute', width: 74, borderRadius: 8,
                     left: [0, 39, 78][slot], top: [16, 2, 16][slot],
                     transform: `rotate(${[-10, 0, 10][slot]}deg)`, zIndex: slot === 1 ? 2 : 1,
                     border: '1px solid rgb(var(--bd-gold-300) / .45)', boxShadow: '0 10px 22px rgba(0,0,0,.38)',
@@ -648,7 +648,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
             </p>
             <h3
               style={{
-                margin: 0, fontSize: 'clamp(15px, 4.4vw, 17.5px)', fontWeight: 900, lineHeight: 1.45, letterSpacing: '0.4px',
+                margin: 0, fontSize: 16, fontWeight: 900, lineHeight: 1.45, letterSpacing: '0.4px',
                 background: 'linear-gradient(180deg, rgb(var(--c-orange-200)) 10%, rgb(var(--c-gold-400)) 90%)',
                 WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
               }}
@@ -663,7 +663,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               style={{
                 marginTop: 12, alignSelf: 'flex-start', height: 32, paddingLeft: 16, paddingRight: 12, borderRadius: 16, gap: 4,
                 background: 'linear-gradient(180deg, rgb(var(--bg-gold-200)) 0%, rgb(var(--bg-gold-400)) 100%)', color: 'rgb(var(--fg-navy-800))',
-                fontSize: 12.5, fontWeight: 800, letterSpacing: '0.3px',
+                fontSize: 12, fontWeight: 800, letterSpacing: '0.3px',
                 boxShadow: '0 6px 14px rgb(var(--c-gold-600) / .32), inset 0 1px 0 rgb(var(--c-white) / .55)',
               }}
             >
@@ -692,7 +692,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                 {c.badge}
               </span>
               <div className="absolute bottom-0 left-0 right-0 p-3 text-white">
-                <p className="text-[15px] font-extrabold leading-tight">{c.title}</p>
+                <p className="text-[16px] font-extrabold leading-tight">{c.title}</p>
                 <p className="text-[12px] text-white/80 mt-0.5">{c.instructor}</p>
               </div>
             </button>
@@ -706,7 +706,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
         <div
           className="bg-white"
           style={{
-            borderRadius: 18,
+            borderRadius: 16,
             boxShadow: '0 6px 20px rgb(var(--c-slate-900) / .05), 0 1px 3px rgb(var(--c-slate-900) / .04)',
             paddingTop: 6, paddingBottom: 6, paddingLeft: 18, paddingRight: 18,
           }}
@@ -829,7 +829,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               onClick={() => onOpenCoursePath ? onOpenCoursePath(p.tier) : onViewChange(ViewState.COURSES)}
               className="bg-white flex flex-col items-center text-center active:scale-[0.97] transition-transform"
               style={{
-                borderRadius: 14,
+                borderRadius: 16,
                 paddingTop: 12, paddingBottom: 12, paddingLeft: 6, paddingRight: 6,
                 boxShadow: '0 2px 8px rgb(var(--c-slate-900) / .04)',
                 border: '1px solid rgb(var(--bd-stone-100))',
@@ -871,7 +871,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
         <div
           className="bg-white"
           style={{
-            borderRadius: 18,
+            borderRadius: 16,
             boxShadow: '0 6px 20px rgb(var(--c-slate-900) / .05), 0 1px 3px rgb(var(--c-slate-900) / .04)',
             paddingTop: 6, paddingBottom: 6, paddingLeft: 14, paddingRight: 14,
           }}
@@ -889,7 +889,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               <div
                 className="flex items-center justify-center shrink-0"
                 style={{
-                  width: 38, height: 38, borderRadius: 10,
+                  width: 38, height: 38, borderRadius: 12,
                   backgroundColor: 'rgb(var(--bg-gold-100))',
                 }}
               >
@@ -922,7 +922,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                   fontSize: 12, fontWeight: 600, color: 'rgb(var(--fg-gold-700))',
                   backgroundColor: 'rgb(var(--bg-gold-100))',
                   paddingLeft: 8, paddingRight: 8, paddingTop: 3, paddingBottom: 3,
-                  borderRadius: 6, flexShrink: 0,
+                  borderRadius: 8, flexShrink: 0,
                 }}
               >
                 {item.tag}

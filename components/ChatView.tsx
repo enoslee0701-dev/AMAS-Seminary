@@ -162,7 +162,7 @@ const VoiceRecordingOverlay: React.FC<{ duration: number }> = ({ duration }) => 
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center pointer-events-none px-6">
-      <div className="w-56 h-56 rounded-[3rem] backdrop-blur-2xl flex flex-col items-center justify-center shadow-2xl transition-all duration-500 border border-white/20 bg-navy-900/85 scale-100">
+      <div className="w-56 h-56 rounded-3xl backdrop-blur-2xl flex flex-col items-center justify-center shadow-2xl transition-all duration-500 border border-white/20 bg-navy-900/85 scale-100">
         <div className="flex flex-col items-center animate-fade-in">
           <div className="flex items-end space-x-1.5 h-16 mb-6">
             {levels.map((lvl, i) => (
@@ -177,7 +177,7 @@ const VoiceRecordingOverlay: React.FC<{ duration: number }> = ({ duration }) => 
             <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center mb-3 shadow-inner">
               <Mic size={32} className="text-white animate-pulse" />
             </div>
-            <p className="text-white text-xl font-medium tracking-tighter">{duration}s</p>
+            <p className="text-white text-lg font-medium tracking-tighter">{duration}s</p>
           </div>
           <div className="mt-4">
             <p className="text-blue-100/60 text-xs font-medium tracking-wide flex items-center">
@@ -547,7 +547,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
       return (
           <div 
             {...press(togglePlay)}
-            className={`flex items-center space-x-2.5 px-4 py-2.5 rounded-[1.8rem] shadow-md text-sm border-none group cursor-pointer transition-all active:scale-95 ${msg.isMe ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-white text-slate-800 border border-slate-100 rounded-tl-none'}`}
+            className={`flex items-center space-x-2.5 px-4 py-2.5 rounded-3xl shadow-md text-sm border-none group cursor-pointer transition-all active:scale-95 ${msg.isMe ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-white text-slate-800 border border-slate-100 rounded-tl-none'}`}
           >
             <div className={`w-8 h-8 rounded-full flex items-center justify-center ${msg.isMe ? 'bg-white/20' : 'bg-blue-50'}`}>
                 {isAudioPlaying ? (
@@ -600,7 +600,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
         {/* Specialized Pickers */}
         {activePicker !== 'none' && (
           <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6 animate-fade-in" onClick={() => setActivePicker('none')}>
-            <div role="dialog" aria-modal="true" aria-label="发送内容" className="bg-white w-full max-sm rounded-[2rem] p-6 shadow-2xl animate-scale-in relative" onClick={e => e.stopPropagation()}>
+            <div role="dialog" aria-modal="true" aria-label="发送内容" className="bg-white w-full max-sm rounded-3xl p-6 shadow-2xl animate-scale-in relative" onClick={e => e.stopPropagation()}>
                 {/* 关闭键此前没有可访问名称，只有一个叉的图标。 */}
                 <button onClick={() => setActivePicker('none')} aria-label="关闭" className="absolute top-5 right-5 text-slate-500 hover:text-slate-600 before:absolute before:-inset-3 before:content-['']"><X size={22}/></button>
                 
@@ -622,10 +622,10 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                 {activePicker === 'scripture' && (
                   <div>
                     <h3 className="font-semibold text-lg text-slate-900 mb-4 flex items-center"><Scroll size={20} className="mr-2 text-orange-700"/> 分享经文</h3>
-                    <div className="bg-slate-100 rounded-[1.5rem] p-4 mb-4">
-                      <textarea id="verseInput" className="w-full bg-transparent text-black text-[15px] font-serif min-h-[120px] outline-none border-none placeholder:text-slate-500" placeholder="输入想要分享的经文内容或金句..." autoFocus />
+                    <div className="bg-slate-100 rounded-3xl p-4 mb-4">
+                      <textarea id="verseInput" className="w-full bg-transparent text-black text-[16px] font-serif min-h-[120px] outline-none border-none placeholder:text-slate-500" placeholder="输入想要分享的经文内容或金句..." autoFocus />
                     </div>
-                    <button onClick={() => { const val = (document.getElementById('verseInput') as HTMLTextAreaElement).value; if(val.trim()) sendMessage({ type: 'verse', text: val }); }} className="w-full bg-orange-700 text-white py-4 rounded-[1.2rem] font-medium active:scale-95 transition-transform">发送经文</button>
+                    <button onClick={() => { const val = (document.getElementById('verseInput') as HTMLTextAreaElement).value; if(val.trim()) sendMessage({ type: 'verse', text: val }); }} className="w-full bg-orange-700 text-white py-4 rounded-2xl font-medium active:scale-95 transition-transform">发送经文</button>
                   </div>
                 )}
                 
@@ -638,7 +638,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                 {activePicker === 'question' && (
                     <div>
                         <h3 className="font-semibold text-lg text-slate-900 mb-3 flex items-center"><QuestionIcon size={20} className="mr-2 text-cyan-500"/> 学术提问</h3>
-                        <p className="text-[13px] text-slate-600 leading-relaxed mb-4">
+                        <p className="text-[14px] text-slate-600 leading-relaxed mb-4">
                             聊天里还没有提问功能。神学问答目前在「图书馆」的 AI 牧者里，
                             那是本应用里唯一真正会回答的地方。
                         </p>
@@ -651,14 +651,14 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                             <button
                                 type="button"
                                 onClick={() => { setActivePicker('none'); onOpenLibrary(); }}
-                                className="w-full bg-cyan-500 text-white py-3.5 rounded-[1.2rem] font-medium active:scale-[0.98] transition-transform"
+                                className="w-full bg-cyan-500 text-white py-3.5 rounded-2xl font-medium active:scale-[0.98] transition-transform"
                             >
                                 去图书馆问 AI 牧者
                             </button>
                         ) : (
                             <p className="text-[12px] text-rose-700 font-semibold">当前入口无法跳转，请从底栏进入「图书馆」。</p>
                         )}
-                        <button type="button" onClick={() => setActivePicker('none')} className="w-full mt-2 py-3 rounded-[1.2rem] text-slate-500 text-sm font-medium">返回</button>
+                        <button type="button" onClick={() => setActivePicker('none')} className="w-full mt-2 py-3 rounded-2xl text-slate-500 text-sm font-medium">返回</button>
                     </div>
                 )}
 
@@ -670,7 +670,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                 {activePicker === 'assignment' && (
                     <div>
                         <h3 className="font-semibold text-lg text-slate-900 mb-3 flex items-center"><ClipboardList size={20} className="mr-2 text-indigo-600"/> 递交作业</h3>
-                        <p className="text-[13px] text-slate-600 leading-relaxed mb-4">
+                        <p className="text-[14px] text-slate-600 leading-relaxed mb-4">
                             作业递交还没有开放。这不是暂时的网络问题 ——
                             本应用目前既没有作业提交的通道，也没有批改与回执流程，
                             所以在这里点一下不会有任何东西被交出去。
@@ -680,7 +680,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                             并在消息里说明是哪门课的哪次作业 —— 那条消息是真的会留在会话里的。
                             正式的作业系统要等教务侧开通。
                         </p>
-                        <button type="button" onClick={() => setActivePicker('none')} className="w-full bg-slate-100 text-slate-700 py-3.5 rounded-[1.2rem] font-medium active:scale-[0.98] transition-transform">
+                        <button type="button" onClick={() => setActivePicker('none')} className="w-full bg-slate-100 text-slate-700 py-3.5 rounded-2xl font-medium active:scale-[0.98] transition-transform">
                             返回
                         </button>
                     </div>
@@ -695,7 +695,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                 {activePicker === 'prayer' && (
                     <div>
                         <h3 className="font-semibold text-lg text-slate-900 mb-3 flex items-center"><Heart size={20} className="mr-2 text-rose-700"/> 发布代祷</h3>
-                        <p className="text-[13px] text-slate-600 leading-relaxed mb-4">
+                        <p className="text-[14px] text-slate-600 leading-relaxed mb-4">
                             聊天里没有代祷墙。代祷事项发布在「祷告室」的代祷墙上，
                             <span className="font-semibold">仅该房间成员可见</span>，发布者可随时删除。
                         </p>
@@ -713,11 +713,11 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                                    这里不发消息 —— 是去发代祷，不是往会话里播报。 */
                                 onJoinRoom?.({ id: `r-${Date.now()}`, type: 'prayer', label: cfg.label, icon: cfg.icon, color: cfg.color, bg: cfg.bg, desc: cfg.desc, action: 'voice' });
                             }}
-                            className="w-full bg-rose-600 text-white py-3.5 rounded-[1.2rem] font-medium active:scale-[0.98] transition-transform"
+                            className="w-full bg-rose-600 text-white py-3.5 rounded-2xl font-medium active:scale-[0.98] transition-transform"
                         >
                             打开祷告室代祷墙
                         </button>
-                        <button type="button" onClick={() => setActivePicker('none')} className="w-full mt-2 py-3 rounded-[1.2rem] text-slate-500 text-sm font-medium">返回</button>
+                        <button type="button" onClick={() => setActivePicker('none')} className="w-full mt-2 py-3 rounded-2xl text-slate-500 text-sm font-medium">返回</button>
                     </div>
                 )}
 
@@ -756,7 +756,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                             </div>
                         </div>
                         <label htmlFor="chat-room-name" className="block text-xs font-bold text-slate-500 mb-2 ml-1">房间名称</label>
-                        <input id="chat-room-name" type="text" value={roomName} onChange={(e) => setRoomName(e.target.value)} className="w-full bg-slate-100 rounded-xl px-4 py-3 text-[15px] text-black outline-none font-semibold mb-4" placeholder="输入房间名称..." />
+                        <input id="chat-room-name" type="text" value={roomName} onChange={(e) => setRoomName(e.target.value)} className="w-full bg-slate-100 rounded-xl px-4 py-3 text-[16px] text-black outline-none font-semibold mb-4" placeholder="输入房间名称..." />
                         <button
                             type="button"
                             onClick={() => {
@@ -773,7 +773,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                             }}
                             disabled={!roomName.trim()}
                             aria-describedby="chat-room-hint"
-                            className="w-full bg-emerald-700 text-white py-4 rounded-[1.2rem] font-medium disabled:opacity-50 transition-all active:scale-[0.98]"
+                            className="w-full bg-emerald-700 text-white py-4 rounded-2xl font-medium disabled:opacity-50 transition-all active:scale-[0.98]"
                         >
                             立即创建并发送
                         </button>
@@ -836,7 +836,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                     )}
                     <div className={`max-w-[80%] flex flex-col ${msg.isMe ? 'items-end' : 'items-start'}`}>
                         {msg.type === 'text' && (
-                           <div className={`px-3.5 py-2.5 rounded-2xl shadow-sm text-[15px] leading-relaxed ${msg.isMe ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-white text-slate-800 rounded-tl-none border border-slate-200'}`}>
+                           <div className={`px-3.5 py-2.5 rounded-2xl shadow-sm text-[16px] leading-relaxed ${msg.isMe ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-white text-slate-800 rounded-tl-none border border-slate-200'}`}>
                              <p className="font-normal">{msg.text}</p>
                            </div>
                         )}
@@ -855,7 +855,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                                <Scroll size={13} className="mr-1.5 shrink-0" />
                                <span className="text-[12px] font-bold tracking-wide">分享经文</span>
                              </div>
-                             <p className="text-[15px] leading-relaxed font-serif text-slate-800 whitespace-pre-wrap break-words">{msg.text}</p>
+                             <p className="text-[16px] leading-relaxed font-serif text-slate-800 whitespace-pre-wrap break-words">{msg.text}</p>
                            </div>
                         )}
                         {msg.type === 'room-invite' && (
@@ -899,7 +899,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                      <button
                        onClick={item.action}
                        aria-label={item.note ? `${item.label}（${item.note}）` : item.label}
-                       className={`w-16 h-16 rounded-[1.5rem] flex items-center justify-center transition-all active:scale-95 shadow-sm ${item.color}`}
+                       className={`w-16 h-16 rounded-3xl flex items-center justify-center transition-all active:scale-95 shadow-sm ${item.color}`}
                      ><item.icon size={28} strokeWidth={2} /></button>
                      <span aria-hidden="true" className="text-[12px] mt-2.5 text-slate-600 font-semibold">{item.label}</span>
                      {item.note && (
@@ -954,7 +954,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                     >
                         <div className="flex items-center">
                             <Volume2 size={16} className="mr-2.5" />
-                            <span className="text-[13px] font-medium tracking-tight">已收录语音 ({recordDuration}s)</span>
+                            <span className="text-[14px] font-medium tracking-tight">已收录语音 ({recordDuration}s)</span>
                         </div>
                         <div className="flex items-center space-x-0.5">
                             {[1,2,3].map(i => <div key={i} className={`w-0.5 rounded-full bg-white/40 ${i===1?'h-2':i===2?'h-3':'h-2'} ${isReviewPlaying?'animate-pulse':''}`}></div>)}
@@ -1053,18 +1053,18 @@ const ChatDetailView: React.FC<ChatDetailViewProps> = ({ conv, onBack }) => {
         <div className="space-y-3 mb-8">
           <div className="bg-white rounded-xl mx-3 overflow-hidden shadow-sm border border-slate-100">
             <button className="w-full px-5 py-4 flex items-center justify-between border-b border-slate-50 active:bg-slate-50 transition-colors">
-              <span className="text-[15px] font-medium text-slate-800">查找聊天记录</span>
+              <span className="text-[16px] font-medium text-slate-800">查找聊天记录</span>
               <ChevronRight size={18} className="text-slate-300" />
             </button>
             <button className="w-full px-5 py-4 flex items-center justify-between active:bg-slate-50 transition-colors">
-              <span className="text-[15px] font-medium text-slate-800">图片、视频和文件</span>
+              <span className="text-[16px] font-medium text-slate-800">图片、视频和文件</span>
               <ChevronRight size={18} className="text-slate-300" />
             </button>
           </div>
 
           <div className="bg-white rounded-xl mx-3 overflow-hidden shadow-sm border border-slate-100">
             <div className="w-full px-5 py-4 flex items-center justify-between border-b border-slate-50">
-              <span className="text-[15px] font-medium text-slate-800">消息免打扰</span>
+              <span className="text-[16px] font-medium text-slate-800">消息免打扰</span>
               <button aria-label="消息免打扰" 
                 onClick={() => setMuteEnabled(!muteEnabled)}
                 className={`tap w-11 h-6 rounded-full transition-all relative ${muteEnabled ? 'bg-blue-600' : 'bg-slate-200'}`}
@@ -1073,7 +1073,7 @@ const ChatDetailView: React.FC<ChatDetailViewProps> = ({ conv, onBack }) => {
               </button>
             </div>
             <div className="w-full px-5 py-4 flex items-center justify-between">
-              <span className="text-[15px] font-medium text-slate-800">置顶聊天</span>
+              <span className="text-[16px] font-medium text-slate-800">置顶聊天</span>
               <button aria-label="置顶聊天" 
                 onClick={() => setPinEnabled(!pinEnabled)}
                 className={`tap w-11 h-6 rounded-full transition-all relative ${pinEnabled ? 'bg-blue-600' : 'bg-slate-200'}`}
@@ -1085,7 +1085,7 @@ const ChatDetailView: React.FC<ChatDetailViewProps> = ({ conv, onBack }) => {
 
           <div className="bg-white rounded-xl mx-3 overflow-hidden shadow-sm border border-slate-100">
             <button className="w-full px-5 py-4 text-left active:bg-slate-50 transition-colors">
-              <span className="text-[15px] font-medium text-slate-800">清空聊天记录</span>
+              <span className="text-[16px] font-medium text-slate-800">清空聊天记录</span>
             </button>
           </div>
         </div>

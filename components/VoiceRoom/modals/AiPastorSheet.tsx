@@ -38,7 +38,7 @@ const AiPastorSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       {isAiConnected ? (
         <p role="status" className="py-6 text-center text-slate-700">{isAiSpeaking ? '正在说话…' : '正在听，请说'}</p>
       ) : (
-        <ul className="space-y-2.5 text-[15px] leading-relaxed text-slate-700 list-disc pl-5">
+        <ul className="space-y-2.5 text-[16px] leading-relaxed text-slate-700 list-disc pl-5">
           <li>和你说话的是人工智能，不是真的牧师，说的话也不代表学院的教导。</li>
           <li>开始之后会使用麦克风，你说的话会传给 AI 服务商处理。</li>
           <li>遇到危机或需要辅导，请联系你的牧者或当地的紧急电话。</li>
