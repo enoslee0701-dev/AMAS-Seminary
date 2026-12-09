@@ -1063,6 +1063,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                     </button>
                   )} />
               )}
+              {/* V-15 应用墙：查经结束时每人写一句「我的应用」（沿用分享墙，可匿名） */}
+              {currentType === 'study' && (
+                <FellowshipShareWall roomId={activeVoiceRoom.id} ready={presence.status !== 'loading'} showToast={showToast} variant="study" />
+              )}
               {/* V-11 灵修引导：晨更 / 默想读经 / 省察祷告 */}
               {currentType === 'devotion' && (
                 <DevotionGuide board={board} stage={stage} showToast={showToast} />

@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { Sunrise } from 'lucide-react';
+import { Sunrise, X } from 'lucide-react';
 import Dialog from '../../ui/Dialog';
 import type { RoomBoard } from '../board/useRoomBoard';
 import type { RoomStage } from '../stage/useRoomStage';
 import { runStage } from '../stage/stageActions';
 import { formatClock, timerPhase, useNow } from '../stage/TimerBadge';
-import { DEVOTION_TEMPLATES, buildGuide, isSilentStep, stepLabel, type GuideTemplate } from './templates';
+import {
+  CUSTOM_LABEL_MAX, CUSTOM_STEPS_DEFAULT, CUSTOM_STEPS_MAX, CUSTOM_STEP_MINUTES, DEVOTION_TEMPLATES,
+  buildCustomGuide, buildGuide, isSilentStep, stepLabel, type CustomStep, type GuideTemplate,
+} from './templates';
 
 /**
  * 灵修引导（V-11）。设计文档 §5.7：晨更 / 默想读经（Lectio Divina）/ 省察祷告。
@@ -13,6 +16,7 @@ import { DEVOTION_TEMPLATES, buildGuide, isSilentStep, stepLabel, type GuideTemp
  * 步骤放在房间看板上（variant = steps，每步带秒数），全房同一步；
  * 主持「开始这一步」= 翻到这一步 + 开一个以步骤命名的共同计时；安静的步骤（名称以「安静」开头）同时全员闭麦。
  * 到点只轻提示（StageSection 的共同计时提示），不自动进入下一步——节奏由主持掌握。
+ * V-15：主持也可以「自己写」步骤（名称 + 分钟，最多 12 步）。
  */
 
 interface Props {
@@ -37,6 +41,9 @@ export async function startStep(stage: RoomStage, board: RoomBoard, index: numbe
 const DevotionGuide: React.FC<Props> = ({ board, stage, showToast, dark = true }) => {
   const [setup, setSetup] = useState(false);
   const [tpl, setTpl] = useState<GuideTemplate>(DEVOTION_TEMPLATES[0]!);
+  const [custom, setCustom] = useState(false);
+  const [customTitle, setCustomTitle] = useState('灵修');
+  const [steps, setSteps] = useState<CustomStep[]>(CUSTOM_STEPS_DEFAULT);
   const [passage, setPassage] = useState('');
   const isManager = Boolean(stage.view?.me.isManager);
   const timer = stage.view?.stage.timer ?? null;
@@ -61,9 +68,11 @@ const DevotionGuide: React.FC<Props> = ({ board, stage, showToast, dark = true }
         {setup && (
           <Dialog title="开始灵修引导" onClose={() => setSetup(false)} placement="sheet" tone={dark ? 'dark' : 'light'}
             footer={(
-              <button type="button" disabled={board.busy} className={`${primary} w-full min-h-[48px]`} onClick={async () => {
-                const g = buildGuide(tpl, passage);
-                const r = await board.send({ type: 'set', board: { kind: 'slides', variant: 'steps', title: tpl.title, items: g.items, seconds: g.seconds } });
+              <button type="button" disabled={board.busy || (custom && !buildCustomGuide(steps))} className={`${primary} w-full min-h-[48px]`} onClick={async () => {
+                const g = custom ? buildCustomGuide(steps) : buildGuide(tpl, passage);
+                if (!g) return;
+                const title = custom ? (customTitle.trim() || '灵修') : tpl.title;
+                const r = await board.send({ type: 'set', board: { kind: 'slides', variant: 'steps', title, items: g.items, seconds: g.seconds } });
                 if (r.ok === false) { showToast(r.message); return; }
                 setSetup(false);
                 await startStep(stage, board, 0, stepLabel(g.items[0]!), g.seconds[0]!, showToast);
@@ -71,16 +80,53 @@ const DevotionGuide: React.FC<Props> = ({ board, stage, showToast, dark = true }
             )}>
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap gap-2" role="group" aria-label="灵修方式">
-                {DEVOTION_TEMPLATES.map(t => (
-                  <button key={t.key} type="button" aria-pressed={tpl.key === t.key}
-                    className={`min-h-[44px] px-4 rounded-full text-sm font-bold border ${tpl.key === t.key ? 'bg-blue-600 border-blue-600 text-white' : dark ? 'border-white/20 text-white' : 'border-slate-300 text-slate-900'}`}
-                    onClick={() => setTpl(t)}>{t.title}</button>
-                ))}
+                {DEVOTION_TEMPLATES.map(t => {
+                  const on = !custom && tpl.key === t.key;
+                  return (
+                    <button key={t.key} type="button" aria-pressed={on}
+                      className={`min-h-[44px] px-4 rounded-full text-sm font-bold border ${on ? 'bg-blue-600 border-blue-600 text-white' : dark ? 'border-white/20 text-white' : 'border-slate-300 text-slate-900'}`}
+                      onClick={() => { setTpl(t); setCustom(false); }}>{t.title}</button>
+                  );
+                })}
+                <button type="button" aria-pressed={custom}
+                  className={`min-h-[44px] px-4 rounded-full text-sm font-bold border ${custom ? 'bg-blue-600 border-blue-600 text-white' : dark ? 'border-white/20 text-white' : 'border-slate-300 text-slate-900'}`}
+                  onClick={() => setCustom(true)}>自己写</button>
               </div>
-              <ol className={`text-sm space-y-1 ${sub}`}>
-                {tpl.steps.map((s, i) => <li key={i}>{i + 1}. {s.label}（{Math.round(s.seconds / 60)} 分钟）</li>)}
-              </ol>
-              {tpl.needsPassage && (
+              {custom ? (
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="devotion-title" className="text-xs font-bold">名称</label>
+                  <input id="devotion-title" value={customTitle} maxLength={40} onChange={e => setCustomTitle(e.target.value)}
+                    className={`w-full min-h-[44px] rounded-xl px-3 text-base ${dark ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`} />
+                  <p className={`text-xs ${sub}`}>每一步写个名称、选几分钟（0 = 不计时）。名称以「安静」开头的步骤，开始时全员闭麦。</p>
+                  <ol className="flex flex-col gap-2" aria-label="自己写的步骤">
+                    {steps.map((st, i) => (
+                      <li key={i} className="flex items-center gap-2">
+                        <span className="text-xs w-5 shrink-0">{i + 1}.</span>
+                        <input aria-label={`第 ${i + 1} 步名称`} value={st.label} maxLength={CUSTOM_LABEL_MAX}
+                          onChange={e => setSteps(prev => prev.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+                          className={`flex-1 min-w-0 min-h-[44px] rounded-xl px-3 text-base ${dark ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`} />
+                        <select aria-label={`第 ${i + 1} 步几分钟`} value={st.minutes}
+                          onChange={e => setSteps(prev => prev.map((x, j) => (j === i ? { ...x, minutes: Number(e.target.value) } : x)))}
+                          className={`min-h-[44px] rounded-xl px-2 text-base ${dark ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`}>
+                          {CUSTOM_STEP_MINUTES.map(m => <option key={m} value={m}>{m} 分钟</option>)}
+                        </select>
+                        <button type="button" aria-label={`删掉第 ${i + 1} 步`} disabled={steps.length <= 1}
+                          onClick={() => setSteps(prev => prev.filter((_, j) => j !== i))}
+                          className="w-11 h-11 flex items-center justify-center rounded-full disabled:opacity-30">
+                          <X size={16} aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                  <button type="button" className={small} disabled={steps.length >= CUSTOM_STEPS_MAX}
+                    onClick={() => setSteps(prev => [...prev, { label: '', minutes: 3 }])}>加一步</button>
+                </div>
+              ) : (
+                <ol className={`text-sm space-y-1 ${sub}`}>
+                  {tpl.steps.map((s, i) => <li key={i}>{i + 1}. {s.label}（{Math.round(s.seconds / 60)} 分钟）</li>)}
+                </ol>
+              )}
+              {!custom && tpl.needsPassage && (
                 <>
                   <label htmlFor="devotion-passage" className="text-xs font-bold">今天的经文（可不填，填了会显示在读经那几步）</label>
                   <textarea id="devotion-passage" rows={4} value={passage} onChange={e => setPassage(e.target.value)}

@@ -31,8 +31,9 @@ interface Props {
   /**
    * mission = 宣教分享房的代祷墙（V-11b，§5.9）：同一套机制，换标题与提示；默认匿名；
    * 输入框上方始终提醒「不要写真实地名、人名」。
+   * study = 查经室的应用墙（V-15，§5.4 P1）：查经结束时每人写一句「我的应用」，可匿名。
    */
-  variant?: 'fellowship' | 'mission';
+  variant?: 'fellowship' | 'mission' | 'study';
 }
 
 const MAX_TEXT = 500;
@@ -45,6 +46,10 @@ const COPY = {
   mission: {
     title: '代祷墙', placeholder: '写下工场的代祷事项', field: '代祷事项', empty: '还没有代祷事项。',
     note: '代祷事项仅本房间成员可见，发布者可随时删除；但挡不住有人截屏或转述。',
+  },
+  study: {
+    title: '应用墙', placeholder: '写一句：这次查经后，这一周我想做出的改变', field: '我的应用', empty: '还没有人写应用。',
+    note: '应用仅本房间成员可见，发布者可随时删除；可以匿名。别人的应用可以点「为此代祷」。',
   },
 } as const;
 
@@ -215,7 +220,7 @@ const FellowshipShareWall: React.FC<Props> = ({ roomId, ready, showToast, varian
             <div className="mt-3 text-center">
               {loadFailed ? (
                 <>
-                  <p role="status" className="text-[12px] text-white/55">{copy.title}没有加载出来，现在看不到房间里的{variant === 'mission' ? '代祷事项' : '分享'}。</p>
+                  <p role="status" className="text-[12px] text-white/55">{copy.title}没有加载出来，现在看不到房间里的{variant === 'mission' ? '代祷事项' : variant === 'study' ? '应用' : '分享'}。</p>
                   {retry}
                 </>
               ) : (

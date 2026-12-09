@@ -105,3 +105,23 @@ export function buildGuide(t: GuideTemplate, passage: string): { items: string[]
   const steps = t.steps.map(s => (p && /读|诗篇/.test(s.label) ? { ...s, hint: `${s.hint}\n${p}` } : s));
   return { items: steps.map(stepToItem), seconds: steps.map(s => s.seconds) };
 }
+
+/** 主持自定义灵修步骤（V-15，§5.7 P1）。 */
+export const CUSTOM_STEP_MINUTES = [0, 1, 2, 3, 5, 10, 15] as const;
+export const CUSTOM_STEPS_MAX = 12;
+export const CUSTOM_LABEL_MAX = 20;
+export interface CustomStep { label: string; minutes: number }
+export const CUSTOM_STEPS_DEFAULT: CustomStep[] = [
+  { label: '安静', minutes: 3 },
+  { label: '读经', minutes: 5 },
+  { label: '彼此代祷', minutes: 5 },
+];
+
+/** 自定义步骤 → 看板内容。名称去首尾空白、截到 20 字；空名称的步骤丢掉；一步都没有或超过 12 步 → null。 */
+export function buildCustomGuide(steps: readonly CustomStep[]): { items: string[]; seconds: number[] } | null {
+  const clean = steps
+    .map(s => ({ label: [...s.label.replace(/\s+/g, ' ').trim()].slice(0, CUSTOM_LABEL_MAX).join(''), minutes: s.minutes }))
+    .filter(s => s.label);
+  if (!clean.length || clean.length > CUSTOM_STEPS_MAX) return null;
+  return { items: clean.map(s => s.label), seconds: clean.map(s => Math.max(0, Math.round(s.minutes * 60))) };
+}
