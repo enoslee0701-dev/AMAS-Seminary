@@ -216,21 +216,21 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
       case 'Urgent':
         return {
           container: 'border-rose-100 bg-white',
-          iconContainer: 'bg-rose-50 text-rose-700 shadow-[0_4px_12px_rgba(244,63,94,0.15)]',
+          iconContainer: 'bg-rose-50 text-rose-700 shadow-[0_4px_12px_rgb(var(--c-rose-500)_/_.15)]',
           badge: 'bg-rose-600 text-white border-rose-600',
           title: 'text-rose-900',
         };
       case 'Event':
         return {
           container: 'border-slate-100 bg-white',
-          iconContainer: 'bg-amber-50 text-amber-700 shadow-[0_4px_12px_rgba(245,158,11,0.1)]',
+          iconContainer: 'bg-amber-50 text-amber-700 shadow-[0_4px_12px_rgb(var(--c-amber-500)_/_.1)]',
           badge: 'bg-amber-700 text-white border-amber-600',
           title: 'text-slate-900',
         };
       default:
         return {
           container: 'border-slate-100 bg-white',
-          iconContainer: 'bg-blue-50 text-blue-700 shadow-[0_4px_12px_rgba(59,130,246,0.1)]',
+          iconContainer: 'bg-blue-50 text-blue-700 shadow-[0_4px_12px_rgb(var(--c-blue-500)_/_.1)]',
           badge: 'bg-blue-600 text-white border-blue-700',
           title: 'text-slate-900',
         };
@@ -248,7 +248,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
             onClick={() => setIsManageMode(!isManageMode)}
             aria-label={isManageMode ? '退出公告管理模式' : '进入公告管理模式'}
             aria-pressed={isManageMode}
-            className={`min-h-[44px] px-3 text-[15px] font-bold ${isManageMode ? 'text-blue-900' : 'text-slate-700'}`}
+            className={`min-h-[44px] px-3 text-[15px] font-bold ${isManageMode ? 'text-navy-900' : 'text-slate-700'}`}
           >
             {isManageMode ? '完成' : '管理'}
           </button>
@@ -263,7 +263,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
           <input aria-label="搜寻公告" 
             type="text" 
             placeholder="搜寻公告" 
-            className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-3 text-sm font-medium text-black focus:ring-2 focus:ring-blue-900/10 focus:border-blue-900 focus:bg-white outline-none transition-all placeholder:text-slate-500"
+            className="w-full bg-slate-50 border border-slate-100 rounded-xl pl-10 pr-4 py-3 text-sm font-medium text-black focus:ring-2 focus:ring-navy-900/10 focus:border-navy-900 focus:bg-white outline-none transition-all placeholder:text-slate-500"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -272,7 +272,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
           <button 
             onClick={startAdd}
             aria-label="发布新公告"
-            className="bg-blue-900 text-white px-4 py-2.5 rounded-xl shadow-md hover:bg-blue-800 transition active:scale-95 flex items-center space-x-2 shrink-0"
+            className="bg-navy-900 text-white px-4 py-2.5 rounded-xl shadow-md hover:bg-navy-700 transition active:scale-95 flex items-center space-x-2 shrink-0"
           >
             <Plus size={18} strokeWidth={3} />
             <span className="text-xs font-bold">发布</span>
@@ -331,7 +331,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
             return (
               <div 
                 key={item.id} 
-                className={`rounded-2xl border transition-all duration-300 overflow-hidden shadow-[0_2px_12px_-3px_rgba(0,0,0,0.06)] ${styles.container} ${isExpanded ? 'ring-2 ring-blue-900/5 shadow-lg scale-[1.01]' : 'hover:border-slate-200'}`}
+                className={`rounded-2xl border transition-all duration-300 overflow-hidden shadow-[0_2px_12px_-3px_rgba(0,0,0,0.06)] ${styles.container} ${isExpanded ? 'ring-2 ring-navy-900/5 shadow-lg scale-[1.01]' : 'hover:border-slate-200'}`}
               >
                 <div 
                   {...press(() => toggleExpand(item.id))}
@@ -367,7 +367,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
                         <button onClick={() => initiateDelete(item.id)} aria-label={`删除公告 ${item.title}`} className="tap p-2 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-all"><Trash2 size={16}/></button>
                       </div>
                     ) : (
-                      <div className={`p-1 rounded-full transition-all duration-300 ${isExpanded ? 'bg-blue-900 text-white rotate-180' : 'bg-slate-50 text-slate-500'}`}>
+                      <div className={`p-1 rounded-full transition-all duration-300 ${isExpanded ? 'bg-navy-900 text-white rotate-180' : 'bg-slate-50 text-slate-500'}`}>
                         <ChevronDown size={14} />
                       </div>
                     )}
@@ -430,7 +430,7 @@ const AnnouncementsView: React.FC<AnnouncementsViewProps> = ({ onBack, newsItems
             </div>
             {/* 校验与失败原因必须看得见。 */}
             {formError && <p role="alert" className="text-[13px] text-rose-800 leading-relaxed">{formError}</p>}
-            <button type="submit" disabled={submitting} className="w-full min-h-[48px] bg-blue-900 text-white rounded-xl font-bold text-[15px] disabled:opacity-60">
+            <button type="submit" disabled={submitting} className="w-full min-h-[48px] bg-navy-900 text-white rounded-xl font-bold text-[15px] disabled:opacity-60">
               {submitting ? '发布中…' : '发布通知'}
             </button>
           </form>

@@ -167,7 +167,7 @@ const PrayerSessionSummary: React.FC<Props> = ({ roomId, sessionId, origin = 'hi
                 <ul className="mb-6 px-1">
                   {data.notVisited.map(n => (
                     <li key={n.itemId} className="flex items-start gap-2.5 py-1.5">
-                      <span className="shrink-0 w-1 h-1 rounded-full mt-[9px]" style={{ background: PT.faint }} />
+                      <span className="shrink-0 w-1 h-1 rounded-full mt-[9px]" style={{ background: PT.faintFill }} />
                       <span className="text-[13.5px] leading-relaxed" style={{ color: PT.muted }}>{n.title}</span>
                     </li>
                   ))}

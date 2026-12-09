@@ -24,7 +24,7 @@ const LessonQuiz: React.FC<Props> = ({ questions, onSubmit }) => {
               const picked = picks[i] === j;
               const tone = submitted && j === q.correct ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
                 : submitted && picked ? 'border-rose-600 bg-rose-50 text-rose-900'
-                  : picked ? 'border-blue-800 bg-blue-50 text-blue-900' : 'border-slate-200 bg-white text-slate-700';
+                  : picked ? 'border-navy-700 bg-blue-50 text-navy-900' : 'border-slate-200 bg-white text-slate-700';
               return (
                 <label key={j} className={`flex min-h-[44px] items-center rounded-xl border-2 px-4 py-2 text-base ${tone}`}>
                   <input
@@ -44,11 +44,11 @@ const LessonQuiz: React.FC<Props> = ({ questions, onSubmit }) => {
         <div role="status" className="flex items-center justify-between rounded-xl bg-slate-100 px-4 py-3">
           <span className="text-base font-bold text-slate-800">答对 {right} / {questions.length} 题</span>
           <button type="button" onClick={() => { setPicks(questions.map(() => null)); setSubmitted(false); }}
-            className="min-h-[44px] px-3 text-sm font-bold text-blue-800">再做一次</button>
+            className="min-h-[44px] px-3 text-sm font-bold text-navy-700">再做一次</button>
         </div>
       ) : (
         <button type="button" disabled={left > 0} onClick={() => { setSubmitted(true); onSubmit(right); }}
-          className="min-h-[44px] w-full rounded-xl bg-blue-900 text-base font-bold text-white disabled:bg-slate-300 disabled:text-slate-700">
+          className="min-h-[44px] w-full rounded-xl bg-navy-900 text-base font-bold text-white disabled:bg-slate-300 disabled:text-slate-700">
           {left > 0 ? `还有 ${left} 题没答` : '提交答案'}
         </button>
       )}

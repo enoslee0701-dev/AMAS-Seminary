@@ -49,7 +49,7 @@ const JournalView: React.FC = () => {
             <Heart size={32} className="opacity-40 mb-3" />
             <p className="text-xs font-bold">还没有记录的反思</p>
             <p className="text-[12px] mt-1 text-center max-w-[240px] leading-relaxed">在课程的「想一想」步骤填写后，会自动保存到这里——成为你的属灵成长档案。</p>
-            <button onClick={() => setRoute({ name: 'home' })} className="mt-5 px-5 min-h-[44px] bg-[#04285F] text-white rounded-full text-sm font-bold">开始第一关</button>
+            <button onClick={() => setRoute({ name: 'home' })} className="mt-5 px-5 min-h-[44px] bg-navy-900 text-white rounded-full text-sm font-bold">开始第一关</button>
           </div>
         ) : (
           <>
@@ -68,7 +68,7 @@ const JournalView: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <p className="text-[13px] font-extrabold text-slate-900 leading-tight">{e.lessonTitle}</p>
                       <div className="flex items-center mt-1" style={{ gap: 6 }}>
-                        <span className="text-[12px] font-black bg-[#F8F4EB] text-[#7A4A0F] px-1.5 py-0.5 rounded-full uppercase tracking-wider">{e.context}</span>
+                        <span className="text-[12px] font-black bg-gold-50 text-gold-800 px-1.5 py-0.5 rounded-full uppercase tracking-wider">{e.context}</span>
                         <span className="text-[12px] text-slate-500">{formatDate(e.savedAt)}</span>
                       </div>
                     </div>

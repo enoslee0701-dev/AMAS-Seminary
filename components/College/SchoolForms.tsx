@@ -29,7 +29,7 @@ interface FormProps<T> {
 }
 
 const INPUT = 'w-full min-h-[48px] rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 placeholder-slate-500';
-const PRIMARY = 'w-full min-h-[48px] rounded-xl bg-blue-900 text-white text-[15px] font-bold disabled:opacity-60';
+const PRIMARY = 'w-full min-h-[48px] rounded-xl bg-navy-900 text-white text-[15px] font-bold disabled:opacity-60';
 
 const Field: React.FC<{ label: string; required?: boolean; children: (id: string) => React.ReactNode }> = ({ label, required, children }) => {
   const id = useId();
@@ -56,7 +56,7 @@ const Problem: React.FC<{ text: string | null }> = ({ text }) => (text
 
 /** 提交之后说清楚：学院收到了没有，接下来做什么。 */
 const Result: React.FC<{ what: string; delivery: FormDelivery; saved: boolean; onDone: () => void }> = ({ what, delivery, saved, onDone }) => {
-  const mail = <a href={`mailto:${SCHOOL.email}`} className="font-bold text-blue-900 underline underline-offset-2">{SCHOOL.email}</a>;
+  const mail = <a href={`mailto:${SCHOOL.email}`} className="font-bold text-navy-900 underline underline-offset-2">{SCHOOL.email}</a>;
   const copy = saved
     ? '内容留在这台设备上，按账号分开存放（不是加密，能打开这台设备的人仍可能看到）。'
     : '这台设备也没能把内容保存下来，请先别关掉这一页。';
@@ -127,7 +127,7 @@ export const AdmissionApplicationView: React.FC<FormProps<AdmissionFormData>> = 
                   type="button"
                   aria-pressed={data.status === s}
                   onClick={() => onChange({ ...data, status: s })}
-                  className={`min-h-[48px] rounded-xl border text-[15px] ${data.status === s ? 'border-blue-900 bg-blue-50 font-bold text-blue-900' : 'border-slate-300 text-slate-800'}`}
+                  className={`min-h-[48px] rounded-xl border text-[15px] ${data.status === s ? 'border-navy-900 bg-blue-50 font-bold text-navy-900' : 'border-slate-300 text-slate-800'}`}
                 >
                   {s}
                 </button>
@@ -154,7 +154,7 @@ export const AdmissionApplicationView: React.FC<FormProps<AdmissionFormData>> = 
         </Section>
 
         <label className="flex items-start gap-3 min-h-[44px] text-[15px] text-slate-800 leading-relaxed">
-          <input type="checkbox" required className="mt-1 w-5 h-5 shrink-0 accent-blue-900" />
+          <input type="checkbox" required className="mt-1 w-5 h-5 shrink-0 accent-navy-900" />
           以上内容属实。我同意学院用它处理这次申请。
         </label>
         <Problem text={error} />

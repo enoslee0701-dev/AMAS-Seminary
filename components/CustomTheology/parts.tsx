@@ -48,9 +48,9 @@ export function ministryMatchesFromProfile(cp: ChristianProfile): { name: string
 export const combinedRoleName = (rows: ArchRow[]) => rows[1].a.mod + rows[0].a.label;
 
 export const Dots: React.FC<{ level: number; total?: number }> = ({ level, total = 5 }) => (
-  <span style={{ letterSpacing: 2, fontSize: 12, color: '#8A6116' }}>
+  <span style={{ letterSpacing: 2, fontSize: 12, color: 'rgb(var(--fg-gold-700))' }}>
     {'●'.repeat(Math.max(0, Math.min(total, level)))}
-    <span style={{ color: '#E4DCC8' }}>{'●'.repeat(Math.max(0, total - Math.min(total, level)))}</span>
+    <span style={{ color: 'rgb(var(--fg-stone-300))' }}>{'●'.repeat(Math.max(0, total - Math.min(total, level)))}</span>
   </span>
 );
 
@@ -104,16 +104,16 @@ export const stageOf = (avg: number, tier: number, years: number): { name: strin
 
 export const SectionEyebrow: React.FC<{ title: string; en: string }> = ({ title, en }) => (
   <div className="flex items-center" style={{ gap: 8, marginBottom: 12 }}>
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="#C99A45" className="shrink-0">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="rgb(var(--fg-gold-500))" className="shrink-0">
       <path d="M12 1l2.4 7.2L22 10l-7.6 1.8L12 19l-2.4-7.2L2 10l7.6-1.8z" />
     </svg>
-    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: '#172A57', letterSpacing: '0.3px' }}>{title}</h3>
+    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: 'rgb(var(--fg-navy-900))', letterSpacing: '0.3px' }}>{title}</h3>
     <span
       style={{
         marginLeft: 'auto',
         fontFamily: '"Cormorant Garamond", Georgia, serif',
         fontSize: 12, fontWeight: 700, letterSpacing: '2px',
-        color: '#667085', textTransform: 'uppercase',
+        color: 'rgb(var(--fg-slate-600))', textTransform: 'uppercase',
       }}
     >
       {en}
@@ -122,10 +122,10 @@ export const SectionEyebrow: React.FC<{ title: string; en: string }> = ({ title,
 );
 
 export const ctCard: React.CSSProperties = {
-  background: '#FFFFFF',
-  border: '1px solid rgba(20,40,90,0.08)',
+  background: 'rgb(var(--bg-white))',
+  border: '1px solid rgb(var(--bd-navy-900) / .08)',
   borderRadius: 18,
-  boxShadow: '0 1px 2px rgba(16,24,40,.04), 0 2px 8px rgba(16,24,40,.04)',
+  boxShadow: '0 1px 2px rgb(var(--c-slate-900) / .04), 0 2px 8px rgb(var(--c-slate-900) / .04)',
 };
 
 export interface Level4 { num: string; t: string; en: string; d: string; icon: React.ReactNode }
@@ -201,34 +201,34 @@ export const RadarChart: React.FC<{ values: number[] }> = ({ values }) => {
     <svg width="176" height="176" viewBox="0 0 220 220" role="img" aria-label="成长画像雷达图">
       <defs>
         <linearGradient id="ctRadarFill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#3B62B8" stopOpacity=".62" />
-          <stop offset="100%" stopColor="#173B84" stopOpacity=".7" />
+          <stop offset="0%" stopColor="rgb(var(--fg-navy-500))" stopOpacity=".62" />
+          <stop offset="100%" stopColor="rgb(var(--fg-navy-900))" stopOpacity=".7" />
         </linearGradient>
         <radialGradient id="ctRadarGlow" cx="50%" cy="50%" r="55%">
-          <stop offset="0%" stopColor="#F2D493" stopOpacity=".22" />
-          <stop offset="100%" stopColor="#F2D493" stopOpacity="0" />
+          <stop offset="0%" stopColor="rgb(var(--fg-gold-200))" stopOpacity=".22" />
+          <stop offset="100%" stopColor="rgb(var(--fg-gold-200))" stopOpacity="0" />
         </radialGradient>
       </defs>
       <g transform="translate(110,112)">
         <circle r="92" fill="url(#ctRadarGlow)" />
-        <polygon points={radarRing(1)} fill="#FBF7EC" stroke="#E9D9B2" strokeWidth="1.6" />
-        <polygon points={radarRing(0.75)} fill="#FFFFFF" stroke="#EBDDBC" strokeWidth="1.2" />
-        <polygon points={radarRing(0.5)} fill="#FBF7EC" stroke="#EDE1C6" strokeWidth="1" />
-        <polygon points={radarRing(0.25)} fill="#FFFFFF" stroke="#F0E6D0" strokeWidth="1" />
-        <g stroke="#E2D8BE" strokeWidth="1">
+        <polygon points={radarRing(1)} fill="rgb(var(--fg-gold-50))" stroke="rgb(var(--fg-orange-200))" strokeWidth="1.6" />
+        <polygon points={radarRing(0.75)} fill="rgb(var(--fg-white))" stroke="rgb(var(--fg-orange-200))" strokeWidth="1.2" />
+        <polygon points={radarRing(0.5)} fill="rgb(var(--fg-gold-50))" stroke="rgb(var(--fg-gold-100))" strokeWidth="1" />
+        <polygon points={radarRing(0.25)} fill="rgb(var(--fg-white))" stroke="rgb(var(--fg-gold-100))" strokeWidth="1" />
+        <g stroke="rgb(var(--fg-stone-300))" strokeWidth="1">
           {RADAR_AXES.map((_, i) => {
             const [x, y] = radarXY(i, 100);
             return <line key={i} x1="0" y1="0" x2={x.toFixed(1)} y2={y.toFixed(1)} />;
           })}
         </g>
-        <polygon points={dataPts} fill="url(#ctRadarFill)" stroke="#2C55A6" strokeWidth="2.2" strokeLinejoin="round" />
-        <g fill="#FFFFFF" stroke="#2C55A6" strokeWidth="2">
+        <polygon points={dataPts} fill="url(#ctRadarFill)" stroke="rgb(var(--fg-navy-500))" strokeWidth="2.2" strokeLinejoin="round" />
+        <g fill="rgb(var(--fg-white))" stroke="rgb(var(--fg-navy-500))" strokeWidth="2">
           {pts.map((p, i) => <circle key={i} cx={p[0].toFixed(1)} cy={p[1].toFixed(1)} r="3.4" />)}
         </g>
         {RADAR_AXES.map((label, i) => (
           <g key={label}>
-            <text x={RADAR_LABEL_POS[i][0]} y={RADAR_LABEL_POS[i][1]} textAnchor="middle" style={{ fontSize: 12, fill: '#33456F', fontWeight: 800 }}>{label}</text>
-            <text x={RADAR_LABEL_POS[i][0]} y={RADAR_LABEL_POS[i][1] + 12} textAnchor="middle" style={{ fontSize: 12, fill: '#A98230', fontWeight: 800 }}>{values[i]}</text>
+            <text x={RADAR_LABEL_POS[i][0]} y={RADAR_LABEL_POS[i][1]} textAnchor="middle" style={{ fontSize: 12, fill: 'rgb(var(--fg-sky-900))', fontWeight: 800 }}>{label}</text>
+            <text x={RADAR_LABEL_POS[i][0]} y={RADAR_LABEL_POS[i][1] + 12} textAnchor="middle" style={{ fontSize: 12, fill: 'rgb(var(--fg-gold-600))', fontWeight: 800 }}>{values[i]}</text>
           </g>
         ))}
       </g>
@@ -241,28 +241,28 @@ export const SAMPLE_RADAR = [85, 72, 68, 80, 75];
 /** 完整版（84 题）按钮：深蓝底 + 金字，品牌中代表「完整 / 正式」的一档，视觉重量高于金色入口。 */
 export const navyBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-  border: '1px solid rgba(232,201,140,0.45)', borderRadius: 999,
-  background: 'radial-gradient(90% 140% at 12% 0%, rgba(240,205,135,.18) 0%, rgba(240,205,135,0) 46%), linear-gradient(160deg, #0B2450 0%, #071A3C 100%)',
-  color: '#F2D493', fontSize: 13, fontWeight: 800, letterSpacing: '0.3px',
-  boxShadow: '0 8px 20px rgba(4,28,74,.30), inset 0 1px 0 rgba(255,255,255,.10)',
+  border: '1px solid rgb(var(--bd-gold-300) / .45)', borderRadius: 999,
+  background: 'radial-gradient(90% 140% at 12% 0%, rgb(var(--bg-gold-300) / .18) 0%, rgb(var(--bg-gold-300) / 0) 46%), linear-gradient(160deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 100%)',
+  color: 'rgb(var(--fg-gold-200))', fontSize: 13, fontWeight: 800, letterSpacing: '0.3px',
+  boxShadow: '0 8px 20px rgb(var(--c-navy-950) / .3), inset 0 1px 0 rgb(var(--c-white) / .1)',
   cursor: 'pointer',
 };
 
 export const goldBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 8,
   padding: '0 20px', height: 44, border: 'none', borderRadius: 999,
-  background: 'linear-gradient(180deg, #F4D796 0%, #E1B75F 100%)',
-  color: '#123061', fontSize: 13.5, fontWeight: 800, letterSpacing: '0.4px',
-  boxShadow: '0 8px 18px rgba(160,116,38,.28), inset 0 1px 0 rgba(255,255,255,.55)',
+  background: 'linear-gradient(180deg, rgb(var(--bg-gold-200)) 0%, rgb(var(--bg-gold-400)) 100%)',
+  color: 'rgb(var(--fg-navy-800))', fontSize: 13.5, fontWeight: 800, letterSpacing: '0.4px',
+  boxShadow: '0 8px 18px rgb(var(--c-gold-600) / .28), inset 0 1px 0 rgb(var(--c-white) / .55)',
   cursor: 'pointer',
 };
 
 export const FooterBrand: React.FC = () => (
-  <div className="flex flex-col items-center" style={{ gap: 5, marginTop: 22, color: '#667085' }}>
+  <div className="flex flex-col items-center" style={{ gap: 5, marginTop: 22, color: 'rgb(var(--fg-slate-600))' }}>
     <div className="flex items-center" style={{ gap: 8 }}>
-      <span style={{ width: 34, height: 1, background: '#DFE3EA' }} />
-      <span style={{ fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: 12, fontWeight: 700, letterSpacing: '3px', color: '#667085' }}>AMAS</span>
-      <span style={{ width: 34, height: 1, background: '#DFE3EA' }} />
+      <span style={{ width: 34, height: 1, background: 'rgb(var(--bg-slate-200))' }} />
+      <span style={{ fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: 12, fontWeight: 700, letterSpacing: '3px', color: 'rgb(var(--fg-slate-600))' }}>AMAS</span>
+      <span style={{ width: 34, height: 1, background: 'rgb(var(--bg-slate-200))' }} />
     </div>
     <span style={{ fontSize: 12, letterSpacing: '2px', fontWeight: 600 }}>ASIAN MISSIONARY ASSOCIATION SEMINARY</span>
   </div>
@@ -291,30 +291,30 @@ export const QuizShell: React.FC<{
         <X size={22} className="text-slate-500" />
       </button>
       <div className="flex-1 ml-2">
-        <p style={{ margin: 0, fontSize: 15, fontWeight: 800, color: '#1F2A37' }}>{title}</p>
-        <div className="rounded-full overflow-hidden" style={{ height: 4, backgroundColor: '#EEF1F5', marginTop: 5 }}>
-          <div style={{ height: '100%', width: `${Math.min(96, (cur / total) * 100)}%`, background: 'linear-gradient(90deg,#04285F,#C99A45)', transition: 'width 0.3s ease' }} />
+        <p style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>{title}</p>
+        <div className="rounded-full overflow-hidden" style={{ height: 4, backgroundColor: 'rgb(var(--bg-slate-100))', marginTop: 5 }}>
+          <div style={{ height: '100%', width: `${Math.min(96, (cur / total) * 100)}%`, background: 'linear-gradient(90deg,rgb(var(--bg-navy-900)),rgb(var(--bg-gold-500)))', transition: 'width 0.3s ease' }} />
         </div>
       </div>
-      <span className="ml-3 shrink-0" style={{ fontSize: 12, fontWeight: 700, color: '#667085' }}>{cur + 1}/{total}</span>
+      <span className="ml-3 shrink-0" style={{ fontSize: 12, fontWeight: 700, color: 'rgb(var(--fg-slate-600))' }}>{cur + 1}/{total}</span>
     </div>
 
     <div className="flex-1 overflow-y-auto flex flex-col justify-center px-5" style={{ paddingBottom: 20, paddingTop: 12 }}>
       {notice && <div style={{ marginBottom: 14 }}>{notice}</div>}
       {hint && (
-        <p style={{ margin: '0 0 14px', fontSize: 12, lineHeight: '18px', color: '#667085', textAlign: 'center' }}>{hint}</p>
+        <p style={{ margin: '0 0 14px', fontSize: 12, lineHeight: '18px', color: 'rgb(var(--fg-slate-600))', textAlign: 'center' }}>{hint}</p>
       )}
       <div style={{ ...ctCard, padding: '20px 18px' }}>
         <span
           style={{
             display: 'inline-block', fontSize: 12, fontWeight: 800, letterSpacing: '1px',
-            color: '#8A6116', background: '#FBF6EA', border: '1px solid rgba(201,154,69,0.28)',
+            color: 'rgb(var(--fg-gold-700))', background: 'rgb(var(--bg-gold-50))', border: '1px solid rgb(var(--bd-gold-500) / .28)',
             borderRadius: 999, padding: '2px 9px', marginBottom: 10,
           }}
         >
           第 {cur + 1} 题
         </span>
-        <p style={{ margin: '0 0 16px', fontSize: 15.5, lineHeight: '25px', color: '#1F2A37', fontWeight: 700 }}>{question}</p>
+        <p style={{ margin: '0 0 16px', fontSize: 15.5, lineHeight: '25px', color: 'rgb(var(--fg-slate-800))', fontWeight: 700 }}>{question}</p>
         <div className="flex flex-col" style={{ gap: 9 }}>
           {options.map((o, i) => (
             <button
@@ -322,9 +322,9 @@ export const QuizShell: React.FC<{
               onClick={() => onPick(i)}
               className="text-left active:scale-[0.99] transition-transform"
               style={{
-                fontSize: 13.5, lineHeight: '20px', color: '#04285F', fontWeight: 600,
-                border: '1.5px solid rgba(4,40,95,0.22)', borderRadius: 13,
-                padding: '12px 13px', background: '#F8FAFF',
+                fontSize: 13.5, lineHeight: '20px', color: 'rgb(var(--fg-navy-900))', fontWeight: 600,
+                border: '1.5px solid rgb(var(--bd-navy-900) / .22)', borderRadius: 13,
+                padding: '12px 13px', background: 'rgb(var(--bg-slate-50))',
               }}
             >
               {o.text}
@@ -338,8 +338,8 @@ export const QuizShell: React.FC<{
           disabled={!canUndo}
           className="inline-flex items-center active:scale-95 transition disabled:opacity-35"
           style={{
-            gap: 6, fontSize: 12.5, fontWeight: 700, color: '#475467',
-            border: '1px solid #E2E5EB', borderRadius: 999, padding: '8px 16px', background: '#FFFFFF',
+            gap: 6, fontSize: 12.5, fontWeight: 700, color: 'rgb(var(--fg-slate-600))',
+            border: '1px solid rgb(var(--bd-slate-200))', borderRadius: 999, padding: '8px 16px', background: 'rgb(var(--bg-white))',
           }}
         >
           <Undo2 size={14} /> 上一题

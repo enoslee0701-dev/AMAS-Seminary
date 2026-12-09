@@ -593,7 +593,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                             type="text" 
                             value={editForm.title}
                             onChange={(e) => setEditForm({...editForm, title: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-navy-900"
                         />
                     </div>
                     <div>
@@ -602,7 +602,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                             type="text" 
                             value={editForm.instructor}
                             onChange={(e) => setEditForm({...editForm, instructor: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-navy-900"
                         />
                     </div>
                     
@@ -611,7 +611,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                         <select aria-label="所属分类" 
                             value={editForm.category}
                             onChange={(e) => setEditForm({...editForm, category: e.target.value as TheologyCategory})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-navy-900 appearance-none"
                         >
                             {Object.values(TheologyCategory).map(cat => (
                                 <option key={cat} value={cat}>{cat}</option>
@@ -645,7 +645,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                     </div>
                     <button 
                         onClick={handleSaveEdit}
-                        className="w-full bg-blue-900 text-white font-bold py-3.5 rounded-xl shadow-lg mt-2 active:scale-95 transition-transform flex items-center justify-center"
+                        className="w-full bg-navy-900 text-white font-bold py-3.5 rounded-xl shadow-lg mt-2 active:scale-95 transition-transform flex items-center justify-center"
                     >
                         <Save size={18} className="mr-2" />
                         保存修改
@@ -750,7 +750,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                     type="button"
                     aria-pressed={reportReason === r}
                     onClick={() => setReportReason(r)}
-                    className={`w-full min-h-[48px] text-left px-4 rounded-xl border text-[15px] ${reportReason === r ? 'border-blue-900 bg-blue-50 font-bold text-blue-900' : 'border-slate-300 text-slate-800'}`}
+                    className={`w-full min-h-[48px] text-left px-4 rounded-xl border text-[15px] ${reportReason === r ? 'border-navy-900 bg-blue-50 font-bold text-navy-900' : 'border-slate-300 text-slate-800'}`}
                   >{r}</button>
                 ))}
               </div>
@@ -765,7 +765,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                 这个版本还没有接通课程举报的受理通道，你选的原因{reportSaved ? '只记在了这台设备上' : '没能记下来'}，教务处不会收到。
                 如果需要尽快处理，请直接联系教务处，不要等这里。
               </p>
-              <button type="button" onClick={() => setReportModal(false)} className="w-full min-h-[48px] bg-blue-900 text-white rounded-xl text-[15px] font-bold">关闭</button>
+              <button type="button" onClick={() => setReportModal(false)} className="w-full min-h-[48px] bg-navy-900 text-white rounded-xl text-[15px] font-bold">关闭</button>
             </>
           )}
         </Dialog>
@@ -779,7 +779,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                <>
                   <button
                      onClick={() => setOpenLesson(resumeLesson.no)}
-                     className="min-h-[48px] px-6 rounded-full bg-white text-blue-900 text-base font-bold shadow-lg active:scale-95 transition"
+                     className="min-h-[48px] px-6 rounded-full bg-white text-navy-900 text-base font-bold shadow-lg active:scale-95 transition"
                   >
                      {completedCount > 0 || getCourseRecord(course.id).lastLesson ? '继续学习' : '开始学习'}
                   </button>
@@ -859,24 +859,24 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
       <div className="sticky top-[60px] z-30 bg-white border-b border-slate-200 shadow-sm flex text-sm font-bold text-slate-500">
          <button 
            onClick={() => setActiveTab('syllabus')}
-           className={`flex-1 py-3 relative transition-colors ${activeTab === 'syllabus' ? 'text-blue-900' : 'hover:text-slate-800'}`}
+           className={`flex-1 py-3 relative transition-colors ${activeTab === 'syllabus' ? 'text-navy-900' : 'hover:text-slate-800'}`}
          >
            课程目录
-           {activeTab === 'syllabus' && <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-blue-900 rounded-full"></div>}
+           {activeTab === 'syllabus' && <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-navy-900 rounded-full"></div>}
          </button>
          <button 
            onClick={() => setActiveTab('intro')}
-           className={`flex-1 py-3 relative transition-colors ${activeTab === 'intro' ? 'text-blue-900' : 'hover:text-slate-800'}`}
+           className={`flex-1 py-3 relative transition-colors ${activeTab === 'intro' ? 'text-navy-900' : 'hover:text-slate-800'}`}
          >
            详情介绍
-           {activeTab === 'intro' && <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-blue-900 rounded-full"></div>}
+           {activeTab === 'intro' && <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-navy-900 rounded-full"></div>}
          </button>
          <button 
            onClick={() => setActiveTab('materials')}
-           className={`flex-1 py-3 relative transition-colors ${activeTab === 'materials' ? 'text-blue-900' : 'hover:text-slate-800'}`}
+           className={`flex-1 py-3 relative transition-colors ${activeTab === 'materials' ? 'text-navy-900' : 'hover:text-slate-800'}`}
          >
            学习资料
-           {activeTab === 'materials' && <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-blue-900 rounded-full"></div>}
+           {activeTab === 'materials' && <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-0.5 bg-navy-900 rounded-full"></div>}
          </button>
       </div>
 
@@ -929,7 +929,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                        </div>
 
                        <div className="flex-1">
-                          <h3 className={`text-sm font-bold mb-1 leading-tight ${isActive ? 'text-blue-900' : (status === 'locked' ? 'text-slate-500' : 'text-slate-800')}`}>
+                          <h3 className={`text-sm font-bold mb-1 leading-tight ${isActive ? 'text-navy-900' : (status === 'locked' ? 'text-slate-500' : 'text-slate-800')}`}>
                              {lesson.title}
                           </h3>
                           <div className="flex items-center space-x-3 text-[12px]">
@@ -1099,7 +1099,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
                   <>
                      <div className="bg-blue-50 p-3 rounded-lg flex items-start mb-1 border border-blue-100">
                         <AlertCircle size={16} className="text-blue-600 shrink-0 mt-0.5 mr-2" />
-                        <p className="text-xs text-blue-800 leading-relaxed">
+                        <p className="text-xs text-navy-700 leading-relaxed">
                            点击右侧按钮取回课程资料。「已取回」表示 App 已经把文件取下来，并<b>尝试</b>交给系统保存；
                            系统接没接手、能不能在这台设备上找到它，App 收不到回执，无法确认。
                            想在没网的时候也能看，用「离线保存到这台设备」——
@@ -1215,7 +1215,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
          {resumeLesson ? (
             <button
                onClick={() => setOpenLesson(resumeLesson.no)}
-               className="bg-blue-900 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-900/20 hover:bg-blue-800 transition active:scale-95 flex items-center"
+               className="bg-navy-900 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-navy-900/20 hover:bg-navy-700 transition active:scale-95 flex items-center"
             >
                <BookOpen size={18} className="mr-2" />
                去上课
@@ -1223,7 +1223,7 @@ const CourseDetailView: React.FC<CourseDetailViewProps> = ({ course, onUpdateCou
          ) : (
             <button
                onClick={() => setActiveTab('materials')}
-               className="bg-blue-900 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-blue-900/20 hover:bg-blue-800 transition active:scale-95 flex items-center"
+               className="bg-navy-900 text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg shadow-navy-900/20 hover:bg-navy-700 transition active:scale-95 flex items-center"
             >
                <FileText size={18} className="mr-2" />
                看学习资料

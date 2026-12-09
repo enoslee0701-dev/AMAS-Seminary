@@ -415,7 +415,7 @@ const LibraryView: React.FC = () => {
   return (
     <div className="pb-24 min-h-screen bg-slate-50 relative">
       {/* Search Header - Deep Blue Gradient */}
-      <div className="bg-gradient-to-br from-blue-900 to-blue-700 pt-safe-top px-6 pb-6 rounded-b-2xl text-white shadow-lg sticky top-0 z-20">
+      <div className="bg-gradient-to-br from-navy-900 to-blue-700 pt-safe-top px-6 pb-6 rounded-b-2xl text-white shadow-lg sticky top-0 z-20">
         <h2 className="text-lg font-bold pt-4 mb-1">AMAS 电子图书馆</h2>
         {/* 原来这里写「访问超过 5,000 份神学学术资源」—— 写死的，这个 App 里
             没有 5,000 份东西，也没有任何地方数得出这个数。而且书目拿不到时，
@@ -451,10 +451,10 @@ const LibraryView: React.FC = () => {
       <div className="px-4 -mt-5 mb-4 flex justify-end relative z-20">
         <button
           onClick={() => setIsAiOpen(true)}
-          className="bg-white hover:bg-slate-50 text-blue-900 font-bold min-h-[44px] px-4 rounded-full shadow-lg flex items-center space-x-2 transition-transform active:scale-95 border border-blue-100"
+          className="bg-white hover:bg-slate-50 text-navy-900 font-bold min-h-[44px] px-4 rounded-full shadow-lg flex items-center space-x-2 transition-transform active:scale-95 border border-blue-100"
         >
           <div className="bg-blue-50 p-1 rounded-full">
-            <Bot size={16} className="text-blue-900"/>
+            <Bot size={16} className="text-navy-900"/>
           </div>
           <span className="text-xs">AI 神学助教</span>
         </button>
@@ -464,9 +464,9 @@ const LibraryView: React.FC = () => {
       <div className="px-4 grid grid-cols-2 gap-3 mb-4">
         <button
           onClick={() => setActiveCategory(activeCategory === '神学藏书' ? '全部' : '神学藏书')}
-          className={`p-4 rounded-xl text-center transition group ${activeCategory === '神学藏书' ? 'bg-blue-900 border border-blue-900' : 'bg-white border border-slate-200 hover:shadow-md hover:border-blue-300'}`}
+          className={`p-4 rounded-xl text-center transition group ${activeCategory === '神学藏书' ? 'bg-navy-900 border border-navy-900' : 'bg-white border border-slate-200 hover:shadow-md hover:border-blue-300'}`}
         >
-          <div className={`w-10 h-10 mx-auto rounded-full flex items-center justify-center mb-2 transition ${activeCategory === '神学藏书' ? 'bg-white/10 text-white' : 'bg-blue-50 text-blue-900 group-hover:bg-blue-100'}`}>
+          <div className={`w-10 h-10 mx-auto rounded-full flex items-center justify-center mb-2 transition ${activeCategory === '神学藏书' ? 'bg-white/10 text-white' : 'bg-blue-50 text-navy-900 group-hover:bg-blue-100'}`}>
              <BookOpen size={20} />
           </div>
           <h3 className={`font-bold text-sm ${activeCategory === '神学藏书' ? 'text-white' : 'text-slate-800'}`}>神学藏书</h3>
@@ -474,9 +474,9 @@ const LibraryView: React.FC = () => {
         </button>
         <button
           onClick={() => setActiveCategory(activeCategory === '宣教资料库' ? '全部' : '宣教资料库')}
-          className={`p-4 rounded-xl text-center transition group ${activeCategory === '宣教资料库' ? 'bg-blue-900 border border-blue-900' : 'bg-white border border-slate-200 hover:shadow-md hover:border-blue-300'}`}
+          className={`p-4 rounded-xl text-center transition group ${activeCategory === '宣教资料库' ? 'bg-navy-900 border border-navy-900' : 'bg-white border border-slate-200 hover:shadow-md hover:border-blue-300'}`}
         >
-          <div className={`w-10 h-10 mx-auto rounded-full flex items-center justify-center mb-2 transition ${activeCategory === '宣教资料库' ? 'bg-white/10 text-white' : 'bg-blue-50 text-blue-900 group-hover:bg-blue-100'}`}>
+          <div className={`w-10 h-10 mx-auto rounded-full flex items-center justify-center mb-2 transition ${activeCategory === '宣教资料库' ? 'bg-white/10 text-white' : 'bg-blue-50 text-navy-900 group-hover:bg-blue-100'}`}>
              <Bot size={20} />
           </div>
           <h3 className={`font-bold text-sm ${activeCategory === '宣教资料库' ? 'text-white' : 'text-slate-800'}`}>宣教资料库</h3>
@@ -491,7 +491,7 @@ const LibraryView: React.FC = () => {
             {activeCategory === '全部' ? '最近更新资源' : activeCategory}
           </h3>
           {(activeCategory !== '全部' || searchQuery) && (
-            <button onClick={() => { setActiveCategory('全部'); setSearchQuery(''); }} className="text-[12px] text-blue-900 font-bold">清除筛选</button>
+            <button onClick={() => { setActiveCategory('全部'); setSearchQuery(''); }} className="text-[12px] text-navy-900 font-bold">清除筛选</button>
           )}
         </div>
         {/* 书目服务的实情：拿不到真书目就说清楚现在看的是什么。 */}
@@ -590,7 +590,7 @@ const LibraryView: React.FC = () => {
             <div className="flex flex-col gap-3">
               {previewContent.chapters.length > 0 && (
                 <button type="button" onClick={() => { setReading(previewContent); setPreviewBook(null); }}
-                  className="min-h-[48px] w-full rounded-xl bg-blue-900 text-base font-bold text-white">
+                  className="min-h-[48px] w-full rounded-xl bg-navy-900 text-base font-bold text-white">
                   {lastChapter(previewContent.id) ? '继续阅读' : '开始阅读'}
                 </button>
               )}
@@ -628,7 +628,7 @@ const LibraryView: React.FC = () => {
                 type="submit"
                 disabled={loading || !aiQuery.trim()}
                 aria-label="发送"
-                className="w-12 h-12 shrink-0 rounded-xl bg-blue-900 text-white flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600"
+                className="w-12 h-12 shrink-0 rounded-xl bg-navy-900 text-white flex items-center justify-center disabled:bg-slate-200 disabled:text-slate-600"
               >
                 <Send size={20} aria-hidden="true" />
               </button>
@@ -665,7 +665,7 @@ const LibraryView: React.FC = () => {
               )}
               {loading && (
                  <div className="flex flex-col justify-center items-center h-full text-slate-500">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-900 mb-2"></div>
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-navy-900 mb-2"></div>
                     <span className="text-xs">正在思考神学答案...</span>
                  </div>
               )}

@@ -21,14 +21,14 @@ const ReviewView: React.FC = () => {
           <button
             onClick={() => setTab('all')}
             className="flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center"
-            style={{ background: tab === 'all' ? '#FFFFFF' : 'transparent', color: tab === 'all' ? '#04285F' : '#94A3B8', boxShadow: tab === 'all' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none', gap: 5 }}
+            style={{ background: tab === 'all' ? 'rgb(var(--bg-white))' : 'transparent', color: tab === 'all' ? 'rgb(var(--fg-navy-900))' : 'rgb(var(--fg-slate-400))', boxShadow: tab === 'all' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none', gap: 5 }}
           >
             <Check size={12} strokeWidth={3} /> 全部已学 ({allReviewable.length})
           </button>
           <button
             onClick={() => setTab('fav')}
             className="flex-1 py-2 text-[12px] font-black rounded-xl transition-all flex items-center justify-center"
-            style={{ background: tab === 'fav' ? '#FFFFFF' : 'transparent', color: tab === 'fav' ? '#E11D48' : '#94A3B8', boxShadow: tab === 'fav' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none', gap: 5 }}
+            style={{ background: tab === 'fav' ? 'rgb(var(--bg-white))' : 'transparent', color: tab === 'fav' ? 'rgb(var(--fg-rose-600))' : 'rgb(var(--fg-slate-400))', boxShadow: tab === 'fav' ? '0 1px 2px rgba(0,0,0,0.05)' : 'none', gap: 5 }}
           >
             <Heart size={12} fill={tab === 'fav' ? 'currentColor' : 'none'} /> 我的收藏 ({favReviewable.length})
           </button>
@@ -39,7 +39,7 @@ const ReviewView: React.FC = () => {
             {tab === 'fav' ? <Heart size={32} className="opacity-40 mb-3" /> : <Brain size={32} className="opacity-40 mb-3" />}
             <p className="text-xs font-bold">{tab === 'fav' ? '还没有收藏任何关卡' : '还没有可复习的内容'}</p>
             <p className="text-[12px] mt-1 text-center max-w-[240px]">{tab === 'fav' ? '在课程顶部点 ♡ 收藏，关卡会出现在这里。' : '先完成第一关吧'}</p>
-            <button onClick={() => setRoute({ name: 'home' })} className="mt-5 px-5 py-2 bg-[#04285F] text-white rounded-full text-[12px] font-bold">{tab === 'fav' ? '去找课程' : '开始学习'}</button>
+            <button onClick={() => setRoute({ name: 'home' })} className="mt-5 px-5 py-2 bg-navy-900 text-white rounded-full text-[12px] font-bold">{tab === 'fav' ? '去找课程' : '开始学习'}</button>
           </div>
         ) : (
           <div className="space-y-2">

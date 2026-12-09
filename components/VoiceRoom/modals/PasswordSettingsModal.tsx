@@ -84,7 +84,7 @@ const PasswordSettingsModal: React.FC<{
           <button
             onClick={() => { if (!canSave) return; onSave(passwordInput.trim()); }}
             disabled={!canSave}
-            className="w-full py-3 bg-blue-900 text-white rounded-xl font-bold shadow-md hover:bg-blue-800 transition active:scale-95 disabled:opacity-50 disabled:shadow-none"
+            className="w-full py-3 bg-navy-900 text-white rounded-xl font-bold shadow-md hover:bg-navy-700 transition active:scale-95 disabled:opacity-50 disabled:shadow-none"
           >
             保存设置
           </button>

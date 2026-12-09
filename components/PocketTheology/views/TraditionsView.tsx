@@ -11,7 +11,7 @@ const TraditionsView: React.FC = () => {
   <>
     <Header title="信仰传统路线" onBackLocal={() => setRoute({ name: 'home' })} />
     <div className="px-4 py-4 space-y-3">
-      <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-blue-900">
+      <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 text-navy-900">
         <p className="text-[12px] font-bold tracking-widest uppercase mb-1">说明</p>
         <p className="text-[12px] leading-relaxed">所有传统使用同一份课程模板呈现，标注「视角」而非定教义高低。共同核心保证合一，宗派路线尊重差异。</p>
       </div>

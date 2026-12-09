@@ -311,7 +311,7 @@ export const GraduationRequirementsView = ({ onBack }: SubViewProps) => {
            </div>
 
           {/* Core Rule - Emphasized (Updated) */}
-          <div className="bg-gradient-to-br from-blue-900 to-blue-800 text-white rounded-2xl p-6 shadow-lg relative overflow-hidden">
+          <div className="bg-gradient-to-br from-navy-900 to-navy-700 text-white rounded-2xl p-6 shadow-lg relative overflow-hidden">
              <div className="absolute right-0 top-0 opacity-10">
                 <FileCheck size={120} />
              </div>

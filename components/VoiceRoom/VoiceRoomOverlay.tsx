@@ -53,9 +53,9 @@ export interface VoiceRoomOverlayProps {
 
 const BACKGROUND: Record<RoomType, string> = {
   // 祷告室为浅色晨光版，底色与 PrayerRoomPanel 的 C.page 一致
-  prayer: 'bg-[#FAF6F0]',
+  prayer: 'bg-gold-50',
   praise: 'bg-gradient-to-b from-amber-950 via-slate-900 to-black',
-  bible: 'bg-gradient-to-b from-[#0f172a] via-[#1a1a2e] to-black',
+  bible: 'bg-gradient-to-b from-slate-900 via-slate-900 to-black',
   fellowship: 'bg-gradient-to-b from-emerald-950 via-slate-900 to-black',
   preaching: 'bg-gradient-to-b from-purple-950 via-slate-900 to-black',
 };

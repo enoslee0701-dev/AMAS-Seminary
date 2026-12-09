@@ -69,7 +69,7 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
     const message = error?.message || t('errorBoundary.unknownError');
 
     return (
-      <div className="fixed inset-0 z-[9999] bg-gradient-to-b from-slate-900 via-blue-950 to-black flex items-center justify-center p-6">
+      <div className="fixed inset-0 z-[9999] bg-gradient-to-b from-slate-900 via-navy-950 to-black flex items-center justify-center p-6">
         <div className="w-full max-w-sm bg-slate-800/90 backdrop-blur-xl border border-slate-700 rounded-2xl shadow-2xl p-6 text-white">
           <div className="flex items-center justify-center mb-4">
             <div className="w-14 h-14 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center">

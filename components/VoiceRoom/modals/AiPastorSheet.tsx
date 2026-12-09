@@ -30,7 +30,7 @@ const AiPastorSheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <button type="button" onClick={disconnectFromGemini} className="flex-1 h-12 rounded-xl bg-rose-50 text-rose-700 font-bold">结束</button>
         </div>
       ) : (
-        <button type="button" disabled={isAiLoading} onClick={() => { setNotice(null); void connectToGemini(); }} className="w-full h-12 rounded-xl bg-blue-900 text-white font-bold disabled:opacity-60">
+        <button type="button" disabled={isAiLoading} onClick={() => { setNotice(null); void connectToGemini(); }} className="w-full h-12 rounded-xl bg-navy-900 text-white font-bold disabled:opacity-60">
           {isAiLoading ? '连接中…' : '同意并开始'}
         </button>
       )}

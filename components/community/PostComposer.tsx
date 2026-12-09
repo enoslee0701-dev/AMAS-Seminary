@@ -71,14 +71,14 @@ const PostComposer: React.FC<{
                 type="button"
                 aria-pressed={course?.id === c.id}
                 onClick={() => { setCourse(course?.id === c.id ? null : c); setPicking(false); }}
-                className={`w-full min-h-[64px] flex items-center gap-3 p-3 rounded-xl border text-left ${course?.id === c.id ? 'border-blue-900 bg-blue-50' : 'border-slate-200 active:bg-slate-50'}`}
+                className={`w-full min-h-[64px] flex items-center gap-3 p-3 rounded-xl border text-left ${course?.id === c.id ? 'border-navy-900 bg-blue-50' : 'border-slate-200 active:bg-slate-50'}`}
               >
                 <img src={c.thumbnail} alt="" className="w-12 h-12 rounded-lg object-cover bg-slate-200 shrink-0" />
                 <span className="flex-1 min-w-0">
                   <span className="block text-[15px] font-bold text-slate-900 truncate">{c.title}</span>
                   <span className="block text-[13px] text-slate-600">{c.instructor}</span>
                 </span>
-                {course?.id === c.id && <Check size={18} aria-hidden="true" className="text-blue-900 shrink-0" />}
+                {course?.id === c.id && <Check size={18} aria-hidden="true" className="text-navy-900 shrink-0" />}
               </button>
             </li>
           ))}
@@ -98,7 +98,7 @@ const PostComposer: React.FC<{
           type="button"
           disabled={empty}
           onClick={() => onPost(text, images, course?.id)}
-          className="w-full min-h-[48px] rounded-xl bg-blue-900 text-white font-bold text-[15px] disabled:bg-slate-200 disabled:text-slate-600"
+          className="w-full min-h-[48px] rounded-xl bg-navy-900 text-white font-bold text-[15px] disabled:bg-slate-200 disabled:text-slate-600"
         >
           发布
         </button>

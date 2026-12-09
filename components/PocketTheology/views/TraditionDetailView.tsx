@@ -18,14 +18,14 @@ const TraditionDetailView: React.FC<{ traditionId: string }> = ({ traditionId })
         <div className="rounded-2xl p-4 mb-4" style={{ background: t.baseColor }}>
           <div className="flex items-center mb-2" style={{ gap: 10 }}>
             <div className="flex items-center justify-center rounded-full flex-shrink-0" style={{ width: 36, height: 36, background: t.titleColor }}>
-              <Icon size={18} color="#FFFFFF" strokeWidth={2.4} />
+              <Icon size={18} color="rgb(var(--fg-white))" strokeWidth={2.4} />
             </div>
             <p className="font-extrabold text-[14px]" style={{ color: t.titleColor }}>{t.shortIntro}</p>
           </div>
           <p className="text-[12px] font-bold uppercase tracking-widest mb-1.5" style={{ color: t.titleColor }}>核心强调</p>
           <div className="flex flex-wrap" style={{ gap: 4 }}>
             {t.coreEmphases.map(e => (
-              <span key={e} className="text-[12px] font-bold px-2 py-1 rounded-full" style={{ background: '#FFFFFF', color: t.titleColor }}>{e}</span>
+              <span key={e} className="text-[12px] font-bold px-2 py-1 rounded-full" style={{ background: 'rgb(var(--bg-white))', color: t.titleColor }}>{e}</span>
             ))}
           </div>
         </div>
@@ -41,7 +41,7 @@ const TraditionDetailView: React.FC<{ traditionId: string }> = ({ traditionId })
             const isPlayable = !!l.steps;
             return (
               <button key={l.id} onClick={() => isPlayable && setRoute({ name: 'lesson', lessonId: l.id })} disabled={!isPlayable} className="w-full bg-white rounded-xl border border-slate-100 p-3 flex items-center text-left active:scale-[0.99] transition disabled:opacity-60" style={{ gap: 10 }}>
-                <div className="flex items-center justify-center rounded-full flex-shrink-0" style={{ width: 28, height: 28, background: isCompleted ? '#10B981' : isPlayable ? t.baseColor : '#F4F5F8', color: isCompleted ? '#FFFFFF' : isPlayable ? t.titleColor : '#9CA3AF' }}>
+                <div className="flex items-center justify-center rounded-full flex-shrink-0" style={{ width: 28, height: 28, background: isCompleted ? 'rgb(var(--bg-emerald-500))' : isPlayable ? t.baseColor : 'rgb(var(--bg-slate-100))', color: isCompleted ? 'rgb(var(--fg-white))' : isPlayable ? t.titleColor : 'rgb(var(--fg-slate-400))' }}>
                   {isCompleted ? <Check size={14} strokeWidth={3} /> : isPlayable ? <span className="text-[12px] font-black">{l.order}</span> : <Lock size={12} />}
                 </div>
                 <div className="flex-1 min-w-0">

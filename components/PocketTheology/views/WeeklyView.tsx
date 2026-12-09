@@ -86,27 +86,27 @@ const WeeklyView: React.FC = () => {
             <Calendar size={32} className="opacity-40 mb-3" />
             <p className="text-xs font-bold">本周还没有学习记录</p>
             <p className="text-[12px] mt-1 text-center max-w-[240px] leading-relaxed">下周回来时，这里会自动汇总你的成长。</p>
-            <button onClick={() => setRoute({ name: 'home' })} className="mt-5 px-5 py-2 bg-[#04285F] text-white rounded-full text-[12px] font-bold">现在学一关</button>
+            <button onClick={() => setRoute({ name: 'home' })} className="mt-5 px-5 py-2 bg-navy-900 text-white rounded-full text-[12px] font-bold">现在学一关</button>
           </div>
         ) : (
           <>
             {/* Hero stats */}
-            <section className="relative overflow-hidden rounded-3xl text-white" style={{ background: 'linear-gradient(135deg,#04285F 0%,#0A3878 50%,#0F4690 100%)' }}>
+            <section className="relative overflow-hidden rounded-3xl text-white" style={{ background: 'linear-gradient(135deg,rgb(var(--bg-navy-900)) 0%,rgb(var(--bg-navy-700)) 50%,rgb(var(--bg-navy-600)) 100%)' }}>
               <div className="absolute right-0 top-0 bottom-0 w-32 opacity-15 pointer-events-none" style={{ backgroundImage: `url(${STOCK_STUDY_BG})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />
               <div className="relative p-5">
-                <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-1">{fmtDate(weekStart)} – {fmtDate(weekEnd)}</p>
+                <p className="text-[12px] font-black tracking-widest text-gold-300 uppercase mb-1">{fmtDate(weekStart)} – {fmtDate(weekEnd)}</p>
                 <h2 className="text-[26px] font-black leading-tight">完成 {weekLessons.length} 关</h2>
                 <div className="grid grid-cols-3 gap-3 mt-5">
                   <div>
-                    <p className="text-[18px] font-black text-[#E8C98C]">{totalMinutes}</p>
+                    <p className="text-[18px] font-black text-gold-300">{totalMinutes}</p>
                     <p className="text-[12px] text-white/70 mt-0.5">分钟学习</p>
                   </div>
                   <div>
-                    <p className="text-[18px] font-black text-[#E8C98C]">+{totalXp}</p>
+                    <p className="text-[18px] font-black text-gold-300">+{totalXp}</p>
                     <p className="text-[12px] text-white/70 mt-0.5">XP 获得</p>
                   </div>
                   <div>
-                    <p className="text-[18px] font-black text-[#E8C98C]">{state.streak.current}</p>
+                    <p className="text-[18px] font-black text-gold-300">{state.streak.current}</p>
                     <p className="text-[12px] text-white/70 mt-0.5">连续天数</p>
                   </div>
                 </div>
@@ -120,8 +120,8 @@ const WeeklyView: React.FC = () => {
                 {Object.entries(byLevel).map(([key, ls]) => {
                   const lvl = LEVELS.find(l => l.id === key);
                   const titleText = lvl ? `${lvl.id} · ${lvl.title}` : key;
-                  const color = lvl?.titleColor || '#1F4530';
-                  const bg = lvl?.baseColor || '#DCEFCB';
+                  const color = lvl?.titleColor || 'rgb(var(--fg-sage-900))';
+                  const bg = lvl?.baseColor || 'rgb(var(--bg-sage-100))';
                   return (
                     <div key={key} className="bg-white rounded-2xl p-3 border border-slate-100 shadow-sm">
                       <div className="flex items-center justify-between mb-2">
@@ -161,10 +161,10 @@ const WeeklyView: React.FC = () => {
 
             {/* Share + continue */}
             <div className="flex" style={{ gap: 8 }}>
-              <button onClick={handleShare} className="flex-1 py-3.5 bg-white text-[#04285F] rounded-2xl font-bold text-sm border border-slate-200 active:scale-95 transition flex items-center justify-center" style={{ gap: 6 }}>
+              <button onClick={handleShare} className="flex-1 py-3.5 bg-white text-navy-900 rounded-2xl font-bold text-sm border border-slate-200 active:scale-95 transition flex items-center justify-center" style={{ gap: 6 }}>
                 <Sparkles size={14} /> 分享回顾
               </button>
-              <button onClick={() => setRoute({ name: 'home' })} className="flex-1 py-3.5 bg-[#04285F] text-white rounded-2xl font-bold text-sm active:scale-95 transition">继续学习</button>
+              <button onClick={() => setRoute({ name: 'home' })} className="flex-1 py-3.5 bg-navy-900 text-white rounded-2xl font-bold text-sm active:scale-95 transition">继续学习</button>
             </div>
             <p className="text-[12px] text-slate-500 text-center pt-2">下周回来时，这张周报会自动更新。</p>
           </>

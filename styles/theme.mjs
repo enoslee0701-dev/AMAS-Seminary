@@ -21,12 +21,30 @@ import twColors from 'tailwindcss/colors.js';
 const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'];
 
 /** 页面里实际用到的 Tailwind 色系。要加新的色系，加在这里。 */
-const TW_FAMILIES = ['slate', 'blue', 'amber', 'rose', 'emerald', 'purple', 'indigo', 'red', 'orange', 'cyan', 'violet', 'teal', 'sky'];
+const TW_FAMILIES = ['slate', 'stone', 'blue', 'amber', 'rose', 'emerald', 'purple', 'indigo', 'red', 'orange', 'cyan', 'violet', 'teal', 'sky'];
 
-/** 调色板：名字 → 十六进制。 */
+/**
+ * 学院自己的颜色，取自页面里原来用的值（U-03）：
+ *   navy —— 校徽、首页大图上的深蓝。900 = #04285F 是学院主色。
+ *   gold —— 校名与强调用的金色。300 = #E8C98C（深底上的金字），500 = #C99A45，700 = #8A6116（浅底上的金字）。
+ *   sage / plum / wine —— 口袋神学、课程分类卡片用的低饱和绿、紫、酒红。Tailwind 自带的同色系更鲜艳，
+ *   直接套用会让这些页面变味，所以按原来的颜色另排了三套（亮度阶梯与 Tailwind 相同）。
+ * 深浅排法与 Tailwind 相同：50 最浅，950 最深。
+ */
+const BRAND = {
+  navy: { 50: '#f2f5fb', 100: '#e2e8f4', 200: '#cbd7ee', 300: '#9db4dc', 400: '#4f86c8', 500: '#2c55a6', 600: '#0f4690', 700: '#0a3878', 800: '#22345e', 900: '#04285f', 950: '#071a3c' },
+  gold: { 50: '#fbf6ea', 100: '#f6ebd3', 200: '#f2d493', 300: '#e8c98c', 400: '#e1b75f', 500: '#c99a45', 600: '#a98230', 700: '#8a6116', 800: '#7a4a0f', 900: '#5c4a1e', 950: '#371607' },
+  sage: { 50: '#f0f8e9', 100: '#dff0d0', 200: '#bde6bb', 300: '#85d799', 400: '#5cb974', 500: '#499a60', 600: '#3f8252', 700: '#3d6949', 800: '#2f573d', 900: '#204631', 950: '#062f1b' },
+  plum: { 50: '#f7f3fd', 100: '#efe5f9', 200: '#e2d1f5', 300: '#c8b5f3', 400: '#a48ef5', 500: '#8a6ee3', 600: '#7a5dbb', 700: '#684a99', 800: '#56378e', 900: '#45257d', 950: '#30095d' },
+  wine: { 50: '#fbf3f4', 100: '#f6e4e8', 200: '#fcccc5', 300: '#fca7a5', 400: '#f37189', 500: '#d2547c', 600: '#b04872', 700: '#963855', 800: '#832545', 900: '#6d1040', 950: '#4b0228' },
+};
+export const FAMILIES = [...Object.keys(BRAND), ...TW_FAMILIES];
+
+/** 调色板：名字 → 十六进制。全 App 只用这些颜色。 */
 export const PALETTE = {
   white: '#ffffff',
   black: '#000000',
+  ...Object.fromEntries(Object.entries(BRAND).flatMap(([f, scale]) => SHADES.map(s => [`${f}-${s}`, scale[s]]))),
   ...Object.fromEntries(TW_FAMILIES.flatMap(f => SHADES.map(s => [`${f}-${s}`, twColors[f][s]]))),
 };
 
@@ -118,7 +136,7 @@ export function cssVariables() {
 function roleColors(role) {
   const v = (name) => `rgb(var(--${role}-${name}) / <alpha-value>)`;
   const out = { transparent: 'transparent', current: 'currentColor', inherit: 'inherit', white: v('white'), black: v('black') };
-  for (const f of TW_FAMILIES) out[f] = Object.fromEntries(SHADES.map(s => [s, v(`${f}-${s}`)]));
+  for (const f of FAMILIES) out[f] = Object.fromEntries(SHADES.map(s => [s, v(`${f}-${s}`)]));
   return out;
 }
 

@@ -28,14 +28,14 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
         <div className="rounded-2xl p-4 mb-4" style={{ background: lvl.baseColor }}>
           <div className="flex items-center mb-3" style={{ gap: 10 }}>
             <div className="flex items-center justify-center rounded-full flex-shrink-0" style={{ width: 40, height: 40, background: lvl.titleColor }}>
-              <Icon size={20} color="#FFFFFF" strokeWidth={2.4} />
+              <Icon size={20} color="rgb(var(--fg-white))" strokeWidth={2.4} />
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-[14px] font-bold" style={{ color: lvl.titleColor }}>{lvl.description}</p>
               <p className="text-[12px] font-bold mt-0.5" style={{ color: lvl.subColor }}>已完成 {prog.done} / {prog.total} · {Math.round(prog.ratio * 100)}%</p>
             </div>
           </div>
-          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.5)' }}>
+          <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgb(var(--bg-white) / .5)' }}>
             <div className="h-full rounded-full transition-all" style={{ width: `${Math.max(prog.ratio * 100, 2)}%`, background: lvl.titleColor }} />
           </div>
         </div>
@@ -59,7 +59,7 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
                 <line
                   key={i}
                   x1={x1} y1={y1} x2={x2} y2={y2}
-                  stroke="#CBD5E1"
+                  stroke="rgb(var(--fg-slate-300))"
                   strokeWidth="2"
                   strokeDasharray="5 5"
                   strokeLinecap="round"
@@ -78,27 +78,27 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
             const isFinale = i === lessons.length - 1 && isPlayable && !isCompleted && currentIdx === i;
 
             // Compute styling per state
-            let circleBg = '#FFFFFF';
+            let circleBg = 'rgb(var(--bg-white))';
             let circleBorder = `3px solid ${lvl.titleColor}`;
             let iconColor = lvl.titleColor;
             let circleShadow = '0 4px 12px rgba(0,0,0,0.08)';
             let badge: React.ReactNode = <span className="text-[20px] font-black">{l.order}</span>;
 
             if (isCompleted) {
-              circleBg = '#10B981';
-              circleBorder = '3px solid #059669';
-              iconColor = '#FFFFFF';
+              circleBg = 'rgb(var(--bg-emerald-500))';
+              circleBorder = '3px solid rgb(var(--bd-emerald-600))';
+              iconColor = 'rgb(var(--fg-white))';
               badge = <Check size={26} strokeWidth={3.5} />;
             } else if (!isPlayable) {
-              circleBg = '#F4F5F8';
-              circleBorder = '3px solid #E5E7EB';
-              iconColor = '#9CA3AF';
+              circleBg = 'rgb(var(--bg-slate-100))';
+              circleBorder = '3px solid rgb(var(--bd-slate-200))';
+              iconColor = 'rgb(var(--fg-slate-400))';
               badge = <Lock size={20} />;
             } else if (isCurrent) {
               circleBg = lvl.titleColor;
               circleBorder = `3px solid ${lvl.titleColor}`;
-              iconColor = '#FFFFFF';
-              circleShadow = `0 0 0 6px ${lvl.titleColor}33, 0 6px 18px ${lvl.titleColor}55`;
+              iconColor = 'rgb(var(--fg-white))';
+              circleShadow = `0 0 0 6px color-mix(in srgb, ${lvl.titleColor} 20%, transparent), 0 6px 18px color-mix(in srgb, ${lvl.titleColor} 33%, transparent)`;
               badge = <Play size={24} fill="white" strokeWidth={0} className="ml-1" />;
             }
 
@@ -150,7 +150,7 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
                 <p
                   className="text-[12px] font-bold text-center mt-2 leading-tight line-clamp-2"
                   style={{
-                    color: isPlayable ? (isCurrent ? lvl.titleColor : '#1F2937') : '#9CA3AF',
+                    color: isPlayable ? (isCurrent ? lvl.titleColor : 'rgb(var(--fg-slate-800))') : 'rgb(var(--fg-slate-400))',
                     maxWidth: 110,
                   }}
                 >
@@ -180,7 +180,7 @@ const LevelDetailView: React.FC<{ levelId: string }> = ({ levelId }) => {
         {prog.ratio >= 1 && lessons.length > 0 && (
           <div className="mt-6 mb-4 rounded-2xl p-5 text-center" style={{ background: lvl.baseColor }}>
             <div className="w-14 h-14 rounded-full mx-auto mb-3 flex items-center justify-center" style={{ background: lvl.titleColor }}>
-              <Trophy size={26} color="#FFFFFF" />
+              <Trophy size={26} color="rgb(var(--fg-white))" />
             </div>
             <p className="text-[14px] font-black mb-1" style={{ color: lvl.titleColor }}>{lvl.title} 完成 🎉</p>
             <p className="text-[12px]" style={{ color: lvl.subColor }}>你已学完本等级的全部 {lessons.length} 关。</p>

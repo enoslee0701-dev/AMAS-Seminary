@@ -62,13 +62,13 @@ const OnboardingView: React.FC = () => {
   const recTrad = tradId ? TRADITIONS.find(t => t.id === tradId) : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#04285F] via-[#0A3878] to-[#0F4690] text-white flex flex-col" style={{ paddingTop: 'var(--safe-top)' }}>
+    <div className="min-h-screen bg-gradient-to-br from-navy-900 via-navy-700 to-navy-600 text-white flex flex-col" style={{ paddingTop: 'var(--safe-top)' }}>
       {/* Progress bar */}
       <div className="px-4 flex items-center" style={{ gap: 6 }}>
         {/* 实测 30×32。引导页右上角的「跳过」是这一屏的出口之一，补到 44。 */}
         <button onClick={skipOnboarding} className="text-[12px] text-white/60 font-bold py-2 pr-2 min-w-[44px] min-h-[44px] flex items-center justify-end">跳过</button>
         <div className="flex-1 h-1 bg-white/10 rounded-full overflow-hidden">
-          <div className="h-full bg-[#E8C98C] rounded-full transition-all" style={{ width: `${(step / 4) * 100}%` }} />
+          <div className="h-full bg-gold-300 rounded-full transition-all" style={{ width: `${(step / 4) * 100}%` }} />
         </div>
         <span className="text-[12px] font-black text-white/60 tracking-widest">{step}/4</span>
       </div>
@@ -76,12 +76,12 @@ const OnboardingView: React.FC = () => {
       <div className="flex-1 px-6 py-8 overflow-y-auto">
         {step === 0 && (
           <div className="animate-fade-in pt-6 text-center">
-            <div className="w-20 h-20 rounded-full bg-[#E8C98C] flex items-center justify-center mx-auto mb-6 shadow-2xl">
-              <Sparkles size={36} className="text-[#04285F]" />
+            <div className="w-20 h-20 rounded-full bg-gold-300 flex items-center justify-center mx-auto mb-6 shadow-2xl">
+              <Sparkles size={36} className="text-navy-900" />
             </div>
             <h1 className="text-[26px] font-black mb-3 tracking-tight leading-tight">欢迎来到口袋神学</h1>
             <p className="text-[14px] text-white/75 leading-relaxed mb-8 max-w-xs mx-auto">花 30 秒回答 3 个简单问题，我们为你定制一条适合的起步路线。</p>
-            <button onClick={() => setStep(1)} className="bg-[#E8C98C] text-[#04285F] rounded-full font-black px-8 py-3.5 text-[14px] active:scale-95 transition flex items-center mx-auto" style={{ gap: 6 }}>
+            <button onClick={() => setStep(1)} className="bg-gold-300 text-navy-900 rounded-full font-black px-8 py-3.5 text-[14px] active:scale-95 transition flex items-center mx-auto" style={{ gap: 6 }}>
               开始 <ChevronRight size={16} strokeWidth={3} />
             </button>
             {/* 实测 55×17，纯文字。padding 撑到 44 再用等量负 margin 还原布局。 */}
@@ -91,7 +91,7 @@ const OnboardingView: React.FC = () => {
 
         {step === 1 && (
           <div className="animate-fade-in">
-            <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">问题 1 / 3</p>
+            <p className="text-[12px] font-black tracking-widest text-gold-300 uppercase mb-2">问题 1 / 3</p>
             <h2 className="text-[22px] font-black mb-2 leading-tight">你目前的信仰状态是？</h2>
             <p className="text-[12px] text-white/60 mb-6">诚实选择最贴近你的，没有对错。</p>
             <div className="space-y-2.5">
@@ -101,9 +101,9 @@ const OnboardingView: React.FC = () => {
                   onClick={() => { setStage(opt.value); setStep(2); }}
                   className="w-full text-left p-4 rounded-2xl border-2 transition active:scale-[0.99]"
                   style={{
-                    background: stage === opt.value ? '#E8C98C' : 'rgba(255,255,255,0.06)',
-                    borderColor: stage === opt.value ? '#E8C98C' : 'rgba(255,255,255,0.12)',
-                    color: stage === opt.value ? '#04285F' : '#FFFFFF',
+                    background: stage === opt.value ? 'rgb(var(--bg-gold-300))' : 'rgba(255,255,255,0.06)',
+                    borderColor: stage === opt.value ? 'rgb(var(--bd-gold-300))' : 'rgb(var(--bd-white) / .12)',
+                    color: stage === opt.value ? 'rgb(var(--fg-navy-900))' : 'rgb(var(--fg-white))',
                   }}
                 >
                   <p className="text-[14px] font-black leading-tight">{opt.label}</p>
@@ -116,7 +116,7 @@ const OnboardingView: React.FC = () => {
 
         {step === 2 && (
           <div className="animate-fade-in">
-            <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">问题 2 / 3</p>
+            <p className="text-[12px] font-black tracking-widest text-gold-300 uppercase mb-2">问题 2 / 3</p>
             <h2 className="text-[22px] font-black mb-2 leading-tight">你愿意每天投入多少时间？</h2>
             <p className="text-[12px] text-white/60 mb-6">小而稳，胜过大而稀。</p>
             <div className="space-y-2.5">
@@ -126,9 +126,9 @@ const OnboardingView: React.FC = () => {
                   onClick={() => { setTime(opt.value); setStep(3); }}
                   className="w-full text-left p-4 rounded-2xl border-2 transition active:scale-[0.99]"
                   style={{
-                    background: time === opt.value ? '#E8C98C' : 'rgba(255,255,255,0.06)',
-                    borderColor: time === opt.value ? '#E8C98C' : 'rgba(255,255,255,0.12)',
-                    color: time === opt.value ? '#04285F' : '#FFFFFF',
+                    background: time === opt.value ? 'rgb(var(--bg-gold-300))' : 'rgba(255,255,255,0.06)',
+                    borderColor: time === opt.value ? 'rgb(var(--bd-gold-300))' : 'rgb(var(--bd-white) / .12)',
+                    color: time === opt.value ? 'rgb(var(--fg-navy-900))' : 'rgb(var(--fg-white))',
                   }}
                 >
                   <p className="text-[14px] font-black leading-tight">{opt.label}</p>
@@ -142,7 +142,7 @@ const OnboardingView: React.FC = () => {
 
         {step === 3 && (
           <div className="animate-fade-in">
-            <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">问题 3 / 3</p>
+            <p className="text-[12px] font-black tracking-widest text-gold-300 uppercase mb-2">问题 3 / 3</p>
             <h2 className="text-[22px] font-black mb-2 leading-tight">你的教会背景？</h2>
             <p className="text-[12px] text-white/60 mb-6">用于推荐适合你的传统路线。可以选「不确定」。</p>
             <div className="space-y-2">
@@ -152,9 +152,9 @@ const OnboardingView: React.FC = () => {
                   onClick={() => { setTradId(opt.value); setStep(4); }}
                   className="w-full text-left p-3.5 rounded-xl border-2 transition active:scale-[0.99]"
                   style={{
-                    background: tradId === opt.value ? '#E8C98C' : 'rgba(255,255,255,0.06)',
-                    borderColor: tradId === opt.value ? '#E8C98C' : 'rgba(255,255,255,0.12)',
-                    color: tradId === opt.value ? '#04285F' : '#FFFFFF',
+                    background: tradId === opt.value ? 'rgb(var(--bg-gold-300))' : 'rgba(255,255,255,0.06)',
+                    borderColor: tradId === opt.value ? 'rgb(var(--bd-gold-300))' : 'rgb(var(--bd-white) / .12)',
+                    color: tradId === opt.value ? 'rgb(var(--fg-navy-900))' : 'rgb(var(--fg-white))',
                   }}
                 >
                   <p className="text-[13px] font-black leading-tight">{opt.label}</p>
@@ -168,10 +168,10 @@ const OnboardingView: React.FC = () => {
 
         {step === 4 && (
           <div className="animate-fade-in text-center pt-4">
-            <div className="w-20 h-20 rounded-full bg-[#E8C98C] flex items-center justify-center mx-auto mb-5 shadow-2xl animate-scale-in">
-              <Check size={42} className="text-[#04285F]" strokeWidth={3.5} />
+            <div className="w-20 h-20 rounded-full bg-gold-300 flex items-center justify-center mx-auto mb-5 shadow-2xl animate-scale-in">
+              <Check size={42} className="text-navy-900" strokeWidth={3.5} />
             </div>
-            <p className="text-[12px] font-black tracking-widest text-[#E8C98C] uppercase mb-2">为你推荐</p>
+            <p className="text-[12px] font-black tracking-widest text-gold-300 uppercase mb-2">为你推荐</p>
             <h2 className="text-[26px] font-black mb-2 leading-tight">{recLevel?.id} · {recLevel?.title}</h2>
             <p className="text-[13px] text-white/70 mb-1">「{recLevel?.friendlyTitle}」</p>
             <p className="text-[12px] text-white/60 mb-6 max-w-xs mx-auto leading-relaxed">{recLevel?.description}</p>
@@ -179,7 +179,7 @@ const OnboardingView: React.FC = () => {
             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 mb-6 max-w-xs mx-auto border border-white/10">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[12px] text-white/70">每日目标</span>
-                <span className="text-[13px] font-black text-[#E8C98C]">{time} 分钟</span>
+                <span className="text-[13px] font-black text-gold-300">{time} 分钟</span>
               </div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[12px] text-white/70">起始等级</span>
@@ -193,7 +193,7 @@ const OnboardingView: React.FC = () => {
               )}
             </div>
 
-            <button onClick={finishOnboarding} className="w-full max-w-xs bg-[#E8C98C] text-[#04285F] rounded-2xl font-black px-6 py-4 text-[14px] active:scale-95 transition mx-auto">
+            <button onClick={finishOnboarding} className="w-full max-w-xs bg-gold-300 text-navy-900 rounded-2xl font-black px-6 py-4 text-[14px] active:scale-95 transition mx-auto">
               开始我的第一关
             </button>
             <button onClick={() => setStep(3)} className="block mx-auto mt-3 text-[12px] text-white/60 font-semibold flex items-center justify-center"><ChevronLeft size={14} />重新选择</button>

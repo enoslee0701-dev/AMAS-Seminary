@@ -12,41 +12,51 @@ import type React from 'react';
 
 export const PT = {
   /** 晨光背景 */
-  page: '#FAF7F0',
+  page: 'rgb(var(--bg-stone-50))',
   /** 重点白卡 */
-  card: '#FFFFFF',
+  card: 'rgb(var(--bg-white))',
   /** 主深蓝：标题与正文强调 */
-  navy: '#0D2A52',
+  navy: 'rgb(var(--fg-navy-900))',
   /** 古金：次级强调、序号、可点击的文字动作 */
-  gold: '#8A6116',
+  gold: 'rgb(var(--fg-gold-700))',
   /** 鼠尾草绿：装饰与柔和图标底 */
-  sage: '#6F806B',
+  sage: 'rgb(var(--fg-sage-700))',
   /** 分割线 */
-  divider: '#EFE8DB',
+  divider: 'rgb(var(--bd-gold-100))',
 
   // ---- 由上面派生的层次色，避免各处自行调 alpha ----
   /** 正文 */
-  body: '#4A5568',
+  body: 'rgb(var(--fg-slate-600))',
   /** 次要说明 */
-  muted: '#5F6B7C',
+  muted: 'rgb(var(--fg-slate-600))',
   /** 最弱：占位、时间戳 */
-  faint: '#667085',
+  faint: 'rgb(var(--fg-slate-600))',
 
   /** 在线状态点：**刻意保持高饱和**，Sage 在白卡上辨识度不足 */
-  online: '#22C55E',
+  online: 'rgb(var(--bg-emerald-500))',
 
   // ---- 极浅底色（用于图标圆底、tag、按钮静息态）----
-  goldWash: '#F7EFE0',
-  navyWash: '#EAEFF6',
-  sageWash: '#EDF1EC',
-  neutralWash: '#F4F2ED',
+  goldWash: 'rgb(var(--bg-gold-50))',
+  navyWash: 'rgb(var(--bg-navy-50))',
+  sageWash: 'rgb(var(--bg-sage-50))',
+  neutralWash: 'rgb(var(--bg-stone-100))',
+
+  // ---- 同一颜色做底色 / 描边时用这些（深色模式下文字色会变浅，底色不变）----
+  navyFill: 'rgb(var(--bg-navy-900))',
+  goldFill: 'rgb(var(--bg-gold-700))',
+  sageFill: 'rgb(var(--bg-sage-700))',
+  faintFill: 'rgb(var(--bg-slate-500))',
+  dividerFill: 'rgb(var(--bg-gold-100))',
+  pageRing: 'rgb(var(--bd-stone-50))',
+  faintLine: 'rgb(var(--bd-slate-500))',
+  goldLine: 'rgb(var(--bd-gold-700))',
 } as const;
 
 /** 白卡：圆角 18–22，阴影极浅。祷告室只有两处配用它。 */
 export const prayerCard: React.CSSProperties = {
   background: PT.card,
   borderRadius: 20,
-  boxShadow: '0 1px 2px rgba(13,42,82,.04), 0 6px 18px rgba(13,42,82,.05)',
+  boxShadow: '0 1px 2px rgb(var(--c-navy-900) / .04), 0 6px 18px rgb(var(--c-navy-900) / .05)',
 };
 
 /** 辅助内容：不给卡，只给一条极浅的分隔或完全裸露在背景上。 */
@@ -70,14 +80,14 @@ export interface VariantTokens {
 
 export const VARIANT: Record<RoomVariant, VariantTokens> = {
   default: {
-    sheetBg: '#12121e',
-    pageBg: '#12121e',
-    text: '#FFFFFF',
-    subText: 'rgba(255,255,255,.55)',
-    divider: 'rgba(255,255,255,.08)',
-    accent: '#60A5FA',
-    inputBg: 'rgba(255,255,255,.06)',
-    itemHover: 'rgba(255,255,255,.05)',
+    sheetBg: 'rgb(var(--c-slate-950))',
+    pageBg: 'rgb(var(--c-slate-950))',
+    text: 'rgb(var(--c-white))',
+    subText: 'rgb(var(--c-white) / .55)',
+    divider: 'rgb(var(--c-white) / .08)',
+    accent: 'rgb(var(--c-blue-400))',
+    inputBg: 'rgb(var(--c-white) / .06)',
+    itemHover: 'rgb(var(--c-white) / .05)',
   },
   prayer: {
     sheetBg: PT.card,

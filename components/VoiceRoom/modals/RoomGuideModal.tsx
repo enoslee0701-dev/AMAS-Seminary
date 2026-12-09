@@ -42,7 +42,7 @@ const RoomGuideModal: React.FC<{ type: RoomType; onClose: () => void }> = ({ typ
         ))}
       </ol>
       <label className="flex items-center gap-2.5 min-h-[44px] mt-3 text-sm text-slate-600">
-        <input type="checkbox" checked={dontShowAgain} onChange={e => setDontShowAgain(e.target.checked)} className="w-5 h-5 accent-blue-900" />
+        <input type="checkbox" checked={dontShowAgain} onChange={e => setDontShowAgain(e.target.checked)} className="w-5 h-5 accent-navy-900" />
         不再自动弹出
       </label>
     </Dialog>

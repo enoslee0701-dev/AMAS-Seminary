@@ -155,7 +155,7 @@ const PrayerSessionBuilder: React.FC<Props> = ({ initialTitle, initialItems, sav
                       style={{ color: PT.body, background: PT.neutralWash }}><ArrowDown size={13} /></button>
                     <button onClick={() => remove(i)} disabled={items.length <= 1} aria-label="删除"
                       className="tap ml-auto p-1.5 rounded-lg active:scale-90 disabled:opacity-25"
-                      style={{ color: '#9B2C2C', background: PT.neutralWash }}><Trash2 size={13} /></button>
+                      style={{ color: 'rgb(var(--fg-red-800))', background: PT.neutralWash }}><Trash2 size={13} /></button>
                   </div>
                 </div>
               );
@@ -165,7 +165,7 @@ const PrayerSessionBuilder: React.FC<Props> = ({ initialTitle, initialItems, sav
           {items.length < LIMITS.maxItems && (
             <button onClick={() => { setItems(l => [...l, blank()]); setExpanded(items.length); touch(); }}
               className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 rounded-2xl py-3 text-[12.5px] font-bold active:scale-[.99]"
-              style={{ color: PT.navy, border: `1px dashed ${PT.faint}` }}>
+              style={{ color: PT.navy, border: `1px dashed ${PT.faintLine}` }}>
               <Plus size={14} /> 添加祷告事项
             </button>
           )}
@@ -190,7 +190,7 @@ const PrayerSessionBuilder: React.FC<Props> = ({ initialTitle, initialItems, sav
           </button>
           <button onClick={() => setConfirmStart(true)} disabled={!canSave || saving}
             className="flex-1 h-11 rounded-full text-[13px] font-bold text-white active:scale-[.98] disabled:opacity-40"
-            style={{ background: PT.navy, boxShadow: '0 5px 14px rgba(13,42,82,.26)' }}>
+            style={{ background: PT.navyFill, boxShadow: '0 5px 14px rgb(var(--c-navy-900) / .26)' }}>
             保存并开始
           </button>
         </div>
@@ -198,7 +198,7 @@ const PrayerSessionBuilder: React.FC<Props> = ({ initialTitle, initialItems, sav
 
       {/* §14 轻量开始确认 */}
       {confirmStart && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center px-8" style={{ background: 'rgba(13,42,82,.30)' }}>
+        <div className="absolute inset-0 z-10 flex items-center justify-center px-8" style={{ background: 'rgb(var(--bg-navy-950) / .3)' }}>
           <div style={{ ...prayerCard, padding: 20, width: '100%' }}>
             <p className="text-[15px] font-bold" style={{ color: PT.navy }}>准备开始祷告会？</p>
             <p className="text-[12.5px] mt-2" style={{ color: PT.muted }}>共 {valid.length} 项祷告事项。</p>
@@ -208,7 +208,7 @@ const PrayerSessionBuilder: React.FC<Props> = ({ initialTitle, initialItems, sav
                 取消
               </button>
               <button onClick={() => { setConfirmStart(false); submit(true); }}
-                className="flex-1 h-10 rounded-full text-[13px] font-bold text-white" style={{ background: PT.navy }}>
+                className="flex-1 h-10 rounded-full text-[13px] font-bold text-white" style={{ background: PT.navyFill }}>
                 开始祷告
               </button>
             </div>

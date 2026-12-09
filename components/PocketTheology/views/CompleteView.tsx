@@ -53,9 +53,9 @@ const CompleteView: React.FC<{ lessonId: string; gained: { xp: number; streakDel
   };
 
   return (
-    <div className="fixed inset-0 z-[80] bg-gradient-to-br from-[#04285F] via-[#0A3878] to-[#0F4690] flex flex-col items-center justify-center p-6 animate-fade-in text-white text-center">
-      <div className="w-20 h-20 rounded-full bg-[#E8C98C] flex items-center justify-center mb-5 shadow-2xl animate-scale-in">
-        <Check size={42} className="text-[#04285F]" strokeWidth={3.5} />
+    <div className="fixed inset-0 z-[80] bg-gradient-to-br from-navy-900 via-navy-700 to-navy-600 flex flex-col items-center justify-center p-6 animate-fade-in text-white text-center">
+      <div className="w-20 h-20 rounded-full bg-gold-300 flex items-center justify-center mb-5 shadow-2xl animate-scale-in">
+        <Check size={42} className="text-navy-900" strokeWidth={3.5} />
       </div>
       <h2 className="text-[24px] font-black mb-1 tracking-tight">{isReplay ? '回顾完成' : '今日 3 分钟 · 完成'}</h2>
       <p className="text-white/80 text-sm max-w-xs">{lesson?.title}</p>
@@ -66,8 +66,8 @@ const CompleteView: React.FC<{ lessonId: string; gained: { xp: number; streakDel
       {!isReplay && (
         <div className="bg-white/10 backdrop-blur-md rounded-2xl px-5 py-4 mb-8 w-full max-w-xs space-y-3 border border-white/10">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] text-white/70 flex items-center"><Zap size={14} className="mr-1.5 text-[#E8C98C]" /> 获得 XP</span>
-            <span className="text-[18px] font-black text-[#E8C98C]">+{gained.xp}</span>
+            <span className="text-[12px] text-white/70 flex items-center"><Zap size={14} className="mr-1.5 text-gold-300" /> 获得 XP</span>
+            <span className="text-[18px] font-black text-gold-300">+{gained.xp}</span>
           </div>
           {gained.streakDelta > 0 && (
             <div className="flex items-center justify-between">
@@ -81,7 +81,7 @@ const CompleteView: React.FC<{ lessonId: string; gained: { xp: number; streakDel
               <div className="flex flex-wrap" style={{ gap: 6 }}>
                 {gained.newBadges.map(bid => {
                   const b = BADGES.find(x => x.id === bid); if (!b) return null;
-                  return <div key={bid} className="bg-[#E8C98C] text-[#04285F] rounded-full px-3 py-1 flex items-center" style={{ gap: 4 }}><b.icon size={12} strokeWidth={2.5} /><span className="text-[12px] font-black">{b.title}</span></div>;
+                  return <div key={bid} className="bg-gold-300 text-navy-900 rounded-full px-3 py-1 flex items-center" style={{ gap: 4 }}><b.icon size={12} strokeWidth={2.5} /><span className="text-[12px] font-black">{b.title}</span></div>;
                 })}
               </div>
             </div>
@@ -89,10 +89,10 @@ const CompleteView: React.FC<{ lessonId: string; gained: { xp: number; streakDel
         </div>
       )}
       <div className="w-full max-w-xs space-y-2">
-        {nextInSet && <button onClick={() => setRoute({ name: 'lesson', lessonId: nextInSet.id })} className="w-full py-3.5 bg-[#E8C98C] text-[#04285F] rounded-xl font-black text-sm active:scale-95 transition">再来一关</button>}
+        {nextInSet && <button onClick={() => setRoute({ name: 'lesson', lessonId: nextInSet.id })} className="w-full py-3.5 bg-gold-300 text-navy-900 rounded-xl font-black text-sm active:scale-95 transition">再来一关</button>}
         <button onClick={() => setRoute({ name: 'home' })} className="w-full py-3.5 bg-white/10 backdrop-blur border border-white/20 text-white rounded-xl font-bold text-sm active:scale-95 transition">返回口袋神学</button>
         <button onClick={handleShareCompletion} className="w-full py-3 bg-transparent border border-white/20 text-white/80 rounded-xl font-bold text-[12px] active:scale-95 transition flex items-center justify-center" style={{ gap: 6 }}>
-          <Sparkles size={13} className="text-[#E8C98C]" /> 分享给朋友
+          <Sparkles size={13} className="text-gold-300" /> 分享给朋友
         </button>
       </div>
 

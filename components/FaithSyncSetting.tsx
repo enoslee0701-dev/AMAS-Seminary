@@ -38,7 +38,7 @@ const FaithSyncSetting: React.FC<{ onChanged?: () => void }> = ({ onChanged }) =
           <label
             key={o.key}
             className={`flex items-start gap-3 rounded-xl border px-4 py-3 min-h-[44px] cursor-pointer ${
-              choice === o.key ? 'border-blue-900 bg-blue-50' : 'border-slate-300 bg-white'}`}
+              choice === o.key ? 'border-navy-900 bg-blue-50' : 'border-slate-300 bg-white'}`}
           >
             <input
               type="radio"
@@ -46,7 +46,7 @@ const FaithSyncSetting: React.FC<{ onChanged?: () => void }> = ({ onChanged }) =
               checked={choice === o.key}
               disabled={busy !== null}
               onChange={() => { void pick(o.key); }}
-              className="mt-0.5 w-5 h-5 shrink-0 accent-blue-900"
+              className="mt-0.5 w-5 h-5 shrink-0 accent-navy-900"
             />
             <span>
               <span className="block text-base font-medium text-slate-900">{busy === o.key ? '正在保存…' : o.label}</span>

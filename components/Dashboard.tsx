@@ -40,7 +40,7 @@ const SectionHeader: React.FC<{ title: string; action?: string; onAction?: () =>
     <h3
       style={{
         fontFamily: '"PingFang SC", -apple-system, "Helvetica Neue", sans-serif',
-        fontSize: 17, fontWeight: 700, lineHeight: '24px', color: '#1F2A37', margin: 0,
+        fontSize: 17, fontWeight: 700, lineHeight: '24px', color: 'rgb(var(--fg-slate-800))', margin: 0,
       }}
     >
       {title}
@@ -55,7 +55,7 @@ const SectionHeader: React.FC<{ title: string; action?: string; onAction?: () =>
         onClick={onAction}
         className="flex items-center hover:text-blue-700 transition-colors active:scale-95"
         style={{
-          fontFamily: '"PingFang SC", -apple-system, sans-serif', fontSize: 13, fontWeight: 400, color: '#667085',
+          fontFamily: '"PingFang SC", -apple-system, sans-serif', fontSize: 13, fontWeight: 400, color: 'rgb(var(--fg-slate-600))',
           minHeight: 44,
           marginTop: -16, paddingTop: 16,
           marginBottom: -8, paddingBottom: 8,
@@ -211,10 +211,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
   ];
 
   const coursePaths: { level: string; tier: ProgramTier; cn: string; tone: string; tint: string }[] = [
-    { level: '证书课程', tier: '证书', cn: '扎实装备', tone: '#C99A45', tint: '#F6EBD3' },
-    { level: '学士课程', tier: '学士', cn: '系统学习', tone: '#04285F', tint: '#DCE4F4' },
-    { level: '硕士课程', tier: '硕士', cn: '深化装备', tone: '#6B4F9B', tint: '#EBE3F3' },
-    { level: '博士课程', tier: '博士', cn: '卓越研究', tone: '#8B2E3F', tint: '#F4DEE2' },
+    { level: '证书课程', tier: '证书', cn: '扎实装备', tone: 'rgb(var(--fg-gold-500))', tint: 'rgb(var(--bg-gold-100))' },
+    { level: '学士课程', tier: '学士', cn: '系统学习', tone: 'rgb(var(--fg-navy-900))', tint: 'rgb(var(--bg-navy-100))' },
+    { level: '硕士课程', tier: '硕士', cn: '深化装备', tone: 'rgb(var(--fg-plum-700))', tint: 'rgb(var(--bg-plum-100))' },
+    { level: '博士课程', tier: '博士', cn: '卓越研究', tone: 'rgb(var(--fg-wine-800))', tint: 'rgb(var(--bg-wine-100))' },
   ];
 
   /* 上次打开图书馆时拿到的真书目；还没拿到过，正式版就不显示这一栏。 */
@@ -259,18 +259,18 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
   }, [courses]);
 
   return (
-    <div className="pb-24 animate-fade-in" style={{ backgroundColor: '#F7F6F3' }}>
+    <div className="pb-24 animate-fade-in" style={{ backgroundColor: 'rgb(var(--bg-stone-100))' }}>
       {/* === STICKY COMPACT NAVBAR — slides in once user scrolls past the hero === */}
       <div
         aria-hidden={!scrolled}
         style={{
           position: 'fixed', top: 0, left: 0, right: 0, zIndex: 60,
           paddingTop: 'env(safe-area-inset-top)',
-          backgroundColor: 'rgba(4, 40, 95, 0.94)',
+          backgroundColor: 'rgb(var(--bg-navy-900) / .94)',
           backdropFilter: 'saturate(160%) blur(14px)',
           WebkitBackdropFilter: 'saturate(160%) blur(14px)',
-          borderBottom: '1px solid rgba(232, 201, 140, 0.20)',
-          boxShadow: scrolled ? '0 6px 16px rgba(4,16,40,0.25)' : 'none',
+          borderBottom: '1px solid rgb(var(--bd-gold-300) / .2)',
+          boxShadow: scrolled ? '0 6px 16px rgb(var(--c-slate-900) / .25)' : 'none',
           transform: scrolled ? 'translateY(0)' : 'translateY(-100%)',
           transition: 'transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), box-shadow 0.32s ease',
           willChange: 'transform',
@@ -282,14 +282,14 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
             style={{
               width: 32, height: 32, borderRadius: '50%',
               backgroundColor: 'rgba(255,255,255,0.06)',
-              boxShadow: '0 0 0 1px rgba(232,201,140,0.28)',
+              boxShadow: '0 0 0 1px rgb(var(--c-gold-300) / .28)',
               padding: 2,
             }}
           >
             <img
               src="/amas-crest.png"
               alt=""
-              style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '50%', backgroundColor: '#FFFFFF' }}
+              style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '50%', backgroundColor: 'rgb(var(--bg-white))' }}
             />
           </div>
           <div className="flex items-baseline" style={{ marginLeft: 10, gap: 6 }}>
@@ -297,7 +297,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               style={{
                 fontFamily: '"Cormorant Garamond", Georgia, serif',
                 fontSize: 17, fontWeight: 700, lineHeight: '20px',
-                color: '#E8C98C', letterSpacing: '0.4px',
+                color: 'rgb(var(--fg-gold-300))', letterSpacing: '0.4px',
               }}
             >
               AMAS
@@ -306,7 +306,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               style={{
                 fontFamily: '"PingFang SC", -apple-system, sans-serif',
                 fontSize: 14, fontWeight: 600, lineHeight: '18px',
-                color: '#E8C98C',
+                color: 'rgb(var(--fg-gold-300))',
               }}
             >
               亚洲宣教神学院
@@ -328,8 +328,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
             style={{
               width: 34, height: 34, borderRadius: '50%',
               backgroundColor: 'rgba(255,255,255,0.08)',
-              border: '1px solid rgba(232,201,140,0.18)',
-              color: '#E8C98C',
+              border: '1px solid rgb(var(--bd-gold-300) / .18)',
+              color: 'rgb(var(--fg-gold-300))',
             }}
           >
             <Search size={16} strokeWidth={2} />
@@ -353,15 +353,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           style={{
             right: 14,
             width: 36, height: 36, borderRadius: '50%',
-            backgroundColor: 'rgba(4,20,45,0.38)',
+            backgroundColor: 'rgb(var(--bg-slate-900) / .38)',
             backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)',
-            border: '1px solid rgba(255,255,255,0.35)',
+            border: '1px solid rgb(var(--bd-white) / .35)',
             opacity: scrolled ? 0 : 1,
             pointerEvents: scrolled ? 'none' : 'auto',
             transition: 'opacity 0.25s ease',
           }}
         >
-          <Search size={17} color="#FFFFFF" strokeWidth={2.2} />
+          <Search size={17} color="rgb(var(--fg-white))" strokeWidth={2.2} />
         </button>
       </div>
 
@@ -383,7 +383,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           );
         }}
         style={{
-          backgroundColor: '#04285F',
+          backgroundColor: 'rgb(var(--bg-navy-900))',
           borderBottomLeftRadius: '50% 12px',
           borderBottomRightRadius: '50% 12px',
           // Taller banner (was 1672/941): shows more of the hero photo and
@@ -441,13 +441,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                     className="absolute inset-0 pointer-events-none"
                     style={{
                       background:
-                        'linear-gradient(120deg, rgba(4,40,95,0.94) 0%, rgba(4,40,95,0.72) 45%, rgba(4,40,95,0.20) 100%)',
+                        'linear-gradient(120deg, rgb(var(--bg-navy-900) / .94) 0%, rgb(var(--bg-navy-900) / .72) 45%, rgb(var(--bg-navy-900) / .2) 100%)',
                     }}
                   />
                   <div className="absolute inset-0 flex flex-col justify-center px-6">
                     <div
                       className="font-bold tracking-[0.32em]"
-                      style={{ fontSize: 12, color: '#E8C98C', marginBottom: 8 }}
+                      style={{ fontSize: 12, color: 'rgb(var(--fg-gold-300))', marginBottom: 8 }}
                     >
                       {s.overline}
                     </div>
@@ -471,8 +471,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                       }}
                       className="self-start flex items-center font-bold active:scale-95 transition"
                       style={{
-                        background: '#E8C98C',
-                        color: '#04285F',
+                        background: 'rgb(var(--bg-gold-300))',
+                        color: 'rgb(var(--fg-navy-900))',
                         fontSize: 12,
                         padding: '8px 14px',
                         /* 实测 34px 高。这里是轮播里唯一的主行动点，
@@ -502,9 +502,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           style={{
             width: '100%', height: 56,
             borderRadius: 16,
-            backgroundColor: '#FFFFFF',
+            backgroundColor: 'rgb(var(--bg-white))',
             paddingLeft: 6, paddingRight: 6,
-            boxShadow: '0 18px 36px rgba(16,24,40,0.12), 0 4px 10px rgba(16,24,40,0.05)',
+            boxShadow: '0 18px 36px rgb(var(--c-slate-900) / .12), 0 4px 10px rgb(var(--c-slate-900) / .05)',
           }}
         >
           <div className="flex items-center h-full">
@@ -517,13 +517,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                       className="flex items-center justify-center shrink-0"
                       style={{
                         width: 29, height: 29, borderRadius: '50%',
-                        backgroundColor: s.tone === 'navy' ? '#04285F' : '#C99A45',
+                        backgroundColor: s.tone === 'navy' ? 'rgb(var(--bg-navy-900))' : 'rgb(var(--bg-gold-500))',
                       }}
                     >
                       <Icon
                         size={15}
                         strokeWidth={2}
-                        color={s.tone === 'navy' ? '#E8C98C' : '#FFFFFF'}
+                        color={s.tone === 'navy' ? 'rgb(var(--fg-gold-300))' : 'rgb(var(--fg-white))'}
                         fill="transparent"
                       />
                     </div>
@@ -532,7 +532,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                         style={{
                           fontFamily: '-apple-system, "SF Pro Display", "Helvetica Neue", sans-serif',
                           fontSize: 'clamp(12px, 3.3vw, 13px)', fontWeight: 600, lineHeight: '16px',
-                          color: '#2B2B2B', letterSpacing: '-0.2px',
+                          color: 'rgb(var(--fg-stone-800))', letterSpacing: '-0.2px',
                         }}
                       >
                         {s.value}
@@ -541,7 +541,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                         style={{
                           fontFamily: '"PingFang SC", -apple-system, "Helvetica Neue", sans-serif',
                           fontSize: '12px', fontWeight: 500, lineHeight: '14px',
-                          color: '#667085',
+                          color: 'rgb(var(--fg-slate-600))',
                         }}
                       >
                         {s.label}
@@ -549,7 +549,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                     </div>
                   </div>
                   {i < stats.length - 1 && (
-                    <div style={{ width: 1, height: 26, backgroundColor: '#F0EDE6', flexShrink: 0 }} />
+                    <div style={{ width: 1, height: 26, backgroundColor: 'rgb(var(--bg-gold-100))', flexShrink: 0 }} />
                   )}
                 </React.Fragment>
               );
@@ -566,7 +566,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           className="bg-white"
           style={{
             borderRadius: 18,
-            boxShadow: '0 6px 20px rgba(16,24,40,0.05), 0 1px 3px rgba(16,24,40,0.04)',
+            boxShadow: '0 6px 20px rgb(var(--c-slate-900) / .05), 0 1px 3px rgb(var(--c-slate-900) / .04)',
             paddingTop: 18, paddingBottom: 18, paddingLeft: 8, paddingRight: 8,
           }}
         >
@@ -584,17 +584,17 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                     className="flex items-center justify-center"
                     style={{
                       width: 50, height: 50, borderRadius: '50%',
-                      backgroundColor: '#F6EBD3',
+                      backgroundColor: 'rgb(var(--bg-gold-100))',
                       marginBottom: 8,
                     }}
                   >
-                    <Icon size={22} strokeWidth={2} color="#C99A45" />
+                    <Icon size={22} strokeWidth={2} color="rgb(var(--fg-gold-500))" />
                   </div>
                   <span
                     style={{
                       fontFamily: '"PingFang SC", -apple-system, sans-serif',
                       fontSize: 13, fontWeight: 700, lineHeight: '18px',
-                      color: '#1F2A37',
+                      color: 'rgb(var(--fg-slate-800))',
                     }}
                   >
                     {q.title}
@@ -603,7 +603,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                     style={{
                       fontFamily: '"PingFang SC", -apple-system, sans-serif',
                       fontSize: 12, fontWeight: 400, lineHeight: '14px',
-                      color: '#667085',
+                      color: 'rgb(var(--fg-slate-600))',
                       marginTop: 2,
                     }}
                   >
@@ -625,11 +625,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           className="w-full text-left active:scale-[0.99] transition-transform"
           style={{
             display: 'block', position: 'relative', overflow: 'hidden',
-            padding: '16px 16px 15px', borderRadius: 20, color: '#FFF',
+            padding: '16px 16px 15px', borderRadius: 20, color: 'rgb(var(--fg-white))',
             background:
-              'radial-gradient(90% 120% at 12% 0%, rgba(240,205,135,.18) 0%, rgba(240,205,135,0) 42%), linear-gradient(160deg, #0B2450 0%, #071A3C 100%)',
-            border: '1px solid rgba(232,201,140,0.28)',
-            boxShadow: '0 12px 28px rgba(4,28,74,0.26), 0 2px 6px rgba(4,28,74,0.10)',
+              'radial-gradient(90% 120% at 12% 0%, rgb(var(--bg-gold-300) / .18) 0%, rgb(var(--bg-gold-300) / 0) 42%), linear-gradient(160deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 100%)',
+            border: '1px solid rgb(var(--bd-gold-300) / .28)',
+            boxShadow: '0 12px 28px rgb(var(--c-navy-950) / .26), 0 2px 6px rgb(var(--c-navy-950) / .1)',
           }}
         >
           {/* 右侧倾向卡：自动轮播的扇形（每 2.6s 前进一张，展示全部 12 项） */}
@@ -647,7 +647,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                     position: 'absolute', width: 74, borderRadius: 9,
                     left: [0, 39, 78][slot], top: [16, 2, 16][slot],
                     transform: `rotate(${[-10, 0, 10][slot]}deg)`, zIndex: slot === 1 ? 2 : 1,
-                    border: '1px solid rgba(232,201,140,.45)', boxShadow: '0 10px 22px rgba(0,0,0,.38)',
+                    border: '1px solid rgb(var(--bd-gold-300) / .45)', boxShadow: '0 10px 22px rgba(0,0,0,.38)',
                     transition: 'transform .5s ease',
                   }}
                 />
@@ -656,28 +656,28 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           </div>
 
           <div style={{ position: 'relative', zIndex: 3, paddingRight: 156, minHeight: 138, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 800, letterSpacing: '2px', color: 'rgba(232,201,140,.9)' }}>
+            <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 800, letterSpacing: '2px', color: 'rgb(var(--fg-gold-300) / .9)' }}>
               AMAS CHRISTIAN PROFILE
             </p>
             <h3
               style={{
                 margin: 0, fontSize: 'clamp(15px, 4.4vw, 17.5px)', fontWeight: 900, lineHeight: 1.45, letterSpacing: '0.4px',
-                background: 'linear-gradient(180deg, #F7E3B4 10%, #E4BC6E 90%)',
+                background: 'linear-gradient(180deg, rgb(var(--bg-orange-200)) 10%, rgb(var(--bg-gold-400)) 90%)',
                 WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
               }}
             >
               认识你的事奉倾向<br />开启专属成长路径
             </h3>
-            <p style={{ margin: '7px 0 0', fontSize: '12px', lineHeight: 1.7, color: 'rgba(233,238,248,.82)', maxWidth: 200 }}>
+            <p style={{ margin: '7px 0 0', fontSize: '12px', lineHeight: 1.7, color: 'rgb(var(--fg-indigo-50) / .82)', maxWidth: 200 }}>
               看见你的优势组合，匹配适合的课程、服侍与装备方向
             </p>
             <div
               className="inline-flex items-center justify-center"
               style={{
                 marginTop: 12, alignSelf: 'flex-start', height: 32, paddingLeft: 16, paddingRight: 12, borderRadius: 16, gap: 4,
-                background: 'linear-gradient(180deg, #F4D796 0%, #E1B75F 100%)', color: '#123061',
+                background: 'linear-gradient(180deg, rgb(var(--bg-gold-200)) 0%, rgb(var(--bg-gold-400)) 100%)', color: 'rgb(var(--fg-navy-800))',
                 fontSize: 12.5, fontWeight: 800, letterSpacing: '0.3px',
-                boxShadow: '0 6px 14px rgba(160,116,38,.32), inset 0 1px 0 rgba(255,255,255,.55)',
+                boxShadow: '0 6px 14px rgb(var(--c-gold-600) / .32), inset 0 1px 0 rgb(var(--c-white) / .55)',
               }}
             >
               测试我的专属定位
@@ -700,8 +700,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               className="relative w-full text-left rounded-2xl overflow-hidden h-36 cursor-pointer shadow-sm active:scale-[0.98] transition-transform"
             >
               <img src={c.cover} alt={c.title} className="w-full h-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-blue-950/90 via-blue-950/30 to-transparent"></div>
-              <span className="absolute top-2 left-2 bg-amber-400/90 text-blue-950 text-[12px] font-extrabold px-1.5 py-0.5 rounded-full tracking-wide">
+              <div className="absolute inset-0 bg-gradient-to-t from-navy-950/90 via-navy-950/30 to-transparent"></div>
+              <span className="absolute top-2 left-2 bg-amber-400/90 text-navy-950 text-[12px] font-extrabold px-1.5 py-0.5 rounded-full tracking-wide">
                 {c.badge}
               </span>
               <div className="absolute bottom-0 left-0 right-0 p-3 text-white">
@@ -720,7 +720,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           className="bg-white"
           style={{
             borderRadius: 18,
-            boxShadow: '0 6px 20px rgba(16,24,40,0.05), 0 1px 3px rgba(16,24,40,0.04)',
+            boxShadow: '0 6px 20px rgb(var(--c-slate-900) / .05), 0 1px 3px rgb(var(--c-slate-900) / .04)',
             paddingTop: 6, paddingBottom: 6, paddingLeft: 18, paddingRight: 18,
           }}
         >
@@ -734,9 +734,9 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               role="status"
               style={{
                 marginTop: 8, marginBottom: 2, padding: '8px 10px', borderRadius: 12,
-                backgroundColor: newsNotice.tone === 'warn' ? '#FFFBEB' : '#F8FAFC',
-                border: `1px solid ${newsNotice.tone === 'warn' ? '#FDE68A' : '#E2E8F0'}`,
-                color: newsNotice.tone === 'warn' ? '#92400E' : '#475569',
+                backgroundColor: newsNotice.tone === 'warn' ? 'rgb(var(--bg-amber-50))' : 'rgb(var(--bg-slate-50))',
+                border: `1px solid ${newsNotice.tone === 'warn' ? 'rgb(var(--bd-amber-200))' : 'rgb(var(--bd-slate-200))'}`,
+                color: newsNotice.tone === 'warn' ? 'rgb(var(--fg-amber-800))' : 'rgb(var(--fg-slate-600))',
                 fontFamily: '"PingFang SC", -apple-system, sans-serif',
                 fontSize: 12, lineHeight: '17px',
               }}
@@ -756,7 +756,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                     marginBottom: -6,
                     display: 'inline-flex', alignItems: 'center',
                     borderRadius: 999,
-                    backgroundColor: '#B45309', color: '#FFFFFF',
+                    backgroundColor: 'rgb(var(--bg-amber-700))', color: 'rgb(var(--fg-white))',
                     fontSize: 12, fontWeight: 700,
                   }}
                 >
@@ -789,7 +789,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                   <span
                     style={{
                       width: 6, height: 6, borderRadius: '50%',
-                      backgroundColor: '#3B82F6',
+                      backgroundColor: 'rgb(var(--bg-blue-500))',
                       flexShrink: 0,
                     }}
                   />
@@ -797,7 +797,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                     style={{
                       fontFamily: '"PingFang SC", -apple-system, sans-serif',
                       fontSize: 14, fontWeight: 400, lineHeight: '20px',
-                      color: '#344054', margin: 0,
+                      color: 'rgb(var(--fg-slate-700))', margin: 0,
                       whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                     }}
                   >
@@ -808,7 +808,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                   style={{
                     fontFamily: '-apple-system, "SF Pro Text", "Helvetica Neue", sans-serif',
                     fontSize: 12, fontWeight: 500,
-                    color: '#8A6116',
+                    color: 'rgb(var(--fg-gold-700))',
                     fontVariantNumeric: 'tabular-nums',
                     flexShrink: 0,
                   }}
@@ -821,7 +821,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               <p
                 style={{
                   fontFamily: '"PingFang SC", sans-serif',
-                  fontSize: 12, color: '#667085',
+                  fontSize: 12, color: 'rgb(var(--fg-slate-600))',
                   textAlign: 'center', padding: '12px 0', fontStyle: 'italic',
                 }}
               >
@@ -844,8 +844,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               style={{
                 borderRadius: 14,
                 paddingTop: 12, paddingBottom: 12, paddingLeft: 6, paddingRight: 6,
-                boxShadow: '0 2px 8px rgba(16,24,40,0.04)',
-                border: '1px solid #F1EEE7',
+                boxShadow: '0 2px 8px rgb(var(--c-slate-900) / .04)',
+                border: '1px solid rgb(var(--bd-stone-100))',
               }}
             >
               <div
@@ -860,7 +860,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               <span
                 style={{
                   fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                  fontSize: 12, fontWeight: 700, color: '#1F2A37', lineHeight: '16px',
+                  fontSize: 12, fontWeight: 700, color: 'rgb(var(--fg-slate-800))', lineHeight: '16px',
                 }}
               >
                 {p.level}
@@ -868,7 +868,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               <span
                 style={{
                   fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                  fontSize: 12, fontWeight: 400, color: '#667085',
+                  fontSize: 12, fontWeight: 400, color: 'rgb(var(--fg-slate-600))',
                   lineHeight: '12px', marginTop: 2,
                 }}
               >
@@ -885,7 +885,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           className="bg-white"
           style={{
             borderRadius: 18,
-            boxShadow: '0 6px 20px rgba(16,24,40,0.05), 0 1px 3px rgba(16,24,40,0.04)',
+            boxShadow: '0 6px 20px rgb(var(--c-slate-900) / .05), 0 1px 3px rgb(var(--c-slate-900) / .04)',
             paddingTop: 6, paddingBottom: 6, paddingLeft: 14, paddingRight: 14,
           }}
         >
@@ -896,24 +896,24 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               className="w-full flex items-center text-left"
               style={{
                 paddingTop: 12, paddingBottom: 12, gap: 12,
-                borderTop: idx > 0 ? '1px solid #F0EDE6' : 'none',
+                borderTop: idx > 0 ? '1px solid rgb(var(--bd-gold-100))' : 'none',
               }}
             >
               <div
                 className="flex items-center justify-center shrink-0"
                 style={{
                   width: 38, height: 38, borderRadius: 10,
-                  backgroundColor: '#F6EBD3',
+                  backgroundColor: 'rgb(var(--bg-gold-100))',
                 }}
               >
-                <BookOpen size={18} strokeWidth={2} color="#C99A45" />
+                <BookOpen size={18} strokeWidth={2} color="rgb(var(--fg-gold-500))" />
               </div>
               <div className="flex-1 min-w-0">
                 <p
                   style={{
                     fontFamily: '"PingFang SC", -apple-system, sans-serif',
                     fontSize: 14, fontWeight: 600, lineHeight: '20px',
-                    color: '#1F2A37', margin: 0,
+                    color: 'rgb(var(--fg-slate-800))', margin: 0,
                     whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
                   }}
                 >
@@ -923,7 +923,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
                   style={{
                     fontFamily: '"PingFang SC", -apple-system, sans-serif',
                     fontSize: 12, fontWeight: 400, lineHeight: '16px',
-                    color: '#667085', margin: 0, marginTop: 2,
+                    color: 'rgb(var(--fg-slate-600))', margin: 0, marginTop: 2,
                   }}
                 >
                   {item.sub}
@@ -932,15 +932,15 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
               <span
                 style={{
                   fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                  fontSize: 12, fontWeight: 600, color: '#8A6116',
-                  backgroundColor: '#F6EBD3',
+                  fontSize: 12, fontWeight: 600, color: 'rgb(var(--fg-gold-700))',
+                  backgroundColor: 'rgb(var(--bg-gold-100))',
                   paddingLeft: 8, paddingRight: 8, paddingTop: 3, paddingBottom: 3,
                   borderRadius: 6, flexShrink: 0,
                 }}
               >
                 {item.tag}
               </span>
-              <ChevronRight size={14} color="#C9C2B5" strokeWidth={2} />
+              <ChevronRight size={14} color="rgb(var(--fg-stone-300))" strokeWidth={2} />
             </button>
           ))}
         </div>
@@ -958,16 +958,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
           style={{
             right: 16, bottom: 0,
             width: 54, height: 54, borderRadius: '50%',
-            background: 'linear-gradient(160deg, #0A3878 0%, #04285F 70%)',
-            border: '1.5px solid rgba(232,201,140,0.55)',
-            boxShadow: '0 8px 20px rgba(4,40,95,0.35), 0 2px 6px rgba(16,24,40,0.15)',
+            background: 'linear-gradient(160deg, rgb(var(--bg-navy-700)) 0%, rgb(var(--bg-navy-900)) 70%)',
+            border: '1.5px solid rgb(var(--bd-gold-300) / .55)',
+            boxShadow: '0 8px 20px rgb(var(--c-navy-900) / .35), 0 2px 6px rgb(var(--c-slate-900) / .15)',
           }}
         >
-          <Headset size={22} strokeWidth={2} color="#E8C98C" />
+          <Headset size={22} strokeWidth={2} color="rgb(var(--fg-gold-300))" />
           <span
             style={{
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
-              fontSize: 12, fontWeight: 700, color: '#E8C98C',
+              fontSize: 12, fontWeight: 700, color: 'rgb(var(--fg-gold-300))',
               lineHeight: '10px', marginTop: 2, letterSpacing: '0.5px',
             }}
           >

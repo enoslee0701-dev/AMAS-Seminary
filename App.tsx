@@ -92,7 +92,7 @@ import {
  * loaded overlay feels continuous instead of a black flash.
  */
 const VoiceRoomLoadingFallback: React.FC = () => (
-  <div className="fixed inset-0 z-[9999] bg-gradient-to-b from-slate-900 via-blue-950 to-black flex flex-col items-center justify-center">
+  <div className="fixed inset-0 z-[9999] bg-gradient-to-b from-slate-900 via-navy-950 to-black flex flex-col items-center justify-center">
     <div className="w-16 h-16 rounded-full bg-white/10 border border-white/15 flex items-center justify-center mb-4">
       <Mic size={28} className="text-white animate-pulse" />
     </div>

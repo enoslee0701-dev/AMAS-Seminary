@@ -25,7 +25,7 @@ export const FAQAccordion = ({ faqs }: { faqs: FAQItem[] }) => {
                    >
                       <div className="flex items-start pr-4">
                          <span className={`text-sm font-bold mr-3 mt-0.5 ${isOpen ? 'text-blue-700' : 'text-slate-700'}`}>Q{idx + 1}.</span>
-                         <span className={`text-sm font-bold leading-relaxed ${isOpen ? 'text-blue-900' : 'text-slate-800'}`}>{faq.q}</span>
+                         <span className={`text-sm font-bold leading-relaxed ${isOpen ? 'text-navy-900' : 'text-slate-800'}`}>{faq.q}</span>
                       </div>
                       <div className={`shrink-0 mt-1 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
                          {isOpen ? <ChevronUp size={18} className="text-blue-700" /> : <ChevronDown size={18} className="text-slate-500" />}

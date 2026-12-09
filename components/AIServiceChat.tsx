@@ -70,8 +70,8 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         style={{
           paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)',
           paddingBottom: 12,
-          background: 'linear-gradient(160deg, #0A3878 0%, #04285F 70%)',
-          borderBottom: '1px solid rgba(232,201,140,0.30)',
+          background: 'linear-gradient(160deg, rgb(var(--bg-navy-700)) 0%, rgb(var(--bg-navy-900)) 70%)',
+          borderBottom: '1px solid rgb(var(--bd-gold-300) / .3)',
         }}
       >
         <div
@@ -79,14 +79,14 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           style={{
             width: 38, height: 38, borderRadius: '50%',
             background: 'rgba(255,255,255,0.08)',
-            border: '1.5px solid rgba(232,201,140,0.55)',
+            border: '1.5px solid rgb(var(--bd-gold-300) / .55)',
           }}
         >
-          <Headset size={19} color="#E8C98C" strokeWidth={2} />
+          <Headset size={19} color="rgb(var(--fg-gold-300))" strokeWidth={2} />
         </div>
         <div className="flex-1 min-w-0" style={{ marginLeft: 10 }}>
           <p className="text-white font-bold" style={{ fontSize: 15, margin: 0, lineHeight: '20px' }}>AMAS 智能客服</p>
-          <p style={{ fontSize: 12, margin: 0, color: 'rgba(232,201,140,0.9)', lineHeight: '14px' }}>
+          <p style={{ fontSize: 12, margin: 0, color: 'rgb(var(--fg-gold-300) / .9)', lineHeight: '14px' }}>
             招生与学务咨询
           </p>
         </div>
@@ -106,16 +106,16 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 borderRadius: m.role === 'user' ? '16px 16px 4px 16px' : '16px 16px 16px 4px',
                 fontSize: 13.5, lineHeight: '21px',
                 ...(m.role === 'user'
-                  ? { background: '#04285F', color: '#FFFFFF' }
-                  : { background: '#FFFFFF', color: '#1F2A37', border: '1px solid #E8E4DA', boxShadow: '0 1px 3px rgba(16,24,40,0.05)' }),
+                  ? { background: 'rgb(var(--bg-navy-900))', color: 'rgb(var(--fg-white))' }
+                  : { background: 'rgb(var(--bg-white))', color: 'rgb(var(--fg-slate-800))', border: '1px solid rgb(var(--bd-stone-200))', boxShadow: '0 1px 3px rgb(var(--c-slate-900) / .05)' }),
               }}
             >
               {m.text}
               {m.ai && (
-                <p style={{ marginTop: 8, fontSize: 12, lineHeight: '17px', color: '#5B6472' }}>由 AI 生成，重要的事请向教务处核实。</p>
+                <p style={{ marginTop: 8, fontSize: 12, lineHeight: '17px', color: 'rgb(var(--fg-slate-600))' }}>由 AI 生成，重要的事请向教务处核实。</p>
               )}
               {m.degraded && (
-                <p style={{ marginTop: 8, fontSize: 12, lineHeight: '16px', color: '#8A6A2F' }}>
+                <p style={{ marginTop: 8, fontSize: 12, lineHeight: '16px', color: 'rgb(var(--fg-gold-700))' }}>
                   智能客服这会儿连不上，上面这条是常见问题里的现成答复 —— 不是针对你这句话生成的。
                   需要准确答复请联系教务处邮箱。
                 </p>
@@ -129,7 +129,7 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
               className="flex items-center"
               style={{
                 gap: 5, padding: '12px 14px', borderRadius: '16px 16px 16px 4px',
-                background: '#FFFFFF', border: '1px solid #E8E4DA',
+                background: 'rgb(var(--bg-white))', border: '1px solid rgb(var(--bd-stone-200))',
               }}
             >
               {[0, 1, 2].map(i => (
@@ -137,7 +137,7 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                   key={i}
                   className="animate-bounce"
                   style={{
-                    width: 6, height: 6, borderRadius: '50%', backgroundColor: '#C99A45',
+                    width: 6, height: 6, borderRadius: '50%', backgroundColor: 'rgb(var(--bg-gold-500))',
                     animationDelay: `${i * 0.15}s`,
                   }}
                 />
@@ -152,9 +152,9 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
                 key={q}
                 onClick={() => ask(q)}
                 style={{
-                  fontSize: 12, fontWeight: 600, color: '#04285F',
-                  border: '1px solid rgba(4,40,95,0.25)', borderRadius: 999,
-                  padding: '7px 12px', minHeight: 44, background: '#FFFFFF',
+                  fontSize: 12, fontWeight: 600, color: 'rgb(var(--fg-navy-900))',
+                  border: '1px solid rgb(var(--bd-navy-900) / .25)', borderRadius: 999,
+                  padding: '7px 12px', minHeight: 44, background: 'rgb(var(--bg-white))',
                 }}
                 className="active:scale-95 transition-transform"
               >
@@ -172,8 +172,8 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
         style={{
           paddingTop: 10,
           paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)',
-          backgroundColor: '#FFFFFF',
-          borderTop: '1px solid #E8E4DA',
+          backgroundColor: 'rgb(var(--bg-white))',
+          borderTop: '1px solid rgb(var(--bd-stone-200))',
           gap: 8,
         }}
       >
@@ -182,7 +182,7 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === 'Enter' && ask(input)}
           placeholder="请输入您的问题…"
-          className="flex-1 bg-slate-100 rounded-full outline-none focus:ring-2 focus:ring-blue-900"
+          className="flex-1 bg-slate-100 rounded-full outline-none focus:ring-2 focus:ring-navy-900"
           style={{ fontSize: 16, padding: '10px 16px', minHeight: 44, border: 'none' }}
         />
         <button
@@ -190,9 +190,9 @@ const AIServiceChat: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           disabled={!input.trim() || busy}
           aria-label="发送"
           className="tap flex items-center justify-center shrink-0 active:scale-90 transition-transform disabled:opacity-40"
-          style={{ width: 42, height: 42, borderRadius: '50%', background: '#04285F' }}
+          style={{ width: 42, height: 42, borderRadius: '50%', background: 'rgb(var(--bg-navy-900))' }}
         >
-          <Send size={17} color="#E8C98C" />
+          <Send size={17} color="rgb(var(--fg-gold-300))" />
         </button>
       </div>
     </div>,

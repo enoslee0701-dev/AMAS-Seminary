@@ -52,7 +52,7 @@ const ThumbnailTile: React.FC<{
         borderRadius: 12,
         // Photos render at natural color; a light bottom scrim adds depth
         // (the old category-tint multiply turned photos green/purple).
-        background: `linear-gradient(180deg, rgba(4,20,45,0) 55%, rgba(4,20,45,0.30) 100%), url('${url}')`,
+        background: `linear-gradient(180deg, rgb(var(--bg-slate-900) / 0) 55%, rgb(var(--bg-slate-900) / .3) 100%), url('${url}')`,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
       }}
@@ -388,7 +388,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
           <div className="flex gap-3">
             <button type="button" onClick={() => setEnrollPrompt(null)} className="flex-1 min-h-[48px] bg-slate-100 text-slate-800 rounded-xl font-bold text-[15px]">知道了</button>
             {onOpenAdmission && (
-              <button type="button" onClick={handleGoAdmission} className="flex-1 min-h-[48px] bg-blue-900 text-white rounded-xl font-bold text-[15px]">去填入学申请表</button>
+              <button type="button" onClick={handleGoAdmission} className="flex-1 min-h-[48px] bg-navy-900 text-white rounded-xl font-bold text-[15px]">去填入学申请表</button>
             )}
           </div>
         </Dialog>
@@ -404,7 +404,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             type="text" 
                             value={newCourseForm.title}
                             onChange={(e) => setNewCourseForm({...newCourseForm, title: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-navy-900"
                             placeholder="例如：摩西五经导论"
                         />
                     </div>
@@ -414,7 +414,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             type="text" 
                             value={newCourseForm.instructor}
                             onChange={(e) => setNewCourseForm({...newCourseForm, instructor: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-navy-900"
                             placeholder="例如：张牧师"
                         />
                     </div>
@@ -425,7 +425,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             <select aria-label="所属分类" 
                                 value={newCourseForm.category}
                                 onChange={(e) => setNewCourseForm({...newCourseForm, category: e.target.value as TheologyCategory})}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-navy-900 appearance-none"
                             >
                                 {Object.values(TheologyCategory).map(cat => (
                                     <option key={cat} value={cat}>{cat}</option>
@@ -437,7 +437,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             <select aria-label="学位等级" 
                                 value={newCourseForm.level}
                                 onChange={(e) => setNewCourseForm({...newCourseForm, level: e.target.value as AcademicLevel})}
-                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-900 appearance-none"
+                                className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-navy-900 appearance-none"
                             >
                                 {Object.values(AcademicLevel).map(lvl => (
                                     <option key={lvl} value={lvl}>{lvl}</option>
@@ -478,7 +478,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             rows={3}
                             value={newCourseForm.description}
                             onChange={(e) => setNewCourseForm({...newCourseForm, description: e.target.value})}
-                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-900 resize-none"
+                            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-900 resize-none"
                             placeholder="简要介绍课程内容..."
                         />
                     </div>
@@ -506,7 +506,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
 
                     <button 
                         type="submit"
-                        className="w-full bg-blue-900 text-white font-bold py-3.5 rounded-xl shadow-lg mt-2 active:scale-95 transition-transform flex items-center justify-center"
+                        className="w-full bg-navy-900 text-white font-bold py-3.5 rounded-xl shadow-lg mt-2 active:scale-95 transition-transform flex items-center justify-center"
                     >
                         <Check size={18} className="mr-2" strokeWidth={3} />
                         发布课程
@@ -533,21 +533,21 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
           return { kind: 'locked', tagText: '学员专属', btnText: '查看课程' };
         };
         const statusTone: Record<StatusKind, { tagBg: string; tagText: string; btnBorder: string; btnText: string }> = {
-          free:     { tagBg: '#D5F5E3', tagText: '#137A4F', btnBorder: '#3BB17A', btnText: '#137A4F' },
-          apply:    { tagBg: '#FCE7C8', tagText: '#8A4F0C', btnBorder: '#E89B3F', btnText: '#8A4F0C' },
-          locked:   { tagBg: '#DDEAFB', tagText: '#23508F', btnBorder: '#4F86C8', btnText: '#23508F' },
-          unlocked: { tagBg: '#E8DAF7', tagText: '#5A2EA0', btnBorder: '#8A55D9', btnText: '#5A2EA0' },
+          free:     { tagBg: 'rgb(var(--bg-emerald-100))', tagText: 'rgb(var(--fg-emerald-700))', btnBorder: 'rgb(var(--bd-emerald-500))', btnText: 'rgb(var(--fg-emerald-700))' },
+          apply:    { tagBg: 'rgb(var(--bg-gold-100))', tagText: 'rgb(var(--fg-gold-800))', btnBorder: 'rgb(var(--bd-amber-500))', btnText: 'rgb(var(--fg-gold-800))' },
+          locked:   { tagBg: 'rgb(var(--bg-blue-100))', tagText: 'rgb(var(--fg-navy-600))', btnBorder: 'rgb(var(--bd-navy-400))', btnText: 'rgb(var(--fg-navy-600))' },
+          unlocked: { tagBg: 'rgb(var(--bg-purple-200))', tagText: 'rgb(var(--fg-plum-800))', btnBorder: 'rgb(var(--bd-violet-500))', btnText: 'rgb(var(--fg-plum-800))' },
         };
 
         const thumbFor = (c: Course) => c.thumbnail || CATEGORY_FALLBACK[c.category] || CATEGORY_FALLBACK[TheologyCategory.NT];
         const tintFor = (c: Course): string => {
           switch (c.category) {
-            case TheologyCategory.NT:    return 'linear-gradient(135deg,#1B3A6B 0%,#23508F 100%)';
-            case TheologyCategory.THEOLOGY:  return 'linear-gradient(135deg,#0F5132 0%,#137A4F 100%)';
-            case TheologyCategory.HISTORY:  return 'linear-gradient(135deg,#7A4A0F 0%,#7A5214 100%)';
-            case TheologyCategory.PRACTICAL:   return 'linear-gradient(135deg,#3F1E70 0%,#5A2EA0 100%)';
-            case TheologyCategory.THEOLOGY: return 'linear-gradient(135deg,#7A1E4A 0%,#A02E5A 100%)';
-            default: return 'linear-gradient(135deg,#04285F 0%,#0A3878 100%)';
+            case TheologyCategory.NT:    return 'linear-gradient(135deg,rgb(var(--bg-navy-800)) 0%,rgb(var(--bg-navy-600)) 100%)';
+            case TheologyCategory.THEOLOGY:  return 'linear-gradient(135deg,rgb(var(--bg-emerald-900)) 0%,rgb(var(--bg-emerald-700)) 100%)';
+            case TheologyCategory.HISTORY:  return 'linear-gradient(135deg,rgb(var(--bg-gold-800)) 0%,rgb(var(--bg-gold-800)) 100%)';
+            case TheologyCategory.PRACTICAL:   return 'linear-gradient(135deg,rgb(var(--bg-plum-900)) 0%,rgb(var(--bg-plum-800)) 100%)';
+            case TheologyCategory.THEOLOGY: return 'linear-gradient(135deg,rgb(var(--bg-wine-800)) 0%,rgb(var(--bg-wine-700)) 100%)';
+            default: return 'linear-gradient(135deg,rgb(var(--bg-navy-900)) 0%,rgb(var(--bg-navy-700)) 100%)';
           }
         };
 
@@ -614,36 +614,36 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
             value: '学士', label: '学士课程', sub: 'B.Th.',
             desc: '建立神学根基', audience: '适合初学者',
             icon: BookOpen,
-            titleColor: '#1F4530', subColor: '#3D6648', descColor: '#2A5238',
-            baseColor: '#DCEFCB',
-            baseColorTransparent: 'rgba(220,239,203,0)',
+            titleColor: 'rgb(var(--fg-sage-900))', subColor: 'rgb(var(--fg-sage-700))', descColor: 'rgb(var(--fg-sage-800))',
+            baseColor: 'rgb(var(--bg-sage-100))',
+            baseColorTransparent: 'rgb(var(--bg-sage-100) / 0)',
             image: TRACK_BACHELOR,
           },
           {
             value: '硕士', label: '硕士课程', sub: 'M.Div. | M.Pth.',
             desc: '装备牧养能力', audience: '适合牧者',
             icon: GraduationCap,
-            titleColor: '#1B3A6B', subColor: '#3E5F8C', descColor: '#23498A',
-            baseColor: '#D4E3F4',
-            baseColorTransparent: 'rgba(212,227,244,0)',
+            titleColor: 'rgb(var(--fg-navy-800))', subColor: 'rgb(var(--fg-sky-700))', descColor: 'rgb(var(--fg-navy-600))',
+            baseColor: 'rgb(var(--bg-blue-100))',
+            baseColorTransparent: 'rgb(var(--bg-blue-100) / 0)',
             image: TRACK_MASTER,
           },
           {
             value: '博士', label: '博士课程', sub: 'D.Min. | Ph.D.',
             desc: '深化学术研究', audience: '适合研究者',
             icon: Scroll,
-            titleColor: '#3F1E70', subColor: '#664798', descColor: '#4A2A86',
-            baseColor: '#E0D4F0',
-            baseColorTransparent: 'rgba(224,212,240,0)',
+            titleColor: 'rgb(var(--fg-plum-900))', subColor: 'rgb(var(--fg-plum-700))', descColor: 'rgb(var(--fg-plum-900))',
+            baseColor: 'rgb(var(--bg-plum-200))',
+            baseColorTransparent: 'rgb(var(--bg-plum-200) / 0)',
             image: TRACK_DOCTOR,
           },
           {
             value: 'pocket', label: '口袋神学', sub: 'Pocket Theology',
             desc: '每日 5 分钟神学闯关', audience: '适合所有人',
             icon: Sparkles,
-            titleColor: '#7A4A0F', subColor: '#7A5214', descColor: '#7A4A0F',
-            baseColor: '#F8DEB8',
-            baseColorTransparent: 'rgba(248,222,184,0)',
+            titleColor: 'rgb(var(--fg-gold-800))', subColor: 'rgb(var(--fg-gold-800))', descColor: 'rgb(var(--fg-gold-800))',
+            baseColor: 'rgb(var(--bg-orange-200))',
+            baseColorTransparent: 'rgb(var(--bg-orange-200) / 0)',
             image: TRACK_POCKET,
             route: 'pocket' as const,
           },
@@ -700,15 +700,15 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                   </div>
                   <button
                     onClick={() => { setSearchQuery(''); setSearchExpanded(false); }}
-                    className="shrink-0 text-[14px] font-semibold text-[#04285F] active:opacity-60 transition"
+                    className="shrink-0 text-[14px] font-semibold text-navy-900 active:opacity-60 transition"
                   >
                     取消
                   </button>
                 </div>
               ) : (<>
               <div className="flex items-center" style={{ gap: 8 }}>
-                <div className="w-8 h-8 rounded-lg bg-[#04285F] flex items-center justify-center">
-                  <GraduationCap size={16} color="#E8C98C" strokeWidth={2.4} />
+                <div className="w-8 h-8 rounded-lg bg-navy-900 flex items-center justify-center">
+                  <GraduationCap size={16} color="rgb(var(--fg-gold-300))" strokeWidth={2.4} />
                 </div>
                 <h1 className="text-[20px] font-extrabold text-slate-900 tracking-tight">学习中心</h1>
               </div>
@@ -728,8 +728,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                   className="relative flex items-center rounded-full active:scale-95 transition before:absolute before:-inset-y-[5px] before:inset-x-0 before:content-['']"
                   style={{
                     height: 36, paddingLeft: 12, paddingRight: 14, gap: 5,
-                    background: myCoursesOnly ? '#E8C98C' : '#04285F',
-                    color: myCoursesOnly ? '#04285F' : '#FFFFFF',
+                    background: myCoursesOnly ? 'rgb(var(--bg-gold-300))' : 'rgb(var(--bg-navy-900))',
+                    color: myCoursesOnly ? 'rgb(var(--fg-navy-900))' : 'rgb(var(--fg-white))',
                   }}
                 >
                   <BookOpen size={14} strokeWidth={2.2} />
@@ -747,7 +747,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                 className="relative overflow-hidden"
                 style={{
                   borderRadius: 18,
-                  background: 'linear-gradient(135deg,#04285F 0%,#0A3878 60%,#0F4690 100%)',
+                  background: 'linear-gradient(135deg,rgb(var(--bg-navy-900)) 0%,rgb(var(--bg-navy-700)) 60%,rgb(var(--bg-navy-600)) 100%)',
                   minHeight: 168,
                 }}
               >
@@ -765,7 +765,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                   className="absolute inset-0 pointer-events-none"
                   style={{
                     background:
-                      'linear-gradient(90deg,#04285F 0%,rgba(4,40,95,0.92) 35%,rgba(4,40,95,0.35) 65%,rgba(4,40,95,0.05) 100%)',
+                      'linear-gradient(90deg,rgb(var(--bg-navy-900)) 0%,rgb(var(--bg-navy-900) / .92) 35%,rgb(var(--bg-navy-900) / .35) 65%,rgb(var(--bg-navy-900) / .05) 100%)',
                   }}
                 />
                 <div className="relative z-10 px-5 pt-5 pb-5">
@@ -777,7 +777,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                   </p>
                   <button
                     onClick={() => onOpenCustomTheology?.()}
-                    className="mt-4 inline-flex items-center bg-[#E8C98C] text-[#04285F] rounded-full font-bold active:scale-95 transition"
+                    className="mt-4 inline-flex items-center bg-gold-300 text-navy-900 rounded-full font-bold active:scale-95 transition"
                     /* 本页的主行动点，实测只有 32 高。这里直接长到 44：
                        外层卡片 minHeight 168，长高后内容约 162，撑不破。 */
                     style={{ minHeight: 44, paddingLeft: 14, paddingRight: 12, fontSize: 12, gap: 4 }}
@@ -799,7 +799,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                 {activeLevel !== '全部' && (
                   <button
                     onClick={() => setActiveLevel('全部')}
-                    className="text-[12px] text-[#04285F] flex items-center font-semibold"
+                    className="text-[12px] text-navy-900 flex items-center font-semibold"
                   >
                     全部 <X size={12} className="ml-0.5" />
                   </button>
@@ -820,8 +820,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                         borderRadius: 18,
                         minHeight: 152,
                         boxShadow: active
-                          ? '0 10px 24px rgba(16,24,40,0.18), 0 0 0 2px #E8C98C inset'
-                          : '0 4px 14px rgba(16,24,40,0.08)',
+                          ? '0 10px 24px rgb(var(--c-slate-900) / .18), 0 0 0 2px rgb(var(--c-gold-300)) inset'
+                          : '0 4px 14px rgb(var(--c-slate-900) / .08)',
                       }}
                     >
                       {/* RIGHT-SIDE IMAGE (faded into base color on its left edge) */}
@@ -858,10 +858,10 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             style={{
                               width: 32, height: 32, borderRadius: '50%',
                               background: tr.titleColor,
-                              boxShadow: '0 2px 6px rgba(16,24,40,0.18)',
+                              boxShadow: '0 2px 6px rgb(var(--c-slate-900) / .18)',
                             }}
                           >
-                            <Icon size={16} color="#FFFFFF" strokeWidth={2.4} />
+                            <Icon size={16} color="rgb(var(--fg-white))" strokeWidth={2.4} />
                           </div>
                           <span
                             className="font-bold"
@@ -869,9 +869,9 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                               fontSize: 12,
                               padding: '3px 8px',
                               borderRadius: 999,
-                              background: '#FFFFFF',
+                              background: 'rgb(var(--bg-white))',
                               color: tr.titleColor,
-                              boxShadow: '0 2px 6px rgba(16,24,40,0.10)',
+                              boxShadow: '0 2px 6px rgb(var(--c-slate-900) / .1)',
                             }}
                           >
                             {isPocket ? '每日更新' : `${trackCounts[tr.value]} 门`}
@@ -908,9 +908,9 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                               fontSize: 12,
                               padding: '3px 8px',
                               borderRadius: 999,
-                              background: '#FFFFFF',
+                              background: 'rgb(var(--bg-white))',
                               color: tr.titleColor,
-                              boxShadow: '0 2px 6px rgba(16,24,40,0.10)',
+                              boxShadow: '0 2px 6px rgb(var(--c-slate-900) / .1)',
                             }}
                           >
                             {tr.audience}
@@ -919,8 +919,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                             className="flex items-center justify-center"
                             style={{
                               width: 24, height: 24, borderRadius: '50%',
-                              background: '#FFFFFF',
-                              boxShadow: '0 2px 6px rgba(16,24,40,0.12)',
+                              background: 'rgb(var(--bg-white))',
+                              boxShadow: '0 2px 6px rgb(var(--c-slate-900) / .12)',
                             }}
                           >
                             <ChevronRight size={14} color={tr.titleColor} strokeWidth={2.4} />
@@ -939,7 +939,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                 <div className="flex items-end justify-between mb-2.5">
                   <h3 className="text-[15px] font-bold text-slate-900">我的学习进度</h3>
                   <button
-                    className="text-[12px] text-[#04285F] font-semibold flex items-center"
+                    className="text-[12px] text-navy-900 font-semibold flex items-center"
                     onClick={() => onCourseClick?.(inProgress.id)}
                   >
                     继续学习 <ChevronRight size={12} strokeWidth={2.4} />
@@ -957,11 +957,11 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                     <p className="text-[12px] text-slate-500 mt-0.5 truncate">{inProgress.instructor}</p>
                     <div className="mt-2.5">
                       <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div className="h-full bg-[#04285F] rounded-full" style={{ width: `${Math.max(inProgress.progress, 4)}%` }} />
+                        <div className="h-full bg-navy-900 rounded-full" style={{ width: `${Math.max(inProgress.progress, 4)}%` }} />
                       </div>
                       <div className="flex items-center justify-between mt-1.5">
                         <span className="text-[12px] text-slate-500">{inProgress.progress}% 完成</span>
-                        <span className="text-[12px] text-[#04285F] font-bold">继续学习 →</span>
+                        <span className="text-[12px] text-navy-900 font-bold">继续学习 →</span>
                       </div>
                     </div>
                   </div>
@@ -986,7 +986,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                   }}>
                   <button
                     onClick={() => setActiveLevel('全部')}
-                    className="flex items-center text-[#04285F] font-semibold mb-3 active:scale-95 transition"
+                    className="flex items-center text-navy-900 font-semibold mb-3 active:scale-95 transition"
                     style={{ fontSize: 15, height: 28 }}
                   >
                     <ArrowLeft size={18} className="mr-1.5" strokeWidth={2.4} /> 返回学习中心
@@ -996,7 +996,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                     style={{
                       background: tr.baseColor,
                       borderRadius: 16,
-                      boxShadow: '0 4px 14px rgba(16,24,40,0.08)',
+                      boxShadow: '0 4px 14px rgb(var(--c-slate-900) / .08)',
                       minHeight: 96,
                     }}
                   >
@@ -1027,10 +1027,10 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                           style={{
                             width: 34, height: 34, borderRadius: '50%',
                             background: tr.titleColor,
-                            boxShadow: '0 2px 6px rgba(16,24,40,0.18)',
+                            boxShadow: '0 2px 6px rgb(var(--c-slate-900) / .18)',
                           }}
                         >
-                          <Icon size={16} color="#FFFFFF" strokeWidth={2.4} />
+                          <Icon size={16} color="rgb(var(--fg-white))" strokeWidth={2.4} />
                         </div>
                         <div className="min-w-0">
                           <div className="font-extrabold tracking-tight leading-none" style={{ fontSize: 17, color: tr.titleColor }}>
@@ -1046,8 +1046,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                           className="font-bold"
                           style={{
                             fontSize: 12, padding: '3px 9px', borderRadius: 999,
-                            background: '#FFFFFF', color: tr.titleColor,
-                            boxShadow: '0 1px 3px rgba(16,24,40,0.08)',
+                            background: 'rgb(var(--bg-white))', color: tr.titleColor,
+                            boxShadow: '0 1px 3px rgb(var(--c-slate-900) / .08)',
                             lineHeight: '14px',
                           }}
                         >
@@ -1082,9 +1082,9 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                         fontSize: 12,
                         padding: '6px 12px',
                         borderRadius: 999,
-                        background: active ? '#04285F' : '#FFFFFF',
-                        color: active ? '#FFFFFF' : '#5C6573',
-                        border: active ? '1px solid #04285F' : '1px solid #E5E7EB',
+                        background: active ? 'rgb(var(--bg-navy-900))' : 'rgb(var(--bg-white))',
+                        color: active ? 'rgb(var(--fg-white))' : 'rgb(var(--fg-slate-600))',
+                        border: active ? '1px solid rgb(var(--bd-navy-900))' : '1px solid rgb(var(--bd-slate-200))',
                       }}
                     >
                       {cat}
@@ -1109,7 +1109,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                     type="button"
                     onClick={() => setShowAllFeatured(v => !v)}
                     /* 热区靠 ::before 撑到 44（视觉不变）：文字高 17px，上下各 14px 才够 —— 原来 10px 只有 38（C-011） */
-                    className="relative text-[12px] font-bold text-blue-900 active:scale-95 transition before:absolute before:-inset-y-[14px] before:inset-x-0 before:content-['']"
+                    className="relative text-[12px] font-bold text-navy-900 active:scale-95 transition before:absolute before:-inset-y-[14px] before:inset-x-0 before:content-['']"
                   >
                     {truncated ? `查看全部 ${visibleCourses.length} 门` : '收起'}
                   </button>
@@ -1149,8 +1149,8 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                           e.preventDefault();
                           onCourseClick?.(course.id);
                         }}
-                        className="bg-white rounded-2xl border border-slate-100 active:scale-[0.99] transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900"
-                        style={{ boxShadow: '0 1px 4px rgba(16,24,40,0.04)', padding: 12 }}
+                        className="bg-white rounded-2xl border border-slate-100 active:scale-[0.99] transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900"
+                        style={{ boxShadow: '0 1px 4px rgb(var(--c-slate-900) / .04)', padding: 12 }}
                       >
                         <div className="flex" style={{ gap: 12 }}>
                           {/* Thumbnail */}
@@ -1211,7 +1211,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                                 className="font-semibold"
                                 style={{
                                   fontSize: 12, padding: '2px 7px', borderRadius: 6,
-                                  backgroundColor: '#F4F5F8', color: '#5C6573',
+                                  backgroundColor: 'rgb(var(--bg-slate-100))', color: 'rgb(var(--fg-slate-600))',
                                   lineHeight: '14px',
                                 }}
                               >
@@ -1221,7 +1221,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                                 className="font-semibold"
                                 style={{
                                   fontSize: 12, padding: '2px 7px', borderRadius: 6,
-                                  backgroundColor: '#F4F5F8', color: '#5C6573',
+                                  backgroundColor: 'rgb(var(--bg-slate-100))', color: 'rgb(var(--fg-slate-600))',
                                   lineHeight: '14px',
                                 }}
                               >
@@ -1248,7 +1248,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                               <div className="flex items-center" style={{ gap: 6, marginTop: 2 }}>
                                 <div
                                   className="flex-1 overflow-hidden"
-                                  style={{ height: 4, borderRadius: 999, background: '#EEF1F6' }}
+                                  style={{ height: 4, borderRadius: 999, background: 'rgb(var(--bg-slate-100))' }}
                                   role="progressbar"
                                   aria-label={`${course.title} 学习进度`}
                                   aria-valuenow={Math.round(course.progress)}
@@ -1259,12 +1259,12 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                                     style={{
                                       height: '100%', borderRadius: 999,
                                       width: `${Math.min(100, Math.max(0, course.progress))}%`,
-                                      background: 'linear-gradient(90deg,#0A3878,#04285F)',
+                                      background: 'linear-gradient(90deg,rgb(var(--bg-navy-700)),rgb(var(--bg-navy-900)))',
                                       transition: 'width .5s ease',
                                     }}
                                   />
                                 </div>
-                                <span className="shrink-0 font-bold" style={{ fontSize: 12, color: '#5C6573' }}>
+                                <span className="shrink-0 font-bold" style={{ fontSize: 12, color: 'rgb(var(--fg-slate-600))' }}>
                                   {Math.round(course.progress)}%
                                 </span>
                               </div>
@@ -1288,7 +1288,7 @@ const CoursesView: React.FC<CoursesViewProps> = ({ courses, onAddCourse, onUpdat
                                   borderRadius: 8,
                                   border: `1px solid ${tone.btnBorder}`,
                                   color: tone.btnText,
-                                  backgroundColor: '#FFFFFF',
+                                  backgroundColor: 'rgb(var(--bg-white))',
                                   gap: 4,
                                 }}
                               >

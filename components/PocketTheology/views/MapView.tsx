@@ -51,14 +51,14 @@ const MapView: React.FC = () => {
         style={{
           paddingTop: 'var(--safe-top)',
           height: 'calc(var(--safe-top) + 60px)',
-          background: 'linear-gradient(180deg, rgba(220,236,255,0.96) 0%, rgba(220,236,255,0.78) 60%, rgba(220,236,255,0) 100%)',
+          background: 'linear-gradient(180deg, rgb(var(--bg-blue-100) / .96) 0%, rgb(var(--bg-blue-100) / .78) 60%, rgb(var(--bg-blue-100) / 0) 100%)',
           gap: 10,
         }}
       >
         <button
           onClick={() => setRoute({ name: 'home' })}
           className="tap rounded-2xl bg-white flex items-center justify-center active:scale-95 transition flex-shrink-0"
-          style={{ width: 40, height: 40, boxShadow: '0 4px 10px rgba(15,23,42,0.08)' }}
+          style={{ width: 40, height: 40, boxShadow: '0 4px 10px rgb(var(--c-slate-900) / .08)' }}
           aria-label="返回"
         >
           <ChevronLeft size={20} className="text-slate-700" strokeWidth={2.6} />
@@ -70,9 +70,9 @@ const MapView: React.FC = () => {
         <button
           onClick={() => setLifeTreeGuideOpen(true)}
           className="flex items-center bg-white active:scale-95 transition flex-shrink-0"
-          style={{ height: 44, borderRadius: 999, paddingLeft: 12, paddingRight: 14, gap: 6, boxShadow: '0 4px 10px rgba(15,23,42,0.08)' }}
+          style={{ height: 44, borderRadius: 999, paddingLeft: 12, paddingRight: 14, gap: 6, boxShadow: '0 4px 10px rgb(var(--c-slate-900) / .08)' }}
         >
-          <BookOpen size={14} color="#12213D" strokeWidth={2.6} />
+          <BookOpen size={14} color="rgb(var(--fg-navy-950))" strokeWidth={2.6} />
           <span className="text-[12px] font-extrabold text-slate-900 leading-none">学习指引</span>
         </button>
       </div>
@@ -85,7 +85,7 @@ const MapView: React.FC = () => {
           backgroundSize: 'cover',
           backgroundPosition: 'center top',
           backgroundRepeat: 'no-repeat',
-          backgroundColor: '#DDEFFF',
+          backgroundColor: 'rgb(var(--bg-sky-100))',
           paddingBottom: 200,
           minHeight: 'calc(100vh - 80px)',
         }}
@@ -95,33 +95,33 @@ const MapView: React.FC = () => {
           <div
             className="grid grid-cols-3 rounded-3xl"
             style={{
-              background: 'rgba(255,255,255,0.90)',
+              background: 'rgb(var(--bg-white) / .9)',
               backdropFilter: 'blur(10px)',
               WebkitBackdropFilter: 'blur(10px)',
-              boxShadow: '0 10px 24px rgba(20,30,60,0.10)',
+              boxShadow: '0 10px 24px rgb(var(--c-navy-950) / .1)',
               padding: '12px 10px',
               gap: 6,
             }}
           >
             <div className="flex items-center min-w-0" style={{ gap: 8 }}>
-              <div className="flex items-center justify-center flex-shrink-0 rounded-full" style={{ width: 32, height: 32, background: '#FFF3D2' }}>
-                <Sparkles size={16} color="#F7B84B" strokeWidth={2.4} fill="#F7B84B" />
+              <div className="flex items-center justify-center flex-shrink-0 rounded-full" style={{ width: 32, height: 32, background: 'rgb(var(--bg-amber-100))' }}>
+                <Sparkles size={16} color="rgb(var(--fg-amber-400))" strokeWidth={2.4} fill="rgb(var(--fg-amber-400))" />
               </div>
               <div className="min-w-0">
                 <p className="text-[12px] font-bold text-slate-500 leading-none">当前路径</p>
-                <p className="text-[12px] font-black leading-tight mt-1 truncate" style={{ color: '#B45309' }}>{currentPathLvl.id} {currentPathLvl.title}</p>
+                <p className="text-[12px] font-black leading-tight mt-1 truncate" style={{ color: 'rgb(var(--fg-amber-700))' }}>{currentPathLvl.id} {currentPathLvl.title}</p>
               </div>
             </div>
             <div className="flex flex-col justify-center px-1 min-w-0">
               <p className="text-[12px] font-bold text-slate-500 leading-none text-center">完成进度</p>
               <p className="text-[17px] font-black text-slate-900 leading-none mt-1 text-center">{completionPct}%</p>
-              <div className="h-1 rounded-full mt-1.5 overflow-hidden" style={{ background: '#E5E7EB' }}>
-                <div className="h-full rounded-full" style={{ width: `${Math.max(completionPct, 2)}%`, background: '#F7B84B' }} />
+              <div className="h-1 rounded-full mt-1.5 overflow-hidden" style={{ background: 'rgb(var(--bg-slate-200))' }}>
+                <div className="h-full rounded-full" style={{ width: `${Math.max(completionPct, 2)}%`, background: 'rgb(var(--bg-amber-400))' }} />
               </div>
             </div>
             <div className="flex items-center min-w-0" style={{ gap: 8 }}>
-              <div className="flex items-center justify-center flex-shrink-0 rounded-full" style={{ width: 32, height: 32, background: '#FFF6D9' }}>
-                <Zap size={16} color="#F7B84B" strokeWidth={2.4} fill="#F7B84B" />
+              <div className="flex items-center justify-center flex-shrink-0 rounded-full" style={{ width: 32, height: 32, background: 'rgb(var(--bg-orange-100))' }}>
+                <Zap size={16} color="rgb(var(--fg-amber-400))" strokeWidth={2.4} fill="rgb(var(--fg-amber-400))" />
               </div>
               <div className="min-w-0">
                 <p className="text-[12px] font-bold text-slate-500 leading-none">总 XP 获得</p>
@@ -142,14 +142,14 @@ const MapView: React.FC = () => {
               aria-hidden
             >
               <g
-                stroke="#FFFFFF"
+                stroke="rgb(var(--fg-white))"
                 strokeWidth="0.7"
                 strokeLinecap="round"
                 strokeDasharray="0.6 2.8"
                 fill="none"
                 opacity="0.9"
                 vectorEffect="non-scaling-stroke"
-                style={{ filter: 'drop-shadow(0 1px 1.5px rgba(20,30,60,0.25))' }}
+                style={{ filter: 'drop-shadow(0 1px 1.5px rgb(var(--c-navy-950) / .25))' }}
               >
                 {/* L0 → L1 */}
                 <path d="M50 90 L50 73" />
@@ -189,34 +189,34 @@ const MapView: React.FC = () => {
               const nodeSize = big ? 72 : 58;
 
               const nodeBg = completed
-                ? 'linear-gradient(135deg, #A78BFA 0%, #7C3AED 100%)'
+                ? 'linear-gradient(135deg, rgb(var(--bg-violet-400)) 0%, rgb(var(--bg-violet-600)) 100%)'
                 : isInProgress
-                ? 'linear-gradient(135deg, #FFC857 0%, #F59E0B 100%)'
+                ? 'linear-gradient(135deg, rgb(var(--bg-amber-300)) 0%, rgb(var(--bg-amber-500)) 100%)'
                 : isAvailable
-                ? 'linear-gradient(135deg, #D8CCFB 0%, #B8A6F2 100%)'
-                : 'linear-gradient(135deg, #E5E7EB 0%, #CBD5E1 100%)';
+                ? 'linear-gradient(135deg, rgb(var(--bg-plum-200)) 0%, rgb(var(--bg-indigo-300)) 100%)'
+                : 'linear-gradient(135deg, rgb(var(--bg-slate-200)) 0%, rgb(var(--bg-slate-300)) 100%)';
 
               const haloShadow = completed
-                ? '0 12px 28px rgba(124,58,237,0.45)'
+                ? '0 12px 28px rgb(var(--c-violet-600) / .45)'
                 : isInProgress
-                ? '0 12px 28px rgba(245,158,11,0.5)'
+                ? '0 12px 28px rgb(var(--c-amber-500) / .5)'
                 : isAvailable
-                ? '0 10px 22px rgba(139,92,246,0.22)'
-                : '0 8px 18px rgba(15,23,42,0.18)';
+                ? '0 10px 22px rgb(var(--c-violet-500) / .22)'
+                : '0 8px 18px rgb(var(--c-slate-900) / .18)';
 
               const labelBg = completed
-                ? 'rgba(241,232,255,0.96)'
+                ? 'rgb(var(--bg-purple-100) / .96)'
                 : isInProgress
-                ? 'rgba(255,234,196,0.96)'
-                : 'rgba(255,255,255,0.94)';
+                ? 'rgb(var(--bg-orange-100) / .96)'
+                : 'rgb(var(--bg-white) / .94)';
               const labelColor = completed
-                ? '#5B21B6'
+                ? 'rgb(var(--fg-violet-800))'
                 : isInProgress
-                ? '#92400E'
-                : '#334155';
+                ? 'rgb(var(--fg-amber-800))'
+                : 'rgb(var(--fg-slate-700))';
 
               const showCount = (completed || isInProgress) && prog.total > 0;
-              const countColor = completed ? '#7C3AED' : '#B45309';
+              const countColor = completed ? 'rgb(var(--fg-violet-600))' : 'rgb(var(--fg-amber-700))';
 
               return (
                 <button
@@ -239,7 +239,7 @@ const MapView: React.FC = () => {
                         width: nodeSize,
                         height: nodeSize,
                         background: nodeBg,
-                        boxShadow: `0 0 0 4px rgba(255,255,255,0.95), ${haloShadow}`,
+                        boxShadow: `0 0 0 4px rgb(var(--c-white) / .95), ${haloShadow}`,
                         gap: isLocked ? 1 : 0,
                       }}
                     >
@@ -247,14 +247,14 @@ const MapView: React.FC = () => {
                         <>
                           <span
                             className="font-black leading-none"
-                            style={{ fontSize: 12, color: '#475569', marginTop: 2 }}
+                            style={{ fontSize: 12, color: 'rgb(var(--fg-slate-600))', marginTop: 2 }}
                           >
                             {lvl.id}
                           </span>
-                          <Lock size={16} color="#52525B" strokeWidth={2.6} />
+                          <Lock size={16} color="rgb(var(--fg-stone-600))" strokeWidth={2.6} />
                         </>
                       ) : (
-                        <Icon size={Math.round(nodeSize * 0.42)} color="#FFFFFF" strokeWidth={2.4} />
+                        <Icon size={Math.round(nodeSize * 0.42)} color="rgb(var(--fg-white))" strokeWidth={2.4} />
                       )}
                     </div>
                     {/* "Lx" badge for unlocked nodes (top-left) */}
@@ -264,13 +264,13 @@ const MapView: React.FC = () => {
                         style={{
                           top: -6,
                           left: -8,
-                          background: '#FFFFFF',
-                          color: completed ? '#7C3AED' : isInProgress ? '#B45309' : '#5B21B6',
+                          background: 'rgb(var(--bg-white))',
+                          color: completed ? 'rgb(var(--fg-violet-600))' : isInProgress ? 'rgb(var(--fg-amber-700))' : 'rgb(var(--fg-violet-800))',
                           minWidth: 24,
                           height: 20,
                           padding: '0 6px',
                           fontSize: 12,
-                          boxShadow: '0 2px 6px rgba(15,23,42,0.14)',
+                          boxShadow: '0 2px 6px rgb(var(--c-slate-900) / .14)',
                         }}
                       >
                         {lvl.id}
@@ -301,13 +301,13 @@ const MapView: React.FC = () => {
                         style={{
                           bottom: -4,
                           left: -4,
-                          background: '#A78BFA',
+                          background: 'rgb(var(--bg-violet-400))',
                           width: 22,
                           height: 22,
-                          boxShadow: '0 0 0 2px #FFFFFF',
+                          boxShadow: '0 0 0 2px rgb(var(--c-white))',
                         }}
                       >
-                        <Star size={12} color="#FFFFFF" fill="#FFFFFF" strokeWidth={0} />
+                        <Star size={12} color="rgb(var(--fg-white))" fill="rgb(var(--fg-white))" strokeWidth={0} />
                       </div>
                     )}
                   </div>
@@ -319,7 +319,7 @@ const MapView: React.FC = () => {
                       padding: '3px 10px',
                       fontSize: 12,
                       marginTop: 8,
-                      boxShadow: '0 2px 8px rgba(15,23,42,0.14)',
+                      boxShadow: '0 2px 8px rgb(var(--c-slate-900) / .14)',
                       backdropFilter: 'blur(4px)',
                       WebkitBackdropFilter: 'blur(4px)',
                     }}
@@ -341,17 +341,17 @@ const MapView: React.FC = () => {
         <div
           className="rounded-2xl flex items-center justify-around mb-2.5"
           style={{
-            background: 'rgba(255,255,255,0.92)',
+            background: 'rgb(var(--bg-white) / .92)',
             backdropFilter: 'blur(10px)',
             WebkitBackdropFilter: 'blur(10px)',
-            boxShadow: '0 6px 18px rgba(20,30,60,0.08)',
+            boxShadow: '0 6px 18px rgb(var(--c-navy-950) / .08)',
             padding: '9px 12px',
           }}
         >
           {[
-            { label: '已完成', color: '#8B5CF6' },
-            { label: '进行中', color: '#F7B84B' },
-            { label: '未解锁', color: '#D1D5DB' },
+            { label: '已完成', color: 'rgb(var(--fg-violet-500))' },
+            { label: '进行中', color: 'rgb(var(--fg-amber-400))' },
+            { label: '未解锁', color: 'rgb(var(--fg-slate-300))' },
           ].map(item => (
             <div key={item.label} className="flex items-center" style={{ gap: 6 }}>
               <span className="rounded-full" style={{ width: 10, height: 10, background: item.color }} />
@@ -366,13 +366,13 @@ const MapView: React.FC = () => {
           style={{
             borderRadius: 999,
             height: 60,
-            background: 'linear-gradient(135deg, #FFC857 0%, #F7A928 100%)',
-            boxShadow: '0 10px 24px rgba(247,169,40,0.42)',
+            background: 'linear-gradient(135deg, rgb(var(--bg-amber-300)) 0%, rgb(var(--bg-amber-500)) 100%)',
+            boxShadow: '0 10px 24px rgb(var(--c-amber-500) / .42)',
             gap: 8,
           }}
         >
           <span className="text-[16px] font-black text-white">继续学习 {currentPathLvl.id}</span>
-          <ChevronRight size={18} color="#FFFFFF" strokeWidth={3} />
+          <ChevronRight size={18} color="rgb(var(--fg-white))" strokeWidth={3} />
         </button>
       </div>
 
@@ -380,7 +380,7 @@ const MapView: React.FC = () => {
       {lifeTreeGuideOpen && (
         <div
           className="fixed inset-0 z-[80] flex items-end max-w-md mx-auto"
-          style={{ background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)' }}
+          style={{ background: 'rgb(var(--bg-slate-900) / .5)', backdropFilter: 'blur(4px)' }}
           onClick={() => setLifeTreeGuideOpen(false)}
         >
           <div
@@ -398,7 +398,7 @@ const MapView: React.FC = () => {
               </button>
             </div>
             <div className="px-5 pb-4 space-y-2">
-              <div className="rounded-2xl p-3 text-[12px] font-bold text-slate-600 leading-relaxed" style={{ background: '#F8FAFC' }}>
+              <div className="rounded-2xl p-3 text-[12px] font-bold text-slate-600 leading-relaxed" style={{ background: 'rgb(var(--bg-slate-50))' }}>
                 <span className="text-purple-600">已完成</span> · <span className="text-amber-700">进行中</span> · <span className="text-slate-500">未解锁</span> ——
                 完成当前路径的关卡即可解锁后续阶段，深入扎根、向上结果。
               </div>
@@ -408,7 +408,7 @@ const MapView: React.FC = () => {
                 const completed = p.ratio >= 1;
                 const Icon = lvl.icon;
                 return (
-                  <div key={lvl.id} className="flex items-start rounded-2xl p-3" style={{ background: '#F8FAFC', gap: 10 }}>
+                  <div key={lvl.id} className="flex items-start rounded-2xl p-3" style={{ background: 'rgb(var(--bg-slate-50))', gap: 10 }}>
                     <div className="rounded-xl flex items-center justify-center flex-shrink-0" style={{ width: 36, height: 36, background: lvl.baseColor }}>
                       <Icon size={18} color={lvl.titleColor} strokeWidth={2.4} />
                     </div>
@@ -419,7 +419,7 @@ const MapView: React.FC = () => {
                       <p className="text-[12px] text-slate-500 font-bold mt-0.5 leading-snug">{lvl.description}</p>
                       <p
                         className="text-[12px] mt-1 font-bold"
-                        style={{ color: completed ? '#7C3AED' : lk.unlocked ? '#B45309' : '#94A3B8' }}
+                        style={{ color: completed ? 'rgb(var(--fg-violet-600))' : lk.unlocked ? 'rgb(var(--fg-amber-700))' : 'rgb(var(--fg-slate-400))' }}
                       >
                         {completed ? `✓ 已完成 · ${p.total} 课` : lk.unlocked ? `· 进行中 · ${p.done}/${p.total}` : `🔒 解锁条件：${lk.reason}`}
                       </p>

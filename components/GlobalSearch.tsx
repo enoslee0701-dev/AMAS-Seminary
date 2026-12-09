@@ -211,7 +211,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
   })();
 
   const GroupTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <p style={{ margin: '14px 2px 6px', fontSize: 12, fontWeight: 700, color: '#667085', letterSpacing: '1px' }}>
+    <p style={{ margin: '14px 2px 6px', fontSize: 12, fontWeight: 700, color: 'rgb(var(--fg-slate-600))', letterSpacing: '1px' }}>
       {children}
     </p>
   );
@@ -221,7 +221,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
       <button
         onClick={onClick}
         className="w-full flex items-center text-left bg-white active:scale-[0.99] transition-transform"
-        style={{ gap: 11, padding: '11px 12px', borderRadius: 14, border: '1px solid #EEEAE0', marginBottom: 7 }}
+        style={{ gap: 11, padding: '11px 12px', borderRadius: 14, border: '1px solid rgb(var(--bd-stone-200))', marginBottom: 7 }}
       >
         <div
           className="flex items-center justify-center shrink-0"
@@ -230,10 +230,10 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
           <Icon size={16} color={iconColor} strokeWidth={2} />
         </div>
         <div className="flex-1 min-w-0">
-          <p className="truncate" style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: '#1F2A37' }}>{title}</p>
-          {sub && <p className="truncate" style={{ margin: '2px 0 0', fontSize: 12, color: '#667085' }}>{sub}</p>}
+          <p className="truncate" style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: 'rgb(var(--fg-slate-800))' }}>{title}</p>
+          {sub && <p className="truncate" style={{ margin: '2px 0 0', fontSize: 12, color: 'rgb(var(--fg-slate-600))' }}>{sub}</p>}
         </div>
-        <ChevronRight size={15} color="#C9C2B5" className="shrink-0" />
+        <ChevronRight size={15} color="rgb(var(--fg-stone-300))" className="shrink-0" />
       </button>
     );
 
@@ -275,7 +275,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
             </button>
           )}
         </div>
-        <button onClick={onClose} className="shrink-0 h-11 min-w-[44px] text-[15px] font-semibold text-[#04285F] active:opacity-60 transition">
+        <button onClick={onClose} className="shrink-0 h-11 min-w-[44px] text-[15px] font-semibold text-navy-900 active:opacity-60 transition">
           取消
         </button>
       </div>
@@ -292,9 +292,9 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
                   onClick={() => setQuery(h)}
                   className="active:scale-95 transition-transform"
                   style={{
-                    fontSize: 13, fontWeight: 600, color: '#04285F',
-                    border: '1px solid rgba(4,40,95,0.20)', borderRadius: 999,
-                    padding: '7px 14px', minHeight: 44, background: '#FFFFFF',
+                    fontSize: 13, fontWeight: 600, color: 'rgb(var(--fg-navy-900))',
+                    border: '1px solid rgb(var(--bd-navy-900) / .2)', borderRadius: 999,
+                    padding: '7px 14px', minHeight: 44, background: 'rgb(var(--bg-white))',
                   }}
                 >
                   {h}
@@ -305,7 +305,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
             {FEATURES.map(f => (
               <Row
                 key={f.name}
-                icon={f.icon} iconBg="#F6EBD3" iconColor="#C99A45"
+                icon={f.icon} iconBg="rgb(var(--bg-gold-100))" iconColor="rgb(var(--fg-gold-500))"
                 title={f.name} sub={f.sub}
                 onClick={() => go(() => onViewChange(f.view))}
               />
@@ -324,7 +324,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
                 data-testid="search-catalog-source"
                 role="status"
                 className="text-[12px] mt-2 mx-6 text-center"
-                style={{ color: '#92400E' }}
+                style={{ color: 'rgb(var(--fg-amber-800))' }}
               >
                 {catalogNotice}搜不到课程可能与此有关。
               </p>
@@ -343,8 +343,8 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
                 role="status"
                 style={{
                   margin: '0 2px 7px', padding: '7px 10px', borderRadius: 12,
-                  backgroundColor: '#FFFBEB', border: '1px solid #FDE68A',
-                  color: '#92400E', fontSize: 12, lineHeight: '17px',
+                  backgroundColor: 'rgb(var(--bg-amber-50))', border: '1px solid rgb(var(--bd-amber-200))',
+                  color: 'rgb(var(--fg-amber-800))', fontSize: 12, lineHeight: '17px',
                 }}
               >
                 {catalogNotice}
@@ -353,7 +353,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
             {results.courses.map(c => (
               <Row
                 key={c.id}
-                icon={BookOpen} iconBg="#DCE4F4" iconColor="#04285F"
+                icon={BookOpen} iconBg="rgb(var(--bg-navy-100))" iconColor="rgb(var(--fg-navy-900))"
                 title={c.title}
                 sub={`${c.instructor} · ${c.category}${c.level ? ` · ${c.level}` : ''}`}
                 onClick={() => go(() => onCourseClick(c.id))}
@@ -368,7 +368,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
             {results.pages.map(p => (
               <Row
                 key={p.name}
-                icon={Landmark} iconBg="#E0EAE3" iconColor="#137A4F"
+                icon={Landmark} iconBg="rgb(var(--bg-stone-200))" iconColor="rgb(var(--fg-emerald-700))"
                 title={p.name} sub="了解学校"
                 onClick={() => go(() => onOpenCollegeItem(p.name))}
               />
@@ -387,9 +387,9 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
                 role="status"
                 style={{
                   margin: '0 2px 7px', padding: '7px 10px', borderRadius: 12,
-                  backgroundColor: newsNotice.tone === 'warn' ? '#FFFBEB' : '#F8FAFC',
-                  border: `1px solid ${newsNotice.tone === 'warn' ? '#FDE68A' : '#E2E8F0'}`,
-                  color: newsNotice.tone === 'warn' ? '#92400E' : '#475569',
+                  backgroundColor: newsNotice.tone === 'warn' ? 'rgb(var(--bg-amber-50))' : 'rgb(var(--bg-slate-50))',
+                  border: `1px solid ${newsNotice.tone === 'warn' ? 'rgb(var(--bd-amber-200))' : 'rgb(var(--bd-slate-200))'}`,
+                  color: newsNotice.tone === 'warn' ? 'rgb(var(--fg-amber-800))' : 'rgb(var(--fg-slate-600))',
                   fontSize: 12, lineHeight: '17px',
                 }}
               >
@@ -399,7 +399,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
             {results.news.map(n => (
               <Row
                 key={n.id}
-                icon={Megaphone} iconBg="#FDE8D2" iconColor="#C2660A"
+                icon={Megaphone} iconBg="rgb(var(--bg-gold-100))" iconColor="rgb(var(--fg-amber-700))"
                 title={n.title} sub={n.date}
                 onClick={() => go(() => onViewChange(ViewState.ALL_ANNOUNCEMENTS))}
               />
@@ -413,7 +413,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
             {results.books.map(b => (
               <Row
                 key={b.title}
-                icon={Library} iconBg="#DCE4F4" iconColor="#04285F"
+                icon={Library} iconBg="rgb(var(--bg-navy-100))" iconColor="rgb(var(--fg-navy-900))"
                 title={b.title} sub={b.author ?? ''}
                 onClick={() => go(() => { requestBook(b.title); onViewChange(ViewState.LIBRARY); })}
               />
@@ -427,7 +427,7 @@ const GlobalSearch: React.FC<GlobalSearchProps> = ({
             {results.features.map(f => (
               <Row
                 key={f.name}
-                icon={f.icon} iconBg="#F6EBD3" iconColor="#C99A45"
+                icon={f.icon} iconBg="rgb(var(--bg-gold-100))" iconColor="rgb(var(--fg-gold-500))"
                 title={f.name} sub={f.sub}
                 onClick={() => go(() => onViewChange(f.view))}
               />

@@ -94,27 +94,27 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
       <div
         style={{
           borderRadius: 16,
-          background: 'linear-gradient(180deg, #0B2450 0%, #071A3C 70%, #051530 100%)',
-          border: '1px solid rgba(232,201,140,0.18)',
-          boxShadow: '0 10px 24px rgba(3,18,45,0.30), 0 2px 6px rgba(16,24,40,0.10)',
+          background: 'linear-gradient(180deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 70%, rgb(var(--bg-slate-900)) 100%)',
+          border: '1px solid rgb(var(--bd-gold-300) / .18)',
+          boxShadow: '0 10px 24px rgb(var(--c-slate-900) / .3), 0 2px 6px rgb(var(--c-slate-900) / .1)',
           padding: '14px 14px 12px',
         }}
       >
         <div className="flex items-center justify-center" style={{ gap: 10 }}>
-          <span style={{ color: '#E8C98C', fontSize: 12, lineHeight: 1 }}>·</span>
-          <span style={{ width: 26, height: 1, backgroundColor: 'rgba(232,201,140,0.55)' }} />
+          <span style={{ color: 'rgb(var(--fg-gold-300))', fontSize: 12, lineHeight: 1 }}>·</span>
+          <span style={{ width: 26, height: 1, backgroundColor: 'rgb(var(--bg-gold-300) / .55)' }} />
           <h3
             style={{
               margin: 0,
               fontFamily: '"PingFang SC", -apple-system, "Helvetica Neue", sans-serif',
               fontSize: 15, fontWeight: 800, letterSpacing: '2px',
-              color: '#E8C98C', whiteSpace: 'nowrap',
+              color: 'rgb(var(--fg-gold-300))', whiteSpace: 'nowrap',
             }}
           >
             关于 AMAS
           </h3>
-          <span style={{ width: 26, height: 1, backgroundColor: 'rgba(232,201,140,0.55)' }} />
-          <span style={{ color: '#E8C98C', fontSize: 12, lineHeight: 1 }}>·</span>
+          <span style={{ width: 26, height: 1, backgroundColor: 'rgb(var(--bg-gold-300) / .55)' }} />
+          <span style={{ color: 'rgb(var(--fg-gold-300))', fontSize: 12, lineHeight: 1 }}>·</span>
         </div>
         <p
           className="text-center"
@@ -122,7 +122,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
             margin: '8px 0 0',
             fontFamily: '"PingFang SC", -apple-system, "Helvetica Neue", sans-serif',
             fontSize: '12px', fontWeight: 400, lineHeight: '19px',
-            color: 'rgba(255,255,255,0.85)',
+            color: 'rgb(var(--fg-white) / .85)',
             textWrap: 'balance',
           }}
         >
@@ -139,20 +139,20 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
               key={label}
               className="flex flex-col items-center"
               style={{
-                border: '1px solid rgba(232,201,140,0.30)',
+                border: '1px solid rgb(var(--bd-gold-300) / .3)',
                 borderRadius: 10,
                 padding: '9px 3px 8px',
                 background: 'rgba(255,255,255,0.03)',
               }}
             >
-              <Icon size={20} strokeWidth={1.6} color="#E8C98C" />
+              <Icon size={20} strokeWidth={1.6} color="rgb(var(--fg-gold-300))" />
               <span
                 style={{
                   marginTop: 7,
                   fontFamily: '"PingFang SC", -apple-system, "Helvetica Neue", sans-serif',
                   fontSize: 12, fontWeight: 600, letterSpacing: '0.5px',
-                  color: '#E8C98C',
-                  border: '1px solid rgba(232,201,140,0.45)',
+                  color: 'rgb(var(--fg-gold-300))',
+                  border: '1px solid rgb(var(--bd-gold-300) / .45)',
                   borderRadius: 7,
                   padding: '3px 7px',
                   whiteSpace: 'nowrap',
@@ -197,7 +197,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
                 className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
               />
               {/* Gradient Overlay for text readability */}
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-900/90 via-blue-900/50 to-transparent"></div>
+              <div className="absolute inset-0 bg-gradient-to-r from-navy-900/90 via-navy-900/50 to-transparent"></div>
 
               {/* Text Content INSIDE Image */}
               <div className="absolute inset-0 p-5 flex flex-col justify-center items-start z-10">
@@ -223,7 +223,7 @@ export const HeroSection = ({ onBack, onItemClick }: HeroSectionProps) => {
                       <div className="w-10 h-10 mb-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-500 group-hover/btn:bg-blue-600 group-hover/btn:text-white group-hover/btn:border-blue-600 transition-all duration-200 shadow-sm">
                          <ItemIcon size={18} strokeWidth={1.5} />
                       </div>
-                      <span className="text-[12px] font-medium text-slate-600 group-hover/btn:text-blue-900 transition-colors text-center leading-tight px-1">
+                      <span className="text-[12px] font-medium text-slate-600 group-hover/btn:text-navy-900 transition-colors text-center leading-tight px-1">
                         {item.replace('入学指南', '入学').replace('毕业要求', '毕业')}
                       </span>
                     </button>

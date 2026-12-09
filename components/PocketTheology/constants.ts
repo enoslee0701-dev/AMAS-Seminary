@@ -16,15 +16,15 @@ import type { PTLevel, PTTradition, PTTopic, PTLesson, PTBadge } from './types';
 // ============================================================
 
 export const LEVELS: PTLevel[] = [
-  { id: 'L0', title: '慕道探索', friendlyTitle: '我想了解信仰', description: '为什么需要信仰、神是否存在、圣经是否可信', icon: Compass, baseColor: '#E5D5F5', titleColor: '#3F1E70', subColor: '#664798', order: 0, requirements: [] },
-  { id: 'L1', title: '信仰入门', friendlyTitle: '我刚开始信主', description: '新手村：上帝、人、罪、耶稣、信心', icon: Sparkles, baseColor: '#FBE7BB', titleColor: '#7A4A0F', subColor: '#9A6B1D', order: 1, requirements: [] },
-  { id: 'L2', title: '圣经基础', friendlyTitle: '我想读懂圣经', description: '走一遍圣经地图：创造 → 启示', icon: BookOpen, baseColor: '#DCEFCB', titleColor: '#1F4530', subColor: '#3D6648', order: 2, requirements: [{ type: 'level_partial', levelId: 'L1', threshold: 0.5 }] },
-  { id: 'L3', title: '福音核心', friendlyTitle: '我想明白福音', description: '创造 → 堕落 → 恩典 → 称义 → 盼望', icon: Cross, baseColor: '#FCD5CE', titleColor: '#7A1E4A', subColor: '#A0426C', order: 3, requirements: [{ type: 'level_complete', levelId: 'L1' }] },
-  { id: 'L4', title: '基要神学', friendlyTitle: '我想系统学习神学', description: '神论、基督论、救恩论、教会论…', icon: Layers, baseColor: '#D4E3F4', titleColor: '#1B3A6B', subColor: '#3E5F8C', order: 4, requirements: [{ type: 'level_complete', levelId: 'L2' }, { type: 'level_complete', levelId: 'L3' }] },
-  { id: 'L5', title: '生命操练', friendlyTitle: '我想操练属灵生命', description: '祷告、读经、饶恕、试探、苦难、金钱', icon: Sprout, baseColor: '#D1EBE2', titleColor: '#0F5132', subColor: '#3D7A5E', order: 5, requirements: [{ type: 'level_complete', levelId: 'L1' }] },
-  { id: 'L6', title: '教会生活', friendlyTitle: '我想进入教会生活', description: '团契、洗礼、圣餐、服事、门训', icon: Church, baseColor: '#FDE2C0', titleColor: '#7A4A0F', subColor: '#9A6B1D', order: 6, requirements: [{ type: 'level_complete', levelId: 'L3' }] },
-  { id: 'L7', title: '真理辨析', friendlyTitle: '我想分辨真假教导', description: '真假福音、成功神学、异端特征、网络信息判断', icon: Shield, baseColor: '#CFE9E8', titleColor: '#0F5132', subColor: '#3D7A5E', order: 7, requirements: [{ type: 'level_partial', levelId: 'L4', threshold: 0.6 }] },
-  { id: 'L8', title: '使命与事奉', friendlyTitle: '我想参与服事使命', description: '大使命、传福音、门训、宣教、职场见证', icon: Globe, baseColor: '#FFD9D0', titleColor: '#7A1E4A', subColor: '#A0426C', order: 8, requirements: [{ type: 'level_complete', levelId: 'L5' }, { type: 'level_complete', levelId: 'L6' }] },
+  { id: 'L0', title: '慕道探索', friendlyTitle: '我想了解信仰', description: '为什么需要信仰、神是否存在、圣经是否可信', icon: Compass, baseColor: 'rgb(var(--bg-plum-200))', titleColor: 'rgb(var(--fg-plum-900))', subColor: 'rgb(var(--fg-plum-700))', order: 0, requirements: [] },
+  { id: 'L1', title: '信仰入门', friendlyTitle: '我刚开始信主', description: '新手村：上帝、人、罪、耶稣、信心', icon: Sparkles, baseColor: 'rgb(var(--bg-gold-100))', titleColor: 'rgb(var(--fg-gold-800))', subColor: 'rgb(var(--fg-gold-700))', order: 1, requirements: [] },
+  { id: 'L2', title: '圣经基础', friendlyTitle: '我想读懂圣经', description: '走一遍圣经地图：创造 → 启示', icon: BookOpen, baseColor: 'rgb(var(--bg-sage-100))', titleColor: 'rgb(var(--fg-sage-900))', subColor: 'rgb(var(--fg-sage-700))', order: 2, requirements: [{ type: 'level_partial', levelId: 'L1', threshold: 0.5 }] },
+  { id: 'L3', title: '福音核心', friendlyTitle: '我想明白福音', description: '创造 → 堕落 → 恩典 → 称义 → 盼望', icon: Cross, baseColor: 'rgb(var(--bg-wine-200))', titleColor: 'rgb(var(--fg-wine-800))', subColor: 'rgb(var(--fg-wine-600))', order: 3, requirements: [{ type: 'level_complete', levelId: 'L1' }] },
+  { id: 'L4', title: '基要神学', friendlyTitle: '我想系统学习神学', description: '神论、基督论、救恩论、教会论…', icon: Layers, baseColor: 'rgb(var(--bg-blue-100))', titleColor: 'rgb(var(--fg-navy-800))', subColor: 'rgb(var(--fg-sky-700))', order: 4, requirements: [{ type: 'level_complete', levelId: 'L2' }, { type: 'level_complete', levelId: 'L3' }] },
+  { id: 'L5', title: '生命操练', friendlyTitle: '我想操练属灵生命', description: '祷告、读经、饶恕、试探、苦难、金钱', icon: Sprout, baseColor: 'rgb(var(--bg-stone-200))', titleColor: 'rgb(var(--fg-emerald-900))', subColor: 'rgb(var(--fg-sage-600))', order: 5, requirements: [{ type: 'level_complete', levelId: 'L1' }] },
+  { id: 'L6', title: '教会生活', friendlyTitle: '我想进入教会生活', description: '团契、洗礼、圣餐、服事、门训', icon: Church, baseColor: 'rgb(var(--bg-gold-100))', titleColor: 'rgb(var(--fg-gold-800))', subColor: 'rgb(var(--fg-gold-700))', order: 6, requirements: [{ type: 'level_complete', levelId: 'L3' }] },
+  { id: 'L7', title: '真理辨析', friendlyTitle: '我想分辨真假教导', description: '真假福音、成功神学、异端特征、网络信息判断', icon: Shield, baseColor: 'rgb(var(--bg-slate-200))', titleColor: 'rgb(var(--fg-emerald-900))', subColor: 'rgb(var(--fg-sage-600))', order: 7, requirements: [{ type: 'level_partial', levelId: 'L4', threshold: 0.6 }] },
+  { id: 'L8', title: '使命与事奉', friendlyTitle: '我想参与服事使命', description: '大使命、传福音、门训、宣教、职场见证', icon: Globe, baseColor: 'rgb(var(--bg-red-100))', titleColor: 'rgb(var(--fg-wine-800))', subColor: 'rgb(var(--fg-wine-600))', order: 8, requirements: [{ type: 'level_complete', levelId: 'L5' }, { type: 'level_complete', levelId: 'L6' }] },
 ];
 
 // ============================================================
@@ -32,14 +32,14 @@ export const LEVELS: PTLevel[] = [
 // ============================================================
 
 export const TRADITIONS: PTTradition[] = [
-  { id: 't_common', name: '共同信仰根基', family: '共同核心', shortIntro: '所有主流基督教传统共同持守的核心信仰', coreEmphases: ['圣经', '三位一体', '耶稣是真神真人', '十字架与复活', '使徒信经'], icon: Anchor, baseColor: '#E8DAF7', titleColor: '#3F1E70', reviewLevel: 'A' },
-  { id: 't_reformed', name: '改革宗 / 长老会', family: '更正教', shortIntro: '强调上帝主权、圣经权威、恩典神学、圣约与教会治理', coreEmphases: ['上帝主权', '圣经权威', '恩典', '圣约', '长老治理'], icon: Crown, baseColor: '#D4E3F4', titleColor: '#1B3A6B', reviewLevel: 'B' },
-  { id: 't_baptist', name: '浸信会', family: '更正教', shortIntro: '重视个人重生、信徒受洗、地方教会、会众参与与宣教热情', coreEmphases: ['信徒受洗', '地方教会', '会众制', '个人归信', '宣教'], icon: Sprout, baseColor: '#DCEFCB', titleColor: '#1F4530', reviewLevel: 'B' },
-  { id: 't_methodist', name: '卫理宗 / 循道宗', family: '更正教', shortIntro: '强调恩典带来生命改变、成圣、小组操练与社会关怀', coreEmphases: ['先行恩典', '成圣', '小组牧养', '社会圣洁', '爱人如己'], icon: Heart, baseColor: '#FCD5CE', titleColor: '#7A1E4A', reviewLevel: 'B' },
-  { id: 't_charismatic', name: '五旬节 / 灵恩派', family: '更正教', shortIntro: '强调圣灵充满、属灵恩赐、敬拜祷告与宣教动力', coreEmphases: ['圣灵充满', '属灵恩赐', '敬拜祷告', '宣教', '属灵分辨'], icon: Wind, baseColor: '#FDE2C0', titleColor: '#7A4A0F', reviewLevel: 'C' },
-  { id: 't_evangelical', name: '福音派 / 无宗派', family: '更正教', shortIntro: '华人教会最常见的背景：圣经权威、十字架中心、传福音、门徒训练', coreEmphases: ['圣经权威', '个人归信', '十字架', '传福音', '门徒训练'], icon: BookOpen, baseColor: '#FFE9C4', titleColor: '#7A4A0F', reviewLevel: 'A' },
-  { id: 't_lutheran', name: '路德宗', family: '更正教', shortIntro: '以「因信称义」「律法与福音」「十字架神学」「圣礼」为核心的宗教改革传统', coreEmphases: ['因信称义', '律法与福音', '十字架神学', '圣礼', '要理问答'], icon: Hammer, baseColor: '#DDE9F4', titleColor: '#1B3A6B', reviewLevel: 'B' },
-  { id: 't_anglican', name: '圣公会', family: '更正教', shortIntro: '走「中道」（via media）：保留礼仪传统又接受更正教福音核心', coreEmphases: ['公祷书', '礼仪年', '中道传统', '主教制', '圣经-传统-理性'], icon: Calendar, baseColor: '#E8E6F0', titleColor: '#3F1E70', reviewLevel: 'B' },
+  { id: 't_common', name: '共同信仰根基', family: '共同核心', shortIntro: '所有主流基督教传统共同持守的核心信仰', coreEmphases: ['圣经', '三位一体', '耶稣是真神真人', '十字架与复活', '使徒信经'], icon: Anchor, baseColor: 'rgb(var(--bg-purple-200))', titleColor: 'rgb(var(--fg-plum-900))', reviewLevel: 'A' },
+  { id: 't_reformed', name: '改革宗 / 长老会', family: '更正教', shortIntro: '强调上帝主权、圣经权威、恩典神学、圣约与教会治理', coreEmphases: ['上帝主权', '圣经权威', '恩典', '圣约', '长老治理'], icon: Crown, baseColor: 'rgb(var(--bg-blue-100))', titleColor: 'rgb(var(--fg-navy-800))', reviewLevel: 'B' },
+  { id: 't_baptist', name: '浸信会', family: '更正教', shortIntro: '重视个人重生、信徒受洗、地方教会、会众参与与宣教热情', coreEmphases: ['信徒受洗', '地方教会', '会众制', '个人归信', '宣教'], icon: Sprout, baseColor: 'rgb(var(--bg-sage-100))', titleColor: 'rgb(var(--fg-sage-900))', reviewLevel: 'B' },
+  { id: 't_methodist', name: '卫理宗 / 循道宗', family: '更正教', shortIntro: '强调恩典带来生命改变、成圣、小组操练与社会关怀', coreEmphases: ['先行恩典', '成圣', '小组牧养', '社会圣洁', '爱人如己'], icon: Heart, baseColor: 'rgb(var(--bg-wine-200))', titleColor: 'rgb(var(--fg-wine-800))', reviewLevel: 'B' },
+  { id: 't_charismatic', name: '五旬节 / 灵恩派', family: '更正教', shortIntro: '强调圣灵充满、属灵恩赐、敬拜祷告与宣教动力', coreEmphases: ['圣灵充满', '属灵恩赐', '敬拜祷告', '宣教', '属灵分辨'], icon: Wind, baseColor: 'rgb(var(--bg-gold-100))', titleColor: 'rgb(var(--fg-gold-800))', reviewLevel: 'C' },
+  { id: 't_evangelical', name: '福音派 / 无宗派', family: '更正教', shortIntro: '华人教会最常见的背景：圣经权威、十字架中心、传福音、门徒训练', coreEmphases: ['圣经权威', '个人归信', '十字架', '传福音', '门徒训练'], icon: BookOpen, baseColor: 'rgb(var(--bg-gold-100))', titleColor: 'rgb(var(--fg-gold-800))', reviewLevel: 'A' },
+  { id: 't_lutheran', name: '路德宗', family: '更正教', shortIntro: '以「因信称义」「律法与福音」「十字架神学」「圣礼」为核心的宗教改革传统', coreEmphases: ['因信称义', '律法与福音', '十字架神学', '圣礼', '要理问答'], icon: Hammer, baseColor: 'rgb(var(--bg-navy-100))', titleColor: 'rgb(var(--fg-navy-800))', reviewLevel: 'B' },
+  { id: 't_anglican', name: '圣公会', family: '更正教', shortIntro: '走「中道」（via media）：保留礼仪传统又接受更正教福音核心', coreEmphases: ['公祷书', '礼仪年', '中道传统', '主教制', '圣经-传统-理性'], icon: Calendar, baseColor: 'rgb(var(--bg-slate-200))', titleColor: 'rgb(var(--fg-plum-900))', reviewLevel: 'B' },
 ];
 
 // ============================================================

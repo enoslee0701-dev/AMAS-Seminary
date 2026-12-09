@@ -37,7 +37,7 @@ const LegalDialog: React.FC<{ onClose: () => void; initial?: LegalTab }> = ({ on
             role="tab"
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`h-11 rounded-lg text-sm font-semibold ${tab === t.key ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-600'}`}
+            className={`h-11 rounded-lg text-sm font-semibold ${tab === t.key ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600'}`}
           >
             {t.label}
           </button>

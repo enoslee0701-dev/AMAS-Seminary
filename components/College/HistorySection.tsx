@@ -24,9 +24,9 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
       <div
         style={{
           borderRadius: 16,
-          background: 'linear-gradient(180deg, #FDF8EC 0%, #F6ECD3 100%)',
-          border: '1px solid #E0CFA0',
-          boxShadow: '0 8px 20px rgba(150,120,50,0.14), 0 2px 5px rgba(16,24,40,0.05)',
+          background: 'linear-gradient(180deg, rgb(var(--bg-orange-50)) 0%, rgb(var(--bg-gold-100)) 100%)',
+          border: '1px solid rgb(var(--bd-gold-300))',
+          boxShadow: '0 8px 20px rgb(var(--c-gold-600) / .14), 0 2px 5px rgb(var(--c-slate-900) / .05)',
           padding: '16px 14px 12px',
         }}
       >
@@ -35,8 +35,8 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
             className="flex items-center justify-center shrink-0 overflow-hidden"
             style={{
               width: 48, height: 48, borderRadius: '50%',
-              background: '#FFFFFF',
-              border: '2px solid #C99A45',
+              background: 'rgb(var(--bg-white))',
+              border: '2px solid rgb(var(--bd-gold-500))',
               padding: 4,
             }}
           >
@@ -47,17 +47,17 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
             />
           </div>
           <div>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: '#0B2450', letterSpacing: '1px' }}>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'rgb(var(--fg-navy-900))', letterSpacing: '1px' }}>
               ATA 国际认证
             </h3>
-            <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: '#9A7A2E', letterSpacing: '1px', textTransform: 'uppercase' }}>
+            <p style={{ margin: 0, fontSize: 12, fontWeight: 600, color: 'rgb(var(--fg-gold-600))', letterSpacing: '1px', textTransform: 'uppercase' }}>
               Asia Theological Association · Accredited
             </p>
           </div>
         </div>
         <p
           className="text-center"
-          style={{ margin: '10px 0 4px', fontSize: 12, lineHeight: '18px', color: '#5C4A1E' }}
+          style={{ margin: '10px 0 4px', fontSize: 12, lineHeight: '18px', color: 'rgb(var(--fg-gold-900))' }}
         >
           AMAS 的以下学位课程已通过 Asia Theological Association（ATA）的认证评估。
         </p>
@@ -72,25 +72,25 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
               className="flex items-center"
               style={{
                 gap: 10, padding: '10px 2px',
-                borderTop: i === 0 ? 'none' : '1px solid rgba(201,154,69,0.30)',
+                borderTop: i === 0 ? 'none' : '1px solid rgb(var(--bd-gold-500) / .3)',
               }}
             >
               <div
                 className="flex items-center justify-center shrink-0"
-                style={{ width: 32, height: 32, borderRadius: 8, border: '1px solid #C99A45', background: 'rgba(201,154,69,0.10)' }}
+                style={{ width: 32, height: 32, borderRadius: 8, border: '1px solid rgb(var(--bd-gold-500))', background: 'rgb(var(--bg-gold-500) / .1)' }}
               >
-                <Icon size={16} strokeWidth={1.8} color="#9A7A2E" />
+                <Icon size={16} strokeWidth={1.8} color="rgb(var(--fg-gold-600))" />
               </div>
               <div className="flex-1 min-w-0">
-                <p style={{ margin: 0, fontSize: 13, fontWeight: 800, color: '#1F2A37' }}>{cn}</p>
-                <p className="truncate" style={{ margin: 0, fontSize: 12, color: '#8A7648' }}>{en}</p>
+                <p style={{ margin: 0, fontSize: 13, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>{cn}</p>
+                <p className="truncate" style={{ margin: 0, fontSize: 12, color: 'rgb(var(--fg-stone-500))' }}>{en}</p>
               </div>
               <span
                 className="shrink-0"
                 style={{
-                  fontSize: 12, fontWeight: 700, color: '#0B2450',
-                  border: '1px solid #C99A45', borderRadius: 6,
-                  padding: '3px 8px', background: '#FDF8EC',
+                  fontSize: 12, fontWeight: 700, color: 'rgb(var(--fg-navy-900))',
+                  border: '1px solid rgb(var(--bd-gold-500))', borderRadius: 6,
+                  padding: '3px 8px', background: 'rgb(var(--bg-orange-50))',
                   letterSpacing: '0.3px', whiteSpace: 'nowrap',
                 }}
               >
@@ -101,7 +101,7 @@ export const AccreditationView = ({ onBack }: SubViewProps) => {
         </div>
         <p
           className="text-center"
-          style={{ margin: '6px 0 0', paddingTop: 8, borderTop: '1px solid rgba(201,154,69,0.30)', fontSize: 12, lineHeight: '15px', color: '#9A7A2E' }}
+          style={{ margin: '6px 0 0', paddingTop: 8, borderTop: '1px solid rgb(var(--bd-gold-500) / .3)', fontSize: 12, lineHeight: '15px', color: 'rgb(var(--fg-gold-600))' }}
         >
           ✦ ATA 认证适用于上述列明的学位项目；认证范围与有效期以 ATA 出具的认证文件为准。✦
         </p>
@@ -174,7 +174,7 @@ export const DeanMessageView = ({ onBack }: SubViewProps) => (
     <div className="p-4 pt-content-safe">
        <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 mb-4 relative overflow-hidden">
           <div className="absolute top-0 right-0 opacity-5 pointer-events-none">
-             <Quote size={120} className="text-blue-900 transform translate-x-10 -translate-y-10"/>
+             <Quote size={120} className="text-navy-900 transform translate-x-10 -translate-y-10"/>
           </div>
 
           <div className="flex flex-col items-center mb-6 relative z-10">
@@ -197,8 +197,8 @@ export const DeanMessageView = ({ onBack }: SubViewProps) => (
              </p>
 
              <div className="my-4 py-4 px-4 bg-blue-50/50 rounded-xl border border-blue-100 text-center relative">
-                <p className="text-blue-900 italic font-medium mb-2">“我可以差遣谁呢？谁肯为我们去呢？”</p>
-                <p className="text-blue-900 font-bold mb-2 text-lg">“主啊，我在这里，请差遣我！”</p>
+                <p className="text-navy-900 italic font-medium mb-2">“我可以差遣谁呢？谁肯为我们去呢？”</p>
+                <p className="text-navy-900 font-bold mb-2 text-lg">“主啊，我在这里，请差遣我！”</p>
                 <p className="text-xs text-slate-500 font-bold">（赛 6:8）</p>
              </div>
 
@@ -210,7 +210,7 @@ export const DeanMessageView = ({ onBack }: SubViewProps) => (
           <div className="mt-8 pt-6 border-t border-slate-50 flex justify-end items-end">
              <div className="text-right">
                 <div
-                  className="text-blue-900 mb-1 opacity-90"
+                  className="text-navy-900 mb-1 opacity-90"
                   style={{
                     // Signature look from system script fonts (no webfont download):
                     // Segoe Script / Brush Script MT on Windows, Snell Roundhand
@@ -289,8 +289,8 @@ export const PurposeVisionView = ({ onBack }: SubViewProps) => (
                     style={{
                       borderRadius: 16,
                       paddingTop: 14, paddingBottom: 14, paddingLeft: 8, paddingRight: 8,
-                      border: '1px solid #F1EEE7',
-                      boxShadow: '0 2px 8px rgba(16,24,40,0.04)',
+                      border: '1px solid rgb(var(--bd-stone-100))',
+                      boxShadow: '0 2px 8px rgb(var(--c-slate-900) / .04)',
                     }}
                   >
                     <span
@@ -299,7 +299,7 @@ export const PurposeVisionView = ({ onBack }: SubViewProps) => (
                         top: 8, left: 10,
                         fontFamily: '"Cormorant Garamond", Georgia, serif',
                         fontSize: 12, fontWeight: 600, fontStyle: 'italic',
-                        color: '#C9C2B5', letterSpacing: '0.5px',
+                        color: 'rgb(var(--fg-stone-300))', letterSpacing: '0.5px',
                       }}
                     >
                       {v.num}
@@ -308,17 +308,17 @@ export const PurposeVisionView = ({ onBack }: SubViewProps) => (
                       className="flex items-center justify-center"
                       style={{
                         width: 44, height: 44, borderRadius: '50%',
-                        backgroundColor: v.navy ? '#04285F' : '#C99A45',
+                        backgroundColor: v.navy ? 'rgb(var(--bg-navy-900))' : 'rgb(var(--bg-gold-500))',
                         marginBottom: 8, marginTop: 4,
                       }}
                     >
-                      <Icon size={20} strokeWidth={2} color="#FFFFFF" />
+                      <Icon size={20} strokeWidth={2} color="rgb(var(--fg-white))" />
                     </div>
                     <h4
                       style={{
                         fontFamily: '"PingFang SC", -apple-system, sans-serif',
                         fontSize: 12, fontWeight: 700, lineHeight: '16px',
-                        color: '#1F2A37', margin: 0,
+                        color: 'rgb(var(--fg-slate-800))', margin: 0,
                       }}
                     >
                       {v.title}
@@ -327,7 +327,7 @@ export const PurposeVisionView = ({ onBack }: SubViewProps) => (
                       style={{
                         fontFamily: '"PingFang SC", -apple-system, sans-serif',
                         fontSize: 12, fontWeight: 400, lineHeight: '14px',
-                        color: '#667085', margin: 0, marginTop: 4,
+                        color: 'rgb(var(--fg-slate-600))', margin: 0, marginTop: 4,
                       }}
                     >
                       {v.sub}
@@ -348,7 +348,7 @@ export const StatementOfFaithView = ({ onBack }: SubViewProps) => (
 
     <div className="p-4 space-y-6 pt-content-safe">
        {/* Intro Card */}
-       <div className="bg-gradient-to-br from-blue-900 to-blue-800 p-6 rounded-2xl shadow-lg text-white relative overflow-hidden">
+       <div className="bg-gradient-to-br from-navy-900 to-navy-700 p-6 rounded-2xl shadow-lg text-white relative overflow-hidden">
           <div className="absolute top-0 right-0 opacity-10">
              <ShieldCheck size={100} />
           </div>
@@ -417,7 +417,7 @@ export const StatementOfFaithView = ({ onBack }: SubViewProps) => (
              <p>因亚洲地区已经存在各种宗派，各宗派也都拥有自己的位置。为了能给这样的亚洲地区带来福音化，AMAS采纳了这种具有世界性和教会联合性的福音主义神学路线，并成为具有教会联合性的神学教育机构，在亚洲地区传福音和培养神学人才，这是本学院坚定得目标。</p>
              <p>教授和学生要尊重亚洲各国的文化和多样性，以我们阐明的信仰声明书为准则明确神学体系，并竭尽全力在亚洲地区广传耶稣基督的福音。希望在AMAS授课的教授和在本校学习的学生也能注意这一点，在学校的行政、运营和教导的科目里。也要把AMAS神学体系明确表现出来。</p>
              <div className="bg-white p-4 rounded-lg border-l-4 border-blue-600 shadow-sm mt-4">
-                <p className="text-blue-900 font-bold text-sm">“只有神学校正确建立，才是使牧会和宣教活过来的大使命！”</p>
+                <p className="text-navy-900 font-bold text-sm">“只有神学校正确建立，才是使牧会和宣教活过来的大使命！”</p>
              </div>
           </div>
        </div>
@@ -516,7 +516,7 @@ export const OrganizationView = ({ onBack }: SubViewProps) => (
 
           {/* Level 2: Principal */}
           <div className="relative z-10 w-full max-w-[280px]">
-             <div className="bg-blue-900 text-white py-4 px-6 rounded-xl shadow-lg text-center border-b-4 border-blue-700">
+             <div className="bg-navy-900 text-white py-4 px-6 rounded-xl shadow-lg text-center border-b-4 border-blue-700">
                 <h4 className="font-bold text-lg">校长</h4>
                 <p className="text-[12px] text-blue-200 uppercase">Principal</p>
              </div>
@@ -690,7 +690,7 @@ export const SupportSchoolView = ({ onBack }: SubViewProps) => {
          </div>
 
          {/* Main Account Card - HSBC */}
-         <div className="bg-gradient-to-br from-slate-900 to-blue-900 text-white rounded-2xl p-6 shadow-lg relative overflow-hidden border border-slate-800">
+         <div className="bg-gradient-to-br from-slate-900 to-navy-900 text-white rounded-2xl p-6 shadow-lg relative overflow-hidden border border-slate-800">
             <div className="absolute -top-6 -right-6 opacity-10 pointer-events-none">
                <Landmark size={140} />
             </div>

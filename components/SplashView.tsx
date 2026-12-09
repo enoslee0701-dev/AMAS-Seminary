@@ -26,7 +26,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
         @keyframes amasRibbon  { 0% { transform: scaleY(0); opacity: 0; } 100% { transform: scaleY(1); opacity: 0.95; } }
         @keyframes amasGilt    { 0% { opacity: 0; } 100% { opacity: 0.9; } }
         @keyframes amasCtaIn   { 0% { opacity: 0; transform: translateY(14px); } 100% { opacity: 1; transform: translateY(0); } }
-        @keyframes amasCtaPulse{ 0%,100% { text-shadow: 0 0 14px rgba(232,201,140,0.45), 0 2px 8px rgba(0,0,0,0.7); } 50% { text-shadow: 0 0 30px rgba(232,201,140,0.90), 0 2px 8px rgba(0,0,0,0.7); } }
+        @keyframes amasCtaPulse{ 0%,100% { text-shadow: 0 0 14px rgb(var(--c-gold-300) / .45), 0 2px 8px rgba(0,0,0,0.7); } 50% { text-shadow: 0 0 30px rgb(var(--c-gold-300) / .9), 0 2px 8px rgba(0,0,0,0.7); } }
         @keyframes amasArrow   { 0%,100% { transform: translateX(0); opacity: 0.7; } 50% { transform: translateX(4px); opacity: 1; } }
         @keyframes amasLineGrow{ 0% { width: 0; opacity: 0; } 100% { width: 44px; opacity: 1; } }
 
@@ -61,7 +61,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
       <div
         className="amas-splash fixed inset-0 z-[200] overflow-hidden flex flex-col items-center"
         style={{
-          backgroundColor: '#050D22',
+          backgroundColor: 'rgb(var(--bg-slate-950))',
           paddingTop: 'calc(env(safe-area-inset-top) + 40px)',
         }}
       >
@@ -79,7 +79,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'linear-gradient(180deg, rgba(5,13,34,0.05) 0%, rgba(5,13,34,0.10) 35%, rgba(5,13,34,0.45) 65%, rgba(5,13,34,0.78) 100%)',
+              'linear-gradient(180deg, rgb(var(--bg-slate-950) / .05) 0%, rgb(var(--bg-slate-950) / .1) 35%, rgb(var(--bg-slate-950) / .45) 65%, rgb(var(--bg-slate-950) / .78) 100%)',
           }}
         />
 
@@ -94,7 +94,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
             height: 460,
             borderRadius: '50%',
             background:
-              'radial-gradient(circle, rgba(232,201,140,0.55) 0%, rgba(232,201,140,0.15) 35%, rgba(232,201,140,0) 70%)',
+              'radial-gradient(circle, rgb(var(--bg-gold-300) / .55) 0%, rgb(var(--bg-gold-300) / .15) 35%, rgb(var(--bg-gold-300) / 0) 70%)',
             filter: 'blur(28px)',
             mixBlendMode: 'screen',
           }}
@@ -109,7 +109,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               height: 100,
               borderRadius: '50%',
               backgroundColor: 'rgba(255,255,255,0.06)',
-              boxShadow: '0 0 48px rgba(232,201,140,0.35), 0 0 0 1px rgba(232,201,140,0.18)',
+              boxShadow: '0 0 48px rgb(var(--c-gold-300) / .35), 0 0 0 1px rgb(var(--c-gold-300) / .18)',
               padding: 4,
               marginBottom: 18,
             }}
@@ -122,7 +122,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
                 height: '100%',
                 objectFit: 'contain',
                 borderRadius: '50%',
-                backgroundColor: '#FFFFFF',
+                backgroundColor: 'rgb(var(--bg-white))',
               }}
             />
           </div>
@@ -132,7 +132,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               style={{
                 fontFamily: '"Cormorant Garamond", Georgia, serif',
                 fontSize: 30, fontWeight: 700, lineHeight: '34px',
-                color: '#E8C98C', letterSpacing: '0.5px',
+                color: 'rgb(var(--fg-gold-300))', letterSpacing: '0.5px',
                 textShadow: '0 2px 12px rgba(0,0,0,0.6)',
               }}
             >
@@ -142,7 +142,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               style={{
                 fontFamily: '"PingFang SC", -apple-system, sans-serif',
                 fontSize: 22, fontWeight: 700, lineHeight: '28px',
-                color: '#E8C98C',
+                color: 'rgb(var(--fg-gold-300))',
                 textShadow: '0 2px 12px rgba(0,0,0,0.6)',
               }}
             >
@@ -156,7 +156,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               marginTop: 8, marginBottom: 0,
               fontFamily: '-apple-system, "SF Pro Text", sans-serif',
               fontSize: 12, fontWeight: 500, letterSpacing: '0.22em',
-              color: 'rgba(243,228,191,0.78)',
+              color: 'rgb(var(--fg-gold-100) / .78)',
               textShadow: '0 1px 8px rgba(0,0,0,0.6)',
             }}
           >
@@ -165,7 +165,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
 
           <div
             className="amas-splash-line"
-            style={{ marginTop: 16, height: 2, borderRadius: 1, backgroundColor: '#C99A45' }}
+            style={{ marginTop: 16, height: 2, borderRadius: 1, backgroundColor: 'rgb(var(--bg-gold-500))' }}
           />
 
           <div
@@ -173,18 +173,18 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
             style={{
               marginTop: 14,
               height: 26, paddingLeft: 12, paddingRight: 14, borderRadius: 13,
-              backgroundColor: 'rgba(8,24,59,0.72)',
-              border: '1px solid rgba(201,154,69,0.32)',
+              backgroundColor: 'rgb(var(--bg-navy-950) / .72)',
+              border: '1px solid rgb(var(--bd-gold-500) / .32)',
               backdropFilter: 'blur(6px)',
               WebkitBackdropFilter: 'blur(6px)',
               gap: 6,
             }}
           >
-            <ShieldCheck size={12} strokeWidth={2.2} color="#D7AE62" />
+            <ShieldCheck size={12} strokeWidth={2.2} color="rgb(var(--fg-gold-400))" />
             <span
               style={{
                 fontFamily: '"PingFang SC", -apple-system, sans-serif',
-                fontSize: 12, fontWeight: 500, color: '#F1E4C3',
+                fontSize: 12, fontWeight: 500, color: 'rgb(var(--fg-gold-100))',
               }}
             >
               ATA 亚洲神学协会认证
@@ -197,7 +197,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               marginTop: 22, marginBottom: 0,
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
               fontSize: 13, fontWeight: 500, letterSpacing: '2px',
-              color: 'rgba(247,242,232,0.88)',
+              color: 'rgb(var(--fg-gold-50) / .88)',
               textShadow: '0 1px 8px rgba(0,0,0,0.6)',
             }}
           >
@@ -212,7 +212,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
             style={{
               fontFamily: '-apple-system, "SF Pro Text", sans-serif',
               fontSize: 12, fontWeight: 700, letterSpacing: '0.26em',
-              color: 'rgba(232,201,140,0.8)', textShadow: '0 1px 8px rgba(0,0,0,0.6)',
+              color: 'rgb(var(--fg-gold-300) / .8)', textShadow: '0 1px 8px rgba(0,0,0,0.6)',
             }}
           >
             AMAS CHRISTIAN PROFILE
@@ -226,7 +226,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
               fontSize: 'clamp(38px, 11.5vw, 48px)', fontWeight: 900, lineHeight: 1.15,
               letterSpacing: '6px', whiteSpace: 'nowrap', textAlign: 'center',
-              background: 'linear-gradient(100deg, #E4BC6E 0%, #FFF3D0 45%, #F7E3B4 50%, #E4BC6E 55%, #E4BC6E 100%)',
+              background: 'linear-gradient(100deg, rgb(var(--bg-gold-400)) 0%, rgb(var(--bg-amber-100)) 45%, rgb(var(--bg-orange-200)) 50%, rgb(var(--bg-gold-400)) 55%, rgb(var(--bg-gold-400)) 100%)',
               backgroundSize: '200% 100%',
               WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
               filter: 'drop-shadow(0 3px 14px rgba(0,0,0,0.6))',
@@ -236,9 +236,9 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
           </p>
 
           <div className="flex items-center" style={{ marginTop: 10, gap: 10 }}>
-            <span className="amas-splash-slogan-rule" style={{ height: 1, background: 'linear-gradient(90deg, rgba(201,154,69,0), #C99A45)' }} />
-            <span style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#E8C98C', boxShadow: '0 0 8px rgba(232,201,140,0.9)' }} />
-            <span className="amas-splash-slogan-rule" style={{ height: 1, background: 'linear-gradient(90deg, #C99A45, rgba(201,154,69,0))' }} />
+            <span className="amas-splash-slogan-rule" style={{ height: 1, background: 'linear-gradient(90deg, rgb(var(--bg-gold-500) / 0), rgb(var(--bg-gold-500)))' }} />
+            <span style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: 'rgb(var(--bg-gold-300))', boxShadow: '0 0 8px rgb(var(--c-gold-300) / .9)' }} />
+            <span className="amas-splash-slogan-rule" style={{ height: 1, background: 'linear-gradient(90deg, rgb(var(--bg-gold-500)), rgb(var(--bg-gold-500) / 0))' }} />
           </div>
 
           {/* 标语 */}
@@ -248,7 +248,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               margin: '12px 0 0',
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
               fontSize: 'clamp(18px, 5.4vw, 22px)', fontWeight: 800, letterSpacing: '3px', lineHeight: 1.3,
-              color: '#FFF3DA', textAlign: 'center', whiteSpace: 'nowrap',
+              color: 'rgb(var(--fg-orange-100))', textAlign: 'center', whiteSpace: 'nowrap',
               textShadow: '0 2px 12px rgba(0,0,0,0.7)',
             }}
           >
@@ -260,7 +260,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               margin: '8px 0 0',
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
               fontSize: 12, fontWeight: 500, letterSpacing: '1.5px', lineHeight: '18px',
-              color: 'rgba(247,242,232,0.82)', textAlign: 'center',
+              color: 'rgb(var(--fg-gold-50) / .82)', textAlign: 'center',
               textShadow: '0 1px 8px rgba(0,0,0,0.7)',
             }}
           >
@@ -282,7 +282,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
             style={{
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
               fontSize: 15, fontWeight: 400, lineHeight: '24px',
-              letterSpacing: '1.5px', color: 'rgba(247,242,232,0.88)',
+              letterSpacing: '1.5px', color: 'rgb(var(--fg-gold-50) / .88)',
               textShadow: '0 1px 8px rgba(0,0,0,0.7)',
               margin: 0, padding: '0 36px', textAlign: 'center',
             }}
@@ -299,7 +299,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               marginTop: 18,
               background: 'transparent', border: 'none',
               padding: '12px 24px', cursor: 'pointer',
-              color: '#FFE8C0',
+              color: 'rgb(var(--fg-gold-100))',
               fontFamily: '"PingFang SC", -apple-system, sans-serif',
               fontSize: 22, fontWeight: 700, letterSpacing: '4px',
               lineHeight: '30px', whiteSpace: 'nowrap',
@@ -311,7 +311,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               style={{
                 display: 'inline-block', marginLeft: 12,
                 fontSize: 24, fontWeight: 400,
-                color: '#E8C98C', transform: 'translateY(-1px)',
+                color: 'rgb(var(--fg-gold-300))', transform: 'translateY(-1px)',
               }}
               aria-hidden
             >
@@ -326,7 +326,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               fontFamily: '"Cormorant Garamond", Georgia, serif',
               fontStyle: 'italic',
               fontSize: 14, fontWeight: 500, letterSpacing: '0.6px',
-              color: 'rgba(247,242,232,0.7)',
+              color: 'rgb(var(--fg-gold-50) / .7)',
               textShadow: '0 1px 6px rgba(0,0,0,0.6)',
             }}
           >
@@ -351,7 +351,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               transform: 'translateX(-50%)',
               width: '120%', height: '85%',
               background:
-                'radial-gradient(ellipse 50% 70% at 50% 25%, rgba(255,232,180,0.85) 0%, rgba(232,201,140,0.40) 30%, rgba(201,154,69,0.10) 60%, rgba(201,154,69,0) 80%)',
+                'radial-gradient(ellipse 50% 70% at 50% 25%, rgb(var(--bg-amber-100) / .85) 0%, rgb(var(--bg-gold-300) / .4) 30%, rgb(var(--bg-gold-500) / .1) 60%, rgb(var(--bg-gold-500) / 0) 80%)',
               filter: 'blur(22px)',
               mixBlendMode: 'screen',
               opacity: 0.85,
@@ -366,45 +366,45 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
           >
             <defs>
               <linearGradient id="amasPageL" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%"   stopColor="#FFF7E2" />
-                <stop offset="65%"  stopColor="#F1D9A4" />
-                <stop offset="100%" stopColor="#9C7240" />
+                <stop offset="0%"   stopColor="rgb(var(--fg-gold-50))" />
+                <stop offset="65%"  stopColor="rgb(var(--fg-gold-200))" />
+                <stop offset="100%" stopColor="rgb(var(--fg-gold-600))" />
               </linearGradient>
               <linearGradient id="amasPageR" x1="1" y1="0" x2="0" y2="0">
-                <stop offset="0%"   stopColor="#FFF7E2" />
-                <stop offset="65%"  stopColor="#F1D9A4" />
-                <stop offset="100%" stopColor="#9C7240" />
+                <stop offset="0%"   stopColor="rgb(var(--fg-gold-50))" />
+                <stop offset="65%"  stopColor="rgb(var(--fg-gold-200))" />
+                <stop offset="100%" stopColor="rgb(var(--fg-gold-600))" />
               </linearGradient>
               <linearGradient id="amasLeather" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%"   stopColor="#5C2810" />
-                <stop offset="50%"  stopColor="#371607" />
-                <stop offset="100%" stopColor="#160803" />
+                <stop offset="0%"   stopColor="rgb(var(--fg-amber-950))" />
+                <stop offset="50%"  stopColor="rgb(var(--fg-gold-950))" />
+                <stop offset="100%" stopColor="rgb(var(--fg-stone-950))" />
               </linearGradient>
               <linearGradient id="amasGilt" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%"   stopColor="#F4D27A" />
-                <stop offset="50%"  stopColor="#C99A45" />
-                <stop offset="100%" stopColor="#7E5A28" />
+                <stop offset="0%"   stopColor="rgb(var(--fg-gold-200))" />
+                <stop offset="50%"  stopColor="rgb(var(--fg-gold-500))" />
+                <stop offset="100%" stopColor="rgb(var(--fg-gold-700))" />
               </linearGradient>
               <linearGradient id="amasSpineDark" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%"   stopColor="rgba(20,8,2,0)" />
-                <stop offset="50%"  stopColor="rgba(20,8,2,0.7)" />
-                <stop offset="100%" stopColor="rgba(20,8,2,0)" />
+                <stop offset="0%"   stopColor="rgb(var(--fg-stone-950) / 0)" />
+                <stop offset="50%"  stopColor="rgb(var(--fg-stone-950) / .7)" />
+                <stop offset="100%" stopColor="rgb(var(--fg-stone-950) / 0)" />
               </linearGradient>
               <linearGradient id="amasRibbonGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%"  stopColor="#C13030" />
-                <stop offset="100%" stopColor="#7A1B1B" />
+                <stop offset="0%"  stopColor="rgb(var(--fg-red-700))" />
+                <stop offset="100%" stopColor="rgb(var(--fg-red-900))" />
               </linearGradient>
             </defs>
 
             {/* Drop shadow */}
-            <ellipse cx="200" cy="217" rx="178" ry="3.8" fill="rgba(0,0,0,0.5)" />
+            <ellipse cx="200" cy="217" rx="178" ry="3.8" fill="rgb(var(--fg-black) / .5)" />
 
             {/* Leather binding base (wider than pages) */}
             <path
               d="M 24 196 Q 24 188 32 188 L 368 188 Q 376 188 376 196 L 376 213 Q 376 218 370 218 L 30 218 Q 24 218 24 213 Z"
               fill="url(#amasLeather)"
             />
-            <line x1="32" y1="190" x2="368" y2="190" stroke="#C99A45" strokeWidth="0.7" opacity="0.65" />
+            <line x1="32" y1="190" x2="368" y2="190" stroke="rgb(var(--fg-gold-500))" strokeWidth="0.7" opacity="0.65" />
 
             {/* Outer page-block edges (gilded — show book block thickness) */}
             <g className="amas-splash-gilt">
@@ -412,7 +412,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
                 d="M 32 188 L 32 110 Q 32 100 40 96 L 50 92 L 50 188 Z"
                 fill="url(#amasGilt)"
               />
-              <g stroke="#8C6225" strokeWidth="0.4" opacity="0.55">
+              <g stroke="rgb(var(--fg-gold-700))" strokeWidth="0.4" opacity="0.55">
                 <line x1="34" y1="115" x2="48" y2="113" />
                 <line x1="34" y1="128" x2="48" y2="126" />
                 <line x1="34" y1="141" x2="48" y2="139" />
@@ -424,7 +424,7 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
                 d="M 368 188 L 368 110 Q 368 100 360 96 L 350 92 L 350 188 Z"
                 fill="url(#amasGilt)"
               />
-              <g stroke="#8C6225" strokeWidth="0.4" opacity="0.55">
+              <g stroke="rgb(var(--fg-gold-700))" strokeWidth="0.4" opacity="0.55">
                 <line x1="352" y1="115" x2="366" y2="113" />
                 <line x1="352" y1="128" x2="366" y2="126" />
                 <line x1="352" y1="141" x2="366" y2="139" />
@@ -443,10 +443,10 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               {/* Inner spine shadow on left page */}
               <path
                 d="M 198 96 L 198 188 L 184 188 Q 188 130 198 96 Z"
-                fill="rgba(60,30,10,0.20)"
+                fill="rgb(var(--fg-amber-950) / .2)"
               />
               {/* Text lines — horizontal, decreasing toward top */}
-              <g stroke="#6F5230" strokeWidth="0.7" opacity="0.55">
+              <g stroke="rgb(var(--fg-gold-800))" strokeWidth="0.7" opacity="0.55">
                 <line x1="64" y1="106" x2="186" y2="109" />
                 <line x1="62" y1="117" x2="190" y2="118" />
                 <line x1="60" y1="128" x2="192" y2="128" />
@@ -466,9 +466,9 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
               />
               <path
                 d="M 202 96 L 202 188 L 216 188 Q 212 130 202 96 Z"
-                fill="rgba(60,30,10,0.20)"
+                fill="rgb(var(--fg-amber-950) / .2)"
               />
-              <g stroke="#6F5230" strokeWidth="0.7" opacity="0.55">
+              <g stroke="rgb(var(--fg-gold-800))" strokeWidth="0.7" opacity="0.55">
                 <line x1="336" y1="106" x2="214" y2="109" />
                 <line x1="338" y1="117" x2="210" y2="118" />
                 <line x1="340" y1="128" x2="208" y2="128" />
@@ -482,8 +482,8 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
 
             {/* Spine band — dark gutter between pages */}
             <rect x="196" y="90" width="8" height="98" fill="url(#amasSpineDark)" />
-            <line x1="200" y1="90" x2="200" y2="186" stroke="#1A0903" strokeWidth="1.2" opacity="0.55" />
-            <line x1="200" y1="88" x2="200" y2="108" stroke="#FFE9B3" strokeWidth="2" opacity="0.85" />
+            <line x1="200" y1="90" x2="200" y2="186" stroke="rgb(var(--fg-stone-950))" strokeWidth="1.2" opacity="0.55" />
+            <line x1="200" y1="88" x2="200" y2="108" stroke="rgb(var(--fg-amber-100))" strokeWidth="2" opacity="0.85" />
 
             {/* Red ribbon bookmark — drops from spine */}
             <g className="amas-splash-ribbon">
@@ -496,11 +496,11 @@ const SplashView: React.FC<SplashViewProps> = ({ onFinish }) => {
                 fill="url(#amasRibbonGrad)"
                 opacity="0.85"
               />
-              <line x1="198" y1="94" x2="198" y2="180" stroke="#E04D4D" strokeWidth="0.6" opacity="0.55" />
+              <line x1="198" y1="94" x2="198" y2="180" stroke="rgb(var(--fg-red-500))" strokeWidth="0.6" opacity="0.55" />
             </g>
 
             {/* Crisp shadow line where pages meet leather */}
-            <line x1="32" y1="188" x2="368" y2="188" stroke="rgba(0,0,0,0.35)" strokeWidth="0.8" />
+            <line x1="32" y1="188" x2="368" y2="188" stroke="rgb(var(--fg-black) / .35)" strokeWidth="0.8" />
           </svg>
         </div>
       </div>

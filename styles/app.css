@@ -33,17 +33,17 @@
   height: 4px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f1f1; 
+  background: rgb(var(--bg-slate-100));
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1; 
+  background: rgb(var(--bg-slate-300));
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8; 
+  background: rgb(var(--bg-slate-400));
 }
 html, body {
-  background-color: #F7F6F3;
+  background-color: rgb(var(--app-bg));
   -webkit-tap-highlight-color: transparent;
 }
 

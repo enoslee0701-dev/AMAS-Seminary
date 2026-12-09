@@ -23,8 +23,8 @@ const DemoBuildBadge: React.FC = () => {
       style={{
         position: 'fixed', top: 0, left: 0, right: 0, zIndex: 2147483647,
         pointerEvents: 'none',
-        background: 'repeating-linear-gradient(45deg,#9B2C2C,#9B2C2C 10px,#7A1F1F 10px,#7A1F1F 20px)',
-        color: '#FFFFFF', textAlign: 'center',
+        background: 'repeating-linear-gradient(45deg,rgb(var(--bg-red-800)),rgb(var(--bg-red-800)) 10px,rgb(var(--bg-red-900)) 10px,rgb(var(--bg-red-900)) 20px)',
+        color: 'rgb(var(--fg-white))', textAlign: 'center',
         fontSize: 12, fontWeight: 800, letterSpacing: 1.5,
         padding: '2px 0',
         paddingTop: 'calc(var(--safe-top, 0px) + 2px)',

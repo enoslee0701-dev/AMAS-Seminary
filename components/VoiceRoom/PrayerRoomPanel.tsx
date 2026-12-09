@@ -109,7 +109,7 @@ const Head: React.FC<{ title: string; right?: React.ReactNode; rule?: boolean }>
   <div className="flex items-end px-1">
     <div>
       <h3 className="font-bold text-[15.5px] tracking-wide" style={{ color: PT.navy }}>{title}</h3>
-      {rule && <div className="mt-1.5 h-[2.5px] w-6 rounded-full" style={{ background: PT.gold }} />}
+      {rule && <div className="mt-1.5 h-[2.5px] w-6 rounded-full" style={{ background: PT.goldFill }} />}
     </div>
     {right && <div className="ml-auto">{right}</div>}
   </div>
@@ -126,7 +126,7 @@ const Avatar: React.FC<{ src?: string | null; name: string; size?: number; host?
         style={{
           width: size, height: size, padding: 2,
           background: PT.card,
-          boxShadow: host ? `0 0 0 1.5px ${PT.gold}` : `0 0 0 1px ${PT.divider}`,
+          boxShadow: host ? `0 0 0 1.5px ${PT.goldLine}` : `0 0 0 1px ${PT.divider}`,
         }}>
         <div className="w-full h-full rounded-full overflow-hidden">
           {real ? (
@@ -166,31 +166,31 @@ const verseOfToday = () => {
 const Hero: React.FC<{ online: number; voiceCount?: number; onBack?: () => void; onOpenInfo?: () => void }> =
   ({ online, voiceCount = 0, onBack, onOpenInfo }) => (
     <div className="relative shrink-0 overflow-hidden" style={{ height: 164 }}>
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(168deg, #FDF4E7 0%, #FBEFE1 48%, #FAF7F0 100%)' }} />
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(168deg, rgb(var(--bg-gold-50)) 0%, rgb(var(--bg-orange-100)) 48%, rgb(var(--bg-orange-50)) 100%)' }} />
       <div className="absolute" style={{
         top: -60, right: -40, width: 240, height: 240,
-        background: 'radial-gradient(closest-side, rgba(255,214,150,.66), rgba(255,228,186,.24) 55%, transparent 78%)',
+        background: 'radial-gradient(closest-side, rgb(var(--bg-gold-200) / .66), rgb(var(--bg-gold-100) / .24) 55%, transparent 78%)',
         filter: 'blur(6px)',
       }} />
       {/* 拱窗 */}
       <div className="absolute" style={{
         top: 8, right: 20, width: 116, height: 160,
         borderRadius: '58px 58px 10px 10px',
-        background: 'linear-gradient(180deg, rgba(255,244,224,.96) 0%, rgba(255,250,242,.5) 66%, transparent 100%)',
-        border: `1px solid rgba(183,134,56,.20)`, borderBottom: 'none',
-        boxShadow: 'inset 0 0 34px rgba(255,204,132,.36)',
+        background: 'linear-gradient(180deg, rgb(var(--bg-gold-50) / .96) 0%, rgb(var(--bg-orange-50) / .5) 66%, transparent 100%)',
+        border: `1px solid rgb(var(--bd-gold-600) / .2)`, borderBottom: 'none',
+        boxShadow: 'inset 0 0 34px rgb(var(--c-gold-200) / .36)',
       }} />
       {/* 十字架 */}
       <svg className="absolute" style={{ top: 42, right: 64, opacity: .26, filter: 'blur(.4px)' }} width="32" height="56" viewBox="0 0 32 56" aria-hidden>
-        <rect x="14" y="0" width="4" height="56" rx="2" fill="#A87F4A" />
-        <rect x="5" y="15" width="22" height="4" rx="2" fill="#A87F4A" />
+        <rect x="14" y="0" width="4" height="56" rx="2" fill="rgb(var(--fg-gold-600))" />
+        <rect x="5" y="15" width="22" height="4" rx="2" fill="rgb(var(--fg-gold-600))" />
       </svg>
       {/* 烛光：允许的极克制动效之一 */}
       <div className="absolute animate-pulse" style={{
         top: 96, right: 30, width: 13, height: 19,
-        background: 'radial-gradient(closest-side, rgba(255,196,100,.8), transparent 74%)', filter: 'blur(3px)',
+        background: 'radial-gradient(closest-side, rgb(var(--bg-orange-300) / .8), transparent 74%)', filter: 'blur(3px)',
       }} />
-      <div className="absolute" style={{ top: 108, right: 32, width: 8, height: 26, borderRadius: 4, background: 'linear-gradient(180deg,#FFF6E6,#EBDCC0)', opacity: .8 }} />
+      <div className="absolute" style={{ top: 108, right: 32, width: 8, height: 26, borderRadius: 4, background: 'linear-gradient(180deg,rgb(var(--bg-gold-50)),rgb(var(--bg-orange-200)))', opacity: .8 }} />
       {/* 叶影 */}
       <svg className="absolute" style={{ bottom: -2, left: 6, opacity: .22 }} width="70" height="56" viewBox="0 0 70 56" aria-hidden>
         <path d="M3 54 C18 32 38 20 66 14" stroke={PT.sage} strokeWidth="2" fill="none" strokeLinecap="round" />
@@ -202,13 +202,13 @@ const Hero: React.FC<{ online: number; voiceCount?: number; onBack?: () => void;
       <div className="absolute inset-x-0 flex items-center px-4 z-10" style={{ top: 'calc(var(--safe-top, 0px) + 8px)' }}>
         <button onClick={onBack} aria-label="返回"
           className="tap w-9 h-9 rounded-full flex items-center justify-center active:scale-95 transition"
-          style={{ background: 'rgba(255,255,255,.8)', boxShadow: '0 1px 4px rgba(13,42,82,.10)' }}>
+          style={{ background: 'rgb(var(--bg-white) / .8)', boxShadow: '0 1px 4px rgb(var(--c-navy-900) / .1)' }}>
           <ChevronLeft size={18} style={{ color: PT.navy }} />
         </button>
         <span className="flex-1" />
         <button onClick={onOpenInfo} aria-label="更多"
           className="tap w-9 h-9 rounded-full flex items-center justify-center active:scale-95 transition"
-          style={{ background: 'rgba(255,255,255,.8)', boxShadow: '0 1px 4px rgba(13,42,82,.10)' }}>
+          style={{ background: 'rgb(var(--bg-white) / .8)', boxShadow: '0 1px 4px rgb(var(--c-navy-900) / .1)' }}>
           <MoreHorizontal size={17} style={{ color: PT.navy }} />
         </button>
       </div>
@@ -227,7 +227,7 @@ const Hero: React.FC<{ online: number; voiceCount?: number; onBack?: () => void;
         <p className="mt-1.5 text-[12px]" style={{ color: PT.body }}>同心合意，为国度祷告。</p>
         {/* 只显示真实状态：后端 presence 的在线人数 */}
         <div className="mt-2 inline-flex items-center gap-1.5 rounded-full px-3 py-1"
-          style={{ background: 'rgba(255,255,255,.7)' }}>
+          style={{ background: 'rgb(var(--bg-white) / .7)' }}>
           <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: PT.online }} />
           <span className="text-[12px] font-medium" style={{ color: PT.body }}>{online} 人在线</span>
           {/* §2 presence 与 voice participants 是两个数字，刻意不合并成一个 */}
@@ -319,7 +319,7 @@ const PrayerSessionBlock: React.FC<{
           {canManage && (
             <button onClick={() => setBuilder(true)}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[12px] font-bold text-white active:scale-95 transition"
-              style={{ background: PT.navy }}>
+              style={{ background: PT.navyFill }}>
               <Pencil size={13} /> 准备新的祷告会
             </button>
           )}
@@ -409,7 +409,7 @@ const PrayerSessionBlock: React.FC<{
                   {passed
                     ? <Check size={12} style={{ color: PT.sage }} />
                     : isCur
-                      ? <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: PT.gold }} />
+                      ? <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: PT.goldFill }} />
                       : null}
                 </span>
                 <span className="text-[12px] font-bold font-mono tabular-nums shrink-0 pt-0.5"
@@ -437,7 +437,7 @@ const PrayerSessionBlock: React.FC<{
             {s.status === 'scheduled' && (
               <button onClick={() => act(ps.start)} disabled={pending === 'start'}
                 className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-bold text-white active:scale-95 disabled:opacity-50"
-                style={{ background: PT.navy }}>
+                style={{ background: PT.navyFill }}>
                 <Play size={13} /> {pending === 'start' ? '开始中…' : '开始祷告会'}
               </button>
             )}
@@ -463,7 +463,7 @@ const PrayerSessionBlock: React.FC<{
             {s.status !== 'ended' && (
               <button onClick={() => setConfirmEnd(true)} disabled={pending === 'end'}
                 className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[12px] font-bold active:scale-95 disabled:opacity-50"
-                style={{ color: '#9B2C2C', background: PT.card }}>
+                style={{ color: 'rgb(var(--fg-red-800))', background: PT.card }}>
                 <Square size={12} /> {pending === 'end' ? '结束中…' : '结束祷告会'}
               </button>
             )}
@@ -488,7 +488,7 @@ const PrayerSessionBlock: React.FC<{
                   if (!r.ok) { if (r.code) showToast(ERROR_TEXT[r.code]); return; }
                   onSessionEnded(endedId);
                 }}
-                  className="flex-1 h-9 rounded-full text-[12px] font-bold text-white" style={{ background: '#9B2C2C' }}>
+                  className="flex-1 h-9 rounded-full text-[12px] font-bold text-white" style={{ background: 'rgb(var(--bg-red-800))' }}>
                   结束祷告会
                 </button>
               </div>
@@ -860,7 +860,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
               >编辑</button>
             )}
           </div>
-          <div style={{ height: 1, background: PT.divider }} />
+          <div style={{ height: 1, background: PT.dividerFill }} />
 
           <div className="px-5 py-4">
             {ui.editingTopics ? (
@@ -892,7 +892,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
                   <button onClick={() => dispatch({ t: 'stopEdit' })} className="text-[12px] px-3 py-2" style={{ color: PT.muted }}>取消</button>
                   <button onClick={saveTopics}
                     className="text-[12px] font-bold rounded-full px-5 py-2 text-white active:scale-95 transition"
-                    style={{ background: PT.navy }}>保存</button>
+                    style={{ background: PT.navyFill }}>保存</button>
                 </div>
               </div>
             ) : server.topics.length ? (
@@ -930,16 +930,16 @@ const PrayerRoomPanel: React.FC<Props> = ({
                     <Avatar src={p.avatar} name={p.name} size={50} host={p.role === 'host'} />
                     {/* presence 里的成员按定义就是在线的 */}
                     <span className="absolute top-0 right-0 w-3 h-3 rounded-full"
-                      style={{ background: PT.online, border: `2px solid ${PT.page}` }} />
+                      style={{ background: PT.online, border: `2px solid ${PT.pageRing}` }} />
                     {p.role === 'host' && (
                       <span className="absolute -bottom-0.5 -right-0.5 rounded-full p-[3px]"
-                        style={{ background: PT.gold, border: `2px solid ${PT.page}` }}>
+                        style={{ background: PT.goldFill, border: `2px solid ${PT.pageRing}` }}>
                         <Crown size={7} className="text-white" fill="currentColor" />
                       </span>
                     )}
                     {p.role === 'admin' && (
                       <span className="absolute -bottom-0.5 -right-0.5 rounded-full p-[3px]"
-                        style={{ background: PT.sage, border: `2px solid ${PT.page}` }}>
+                        style={{ background: PT.sageFill, border: `2px solid ${PT.pageRing}` }}>
                         <Shield size={7} className="text-white" fill="currentColor" />
                       </span>
                     )}
@@ -981,7 +981,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
                   else dispatch({ t: 'page', v: c.key });
                 }}
                 className="flex flex-col items-center py-3 rounded-2xl active:scale-95 transition"
-                style={{ background: 'rgba(255,255,255,.55)' }}>
+                style={{ background: 'rgb(var(--bg-white) / .55)' }}>
                 <div className="w-9 h-9 rounded-full flex items-center justify-center mb-1.5" style={{ background: c.wash }}>
                   <c.icon size={16} style={{ color: c.ink }} strokeWidth={2} />
                 </div>

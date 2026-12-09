@@ -43,7 +43,7 @@ const PostCard: React.FC<PostCardProps> = ({
       </button>
       <div className="flex-1 min-w-0">
         <p className="flex items-baseline flex-wrap gap-x-2">
-          <span className="text-[15px] font-bold text-blue-900"><bdi dir="auto">{post.userName}</bdi></span>
+          <span className="text-[15px] font-bold text-navy-900"><bdi dir="auto">{post.userName}</bdi></span>
           {post.userRole && <span className="text-xs text-slate-600">{post.userRole}</span>}
         </p>
         <p className="mt-1 text-base text-slate-900 leading-relaxed whitespace-pre-wrap break-words" dir="auto">{post.content}</p>
@@ -83,7 +83,7 @@ const PostCard: React.FC<PostCardProps> = ({
               <Heart size={18} fill={post.likedByMe ? 'currentColor' : 'none'} aria-hidden="true" />
               {post.likes > 0 && <span className="text-xs font-bold">{post.likes}</span>}
             </button>
-            <button type="button" onClick={() => onComment(post.id)} aria-expanded={commenting} aria-label={`评论 ${post.userName} 的动态`} className={`${action} ${commenting ? '!text-blue-800' : ''}`}>
+            <button type="button" onClick={() => onComment(post.id)} aria-expanded={commenting} aria-label={`评论 ${post.userName} 的动态`} className={`${action} ${commenting ? '!text-navy-700' : ''}`}>
               <MessageCircle size={18} aria-hidden="true" />
               {post.comments > 0 && <span className="text-xs font-bold">{post.comments}</span>}
             </button>
@@ -101,7 +101,7 @@ const PostCard: React.FC<PostCardProps> = ({
                   type="button"
                   disabled={!onPerson}
                   onClick={() => onPerson?.({ id: c.userId, name: c.userName, avatar: c.userAvatar || '', role: c.userRole || '' })}
-                  className="font-bold text-blue-900"
+                  className="font-bold text-navy-900"
                 >
                   {c.userName}:
                 </button>

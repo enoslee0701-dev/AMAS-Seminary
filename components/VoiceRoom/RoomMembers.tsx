@@ -35,9 +35,9 @@ interface Props {
 const RoomMembers: React.FC<Props> = ({ presence, meId, dark = true, onViewAll }) => {
   const { status, members, onlineCount } = presence;
 
-  const textMain = dark ? 'text-white' : 'text-[#0D2A52]';
-  const textSub = dark ? 'text-white/60' : 'text-[#5F6B7C]';
-  const surface = dark ? 'bg-white/5 border-white/10' : 'bg-white border-[#EFE8DB]';
+  const textMain = dark ? 'text-white' : 'text-navy-950';
+  const textSub = dark ? 'text-white/60' : 'text-[rgb(var(--fg-slate-600))]';
+  const surface = dark ? 'bg-white/5 border-white/10' : 'bg-white border-[rgb(var(--bg-gold-100))]';
 
   return (
     <div className={`rounded-2xl border px-3.5 py-3 ${surface}`}>
@@ -70,7 +70,7 @@ const RoomMembers: React.FC<Props> = ({ presence, meId, dark = true, onViewAll }
               <img
                 src={m.avatar || initialAvatar(m.userId, m.name)}
                 alt={m.name}
-                className={`w-9 h-9 rounded-squircle object-cover border ${dark ? 'border-white/10' : 'border-[#EFE8DB]'}`}
+                className={`w-9 h-9 rounded-squircle object-cover border ${dark ? 'border-white/10' : 'border-gold-100'}`}
               />
               <span className={`text-[12px] mt-1 w-full text-center truncate ${textMain}`}>
                 <bdi dir="auto">{m.userId === meId ? '我' : m.name}</bdi>

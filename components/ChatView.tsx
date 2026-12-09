@@ -162,13 +162,13 @@ const VoiceRecordingOverlay: React.FC<{ duration: number }> = ({ duration }) => 
 
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center pointer-events-none px-6">
-      <div className="w-56 h-56 rounded-[3rem] backdrop-blur-2xl flex flex-col items-center justify-center shadow-2xl transition-all duration-500 border border-white/20 bg-blue-900/85 scale-100">
+      <div className="w-56 h-56 rounded-[3rem] backdrop-blur-2xl flex flex-col items-center justify-center shadow-2xl transition-all duration-500 border border-white/20 bg-navy-900/85 scale-100">
         <div className="flex flex-col items-center animate-fade-in">
           <div className="flex items-end space-x-1.5 h-16 mb-6">
             {levels.map((lvl, i) => (
               <div 
                 key={i} 
-                className="w-1.5 bg-blue-100/90 rounded-full transition-all duration-100 shadow-[0_0_10px_rgba(255,255,255,0.2)]" 
+                className="w-1.5 bg-blue-100/90 rounded-full transition-all duration-100 shadow-[0_0_10px_rgb(var(--c-white)_/_.2)]" 
                 style={{ height: `${lvl}%` }}
               ></div>
             ))}
@@ -568,7 +568,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 w-full bg-[#f1f3f5] relative overflow-hidden">
+    <div className="flex flex-col flex-1 min-h-0 w-full bg-slate-100 relative overflow-hidden">
         {/* Chat Detail Overlay */}
         {showChatDetail && <ChatDetailView conv={activeConv} onBack={() => setShowChatDetail(false)} />}
 
@@ -622,7 +622,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                 {activePicker === 'scripture' && (
                   <div>
                     <h3 className="font-semibold text-lg text-slate-900 mb-4 flex items-center"><Scroll size={20} className="mr-2 text-orange-700"/> 分享经文</h3>
-                    <div className="bg-[#f1f3f5] rounded-[1.5rem] p-4 mb-4">
+                    <div className="bg-slate-100 rounded-[1.5rem] p-4 mb-4">
                       <textarea id="verseInput" className="w-full bg-transparent text-black text-[15px] font-serif min-h-[120px] outline-none border-none placeholder:text-slate-500" placeholder="输入想要分享的经文内容或金句..." autoFocus />
                     </div>
                     <button onClick={() => { const val = (document.getElementById('verseInput') as HTMLTextAreaElement).value; if(val.trim()) sendMessage({ type: 'verse', text: val }); }} className="w-full bg-orange-700 text-white py-4 rounded-[1.2rem] font-medium active:scale-95 transition-transform">发送经文</button>
@@ -756,7 +756,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                             </div>
                         </div>
                         <label htmlFor="chat-room-name" className="block text-xs font-bold text-slate-500 mb-2 ml-1">房间名称</label>
-                        <input id="chat-room-name" type="text" value={roomName} onChange={(e) => setRoomName(e.target.value)} className="w-full bg-[#f1f3f5] rounded-xl px-4 py-3 text-[15px] text-black outline-none font-semibold mb-4" placeholder="输入房间名称..." />
+                        <input id="chat-room-name" type="text" value={roomName} onChange={(e) => setRoomName(e.target.value)} className="w-full bg-slate-100 rounded-xl px-4 py-3 text-[15px] text-black outline-none font-semibold mb-4" placeholder="输入房间名称..." />
                         <button
                             type="button"
                             onClick={() => {
@@ -815,7 +815,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
         </div>
 
         {/* Message Stream */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4 scrollbar-hide bg-[#f1f3f5]">
+        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4 scrollbar-hide bg-slate-100">
             {saveFailed && (
                 <div
                     data-testid="chat-save-failed"
@@ -964,7 +964,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ onBack, initialChatId, curre
                     <button
                         onClick={handleSendVoice}
                         aria-label="发送语音"
-                        className="tap w-10 h-10 bg-blue-900 text-white rounded-full shadow flex items-center justify-center active:scale-95 transition-all"
+                        className="tap w-10 h-10 bg-navy-900 text-white rounded-full shadow flex items-center justify-center active:scale-95 transition-all"
                     >
                         <Send size={18} fill="white" className="ml-0.5" />
                     </button>
@@ -1035,7 +1035,7 @@ const ChatDetailView: React.FC<ChatDetailViewProps> = ({ conv, onBack }) => {
         <div className="bg-white p-5 grid grid-cols-4 gap-y-6 mb-3">
           <div className="flex flex-col items-center">
             <div className="relative">
-              <div className="w-14 h-14 bg-[#0f172a] rounded-xl flex items-center justify-center overflow-hidden shadow-sm">
+              <div className="w-14 h-14 bg-slate-900 rounded-xl flex items-center justify-center overflow-hidden shadow-sm">
                 <span className="text-white font-bold text-lg">AD</span>
               </div>
             </div>

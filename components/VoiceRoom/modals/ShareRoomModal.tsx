@@ -26,7 +26,7 @@ const ShareRoomModal: React.FC<Props> = ({ room, onClose, onShare }) => {
       onClose={onClose}
       keepOpenOnBackdrop
       footer={(
-        <button type="button" onClick={() => { void submit(); }} disabled={busy} className="w-full h-12 rounded-xl bg-blue-900 text-white font-bold disabled:opacity-60">
+        <button type="button" onClick={() => { void submit(); }} disabled={busy} className="w-full h-12 rounded-xl bg-navy-900 text-white font-bold disabled:opacity-60">
           {busy ? '发布中…' : '发布'}
         </button>
       )}

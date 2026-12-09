@@ -194,7 +194,7 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
           <div className="mb-6" />
           <button 
             onClick={onBack}
-            className="w-full max-w-xs py-4 bg-blue-900 text-white rounded-2xl font-bold shadow-xl shadow-blue-900/20 active:scale-95 transition-all"
+            className="w-full max-w-xs py-4 bg-navy-900 text-white rounded-2xl font-bold shadow-xl shadow-navy-900/20 active:scale-95 transition-all"
           >
             返回首页
           </button>
@@ -210,7 +210,7 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
 
       <div className="flex-1 overflow-y-auto scrollbar-hide pb-24">
         {/* Hero Section */}
-        <div className="bg-gradient-to-br from-blue-900 to-blue-800 p-8 text-white relative overflow-hidden">
+        <div className="bg-gradient-to-br from-navy-900 to-navy-700 p-8 text-white relative overflow-hidden">
           <div className="absolute top-0 right-0 opacity-10 -mr-10 -mt-10"><Building2 size={200} /></div>
           <div className="relative z-10">
             <div className="bg-white/10 backdrop-blur-md px-3 py-1 rounded-full inline-flex items-center border border-white/20 mb-4">
@@ -367,7 +367,7 @@ const CooperationView: React.FC<CooperationViewProps> = ({ onBack }) => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-4 bg-blue-900 text-white rounded-2xl font-bold shadow-lg shadow-blue-900/10 flex items-center justify-center group active:scale-95 transition-all disabled:opacity-60"
+                className="w-full py-4 bg-navy-900 text-white rounded-2xl font-bold shadow-lg shadow-navy-900/10 flex items-center justify-center group active:scale-95 transition-all disabled:opacity-60"
               >
                 {submitting ? '提交中...' : <>提交申请 <Send size={18} className="ml-2 group-hover:translate-x-1 transition-transform" /></>}
               </button>

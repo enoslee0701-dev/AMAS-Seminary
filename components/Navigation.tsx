@@ -31,13 +31,13 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onViewChange, unre
               key={item.id}
               onClick={() => onViewChange(item.id)}
               className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors duration-200 ${
-                isActive ? 'text-blue-900' : 'text-slate-500 hover:text-slate-600'
+                isActive ? 'text-navy-900' : 'text-slate-500 hover:text-slate-600'
               }`}
             >
               <div className="relative">
                 <Icon
                   size={24}
-                  className={isActive ? 'fill-blue-50 stroke-blue-900' : ''}
+                  className={isActive ? 'fill-blue-50 stroke-navy-900' : ''}
                   strokeWidth={isActive ? 2.5 : 2}
                 />
                 {item.id === ViewState.COMMUNITY && unreadCount > 0 && (
@@ -46,7 +46,7 @@ const Navigation: React.FC<NavigationProps> = ({ currentView, onViewChange, unre
                   </span>
                 )}
               </div>
-              <span className={`text-[12px] font-bold ${isActive ? 'text-blue-900' : 'text-slate-500'}`}>
+              <span className={`text-[12px] font-bold ${isActive ? 'text-navy-900' : 'text-slate-500'}`}>
                 {item.label}
               </span>
             </button>

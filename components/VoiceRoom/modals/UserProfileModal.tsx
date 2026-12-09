@@ -59,7 +59,7 @@ const UserProfileModal: React.FC<Props> = ({ user, meId, onClose, onChat, onView
       {!isMe && (
         <div className="space-y-2.5">
           {features.chat && onChat && (
-            <button type="button" onClick={() => { onClose(); onChat(user.id); }} className="w-full h-12 rounded-xl bg-blue-900 text-white font-bold flex items-center justify-center gap-2">
+            <button type="button" onClick={() => { onClose(); onChat(user.id); }} className="w-full h-12 rounded-xl bg-navy-900 text-white font-bold flex items-center justify-center gap-2">
               <MessageSquare size={18} aria-hidden="true" /> 发消息
             </button>
           )}
@@ -69,7 +69,7 @@ const UserProfileModal: React.FC<Props> = ({ user, meId, onClose, onChat, onView
             </button>
           )}
           {onViewFeed && (
-            <button type="button" onClick={() => onViewFeed(user.id)} className="w-full h-12 rounded-xl text-blue-900 font-bold">
+            <button type="button" onClick={() => onViewFeed(user.id)} className="w-full h-12 rounded-xl text-navy-900 font-bold">
               查看动态
             </button>
           )}

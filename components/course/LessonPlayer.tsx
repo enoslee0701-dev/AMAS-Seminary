@@ -63,7 +63,7 @@ const LessonPlayer: React.FC<Props> = ({ courseId, courseTitle, lesson, isDone, 
       <footer className="border-t border-slate-200 px-5 pt-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' }}>
         {needsQuiz && <p className="mb-2 text-center text-sm text-slate-600">做完课后测验，就可以完成这一节</p>}
         <button type="button" onClick={finish} disabled={needsQuiz}
-          className="min-h-[48px] w-full rounded-xl bg-blue-900 text-base font-bold text-white disabled:bg-slate-300 disabled:text-slate-700">
+          className="min-h-[48px] w-full rounded-xl bg-navy-900 text-base font-bold text-white disabled:bg-slate-300 disabled:text-slate-700">
           {isDone ? (hasNext ? '进入下一节' : '返回课程') : (hasNext ? '学完了，进入下一节' : '学完了')}
         </button>
       </footer>

@@ -28,15 +28,33 @@
 
 ## 颜色
 
+全 App 的颜色只在 `styles/theme.mjs` 里定义一次。页面里写 Tailwind 类名，或在 `style` 里写 CSS 变量，不写十六进制色值。
+
 | 用途 | 类名 |
 |---|---|
-| 主色：主要按钮、选中 | `bg-blue-900` / `text-blue-900`，选中底色 `bg-blue-50` |
+| 主色（学院深蓝 #04285F）：主要按钮、标题强调、选中 | `bg-navy-900` / `text-navy-900`，选中底色 `bg-blue-50` |
+| 学院金：深底上的字与线、强调 | `text-gold-300`（深底）、`text-gold-700`（浅底）、`bg-gold-500` |
+| 链接、可点的文字 | `text-blue-600` / `text-blue-700` |
 | 正文 | `text-slate-900`、`text-slate-800` |
 | 次要文字 | `text-slate-600`（不要更浅） |
 | 边框 | `border-slate-200`，输入框 `border-slate-300` |
 | 页面底色 | `bg-slate-50`，卡片 `bg-white` |
 | 危险操作 | `bg-rose-700` |
 | 提醒 | `text-amber-800` |
+| 分类色（口袋神学、课程卡片） | `sage`（绿）、`plum`（紫）、`wine`（酒红）、`gold`、`navy` 各 50–950 |
+
+可用的色系：学院的 `navy` `gold` `sage` `plum` `wine`，以及 Tailwind 的 `slate` `stone` `blue` `amber` `rose` `emerald` `purple` `indigo` `red` `orange` `cyan` `violet` `teal` `sky`，每个 50–950 十一级，外加 `white` `black`。
+
+写在 `style` 里时，按用途选变量，深色模式靠它自动换色：
+
+| 用途 | 写法 |
+|---|---|
+| 文字、图标 | `color: 'rgb(var(--fg-slate-900))'` |
+| 底色、渐变 | `background: 'rgb(var(--bg-white) / .9)'` |
+| 边框、分隔线 | `border: '1px solid rgb(var(--bd-slate-200))'` |
+| 深浅色下都不变（阴影、始终是深色的启动页） | `rgb(var(--c-gold-300) / .4)` |
+
+同一个颜色既做按钮底色、又做文字时要分开写：深色模式下 `--fg-navy-900` 会变成浅蓝，`--bg-navy-900` 仍是深蓝。半透明的纯黑、纯白（阴影、照片上的蒙层）可以直接写 `rgba(0,0,0,.6)`。
 
 文字与底色的对比度不低于 4.5:1。不靠颜色单独表达意思。
 
@@ -55,4 +73,6 @@
 
 ## 自动检查
 
-`tests/scripts/accessibleNames.test.ts` 与 `tests/scripts/designStandard.test.ts` 会拦住：没有名称的图标按钮、用 `div` 冒充的按钮、小于 12px 的字、另写的弹窗遮罩。
+`tests/scripts/accessibleNames.test.ts` 与 `tests/scripts/designStandard.test.ts` 会拦住：没有名称的图标按钮、用 `div` 冒充的按钮、小于 12px 的字、另写的弹窗遮罩、写死的颜色值。
+
+改界面前后可以逐页截图对照：`node tests/visual/tour.mjs --out <目录> --scheme both`，再用 `node tests/visual/diff.mjs <改前> <改后>` 比对。

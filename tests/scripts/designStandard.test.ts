@@ -31,6 +31,29 @@ describe('设计规范', () => {
     expect(own.filter(f => !ALLOWED.includes(f))).toEqual([]);
   });
 
+  /**
+   * 颜色只从 styles/theme.mjs 的调色板取（U-03）。写死的颜色值在深色模式下不会变，
+   * 白底黑字的卡片就会突兀地亮在深色页面上。
+   * 允许：半透明的纯黑 / 纯白（阴影与照片上的蒙层，深浅色下都一样）。
+   */
+  it('页面里不写死颜色值', () => {
+    const sources = [...files(path.join(ROOT, 'components')), path.join(ROOT, 'App.tsx')];
+    const tsFiles = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap(e =>
+      e.isDirectory() ? tsFiles(path.join(dir, e.name)) : /\.ts$/.test(e.name) ? [path.join(dir, e.name)] : []);
+    sources.push(...tsFiles(path.join(ROOT, 'components')), path.join(ROOT, 'styles/app.css'));
+    const bad: string[] = [];
+    for (const f of sources) {
+      fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+        const code = line.replace(/\/\/.*$/, '').replace(/^\s*\*.*$/, '');
+        const hex = code.match(/#[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{3}\b(?![0-9A-Fa-f])/);
+        const rgb = [...code.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/g)]
+          .find(m => !(m[1] === m[2] && m[2] === m[3] && (m[1] === '0' || m[1] === '255')));
+        if (hex || rgb) bad.push(`${path.relative(ROOT, f)}:${i + 1}  ${(hex || rgb)![0]}`);
+      });
+    }
+    expect(bad).toEqual([]);
+  });
+
   it('规范里提到的组件都在', () => {
     const doc = fs.readFileSync(path.join(ROOT, 'docs/design/design-standard.md'), 'utf8');
     const paths = [...doc.matchAll(/`((?:components|tests)\/[\w/.]+\.tsx?)`/g)].map(m => m[1]);

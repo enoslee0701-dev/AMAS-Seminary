@@ -9,7 +9,7 @@ import type { CommunityPost, Conversation, Liker } from './data';
 
 /** 校友圈里的小弹窗。外壳统一用 components/ui/Dialog。 */
 
-const PRIMARY = 'w-full min-h-[48px] rounded-xl bg-blue-900 text-white font-bold text-[15px] disabled:bg-slate-200 disabled:text-slate-600';
+const PRIMARY = 'w-full min-h-[48px] rounded-xl bg-navy-900 text-white font-bold text-[15px] disabled:bg-slate-200 disabled:text-slate-600';
 const SECONDARY = 'w-full min-h-[48px] rounded-xl bg-slate-100 text-slate-800 font-bold text-[15px]';
 
 export const SharePostDialog: React.FC<{
@@ -54,7 +54,7 @@ export const SharePostDialog: React.FC<{
                   aria-pressed={on}
                   className={`flex items-center gap-3 min-h-[52px] px-3 cursor-pointer border-b border-slate-100 last:border-0 ${on ? 'bg-blue-50' : ''}`}
                 >
-                  <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${on ? 'bg-blue-900 border-blue-900' : 'border-slate-400'}`}>
+                  <span className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 ${on ? 'bg-navy-900 border-navy-900' : 'border-slate-400'}`}>
                     {on && <Check size={12} className="text-white" strokeWidth={3} aria-hidden="true" />}
                   </span>
                   <img src={conv.userAvatar} alt="" className="w-9 h-9 rounded-squircle object-cover" />
@@ -146,7 +146,7 @@ export const CreateRoomDialog: React.FC<{ onClose: () => void; onCreate: (name: 
                   type="button"
                   aria-pressed={on}
                   onClick={() => setType(t)}
-                  className={`min-h-[48px] px-3 rounded-xl border flex items-center gap-2 text-[15px] text-left ${on ? 'border-blue-900 bg-blue-50 font-bold text-blue-900' : 'border-slate-300 text-slate-800'}`}
+                  className={`min-h-[48px] px-3 rounded-xl border flex items-center gap-2 text-[15px] text-left ${on ? 'border-navy-900 bg-blue-50 font-bold text-navy-900' : 'border-slate-300 text-slate-800'}`}
                 >
                   <cfg.icon size={18} aria-hidden="true" className="shrink-0" />{cfg.label}
                 </button>

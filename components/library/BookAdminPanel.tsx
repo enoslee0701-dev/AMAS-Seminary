@@ -145,7 +145,7 @@ const BookAdminPanel: React.FC<BookAdminPanelProps> = ({ books, onChanged }) => 
           <button
             type="button"
             onClick={() => { setDraft({ ...EMPTY }); setError(null); }}
-            className="flex items-center px-3 py-1.5 rounded-full bg-blue-900 text-white text-xs font-bold"
+            className="flex items-center px-3 py-1.5 rounded-full bg-navy-900 text-white text-xs font-bold"
           >
             <Plus size={14} className="mr-1" /> 新增书目
           </button>
@@ -195,7 +195,7 @@ const BookAdminPanel: React.FC<BookAdminPanelProps> = ({ books, onChanged }) => 
               type="button"
               onClick={submit}
               disabled={busy}
-              className="flex-1 py-2.5 rounded-xl bg-blue-900 text-white text-sm font-bold disabled:opacity-50"
+              className="flex-1 py-2.5 rounded-xl bg-navy-900 text-white text-sm font-bold disabled:opacity-50"
             >
               {busy ? '提交中…' : (draft.id ? '保存修改' : '新增')}
             </button>

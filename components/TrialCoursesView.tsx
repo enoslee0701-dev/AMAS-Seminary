@@ -64,21 +64,21 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
           className="relative overflow-hidden"
           style={{
             borderRadius: 16,
-            background: 'linear-gradient(135deg, #FCEED1 0%, #FFF7E2 60%, #FFFDF6 100%)',
-            border: '1px solid rgba(201,154,69,0.25)',
+            background: 'linear-gradient(135deg, rgb(var(--bg-orange-100)) 0%, rgb(var(--bg-gold-50)) 60%, rgb(var(--bg-white)) 100%)',
+            border: '1px solid rgb(var(--bd-gold-500) / .25)',
             padding: '16px 16px 14px',
             marginBottom: 16,
           }}
         >
           <div className="flex items-center" style={{ gap: 8, marginBottom: 6 }}>
-            <Sparkles size={16} color="#C99A45" />
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: '#1F2A37' }}>
+            <Sparkles size={16} color="rgb(var(--fg-gold-500))" />
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>
               免费试听，从这里开始
             </h3>
           </div>
           {/* 只说点进去真拿得到的：课程介绍、课节安排、这门课**如果有**讲义。
               视频那一句跟详情页同一个口径，不在入口处许一个里面兑现不了的诺。 */}
-          <p style={{ margin: 0, fontSize: 12, lineHeight: '19px', color: '#5C6573' }}>
+          <p style={{ margin: 0, fontSize: 12, lineHeight: '19px', color: 'rgb(var(--fg-slate-600))' }}>
             以下 {trialCourses.length} 门课程免费开放，无需报名。
             点开可以看课程介绍与课节安排，有讲义的课可以下载；
             学院把课程视频接进来之前，这里还没有可以播放的内容。
@@ -94,8 +94,8 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
               className="w-full text-left bg-white active:scale-[0.99] transition-transform"
               style={{
                 borderRadius: 16,
-                border: '1px solid #EEEAE0',
-                boxShadow: '0 2px 8px rgba(16,24,40,0.04)',
+                border: '1px solid rgb(var(--bd-stone-200))',
+                boxShadow: '0 2px 8px rgb(var(--c-slate-900) / .04)',
                 padding: 10,
                 display: 'flex', alignItems: 'center', gap: 12,
               }}
@@ -110,14 +110,14 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
 
               {/* Info */}
               <div className="flex-1 min-w-0">
-                <h4 className="truncate" style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: '#1F2A37' }}>
+                <h4 className="truncate" style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: 'rgb(var(--fg-slate-800))' }}>
                   {course.title}
                 </h4>
                 <div className="flex items-center flex-wrap" style={{ gap: 5, marginTop: 5 }}>
                   <span
                     style={{
                       fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 6,
-                      backgroundColor: '#D5F5E3', color: '#137A4F',
+                      backgroundColor: 'rgb(var(--bg-emerald-100))', color: 'rgb(var(--fg-emerald-700))',
                     }}
                   >
                     免费开放
@@ -125,15 +125,15 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
                   <span
                     style={{
                       fontSize: 12, fontWeight: 600, padding: '2px 7px', borderRadius: 6,
-                      backgroundColor: '#F4F5F8', color: '#5C6573',
+                      backgroundColor: 'rgb(var(--bg-slate-100))', color: 'rgb(var(--fg-slate-600))',
                     }}
                   >
                     {course.category}
                   </span>
                 </div>
-                <div className="flex items-center truncate" style={{ gap: 6, marginTop: 5, fontSize: 12, color: '#667085' }}>
+                <div className="flex items-center truncate" style={{ gap: 6, marginTop: 5, fontSize: 12, color: 'rgb(var(--fg-slate-600))' }}>
                   <span className="truncate">{course.instructor}</span>
-                  <span style={{ color: '#D6DAE1' }}>·</span>
+                  <span style={{ color: 'rgb(var(--fg-slate-300))' }}>·</span>
                   <span className="flex items-center shrink-0">
                     <BookOpen size={11} style={{ marginRight: 3 }} /> {course.totalLessons} 课时
                   </span>
@@ -144,8 +144,8 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
               <span
                 className="shrink-0"
                 style={{
-                  fontSize: 12, fontWeight: 700, color: '#137A4F',
-                  border: '1.5px solid #3BB17A', borderRadius: 999,
+                  fontSize: 12, fontWeight: 700, color: 'rgb(var(--fg-emerald-700))',
+                  border: '1.5px solid rgb(var(--bd-emerald-500))', borderRadius: 999,
                   padding: '6px 12px', whiteSpace: 'nowrap',
                 }}
               >
@@ -162,7 +162,7 @@ const TrialCoursesView: React.FC<TrialCoursesViewProps> = ({ courses, onBack, on
           </div>
         )}
 
-        <p className="text-center" style={{ marginTop: 16, fontSize: 12, color: '#667085', lineHeight: '16px' }}>
+        <p className="text-center" style={{ marginTop: 16, fontSize: 12, color: 'rgb(var(--fg-slate-600))', lineHeight: '16px' }}>
           硕士与博士课程为学员专属，报名入学后开放学习。
         </p>
       </div>

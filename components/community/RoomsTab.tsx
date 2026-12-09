@@ -36,7 +36,7 @@ const RoomsTab: React.FC<Props> = ({ rooms, onJoin, onCreate }) => (
     <button
       type="button"
       onClick={onCreate}
-      className="w-full mt-4 h-12 rounded-full border border-blue-900 text-blue-900 font-bold flex items-center justify-center gap-2 active:bg-blue-50"
+      className="w-full mt-4 h-12 rounded-full border border-navy-900 text-navy-900 font-bold flex items-center justify-center gap-2 active:bg-blue-50"
     >
       <Plus size={18} aria-hidden="true" /> 创建房间
     </button>

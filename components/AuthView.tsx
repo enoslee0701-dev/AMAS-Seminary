@@ -16,7 +16,7 @@ type Mode = 'login' | 'register';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const FIELD = 'w-full h-12 rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 placeholder:text-slate-500 outline-none focus:border-blue-900 focus:ring-2 focus:ring-blue-900/15';
+const FIELD = 'w-full h-12 rounded-xl border border-slate-300 bg-white px-4 text-base text-slate-900 placeholder:text-slate-500 outline-none focus:border-navy-900 focus:ring-2 focus:ring-navy-900/15';
 
 /**
  * 登录 / 注册。
@@ -99,7 +99,7 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
   return (
     <main className="min-h-screen bg-slate-50 px-6 pt-safe-top pb-safe-area animate-fade-in">
       <div className="w-full max-w-sm mx-auto pt-[12vh] pb-10">
-        <h1 className="text-2xl font-bold text-blue-900">{t('auth.title')}</h1>
+        <h1 className="text-2xl font-bold text-navy-900">{t('auth.title')}</h1>
         <p className="mt-1 text-sm text-slate-600">{t('auth.subtitle')}</p>
 
         <div role="tablist" className="mt-8 grid grid-cols-2 rounded-xl bg-slate-200/70 p-1">
@@ -110,7 +110,7 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
               role="tab"
               aria-selected={mode === m}
               onClick={() => switchMode(m)}
-              className={`h-11 rounded-lg text-sm font-semibold ${mode === m ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-600'}`}
+              className={`h-11 rounded-lg text-sm font-semibold ${mode === m ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-600'}`}
             >
               {t(`auth.tabs.${m}`)}
             </button>
@@ -181,13 +181,13 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
                   type="checkbox"
                   checked={agreed}
                   onChange={e => setAgreed(e.target.checked)}
-                  className="w-5 h-5 shrink-0 accent-blue-900"
+                  className="w-5 h-5 shrink-0 accent-navy-900"
                 />
                 {t(legalTextReady() ? 'auth.consent.terms' : 'auth.consent.data')}
               </label>
               <div className="ml-8 flex flex-wrap gap-x-5">
                 {(legalTextReady() ? (['terms', 'privacy'] as const) : (['data'] as const)).map(k => (
-                  <button key={k} type="button" onClick={() => setLegal(k)} className="h-11 text-sm font-medium text-blue-900 underline underline-offset-4">
+                  <button key={k} type="button" onClick={() => setLegal(k)} className="h-11 text-sm font-medium text-navy-900 underline underline-offset-4">
                     {t(`auth.consent.read.${k}`)}
                   </button>
                 ))}
@@ -202,7 +202,7 @@ const AuthView: React.FC<AuthViewProps> = ({ onLogin }) => {
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full h-12 rounded-xl bg-blue-900 text-white text-base font-semibold active:bg-blue-950 disabled:opacity-60"
+            className="w-full h-12 rounded-xl bg-navy-900 text-white text-base font-semibold active:bg-navy-950 disabled:opacity-60"
           >
             {isLoading ? t('auth.buttons.working') : t(`auth.buttons.${mode}`)}
           </button>

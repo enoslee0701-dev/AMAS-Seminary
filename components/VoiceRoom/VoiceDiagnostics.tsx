@@ -34,7 +34,7 @@ export function voiceDebugEnabled(): boolean {
 const Row: React.FC<{ k: string; v: React.ReactNode; warn?: boolean }> = ({ k, v, warn }) => (
   <div className="flex items-start gap-2 py-[3px]">
     <span className="text-[12px] shrink-0" style={{ color: PT.muted, width: 132 }}>{k}</span>
-    <span className="text-[12px] font-mono break-all" style={{ color: warn ? '#9B2C2C' : PT.navy }}>{v}</span>
+    <span className="text-[12px] font-mono break-all" style={{ color: warn ? 'rgb(var(--fg-red-800))' : PT.navy }}>{v}</span>
   </div>
 );
 
@@ -99,7 +99,7 @@ const VoiceDiagnostics: React.FC<Props> = ({ diag, peers, onClose }) => {
         <Section title="Cleanup">
           <Row k="cleanupCalls" v={diag.cleanupCalls} />
           <Row k="lastCleanupAt" v={diag.lastCleanupAt ? new Date(diag.lastCleanupAt).toLocaleTimeString() : '—'} />
-          <p className="text-[12px] leading-relaxed mt-2" style={{ color: '#9B2C2C' }}>
+          <p className="text-[12px] leading-relaxed mt-2" style={{ color: 'rgb(var(--fg-red-800))' }}>
             这里只能证明 cleanup 被调用过。P0 验收仍必须**在真机上肉眼确认系统麦克风指示灯熄灭**，
             代码日志不能替代设备观察。
           </p>

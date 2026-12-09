@@ -34,7 +34,7 @@ const BookReader: React.FC<{ book: AppBook; onClose: () => void }> = ({ book, on
       footer={book.chapters.length > 1 && (
         <div className="flex gap-3">
           <button type="button" disabled={at === 0} onClick={() => go(at - 1)} className={`${step} border border-slate-300 text-slate-800`}>上一章</button>
-          <button type="button" disabled={at === book.chapters.length - 1} onClick={() => go(at + 1)} className={`${step} bg-blue-900 text-white`}>下一章</button>
+          <button type="button" disabled={at === book.chapters.length - 1} onClick={() => go(at + 1)} className={`${step} bg-navy-900 text-white`}>下一章</button>
         </div>
       )}
     >

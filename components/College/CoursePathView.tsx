@@ -113,12 +113,12 @@ export const CoursePathView = ({ onBack, focusTier }: CoursePathViewProps) => {
           {/* Tier hero */}
           <div
             className="rounded-2xl p-5 mb-5 border"
-            style={{ backgroundColor: meta.tint, borderColor: 'rgba(0,0,0,0.04)' }}
+            style={{ backgroundColor: meta.tint, borderColor: 'rgb(var(--bd-black) / .04)' }}
           >
             <div className="flex items-center justify-between mb-3">
               <div
                 className="flex items-center justify-center"
-                style={{ width: 48, height: 48, borderRadius: '50%', backgroundColor: '#fff' }}
+                style={{ width: 48, height: 48, borderRadius: '50%', backgroundColor: 'rgb(var(--bg-white))' }}
               >
                 <GraduationCap size={24} strokeWidth={2} color={meta.tone} />
               </div>

@@ -51,13 +51,13 @@ const PrayerBottomSheet: React.FC<Props> = ({ open, onClose, onSubmit, disabled,
     <div className="fixed inset-0 z-[140] flex flex-col justify-end animate-fade-in">
       {/* 遮罩 */}
       <button aria-label="关闭" onClick={onClose}
-        className="absolute inset-0" style={{ background: 'rgba(13,42,82,.28)' }} />
+        className="absolute inset-0" style={{ background: 'rgb(var(--bg-navy-950) / .28)' }} />
 
       <div className={`relative ${MODAL_WIDTH} w-full animate-slide-up`}
         style={{
           background: PT.card,
           borderTopLeftRadius: 22, borderTopRightRadius: 22,
-          boxShadow: '0 -8px 32px rgba(13,42,82,.16)',
+          boxShadow: '0 -8px 32px rgb(var(--c-navy-900) / .16)',
           paddingBottom: 'calc(env(safe-area-inset-bottom) + 14px)',
         }}>
         <div className="flex items-center px-5 pt-4 pb-3">
@@ -66,7 +66,7 @@ const PrayerBottomSheet: React.FC<Props> = ({ open, onClose, onSubmit, disabled,
             <X size={18} />
           </button>
         </div>
-        <div style={{ height: 1, background: PT.divider }} />
+        <div style={{ height: 1, background: PT.dividerFill }} />
 
         <div className="px-5 pt-4">
           <textarea
@@ -112,7 +112,7 @@ const PrayerBottomSheet: React.FC<Props> = ({ open, onClose, onSubmit, disabled,
             </button>
             <button onClick={submit} disabled={disabled || !text.trim() || sending}
               className="flex-1 h-11 rounded-full text-[13px] font-bold text-white inline-flex items-center justify-center gap-2 disabled:opacity-40 active:scale-[.98] transition"
-              style={{ background: PT.navy, boxShadow: '0 5px 14px rgba(13,42,82,.26)' }}>
+              style={{ background: PT.navyFill, boxShadow: '0 5px 14px rgb(var(--c-navy-900) / .26)' }}>
               <Send size={15} strokeWidth={2.2} /> {sending ? '发布中…' : '发布'}
             </button>
           </div>

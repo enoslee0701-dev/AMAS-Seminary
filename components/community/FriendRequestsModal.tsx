@@ -95,7 +95,7 @@ const Panel: React.FC<FriendRequestsModalProps> = ({
               role="tab"
               aria-selected={tab === key}
               onClick={() => onTabChange(key)}
-              className={`flex-1 min-h-[44px] text-[15px] font-bold rounded-lg transition-all ${tab === key ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500'}`}
+              className={`flex-1 min-h-[44px] text-[15px] font-bold rounded-lg transition-all ${tab === key ? 'bg-white text-navy-900 shadow-sm' : 'text-slate-500'}`}
             >
               {label}
             </button>
@@ -130,7 +130,7 @@ const Panel: React.FC<FriendRequestsModalProps> = ({
                       type="button"
                       onClick={() => onAccept(req)}
                       aria-label={`接受 ${req.fromUserName} 的好友申请`}
-                      className="min-h-[44px] px-4 rounded-xl bg-blue-900 text-white text-[13px] font-bold"
+                      className="min-h-[44px] px-4 rounded-xl bg-navy-900 text-white text-[13px] font-bold"
                     >
                       接受
                     </button>

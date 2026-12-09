@@ -41,7 +41,7 @@ const PrayerRoomActionBar: React.FC<Props> = ({
   <div
     className="shrink-0 relative z-40"
     style={{
-      background: 'rgba(255,255,255,.94)',
+      background: 'rgb(var(--bg-white) / .94)',
       backdropFilter: 'blur(14px)',
       WebkitBackdropFilter: 'blur(14px)',
       borderTop: `1px solid ${PT.divider}`,
@@ -58,11 +58,11 @@ const PrayerRoomActionBar: React.FC<Props> = ({
           className="flex-1 flex flex-col items-center justify-center gap-1 py-1.5 rounded-2xl active:scale-95 transition disabled:opacity-50"
         >
           <div className="w-9 h-9 rounded-full flex items-center justify-center"
-            style={{ background: voiceConnected && micOn ? PT.navy : PT.neutralWash }}>
+            style={{ background: voiceConnected && micOn ? PT.navyFill : PT.neutralWash }}>
             {!voiceConnected
               ? <Headphones size={17} strokeWidth={2} style={{ color: PT.body }} />
               : micOn
-                ? <Mic size={17} strokeWidth={2} style={{ color: '#FFFFFF' }} />
+                ? <Mic size={17} strokeWidth={2} style={{ color: 'rgb(var(--fg-white))' }} />
                 : <MicOff size={17} strokeWidth={2} style={{ color: PT.muted }} />}
           </div>
           <span className="text-[12px] font-medium" style={{ color: voiceConnected && micOn ? PT.navy : PT.muted }}>
@@ -83,14 +83,14 @@ const PrayerRoomActionBar: React.FC<Props> = ({
               className="w-9 h-9 rounded-full flex items-center justify-center"
               style={
                 it.primary
-                  ? { background: PT.navy, boxShadow: '0 4px 12px rgba(13,42,82,.24)' }
+                  ? { background: PT.navyFill, boxShadow: '0 4px 12px rgb(var(--c-navy-900) / .24)' }
                   : { background: on ? PT.goldWash : PT.neutralWash }
               }
             >
               <it.icon
                 size={17}
                 strokeWidth={2}
-                style={{ color: it.primary ? '#FFFFFF' : on ? PT.gold : PT.body }}
+                style={{ color: it.primary ? 'rgb(var(--fg-white))' : on ? PT.gold : PT.body }}
               />
             </div>
             <span

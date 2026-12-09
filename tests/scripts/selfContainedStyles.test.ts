@@ -29,7 +29,7 @@ describe('样式自带，不靠外网', () => {
     const result = await postcss([tailwind({ config: path.join(ROOT, 'tailwind.config.js') } as any)])
       .process('@tailwind utilities;', { from: undefined });
     /* 随手挑几类容易漏的：任意值、带透明度的颜色、伪类、断点之外的写法。 */
-    for (const cls of ['.bg-blue-900', '.rounded-2xl', '.text-slate-600', '.active\\:scale-95']) {
+    for (const cls of ['.bg-navy-900', '.rounded-2xl', '.text-slate-600', '.active\\:scale-95']) {
       expect(result.css).toContain(cls);
     }
   }, 30_000);
