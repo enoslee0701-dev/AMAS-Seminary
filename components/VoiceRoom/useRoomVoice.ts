@@ -90,6 +90,12 @@ export interface RoomVoice {
    * 打开只在「已连接 + 允许发布」时生效；关闭任何时候都执行。
    */
   setMic: (on: boolean) => Promise<void>;
+  /**
+   * V-09 音乐模式（敬拜领唱）。只有支持的 transport（LiveKit）才有 setMusicMode；
+   * musicMode 是 transport 里的真实值。
+   */
+  musicMode?: boolean;
+  setMusicMode?: (on: boolean) => Promise<void>;
   clearError: () => void;
 }
 
@@ -111,6 +117,8 @@ export function useRoomVoice(roomId: string, meId: string, meName: string, serve
   const [state, setState] = useState<VoiceState>(available ? 'idle' : 'disabled');
   const [peers, setPeers] = useState<VoicePeer[]>([]);
   const [micOn, setMicOn] = useState(false);
+  const [musicMode, setMusicModeState] = useState(false);
+  const [musicSupported, setMusicSupported] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<VoiceErrorCode | null>(null);
   /**
@@ -204,6 +212,8 @@ export function useRoomVoice(roomId: string, meId: string, meName: string, serve
       setTrackCreated(true);
       setTrackPublished(true);
       setMicOn(t.isMicEnabled());
+      setMusicSupported(typeof t.setMusicMode === 'function');
+      setMusicModeState(t.isMusicMode?.() ?? false);
       mapPeers(t.getParticipants());
       setState('connected');
     } catch (e) {
@@ -261,6 +271,20 @@ export function useRoomVoice(roomId: string, meId: string, meName: string, serve
     }
   }, [canPublish]);
 
+  /** V-09 音乐模式：读回 transport 的真实值；失败时如实提示。 */
+  const setMusicMode = useCallback(async (on: boolean) => {
+    const t = transport.current;
+    if (!t?.setMusicMode) return;
+    try {
+      await t.setMusicMode(on);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '音乐模式切换失败');
+    } finally {
+      setMusicModeState(t.isMusicMode?.() ?? false);
+      setMicOn(t.isMicEnabled());
+    }
+  }, []);
+
   // V-05：下麦 / 被请下麦 / 被移出 → 立即关掉本机麦克风（服务器也会收回发布权限，这里不等它）
   useEffect(() => {
     if (canPublish === false && transport.current?.isMicEnabled()) void setMic(false);
@@ -306,6 +330,7 @@ export function useRoomVoice(roomId: string, meId: string, meName: string, serve
     state, available: available && !serviceUnavailable, peers, micOn, error, errorCode,
     diagnostics,
     joinVoice, leaveVoice, toggleMic, setMic,
+    musicMode, ...(musicSupported && state === 'connected' ? { setMusicMode } : {}),
     clearError: () => { setError(null); setErrorCode(null); },
   };
 }

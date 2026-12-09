@@ -99,6 +99,8 @@ function toParticipantInfo(p: Participant, isSpeakingOverride?: boolean): Partic
 
 export class LiveKitTransport implements VoiceTransport {
   private micEnabled = false;
+  /** V-09 音乐模式（敬拜领唱）：开麦时用音乐的采集与发布参数。 */
+  private musicMode = false;
   private connected = false;
   private subscribers = new Set<Partial<VoiceTransportEvents>>();
   private room: Room | null = null;
@@ -171,7 +173,7 @@ export class LiveKitTransport implements VoiceTransport {
     try { await room.startAudio(); } catch { /* 被拦时下一次点击再试，不影响连接 */ }
     if (this.micEnabled) {
       try {
-        await room.localParticipant.setMicrophoneEnabled(true);
+        await room.localParticipant.setMicrophoneEnabled(true, ...this.micOptions());
       } catch (err) {
         console.warn('[LiveKitTransport] setMicrophoneEnabled failed:', err);
       }
@@ -190,11 +192,41 @@ export class LiveKitTransport implements VoiceTransport {
     this.lastSpeaking.clear();
   }
 
+  /**
+   * 音乐模式的参数（只在开麦时传）：关回声消除 / 降噪 / 自动增益（否则伴奏和长音会被当成噪声压掉），
+   * 立体声、音乐高码率，关 DTX（静音检测会把弱音切掉）。普通说话用 SDK 默认值。
+   */
+  private micOptions(): [] | [Record<string, unknown>, Record<string, unknown>] {
+    if (!this.musicMode) return [];
+    return [
+      { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 },
+      { audioPreset: LK?.AudioPresets?.musicHighQualityStereo, dtx: false, red: false, forceStereo: true },
+    ];
+  }
+
+  async setMusicMode(on: boolean): Promise<void> {
+    if (this.musicMode === on) return;
+    this.musicMode = on;
+    const room = this.room;
+    if (!room || !this.connected || !room.localParticipant.isMicrophoneEnabled) return;
+    // 麦已经开着：采集参数只在新建音轨时生效，所以撤下旧音轨、按新参数重新发布
+    const lp = room.localParticipant;
+    const pub = LK ? lp.getTrackPublication(LK.Track.Source.Microphone) : undefined;
+    try {
+      if (pub?.track) await lp.unpublishTrack(pub.track);
+      await lp.setMicrophoneEnabled(true, ...this.micOptions());
+    } finally {
+      this.emitSnapshot();
+    }
+  }
+
+  isMusicMode(): boolean { return this.musicMode; }
+
   async setMicEnabled(enabled: boolean): Promise<void> {
     this.micEnabled = enabled;
     if (!this.room) return;
     try {
-      await this.room.localParticipant.setMicrophoneEnabled(enabled);
+      await this.room.localParticipant.setMicrophoneEnabled(enabled, ...(enabled ? this.micOptions() : []));
     } catch (err) {
       // 没有发布权限（不在台上）、权限被拒等：如实抛给调用方，界面以 isMicEnabled 的真实值为准
       this.micEnabled = this.room.localParticipant.isMicrophoneEnabled;

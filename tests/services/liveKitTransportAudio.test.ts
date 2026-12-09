@@ -18,7 +18,8 @@ vi.mock('livekit-client', () => {
       identity: 'me', name: 'me', metadata: '', isSpeaking: false,
       isMicrophoneEnabled: false,
       failNext: false,
-      getTrackPublication: () => undefined,
+      getTrackPublication(this: { isMicrophoneEnabled: boolean }) { return this.isMicrophoneEnabled ? { track: { sid: 'mic' } } : undefined; },
+      unpublishTrack: vi.fn(async function (this: { isMicrophoneEnabled: boolean }) { this.isMicrophoneEnabled = false; }),
       setMicrophoneEnabled: vi.fn(async function (this: { isMicrophoneEnabled: boolean; failNext: boolean }, on: boolean) {
         if (this.failNext) { this.failNext = false; throw new Error('insufficient permissions'); }
         this.isMicrophoneEnabled = on;
@@ -41,6 +42,7 @@ vi.mock('livekit-client', () => {
       ParticipantPermissionsChanged: 'participantPermissionsChanged',
     },
     Track: { Source: { Microphone: 'microphone' } },
+    AudioPresets: { musicHighQualityStereo: { maxBitrate: 128_000 } },
   };
 });
 
@@ -53,7 +55,10 @@ import { LiveKitTransport } from '../../services/voiceTransport/LiveKitTransport
 interface FakeRoomT {
   fire: (ev: string, ...a: unknown[]) => void;
   startAudio: ReturnType<typeof vi.fn>;
-  localParticipant: { isMicrophoneEnabled: boolean; failNext: boolean };
+  localParticipant: {
+    isMicrophoneEnabled: boolean; failNext: boolean;
+    setMicrophoneEnabled: ReturnType<typeof vi.fn>; unpublishTrack: ReturnType<typeof vi.fn>;
+  };
 }
 
 const fakeTrack = (sid: string, kind = 'audio') => {
@@ -109,5 +114,50 @@ describe('LiveKitTransport 远端音频与麦克风真实状态', () => {
     expect(t.isMicEnabled()).toBe(true);
     (lk.rooms[0] as FakeRoomT).localParticipant.isMicrophoneEnabled = false;
     expect(t.isMicEnabled()).toBe(false);
+  });
+});
+
+describe('V-09 音乐模式（敬拜领唱）', () => {
+  const MUSIC_CAPTURE = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2 };
+
+  it('麦没开时打开音乐模式：只记下，下次开麦用音乐参数（关回声消除 / 降噪 / 自动增益，音乐码率）', async () => {
+    const t = new LiveKitTransport({ baseUrl: 'http://api.test' });
+    await t.join('r1', 'me', 'me');
+    const lp = (lk.rooms[0] as FakeRoomT).localParticipant;
+    await t.setMusicMode(true);
+    expect(lp.setMicrophoneEnabled).not.toHaveBeenCalled();
+    await t.setMicEnabled(true);
+    const [on, capture, publish] = lp.setMicrophoneEnabled.mock.calls.at(-1)!;
+    expect(on).toBe(true);
+    expect(capture).toEqual(MUSIC_CAPTURE);
+    expect(publish).toMatchObject({ audioPreset: { maxBitrate: 128_000 }, dtx: false });
+    expect(t.isMusicMode()).toBe(true);
+  });
+
+  it('★ 麦开着时切换：撤下旧音轨、按新参数重新发布（采集参数只对新音轨生效）', async () => {
+    const t = new LiveKitTransport({ baseUrl: 'http://api.test' });
+    await t.join('r1', 'me', 'me');
+    const lp = (lk.rooms[0] as FakeRoomT).localParticipant;
+    await t.setMicEnabled(true);
+    expect(lp.setMicrophoneEnabled.mock.calls.at(-1)!.length).toBe(1);   // 普通说话：SDK 默认参数
+    await t.setMusicMode(true);
+    expect(lp.unpublishTrack).toHaveBeenCalledTimes(1);
+    expect(lp.setMicrophoneEnabled.mock.calls.at(-1)![1]).toEqual(MUSIC_CAPTURE);
+    expect(t.isMicEnabled()).toBe(true);
+    await t.setMusicMode(false);
+    expect(lp.unpublishTrack).toHaveBeenCalledTimes(2);
+    expect(lp.setMicrophoneEnabled.mock.calls.at(-1)!.length).toBe(1);
+  });
+
+  it('关麦不带音乐参数；重复设置同一个值不重新发布', async () => {
+    const t = new LiveKitTransport({ baseUrl: 'http://api.test' });
+    await t.join('r1', 'me', 'me');
+    const lp = (lk.rooms[0] as FakeRoomT).localParticipant;
+    await t.setMusicMode(true);
+    await t.setMicEnabled(true);
+    await t.setMusicMode(true);
+    expect(lp.unpublishTrack).not.toHaveBeenCalled();
+    await t.setMicEnabled(false);
+    expect(lp.setMicrophoneEnabled.mock.calls.at(-1)).toEqual([false]);
   });
 });

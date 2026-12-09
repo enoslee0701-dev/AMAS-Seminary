@@ -19,6 +19,10 @@ import ChatPanel from './live/ChatPanel';
 import ReactionBar from './live/ReactionBar';
 import QuestionsPanel from './live/QuestionsPanel';
 import { runStage } from './stage/stageActions';
+import { useRoomBoard, type RoomBoard } from './board/useRoomBoard';
+import SlidesPanel, { type SlidesPreset } from './board/SlidesPanel';
+import ReadingRotation, { currentSegment } from './board/ReadingRotation';
+import { loadSongs } from '../../services/songs';
 import StageSection from './stage/StageSection';
 import StageControls from './stage/StageControls';
 import type { StagePerson } from './stage/StageGrid';
@@ -249,10 +253,12 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     const stageRefresh = useRef<() => void>(() => {});
     const voiceRef = useRef<RoomVoice | null>(null);
     const liveRef = useRef<RoomLive | null>(null);
+    const boardRef = useRef<RoomBoard | null>(null);
     const rt = usePrayerRoomRealtime(activeVoiceRoom.id, stageOn, {
       onStage: () => stageRefresh.current(),
       onLive: (e) => liveRef.current?.onLive(e),
-      onFullRefresh: () => { stageRefresh.current(); void liveRef.current?.refresh(); },
+      onBoard: () => { void boardRef.current?.refresh(); },
+      onFullRefresh: () => { stageRefresh.current(); void liveRef.current?.refresh(); void boardRef.current?.refresh(); },
     });
     const stage = useRoomStage(activeVoiceRoom.id, stageOn, {
       realtimeHealthy: rt.healthy,
@@ -269,6 +275,19 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     /** 讲道、课堂答疑、宣教分享有提问区（§6.8）。 */
     const showQuestions = currentType === 'preaching' || currentType === 'classroom' || currentType === 'mission';
     const isStageManager = Boolean(stage.view?.me.isManager);
+    /** V-09 房间看板：敬拜歌词、轮流读经（之后讲道提纲、话题卡也用它）。只在服务器内存里。 */
+    const board = useRoomBoard(activeVoiceRoom.id, stageOn, { realtimeHealthy: rt.healthy });
+    boardRef.current = board;
+    /** 敬拜室：主持可以从「推荐诗歌」里挑现成歌词放上去（与诗歌列表里给大家看的是同一份）。 */
+    const [songPresets, setSongPresets] = useState<SlidesPreset[]>([]);
+    useEffect(() => {
+      if (currentType !== 'praise' || !isStageManager) return;
+      let gone = false;
+      void loadSongs().then(list => {
+        if (!gone) setSongPresets(list.filter(x => x.lyrics).map(x => ({ title: x.title, text: x.lyrics })));
+      }).catch(() => {});
+      return () => { gone = true; };
+    }, [currentType, isStageManager]);
     const [manageOpen, setManageOpen] = useState(false);
     const people = React.useMemo(
       () => new Map<string, StagePerson>(presence.members.map(m => [m.userId, { name: m.name, avatar: m.avatar }])),
@@ -573,6 +592,19 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     // 让 useSharedReading 的 onFollow 能调到上面的加载函数
     useEffect(() => { applyScriptureRef.current = handleSelectScripture; });
 
+    /* V-09 轮流读经：开始（或换章）时把我的屏幕带到那一章；当前一段的经节高亮。 */
+    const rotation = board.state?.board?.kind === 'rotation' ? board.state.board : null;
+    const rotationKey = rotation ? `${rotation.book}|${rotation.chapter}|${rotation.readers.join(',')}` : '';
+    useEffect(() => {
+      if (!rotation || !isBibleRoom) return;
+      if (rotation.book !== currentBibleChapter.book || rotation.chapter !== currentBibleChapter.chapter) {
+        void applyScriptureRef.current?.(rotation.book, rotation.chapter, true, null);
+      }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [rotationKey, isBibleRoom]);
+    const rotSeg = rotation && rotation.book === currentBibleChapter.book && rotation.chapter === currentBibleChapter.chapter
+      ? currentSegment(rotation) : null;
+
     /**
      * 进房时把我自己上次读到的地方带回来（OPEN_ISSUES #4）。
      *
@@ -821,6 +853,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                     autoShareNote={autoShareNote}
                     onToggleAutoShare={toggleAutoShare}
                   />
+                  <ReadingRotation board={board} stage={stage} people={people} meId={meId} showToast={showToast}
+                    chapter={isFetchingScripture || !currentBibleChapter.content.length ? null
+                      : { book: currentBibleChapter.book, chapter: currentBibleChapter.chapter, verseCount: currentBibleChapter.content.length }}
+                    onGoTo={(book, ch) => { void handleSelectScripture(book, ch, true); }} />
                   <div className="flex items-center justify-between">
                     <button
                       type="button"
@@ -850,6 +886,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                     ) : currentBibleChapter.content.map((verse, idx) => {
                         const num = Number(verse.match(/^\d+/)?.[0] ?? idx + 1);
                         const picked = selectedVerse === num;
+                        const reading = rotSeg !== null && num >= rotSeg.from && num <= rotSeg.to;
                         return (
                           /* 整行可点：选中 = 记住我读到这一节（主持人还可以按这一节带读）。
                              用 button 而不是带 onClick 的 <p> —— 键盘与读屏要进得来。 */
@@ -864,11 +901,11 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                             aria-pressed={picked}
                             /* 不设 aria-label —— 那会把正文顶掉，读屏只念得到「第 N 节」。
                                节号用 aria-hidden 藏起来另行朗读，正文本身就是可访问名称。 */
-                            className={`w-full min-h-[44px] text-left font-serif rounded-xl px-2 py-1.5 transition-colors ${picked ? 'bg-blue-500/15 text-white' : 'text-white/80 hover:bg-white/5'}`}
+                            className={`w-full min-h-[44px] text-left font-serif rounded-xl px-2 py-1.5 transition-colors ${picked ? 'bg-blue-500/15 text-white' : reading ? 'bg-amber-400/15 text-white ring-1 ring-amber-300/60' : 'text-white/80 hover:bg-white/5'}`}
                             style={{ fontSize: `${fontSize}px`, lineHeight: '1.6' }}
                           >
                             <span aria-hidden="true" className="text-[12px] text-blue-300 align-top mr-1.5 font-sans font-black opacity-80">{num}</span>
-                            <span className="sr-only">{`第 ${num} 节：`}</span>
+                            <span className="sr-only">{`第 ${num} 节${reading ? '（正在轮读）' : ''}：`}</span>
                             {verse.replace(/^\d+\s?/, '')}
                           </button>
                         );
@@ -882,6 +919,9 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                 <SermonNotesPanel roomId={activeVoiceRoom.id} isHost fontSize={fontSize} onFontSizeChange={setFontSize} />
               )}
 
+              {currentType === 'praise' && (
+                <SlidesPanel board={board} variant="lyrics" isManager={isStageManager} showToast={showToast} presets={songPresets} />
+              )}
               {currentType === 'praise' && (
                 <button type="button" onClick={() => setModal('playlist')} className="w-full flex items-center gap-3 rounded-2xl bg-white/10 p-4 text-left">
                   <ListMusic size={22} className="text-amber-200 shrink-0" aria-hidden="true" />
@@ -912,7 +952,8 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
             {stage.status === 'ready' ? (
               <div className="shrink-0 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)] space-y-2">
                 <ReactionBar live={live} showToast={showToast} />
-                <StageControls stage={stage} voice={voice} showToast={showToast} onOpenManage={() => setManageOpen(true)} />
+                <StageControls stage={stage} voice={voice} showToast={showToast} onOpenManage={() => setManageOpen(true)}
+                  allowMusicMode={currentType === 'praise'} />
               </div>
             ) : voice.available && (
               <div className="shrink-0 flex gap-3 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)]">

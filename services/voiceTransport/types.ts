@@ -83,6 +83,13 @@ export interface VoiceTransport {
   isMicEnabled(): boolean;
 
   /**
+   * 语音房 2.0（V-09）音乐模式：敬拜领唱用。关掉回声消除 / 降噪 / 自动增益，按音乐码率发布，
+   * 只影响本机发出的声音。没有实现的 transport（mock / noop）不提供这两个方法。
+   */
+  setMusicMode?(on: boolean): Promise<void>;
+  isMusicMode?(): boolean;
+
+  /**
    * Subscribe to transport events. Returns an unsubscribe function. Multiple
    * subscribers are supported; each receives an independent copy of events.
    */

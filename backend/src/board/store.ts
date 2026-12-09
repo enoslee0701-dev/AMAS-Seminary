@@ -1,0 +1,245 @@
+/**
+ * 语音房 2.0 · 房间看板（V-09 起）。设计文档 §5.2、§5.3，后续 §5.5–5.9 复用。
+ *
+ * 「全房同步看同一处」的东西都放这里，只在内存（与 Stage 一样只对这一场有意义，不写数据库）：
+ *
+ *   slides    一组按顺序翻的内容 + 当前第几项。variant 决定界面：
+ *               lyrics 歌词（敬拜）· outline 讲道提纲 · topics 话题卡 · study 查经问题卡 · steps 灵修步骤
+ *   rotation  轮流读经：书卷 / 章 / 节数 / 每人几节 / 读的人（顺序）/ 读到第几段
+ *
+ * 谁能改：主持（房主 / 同工）。例外：轮流读经里**正在读的那个人**可以点「读完了」。
+ * 每次变化 revision + 1，经房间事件流发 `board` 通知（只带 revision），客户端回 GET 拿全量。
+ * 房里没人在线满 10 分钟整房回收。
+ */
+
+export const BOARD_LIMITS = {
+  titleMax: 40,
+  itemsMax: 60,
+  itemMax: 600,
+  totalMax: 12_000,
+  bookMax: 20,
+  chapterMax: 150,
+  verseMax: 176,
+  perPersonMax: 30,
+  readersMax: 9,
+  idMax: 64,
+  idleGcMs: 10 * 60_000,
+} as const;
+
+export const SLIDE_VARIANTS = ['lyrics', 'outline', 'topics', 'study', 'steps'] as const;
+export type SlideVariant = typeof SLIDE_VARIANTS[number];
+
+export interface SlidesBoard {
+  kind: 'slides';
+  variant: SlideVariant;
+  title: string;
+  items: string[];
+  /** 灵修步骤每步的秒数（与 items 一一对应）；其它 variant 为空数组。 */
+  seconds: number[];
+  current: number;
+}
+
+export interface RotationBoard {
+  kind: 'rotation';
+  book: string;
+  chapter: number;
+  verseCount: number;
+  perPerson: number;
+  readers: string[];
+  /** 读到第几段（0 起）；= 段数 表示读完了。 */
+  current: number;
+}
+
+export type Board = SlidesBoard | RotationBoard;
+
+export interface BoardState { roomId: string; revision: number; board: Board | null }
+
+export interface BoardActor { userId: string; isManager: boolean }
+
+export type BoardCommand =
+  | { type: 'set'; board: unknown }
+  | { type: 'goto'; index: number }
+  | { type: 'next' }
+  | { type: 'prev' }
+  | { type: 'done' }
+  | { type: 'clear' };
+
+export type BoardErrorCode = 'FORBIDDEN' | 'BAD_REQUEST' | 'NOT_FOUND' | 'CONFLICT';
+export const BOARD_ERROR_MESSAGE: Record<BoardErrorCode, string> = {
+  FORBIDDEN: '这一步需要主持来操作',
+  BAD_REQUEST: '内容不合法',
+  NOT_FOUND: '现在没有在用的看板',
+  CONFLICT: '看板刚有变化，已为你刷新，请再试一次',
+};
+
+export type BoardResult = { ok: true; state: BoardState; changed: boolean } | { ok: false; code: BoardErrorCode; message: string };
+
+/** 一段：第 k 段由谁读、读哪几节。 */
+export interface Segment { index: number; userId: string; from: number; to: number }
+
+/** 轮流读经的分段：每人 perPerson 节，按读的人顺序轮转，直到本章读完。 */
+export function rotationSegments(b: Pick<RotationBoard, 'verseCount' | 'perPerson' | 'readers'>): Segment[] {
+  const out: Segment[] = [];
+  if (!b.readers.length || b.perPerson < 1) return out;
+  for (let from = 1, k = 0; from <= b.verseCount; from += b.perPerson, k++) {
+    out.push({ index: k, userId: b.readers[k % b.readers.length]!, from, to: Math.min(from + b.perPerson - 1, b.verseCount) });
+  }
+  return out;
+}
+
+const fail = (code: BoardErrorCode, message?: string): BoardResult =>
+  ({ ok: false, code, message: message ?? BOARD_ERROR_MESSAGE[code] });
+const int = (v: unknown, min: number, max: number): number | null =>
+  (Number.isInteger(v) && (v as number) >= min && (v as number) <= max ? (v as number) : null);
+const str = (v: unknown, max: number): string | null => {
+  if (typeof v !== 'string') return null;
+  const t = v.trim();
+  return t && [...t].length <= max ? t : null;
+};
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‪-‮⁦-⁩]/;
+
+/** 严格解析客户端送来的看板；不认识的字段丢弃，任何不对返回 null。 */
+export function parseBoard(raw: unknown): Board | null {
+  const b = (raw ?? {}) as Record<string, unknown>;
+  if (b.kind === 'slides') {
+    if (!SLIDE_VARIANTS.includes(b.variant as SlideVariant)) return null;
+    const title = typeof b.title === 'string' ? b.title.trim() : '';
+    if ([...title].length > BOARD_LIMITS.titleMax || CONTROL.test(title)) return null;
+    if (!Array.isArray(b.items) || b.items.length < 1 || b.items.length > BOARD_LIMITS.itemsMax) return null;
+    const items: string[] = [];
+    let total = 0;
+    for (const it of b.items) {
+      // 歌词 / 提纲每项可以多行：保留换行，去掉首尾空白
+      if (typeof it !== 'string' || CONTROL.test(it)) return null;
+      const t = it.replace(/\r\n?/g, '\n').trim();
+      if (!t || [...t].length > BOARD_LIMITS.itemMax) return null;
+      total += [...t].length;
+      items.push(t);
+    }
+    if (total > BOARD_LIMITS.totalMax) return null;
+    let seconds: number[] = [];
+    if (b.variant === 'steps') {
+      if (!Array.isArray(b.seconds) || b.seconds.length !== items.length) return null;
+      seconds = [];
+      for (const s of b.seconds) {
+        const n = int(s, 0, 3600);
+        if (n === null) return null;
+        seconds.push(n);
+      }
+    }
+    return { kind: 'slides', variant: b.variant as SlideVariant, title, items, seconds, current: 0 };
+  }
+  if (b.kind === 'rotation') {
+    const book = str(b.book, BOARD_LIMITS.bookMax);
+    const chapter = int(b.chapter, 1, BOARD_LIMITS.chapterMax);
+    const verseCount = int(b.verseCount, 1, BOARD_LIMITS.verseMax);
+    const perPerson = int(b.perPerson, 1, BOARD_LIMITS.perPersonMax);
+    if (!book || CONTROL.test(book) || chapter === null || verseCount === null || perPerson === null) return null;
+    if (!Array.isArray(b.readers) || b.readers.length < 1 || b.readers.length > BOARD_LIMITS.readersMax) return null;
+    const readers: string[] = [];
+    for (const r of b.readers) {
+      const id = str(r, BOARD_LIMITS.idMax);
+      if (!id || readers.includes(id)) return null;
+      readers.push(id);
+    }
+    return { kind: 'rotation', book, chapter, verseCount, perPerson, readers, current: 0 };
+  }
+  return null;
+}
+
+function lastIndex(b: Board): number {
+  return b.kind === 'slides' ? b.items.length - 1 : rotationSegments(b).length;   // rotation：= 段数 表示读完
+}
+
+export function applyBoard(state: BoardState, actor: BoardActor, cmd: BoardCommand, opts: { expectedRevision?: number } = {}): BoardResult {
+  if (opts.expectedRevision !== undefined && opts.expectedRevision !== state.revision) return fail('CONFLICT');
+  const b = state.board;
+  const next = (board: Board | null): BoardResult => ({ ok: true, state: { ...state, revision: state.revision + 1, board }, changed: true });
+  const same: BoardResult = { ok: true, state, changed: false };
+
+  switch (cmd.type) {
+    case 'set': {
+      if (!actor.isManager) return fail('FORBIDDEN');
+      const parsed = parseBoard(cmd.board);
+      return parsed ? next(parsed) : fail('BAD_REQUEST');
+    }
+    case 'clear':
+      if (!actor.isManager) return fail('FORBIDDEN');
+      return b ? next(null) : same;
+    case 'goto': case 'next': case 'prev': {
+      if (!actor.isManager) return fail('FORBIDDEN');
+      if (!b) return fail('NOT_FOUND');
+      const max = lastIndex(b);
+      const to = cmd.type === 'goto' ? cmd.index : cmd.type === 'next' ? b.current + 1 : b.current - 1;
+      if (!Number.isInteger(to) || to < 0 || to > max) return cmd.type === 'goto' ? fail('BAD_REQUEST') : same;
+      return to === b.current ? same : next({ ...b, current: to });
+    }
+    case 'done': {
+      // 轮流读经：正在读的人（或主持）点「读完了」→ 轮到下一段
+      if (!b || b.kind !== 'rotation') return fail('NOT_FOUND');
+      const segs = rotationSegments(b);
+      const cur = segs[b.current];
+      if (!cur) return same;                                   // 已经读完
+      if (!actor.isManager && cur.userId !== actor.userId) return fail('FORBIDDEN', '还没轮到你读');
+      return next({ ...b, current: b.current + 1 });
+    }
+    default:
+      return fail('BAD_REQUEST');
+  }
+}
+
+export type BoardListener = (s: BoardState) => void;
+export type OnlineCount = (roomId: string) => Promise<number | null>;
+
+export class BoardStore {
+  private readonly rooms = new Map<string, BoardState & { lastOnline: number }>();
+  private readonly listeners = new Map<string, Set<BoardListener>>();
+
+  constructor(private readonly clock: () => number = Date.now) {}
+
+  get(roomId: string): BoardState {
+    const r = this.rooms.get(roomId);
+    return r ? { roomId, revision: r.revision, board: r.board } : { roomId, revision: 0, board: null };
+  }
+
+  apply(roomId: string, actor: BoardActor, cmd: BoardCommand, opts: { expectedRevision?: number } = {}): BoardResult {
+    const r = applyBoard(this.get(roomId), actor, cmd, opts);
+    if (r.ok && r.changed) {
+      this.rooms.set(roomId, { ...r.state, lastOnline: this.rooms.get(roomId)?.lastOnline ?? this.clock() });
+      for (const fn of this.listeners.get(roomId) ?? []) {
+        try { fn(r.state); } catch (e) { console.error('[board] listener failed:', (e as Error).message); }
+      }
+    }
+    return r;
+  }
+
+  subscribe(roomId: string, fn: BoardListener): () => void {
+    let set = this.listeners.get(roomId);
+    if (!set) { set = new Set(); this.listeners.set(roomId, set); }
+    set.add(fn);
+    const mine = set;
+    return () => {
+      mine.delete(fn);
+      if (mine.size === 0 && this.listeners.get(roomId) === mine) this.listeners.delete(roomId);
+    };
+  }
+
+  /** 房里没人在线满 10 分钟整房回收；查不到在线人数时不回收。 */
+  async sweepAll(onlineCount: OnlineCount): Promise<void> {
+    for (const roomId of [...this.rooms.keys()]) {
+      let n: number | null = null;
+      try { n = await onlineCount(roomId); } catch { n = null; }
+      const r = this.rooms.get(roomId);
+      if (!r || n === null) continue;
+      const now = this.clock();
+      if (n > 0) r.lastOnline = now;
+      else if (now - r.lastOnline >= BOARD_LIMITS.idleGcMs) this.rooms.delete(roomId);
+    }
+  }
+
+  has(roomId: string): boolean { return this.rooms.has(roomId); }
+  reset(): void { this.rooms.clear(); this.listeners.clear(); }
+}
+
+export const boardStore = new BoardStore();

@@ -6,6 +6,7 @@ import { safeErrorMessage } from '../realtime/logRedact.js';
 import { createStreamCatchUp } from '../realtime/streamCatchUp.js';
 import { stageStore } from '../stage/store.js';
 import { liveStore } from '../live/store.js';
+import { boardStore } from '../board/store.js';
 
 /**
  * 房间事件流（Phase 3）。
@@ -66,6 +67,8 @@ export function registerRoomStreamRoutes(app: Express): void {
       // 语音房 2.0：台上状态在内存里，不写事件日志（也就不需要改数据库枚举）。
       // 只发「台上变了 + 新 revision」，客户端回 GET /stage 拿完整状态——与 room 事件同一原则。
       const unsubStage = stageStore.subscribe(roomId, s => send('stage', { revision: s.revision }));
+      // V-09 房间看板（歌词 / 提纲 / 轮流读经）：同样只发 revision，客户端回 GET /board。
+      const unsubBoard = boardStore.subscribe(roomId, b => send('board', { revision: b.revision }));
       // V-06 公屏 / 回应：量大且本来只在内存，`live` 事件直接带内容（§7.6）。提问只发失效通知（匿名不外泄）。
       // 「某人被禁言」只告诉本人和主持，不广播给全房。
       const isManagerConn = Boolean(req.room?.isManager);
@@ -86,6 +89,7 @@ export function registerRoomStreamRoutes(app: Express): void {
         unsub();
         unsubStage();
         unsubLive();
+        unsubBoard();
       };
       req.on('close', cleanup);
       res.on('close', cleanup);

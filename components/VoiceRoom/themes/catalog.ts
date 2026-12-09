@@ -57,13 +57,13 @@ export const ROOM_FORMATS: Record<RoomType, RoomFormat[]> = {
     f('prayer', 'silent', '安静祷告', '不开麦，全房一个共同计时，各自默祷，结束时一起说阿们', 'small', 'invite', null, true),
   ],
   praise: [
-    f('praise', 'worship', '诗歌敬拜', '领唱带领，歌词按段同步到每个人的屏幕', 'worship', 'invite', null, false, 'V-09'),
+    f('praise', 'worship', '诗歌敬拜', '领唱带领，歌词按段同步到每个人的屏幕', 'worship', 'invite', null, true),
     f('praise', 'share', '点诗分享', '排麦上台，说一首诗歌和它对你的意义，可以清唱一段', 'worship', 'queue', 300, true),
   ],
   bible: [
     f('bible', 'together', '共读', '主持带读，跟随的人自动翻到同一处，一人朗读大家跟着看', 'circle', 'free', null, true),
-    f('bible', 'rotation', '轮流读经', '经节按顺序分给台上的人，读到谁谁的经节高亮', 'circle', 'queue', null, false, 'V-09'),
-    f('bible', 'memory', '背经接龙', '隐藏经文，台上的人按顺序背一节，主持确认后显示', 'circle', 'queue', null, false, 'V-09'),
+    f('bible', 'rotation', '轮流读经', '经节按顺序分给台上的人，读到谁谁的经节高亮', 'circle', 'free', null, true),
+    f('bible', 'memory', '背经接龙', '隐藏经文，台上的人按顺序背一节，主持确认后显示', 'circle', 'queue', null, false, '第 1 期 P1，未排期'),
   ],
   study: [
     f('study', 'inductive', '归纳查经', '观察 → 解释 → 应用，每步一张问题卡，先安静读再分享', 'circle', 'request', null, false, 'V-11'),

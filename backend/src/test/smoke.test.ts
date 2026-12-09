@@ -2395,3 +2395,43 @@ test('V-06 公屏通过房间事件流的 live 事件实时到达；禁言通知
   assert.ok(ea.some(e => e.type === 'banned'), '被禁言的人收到通知');
   assert.ok(!eb.some(e => e.type === 'banned'), '别人收不到谁被禁言');
 });
+
+// ---------------------------------------------------------------------------
+// 语音房 2.0 · 房间看板（V-09）：歌词同步、轮流读经。设计文档 §5.2、§5.3
+// ---------------------------------------------------------------------------
+
+interface BoardView { revision: number; board: null | { kind: string; current: number; items?: string[]; readers?: string[] } }
+const boardCmd = (roomId: string, who: ProvisionedUser, body: Record<string, unknown>) =>
+  request('POST', `/api/rooms/${roomId}/board/commands`, body, bearer(who));
+
+test('V-09 看板：非成员 403；只有主持能放歌词、翻段；成员都看到同一段', async () => {
+  const host = await p5User('bd-h1');
+  const a = await p5User('bd-a1');
+  const outsider = await p5User('bd-o1');
+  const roomId = await p5Room('bd-1', host, [a]);
+  assert.equal((await request('GET', `/api/rooms/${roomId}/board`, undefined, bearer(outsider))).status, 403);
+  const lyrics = { kind: 'slides', variant: 'lyrics', title: '奇异恩典', items: ['第一段', '第二段'] };
+  assert.equal((await boardCmd(roomId, a, { type: 'set', board: lyrics })).status, 403);
+  assert.equal((await boardCmd(roomId, host, { type: 'set', board: { ...lyrics, items: [] } })).status, 400);
+  assert.equal((await boardCmd(roomId, host, { type: 'set', board: lyrics })).status, 200);
+  assert.equal((await boardCmd(roomId, a, { type: 'next' })).status, 403);
+  const r = await boardCmd(roomId, host, { type: 'next' });
+  assert.equal(r.json<BoardView>().board!.current, 1);
+  const seen = await request('GET', `/api/rooms/${roomId}/board`, undefined, bearer(a));
+  assert.equal(seen.json<BoardView>().board!.current, 1);
+  assert.equal((await boardCmd(roomId, host, { type: 'next', expectedRevision: 1 })).status, 409);
+});
+
+test('V-09 轮流读经：读的人必须是成员；只有正在读的人能点读完了', async () => {
+  const host = await p5User('bd-h2');
+  const a = await p5User('bd-a2');
+  const b = await p5User('bd-b2');
+  const outsider = await p5User('bd-o2');
+  const roomId = await p5Room('bd-2', host, [a, b]);
+  const rot = { kind: 'rotation', book: '约翰福音', chapter: 3, verseCount: 10, perPerson: 5 };
+  assert.equal((await boardCmd(roomId, host, { type: 'set', board: { ...rot, readers: [a.supabaseUserId, outsider.supabaseUserId] } })).status, 404);
+  assert.equal((await boardCmd(roomId, host, { type: 'set', board: { ...rot, readers: [a.supabaseUserId, b.supabaseUserId] } })).status, 200);
+  assert.equal((await boardCmd(roomId, b, { type: 'done' })).status, 403);
+  assert.equal((await boardCmd(roomId, a, { type: 'done' })).json<BoardView>().board!.current, 1);
+  assert.equal((await boardCmd(roomId, b, { type: 'done' })).json<BoardView>().board!.current, 2);
+});

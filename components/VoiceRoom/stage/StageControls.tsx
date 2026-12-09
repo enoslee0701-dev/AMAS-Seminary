@@ -1,5 +1,5 @@
 import React from 'react';
-import { Hand, Headphones, Mic, MicOff, Settings2, ArrowDownToLine, Crown } from 'lucide-react';
+import { Hand, Headphones, Mic, MicOff, Settings2, ArrowDownToLine, Crown, Music2 } from 'lucide-react';
 import type { RoomStage } from './useRoomStage';
 import type { RoomVoice } from '../useRoomVoice';
 import { leaveSeat, micOff, micOn, runStage } from './stageActions';
@@ -23,9 +23,11 @@ interface Props {
   showToast: (m: string) => void;
   onOpenManage: () => void;
   dark?: boolean;
+  /** V-09：敬拜室台上的人可以开「音乐模式」（领唱 / 伴奏）。 */
+  allowMusicMode?: boolean;
 }
 
-const StageControls: React.FC<Props> = ({ stage, voice, showToast, onOpenManage, dark = true }) => {
+const StageControls: React.FC<Props> = ({ stage, voice, showToast, onOpenManage, dark = true, allowMusicMode = false }) => {
   const v = stage.view;
   if (stage.status !== 'ready' || !v) return null;
   const { me, stage: s } = v;
@@ -114,6 +116,17 @@ const StageControls: React.FC<Props> = ({ stage, voice, showToast, onOpenManage,
           </button>
         )}
       </div>
+      {/* V-09 音乐模式：只在敬拜室、台上、语音已连上、transport 支持时出现 */}
+      {allowMusicMode && me.seat !== null && voice.setMusicMode && (
+        <button type="button" aria-pressed={Boolean(voice.musicMode)} className={`${pill} ${voice.musicMode ? 'ring-2 ring-amber-400' : ''}`}
+          onClick={() => {
+            const next = !voice.musicMode;
+            void voice.setMusicMode!(next);
+            if (next) showToast('音乐模式已打开：请戴耳机，以免伴奏回到麦克风里');
+          }}>
+          <Music2 size={18} aria-hidden="true" />{voice.musicMode ? '音乐模式 · 开（请戴耳机）' : '音乐模式'}
+        </button>
+      )}
       {/* 只听：台下也能连语音收听。语音服务真的可用时才有这一条。 */}
       {voice.available && me.seat === null && (
         voice.state === 'connected' ? (

@@ -37,6 +37,8 @@ export interface RealtimeHandlers {
    * 不合并、不推进 cursor；提问只是「有变化」，收到后回 GET /live/recent。
    */
   onLive?: (e: LiveEvent) => void;
+  /** V-09：房间看板（歌词 / 提纲 / 轮流读经）有变化。只带 revision，收到后回 GET /board。 */
+  onBoard?: () => void;
   /** 连接就绪 / 重新可见时的全量刷新 */
   onFullRefresh?: () => void;
   /**
@@ -90,11 +92,13 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
   const pendingTypes = useRef<Set<RoomEventType>>(new Set());
   /** stage 通知不在事件日志里（没有 eventId / type），单独记一个「待刷新」标记，与其它事件一起合并。 */
   const stageDirty = useRef(false);
+  const boardDirty = useRef(false);
   const coalesceTimer = useRef<number>(0);
 
   /** §11 合并短时间内的多个事件，最后只刷新一次。 */
-  const scheduleInvalidate = useCallback((type: RoomEventType | 'stage') => {
+  const scheduleInvalidate = useCallback((type: RoomEventType | 'stage' | 'board') => {
     if (type === 'stage') stageDirty.current = true;
+    else if (type === 'board') boardDirty.current = true;
     else pendingTypes.current.add(type);
     window.clearTimeout(coalesceTimer.current);
     coalesceTimer.current = window.setTimeout(() => {
@@ -102,6 +106,7 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
       pendingTypes.current.clear();
       const h = hRef.current;
       if (stageDirty.current) { stageDirty.current = false; h.onStage?.(); }
+      if (boardDirty.current) { boardDirty.current = false; h.onBoard?.(); }
       if (types.has('session.changed')) h.onSession?.();
       if (types.has('theme.changed')) h.onTheme?.();
       // moderation 也影响代祷墙的可见内容，合并为一次刷新
@@ -162,6 +167,8 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
           } else if (ev === 'stage') {
             // 台上状态在服务器内存里，不走事件日志、不推进 cursor
             scheduleInvalidate('stage');
+          } else if (ev === 'board') {
+            scheduleInvalidate('board');
           } else if (ev === 'live') {
             if (typeof (parsed as { type?: unknown }).type === 'string') hRef.current.onLive?.(parsed as unknown as LiveEvent);
           } else if (ev === 'closed') {
