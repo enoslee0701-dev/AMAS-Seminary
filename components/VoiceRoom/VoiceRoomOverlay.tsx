@@ -14,6 +14,11 @@ import { useRoomPresence } from './useRoomPresence';
 import { useRoomVoice, type RoomVoice } from './useRoomVoice';
 import { usePrayerRoomRealtime } from './usePrayerRoomRealtime';
 import { useRoomStage } from './stage/useRoomStage';
+import { useRoomLive, type RoomLive } from './live/useRoomLive';
+import ChatPanel from './live/ChatPanel';
+import ReactionBar from './live/ReactionBar';
+import QuestionsPanel from './live/QuestionsPanel';
+import { runStage } from './stage/stageActions';
 import StageSection from './stage/StageSection';
 import StageControls from './stage/StageControls';
 import type { StagePerson } from './stage/StageGrid';
@@ -243,9 +248,11 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     const stageOn = !isPrayerRoom && presence.meJoined;
     const stageRefresh = useRef<() => void>(() => {});
     const voiceRef = useRef<RoomVoice | null>(null);
+    const liveRef = useRef<RoomLive | null>(null);
     const rt = usePrayerRoomRealtime(activeVoiceRoom.id, stageOn, {
       onStage: () => stageRefresh.current(),
-      onFullRefresh: () => stageRefresh.current(),
+      onLive: (e) => liveRef.current?.onLive(e),
+      onFullRefresh: () => { stageRefresh.current(); void liveRef.current?.refresh(); },
     });
     const stage = useRoomStage(activeVoiceRoom.id, stageOn, {
       realtimeHealthy: rt.healthy,
@@ -256,6 +263,12 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
       },
     });
     stageRefresh.current = () => { void stage.refresh(); };
+    /** V-06 公屏 / 回应 / 提问：与台上同时启用；只在服务器内存里，本场结束就没了。 */
+    const live = useRoomLive(activeVoiceRoom.id, stageOn, { meId, realtimeHealthy: rt.healthy });
+    liveRef.current = live;
+    /** 讲道、课堂答疑、宣教分享有提问区（§6.8）。 */
+    const showQuestions = currentType === 'preaching' || currentType === 'classroom' || currentType === 'mission';
+    const isStageManager = Boolean(stage.view?.me.isManager);
     const [manageOpen, setManageOpen] = useState(false);
     const people = React.useMemo(
       () => new Map<string, StagePerson>(presence.members.map(m => [m.userId, { name: m.name, avatar: m.avatar }])),
@@ -885,12 +898,20 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
               {currentType === 'fellowship' && (
                 <FellowshipShareWall roomId={activeVoiceRoom.id} ready={presence.status !== 'loading'} showToast={showToast} />
               )}
+
+              {/* V-06 提问（讲道 / 课堂 / 宣教）与公屏 */}
+              {showQuestions && (
+                <QuestionsPanel live={live} isManager={isStageManager} people={people} showToast={showToast}
+                  onInvite={(userId) => { void runStage(stage, { type: 'invite', userId }, showToast); }} />
+              )}
+              <ChatPanel live={live} meId={meId} isManager={isStageManager} people={people} showToast={showToast} />
             </div>
 
             {/* V-05：有台上状态时，底栏由台上身份决定（举手 / 上麦 / 开关麦 / 下麦 / 管理 / 加入语音）。
                 拿不到台上状态（旧后端）时保留原来的语音条。语音服务真的可用时才有语音按钮。 */}
             {stage.status === 'ready' ? (
-              <div className="shrink-0 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)]">
+              <div className="shrink-0 px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+12px)] space-y-2">
+                <ReactionBar live={live} showToast={showToast} />
                 <StageControls stage={stage} voice={voice} showToast={showToast} onOpenManage={() => setManageOpen(true)} />
               </div>
             ) : voice.available && (

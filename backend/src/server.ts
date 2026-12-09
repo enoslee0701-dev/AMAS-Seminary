@@ -27,6 +27,7 @@ import { registerRoomReadingRoutes, reportScriptureCanon } from './routes/roomRe
 import { reportSystemRoomModerators } from './diagnostics/systemRooms.js';
 import { registerRoomStreamRoutes } from './routes/roomStream.js';
 import { registerStageRoutes } from './routes/stage.js';
+import { registerLiveRoutes } from './routes/live.js';
 import { startEventPoller, sweepRealtimeEvents, realtimeDeploymentNote } from './realtime/roomEvents.js';
 import { registerGeminiProxy } from './routes/gemini.js';
 import { registerAiRoutes } from './routes/ai.js';
@@ -108,6 +109,7 @@ registerRoomPresenceRoutes(app);
 registerRoomReadingRoutes(app);
 registerRoomStreamRoutes(app);
 registerStageRoutes(app);
+registerLiveRoutes(app);
 registerRecordingRoutes(app);
 registerImageRoutes(app);
 registerCooperationRoutes(app);

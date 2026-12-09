@@ -2273,3 +2273,125 @@ test('V-04 语音令牌：台下只能听；上麦后才能发布麦克风；下
   await stageCmd(roomId, a, { type: 'leave_seat' });
   assert.equal((await voiceClaims(roomId, a)).video.canPublish, false);
 });
+
+// ---------------------------------------------------------------------------
+// 语音房 2.0 · 公屏 / 回应 / 提问 / 本场禁言（V-06）。设计文档 §6.6、§6.8、§7.7
+// ---------------------------------------------------------------------------
+
+interface LiveRecent {
+  chat: { id: string; userId: string; name: string | null; text: string }[];
+  questions: { id: string; userId: string | null; name: string | null; votes: number; mine: boolean; anonymous: boolean }[];
+  reactions: { people: number };
+  me: { banned: boolean; isManager: boolean };
+  banned: string[];
+}
+const liveGet = async (roomId: string, who: ProvisionedUser) => {
+  const r = await request('GET', `/api/rooms/${roomId}/live/recent`, undefined, bearer(who));
+  assert.equal(r.status, 200, r.body);
+  return r.json<LiveRecent>();
+};
+
+test('V-06 公屏：非成员 403；成员发文字，名字取自在线名单；本人可删、别人不能删', async () => {
+  const host = await p5User('lv-h1');
+  const a = await p5User('lv-a1');
+  const outsider = await p5User('lv-o1');
+  const roomId = await p5Room('lv-1', host, [a]);
+  assert.equal((await request('GET', `/api/rooms/${roomId}/live/recent`, undefined, bearer(outsider))).status, 403);
+  assert.equal((await request('POST', `/api/rooms/${roomId}/live/chat`, { text: 'hi' }, bearer(outsider))).status, 403);
+
+  await request('POST', `/api/rooms/${roomId}/presence/heartbeat`, { name: '李姊妹' }, bearer(a));
+  const sent = await request('POST', `/api/rooms/${roomId}/live/chat`, { text: '  主内平安  ' }, bearer(a));
+  assert.equal(sent.status, 200, sent.body);
+  const msg = sent.json<{ message: { id: string; text: string; userId: string } }>().message;
+  assert.equal(msg.text, '主内平安');
+  assert.equal(msg.userId, a.supabaseUserId);
+  assert.equal((await request('POST', `/api/rooms/${roomId}/live/chat`, { text: '再来' }, bearer(a))).status, 429);
+  assert.equal((await request('POST', `/api/rooms/${roomId}/live/chat`, { text: '' }, bearer(host))).status, 400);
+
+  const list = await liveGet(roomId, host);
+  assert.deepEqual(list.chat.map(m => m.text), ['主内平安']);
+  assert.equal((await request('DELETE', `/api/rooms/${roomId}/live/chat/${msg.id}`, undefined, bearer(outsider))).status, 403);
+  assert.equal((await request('DELETE', `/api/rooms/${roomId}/live/chat/${msg.id}`, undefined, bearer(a))).status, 200);
+  assert.deepEqual((await liveGet(roomId, host)).chat, []);
+});
+
+test('V-06 回应与提问：回应只算人数；匿名提问对房主也不显示提问人；只有主持能标已回答', async () => {
+  const host = await p5User('lv-h2');
+  const a = await p5User('lv-a2');
+  const b = await p5User('lv-b2');
+  const roomId = await p5Room('lv-2', host, [a, b]);
+  assert.equal((await request('POST', `/api/rooms/${roomId}/live/react`, { kind: 'fire' }, bearer(a))).status, 400);
+  const re = await request('POST', `/api/rooms/${roomId}/live/react`, { kind: 'amen' }, bearer(a));
+  assert.equal(re.status, 200, re.body);
+  assert.equal(re.json<{ reactions: { people: number } }>().reactions.people, 1);
+
+  const asked = await request('POST', `/api/rooms/${roomId}/live/questions`, { text: '我很软弱，怎么办？', anonymous: true }, bearer(a));
+  assert.equal(asked.status, 200, asked.body);
+  const qid = asked.json<{ question: { id: string } }>().question.id;
+  const seen = await liveGet(roomId, host);
+  assert.equal(seen.questions[0]!.userId, null);
+  assert.equal(seen.questions[0]!.name, null);
+  assert.ok(!JSON.stringify(seen).includes(a.supabaseUserId), '匿名提问不能带出提问人');
+  assert.equal((await liveGet(roomId, a)).questions[0]!.mine, true);
+
+  const up = await request('POST', `/api/rooms/${roomId}/live/questions/${qid}/upvote`, { on: true }, bearer(b));
+  assert.equal(up.json<{ question: { votes: number } }>().question.votes, 1);
+  assert.equal((await request('POST', `/api/rooms/${roomId}/live/questions/${qid}/answered`, { answered: true }, bearer(b))).status, 403);
+  assert.equal((await request('POST', `/api/rooms/${roomId}/live/questions/${qid}/answered`, { answered: true }, bearer(host))).status, 200);
+});
+
+test('V-06 本场禁言：主持禁言后不能发文字；不能禁言房主；听众不能禁言别人', async () => {
+  const host = await p5User('lv-h3');
+  const a = await p5User('lv-a3');
+  const b = await p5User('lv-b3');
+  const roomId = await p5Room('lv-3', host, [a, b]);
+  assert.equal((await request('POST', `/api/rooms/${roomId}/live/ban`, { userId: b.supabaseUserId, banned: true }, bearer(a))).status, 403);
+  assert.equal((await request('POST', `/api/rooms/${roomId}/live/ban`, { userId: host.supabaseUserId, banned: true }, bearer(host))).status, 403);
+  assert.equal((await request('POST', `/api/rooms/${roomId}/live/ban`, { userId: a.supabaseUserId, banned: true }, bearer(host))).status, 200);
+  const r = await request('POST', `/api/rooms/${roomId}/live/chat`, { text: 'hi' }, bearer(a));
+  assert.equal(r.status, 403);
+  assert.equal(r.json<{ error: string }>().error, 'BANNED');
+  assert.equal((await liveGet(roomId, a)).me.banned, true);
+  assert.deepEqual((await liveGet(roomId, b)).banned, [], '禁言名单只给主持');
+  assert.deepEqual((await liveGet(roomId, host)).banned, [a.supabaseUserId]);
+});
+
+test('V-06 公屏通过房间事件流的 live 事件实时到达；禁言通知只给本人和主持', async () => {
+  const host = await p5User('lv-h4');
+  const a = await p5User('lv-a4');
+  const b = await p5User('lv-b4');
+  const roomId = await p5Room('lv-4', host, [a, b]);
+  const open = (who: ProvisionedUser) => {
+    const chunks: string[] = [];
+    const req = http.request({ host: '127.0.0.1', port, path: `/api/rooms/${roomId}/stream`, method: 'GET', headers: bearer(who) });
+    const ready = new Promise<void>((resolve, reject) => {
+      req.on('response', res => {
+        res.setEncoding('utf8');
+        res.on('data', (c: string) => { chunks.push(c); if (chunks.join('').includes('event: ready')) resolve(); });
+      });
+      req.on('error', reject);
+    });
+    req.end();
+    return { chunks, ready, req };
+  };
+  const sa = open(a);
+  const sb = open(b);
+  await Promise.all([sa.ready, sb.ready]);
+  await request('POST', `/api/rooms/${roomId}/live/chat`, { text: '哈利路亚' }, bearer(host));
+  await request('POST', `/api/rooms/${roomId}/live/ban`, { userId: a.supabaseUserId, banned: true }, bearer(host));
+  const deadline = Date.now() + 3000;
+  const liveEvents = (c: string[]) => c.join('').split('\n\n').filter(x => x.startsWith('event: live'))
+    .map(x => JSON.parse(x.split('data: ')[1]!) as { type: string; message?: { text: string } });
+  while ((liveEvents(sa.chunks).length < 2 || liveEvents(sb.chunks).length < 1) && Date.now() < deadline) {
+    await new Promise(res => setTimeout(res, 20));
+  }
+  await new Promise(res => setTimeout(res, 100));
+  sa.req.destroy();
+  sb.req.destroy();
+  const ea = liveEvents(sa.chunks);
+  const eb = liveEvents(sb.chunks);
+  assert.equal(ea.find(e => e.type === 'chat')?.message?.text, '哈利路亚');
+  assert.equal(eb.find(e => e.type === 'chat')?.message?.text, '哈利路亚');
+  assert.ok(ea.some(e => e.type === 'banned'), '被禁言的人收到通知');
+  assert.ok(!eb.some(e => e.type === 'banned'), '别人收不到谁被禁言');
+});

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { LiveEvent } from '../../services/liveService';
 import { fetchAuthed } from '../../services/authService';
 
 /**
@@ -31,6 +32,11 @@ export interface RealtimeHandlers {
   onModeration?: () => void;
   /** 语音房 2.0：台上（麦位 / 举手 / 计时）有变化。事件只带 revision，收到后回 GET /stage。 */
   onStage?: () => void;
+  /**
+   * 语音房 2.0（V-06）：公屏 / 回应 / 提问 / 禁言。公屏和回应直接带内容（只在服务器内存、只发本房成员），
+   * 不合并、不推进 cursor；提问只是「有变化」，收到后回 GET /live/recent。
+   */
+  onLive?: (e: LiveEvent) => void;
   /** 连接就绪 / 重新可见时的全量刷新 */
   onFullRefresh?: () => void;
   /**
@@ -156,6 +162,8 @@ export function usePrayerRoomRealtime(roomId: string, enabled: boolean, handlers
           } else if (ev === 'stage') {
             // 台上状态在服务器内存里，不走事件日志、不推进 cursor
             scheduleInvalidate('stage');
+          } else if (ev === 'live') {
+            if (typeof (parsed as { type?: unknown }).type === 'string') hRef.current.onLive?.(parsed as unknown as LiveEvent);
           } else if (ev === 'closed') {
             const reason = (parsed as { reason?: unknown }).reason;
             throw reason === 'membership_revoked'

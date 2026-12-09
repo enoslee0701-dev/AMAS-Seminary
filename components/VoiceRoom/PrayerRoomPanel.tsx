@@ -23,6 +23,9 @@ import { usePrayerSession } from './usePrayerSession';
 import { usePrayerRoomRealtime } from './usePrayerRoomRealtime';
 import { useRoomVoice, type RoomVoice } from './useRoomVoice';
 import { useRoomStage } from './stage/useRoomStage';
+import { useRoomLive } from './live/useRoomLive';
+import ChatPanel from './live/ChatPanel';
+import ReactionBar from './live/ReactionBar';
 import StageSection from './stage/StageSection';
 import StageControls from './stage/StageControls';
 import type { StagePerson } from './stage/StageGrid';
@@ -565,6 +568,8 @@ const PrayerRoomPanel: React.FC<Props> = ({
     },
   });
   const [stageManage, setStageManage] = useState(false);
+  /** V-06 公屏与回应（「🙏 代祷中」「阿们」）：join 成功后启用，只在服务器内存里。 */
+  const live = useRoomLive(roomId, backend && joinedOk, { meId, realtimeHealthy: rtHealthy });
   /** 不在麦位上就不许开麦（服务器也只给台上的人发布权限）。 */
   const voice = useRoomVoice(roomId, meId, meName, serverVoice, stage.view?.me.canPublish);
   voiceRef.current = voice;
@@ -642,7 +647,8 @@ const PrayerRoomPanel: React.FC<Props> = ({
     onTheme: () => { void refresh(); },
     onModeration: () => { void refresh(); },
     onStage: () => { void stage.refresh(); },
-    onFullRefresh: () => { void refresh(); void ps.refresh(); void stage.refresh(); },
+    onLive: (e) => live.onLive(e),
+    onFullRefresh: () => { void refresh(); void ps.refresh(); void stage.refresh(); void live.refresh(); },
     /* realtime 因失去访问权停止重连（C-008）：立刻按 REST 刷一次，让界面马上反映真实状态 */
     onAccessLost: () => { void refresh(); void ps.refresh(); },
   });
@@ -785,8 +791,9 @@ const PrayerRoomPanel: React.FC<Props> = ({
         <VoiceDiagnostics diag={voice.diagnostics} peers={voice.peers} onClose={() => setShowDiag(false)} />
       )}
       {/* V-05：有台上状态时，举手 / 上麦 / 开关麦 / 下麦 / 管理都在这一条；动作栏里不再放语音按钮 */}
-      {stage.status === 'ready' && (
-        <div className="shrink-0 px-4 pt-2" style={{ background: PT.page }}>
+      {(stage.status === 'ready' || live.status === 'ready') && (
+        <div className="shrink-0 px-4 pt-2 space-y-2" style={{ background: PT.page }}>
+          <ReactionBar live={live} showToast={showToast} dark={false} />
           <StageControls stage={stage} voice={voice} showToast={showToast} onOpenManage={() => setStageManage(true)} dark={false} />
         </div>
       )}
@@ -882,6 +889,12 @@ const PrayerRoomPanel: React.FC<Props> = ({
           <div className="mb-4">
             <StageSection stage={stage} voice={voice} people={stagePeople} online={online.map(m => m.userId)}
               showToast={showToast} manageOpen={stageManage} onCloseManage={() => setStageManage(false)} dark={false} />
+          </div>
+        )}
+        {live.status !== 'off' && (
+          <div className="mb-4">
+            <ChatPanel live={live} meId={meId} isManager={Boolean(stage.view?.me.isManager)} people={stagePeople}
+              showToast={showToast} dark={false} />
           </div>
         )}
 
