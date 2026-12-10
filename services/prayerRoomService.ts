@@ -56,6 +56,8 @@ export interface PrayerShare {
   answerNote?: string | null;
   /** 已归档：墙上收起来，不删。 */
   archived?: boolean;
+  /** 发出超过 90 天，自动收起（§8 到期归档）；不能「取消归档」。 */
+  autoArchived?: boolean;
 }
 
 export interface PrayerRoomState {

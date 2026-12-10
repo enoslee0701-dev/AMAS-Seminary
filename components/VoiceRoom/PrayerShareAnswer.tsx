@@ -11,6 +11,7 @@ import { ANSWER_NOTE_MAX, markThanked, setShareAnswered, setShareArchived } from
  *   一起感恩：我为它祷告过、它蒙应允了 → 提示一次；点「一起感恩」后这台设备上不再提示
  *   作者：标「已蒙应允」（可附一句感恩的话）/ 改回代祷中；作者或主持：归档 / 取消归档
  *   服务器表还没建（answersReady=false）：按钮不出现；已有的记号也不会有
+ *   发出超过 90 天：自动收起（§8 到期归档），说明一句，不给「取消归档」
  */
 
 interface Props {
@@ -31,7 +32,7 @@ const PrayerShareAnswer: React.FC<Props> = ({ roomId, share: s, isManager, answe
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const answered = s.answeredAt != null;
-  const canArchive = answersReady && (s.isMine || isManager);
+  const canArchive = answersReady && (s.isMine || isManager) && !s.autoArchived;
 
   const run = async (p: Promise<{ ok: true } | { ok: false; message: string }>, done: string) => {
     if (busy) return;
@@ -64,6 +65,10 @@ const PrayerShareAnswer: React.FC<Props> = ({ roomId, share: s, isManager, answe
             </div>
           )}
         </div>
+      )}
+
+      {s.autoArchived && (
+        <p className="mt-2 text-[12px]" style={{ color: PT.muted }}>发出超过 90 天，已自动收起。</p>
       )}
 
       {answersReady && (s.isMine || canArchive) && (

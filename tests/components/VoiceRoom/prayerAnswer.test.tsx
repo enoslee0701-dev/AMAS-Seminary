@@ -146,6 +146,12 @@ describe('卡片', () => {
     expect(btn('归档')).toBeUndefined();
   });
 
+  it('★ 发出超过 90 天自动收起：说明一句，不给「取消归档」', async () => {
+    await render(<PrayerShareAnswer {...props({ isManager: true, share: share({ archived: true, autoArchived: true }) })} />);
+    expect(text()).toContain('发出超过 90 天，已自动收起。');
+    expect(btn('取消归档')).toBeUndefined();
+  });
+
   it('服务器表还没建：按钮都不出现', async () => {
     await render(<PrayerShareAnswer {...props({ answersReady: false, isManager: true, share: share({ isMine: true }) })} />);
     expect(btn('已蒙应允')).toBeUndefined();

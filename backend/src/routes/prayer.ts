@@ -46,6 +46,8 @@ import { statesFor } from '../staging/prayerAnswerStore.js';
 const MAX_TEXT = 500;
 const MAX_TOPICS = 12;
 const SHARE_PAGE = 50;
+/** §8 代祷「到期归档」：发出超过这么久的代祷在墙上自动收起（不删，可以展开看）。 */
+export const PRAYER_AUTO_ARCHIVE_MS = 90 * 24 * 60 * 60 * 1000;
 
 const uid = () => crypto.randomBytes(9).toString('hex');
 const now = () => Date.now();
@@ -128,7 +130,9 @@ export function registerPrayerRoutes(app: Express): void {
             // 第 2 期：被隐藏的代祷，感恩的话与正文同一规矩（只作者与 manager 看得到）
             answeredAt: answers.states.get(s.id)?.answeredAt ?? null,
             answerNote: hidden && !isMine && !isManager ? null : answers.states.get(s.id)?.answerNote ?? null,
-            archived: answers.states.get(s.id)?.archivedAt != null,
+            archived: answers.states.get(s.id)?.archivedAt != null || now() - s.createdAt > PRAYER_AUTO_ARCHIVE_MS,
+            // 到期自动收起的，「取消归档」也放不回来（前端据此不给这个按钮，改为说明）
+            autoArchived: now() - s.createdAt > PRAYER_AUTO_ARCHIVE_MS,
           };
         });
 

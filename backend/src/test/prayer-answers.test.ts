@@ -5,6 +5,7 @@
  *   已蒙应允   只有发代祷的人能标（匿名发的也行）；可附一句感恩的话（≤140 字、过滤词）；能改回代祷中
  *   一起感恩   为它祷告过的人在代祷墙上看得到 answeredAt + didIntercede
  *   归档       发代祷的人或主持；别的成员不行；能取消
+ *   到期归档   发出超过 90 天自动收起（§8 隐私最小化），不删
  *   隐藏       被隐藏的代祷，感恩的话与正文同一规矩
  *   出错       状态表读失败 → 代祷墙照常出来，answersReady=false；写失败 → 502
  */
@@ -174,6 +175,23 @@ describe('归档', () => {
     assert.equal((await call('POST', S(anonId, '/archive'), carol)).status, 403);
     assert.equal((await call('POST', S(anonId, '/archive'), bob)).status, 200);
     assert.equal((await shareOf(dave, anonId)).archived, true);
+  });
+});
+
+describe('到期归档（§8）', () => {
+  test('★ 发出超过 90 天的代祷自动收起（archived + autoArchived）；新的不受影响', async () => {
+    const old = {
+      id: 'old_share_1', room_id: ROOM, user_id: bob.supabaseUserId, text: '很久以前的代祷', is_anonymous: false,
+      created_at: new Date(Date.now() - 91 * 86_400_000).toISOString(), deleted_at: null, hidden_at: null, hidden_by: null,
+      hidden_reason: null, client_request_id: null, author_state: 'active',
+    };
+    sb.seedTable('app_prayer_shares', [...sb.tableRows('app_prayer_shares'), old]);
+    const w = await wall(carol);
+    const o = w.shares.find((x: any) => x.id === 'old_share_1');
+    assert.equal(o.archived, true);
+    assert.equal(o.autoArchived, true);
+    const fresh = w.shares.find((x: any) => x.id === shareId);
+    assert.equal(fresh.autoArchived, false);
   });
 });
 
