@@ -23,6 +23,7 @@ import { usePrayerSession } from './usePrayerSession';
 import { usePrayerRoomRealtime } from './usePrayerRoomRealtime';
 import { useRoomVoice, type RoomVoice } from './useRoomVoice';
 import { useBlocked } from '../../services/blockList';
+import { joinRefusalText, type JoinRefusal } from '../../services/roomJoin';
 import { useRoomStage } from './stage/useRoomStage';
 import { useRoomLive } from './live/useRoomLive';
 import ChatPanel from './live/ChatPanel';
@@ -560,6 +561,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
    * 变化经同一条事件流的 stage 通知到达（见下方 usePrayerRoomRealtime 的 onStage）。
    */
   const [joinedOk, setJoinedOk] = useState(false);
+  const [refusal, setRefusal] = useState<JoinRefusal | null>(null);
   const voiceRef = useRef<RoomVoice | null>(null);
   const stage = useRoomStage(roomId, backend && joinedOk, {
     realtimeHealthy: rtHealthy,
@@ -607,6 +609,8 @@ const PrayerRoomPanel: React.FC<Props> = ({
     // SEC-2：先建立 membership，再心跳与轮询。没有 membership 时后续接口一律 403。
     void (async () => {
       const joined = await joinRoom(roomId, roomPassword);
+      // 第 2 期：被拉黑 / 本场被移出 → 当面说清楚，不再心跳、轮询（服务器反正都会拒绝）
+      if (joined?.refusal) { setRefusal(joined.refusal); setLoaded(true); return; }
       setServerVoice(joined?.voiceCapability?.available);
       setJoinedOk(Boolean(joined?.ok));
       await sendHeartbeat(roomId);
@@ -893,6 +897,15 @@ const PrayerRoomPanel: React.FC<Props> = ({
         onBack={onBack} onOpenInfo={onOpenInfo} />
 
       <div className="px-4 pb-5">
+        {refusal && (
+          <div role="alert" className="mb-3 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 space-y-3">
+            <p className="text-base font-bold text-rose-800">{joinRefusalText(refusal)}</p>
+            {onBack && (
+              <button type="button" className="w-full min-h-[48px] rounded-2xl bg-white border border-rose-200 text-base font-bold text-rose-800"
+                onClick={onBack}>回到大厅</button>
+            )}
+          </div>
+        )}
         {/* ===== 0. 台上（麦位 / 举手 / 接力计时）——语音房 2.0 ===== */}
         {/* 议程当前项放在台上上方（§5.1）：大家知道此刻在为什么祷告 */}
         {stage.status === 'ready' && ps.session?.status === 'active' && agendaNow && (

@@ -11,6 +11,7 @@ import SharedReadingBar from './SharedReadingBar';
 import { useRoomPresence } from './useRoomPresence';
 import { useRoomVoice, type RoomVoice } from './useRoomVoice';
 import { useBlocked } from '../../services/blockList';
+import { joinRefusalText } from '../../services/roomJoin';
 import { usePrayerRoomRealtime } from './usePrayerRoomRealtime';
 import { useRoomStage } from './stage/useRoomStage';
 import { useRoomLive, type RoomLive } from './live/useRoomLive';
@@ -898,6 +899,14 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
             </div>
 
             <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-4 pt-2 pb-[calc(env(safe-area-inset-bottom)+24px)] space-y-3">
+              {/* 第 2 期：被拉黑 / 本场被移出 → 当面说清楚 */}
+              {presence.refusal && (
+                <div role="alert" className="rounded-2xl bg-rose-500/15 px-4 py-3 space-y-3">
+                  <p className="text-base font-bold text-white">{joinRefusalText(presence.refusal)}</p>
+                  <button type="button" className="w-full min-h-[48px] rounded-2xl bg-white/10 text-base font-bold text-white"
+                    onClick={() => { void voice.leaveVoice(); setActiveVoiceRoom(null); }}>回到大厅</button>
+                </div>
+              )}
               {/* V-12 开房时填的公告 */}
               {activeVoiceRoom.notice && (
                 <p className="rounded-2xl bg-white/5 px-4 py-3 text-sm text-white/85">

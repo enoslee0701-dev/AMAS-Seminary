@@ -10,6 +10,7 @@
 // UI 会显示「祷告室的多人功能需要连接服务器」，不伪装成已联通。
 
 import { fetchAuthed } from './authService';
+import { postJoin, type JoinReply } from './roomJoin';
 import { apiOk, apiFail, failureFromResponse, type ApiResult } from './apiResult';
 
 function apiBase(): string {
@@ -119,11 +120,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
  * 加入房间：建立成员关系（SEC-2）。进入祷告室时必须先调它，否则后续接口 403。
  * 幂等，重复调用只刷新 updated_at。
  */
-export const joinRoom = (roomId: string, password?: string) =>
-  call<{ ok: boolean; roomId: string; memberCount: number; voiceCapability?: { available: boolean } }>(
-    `/api/rooms/${encodeURIComponent(roomId)}/join`,
-    { method: 'POST', body: JSON.stringify(password ? { password } : {}) },
-  );
+export const joinRoom = async (roomId: string, password?: string): Promise<JoinReply | null> => {
+  const base = apiBase();
+  return base ? postJoin(base, roomId, password) : null;
+};
 
 /**
  * **显式**离开房间：解除成员关系并清除在线状态。

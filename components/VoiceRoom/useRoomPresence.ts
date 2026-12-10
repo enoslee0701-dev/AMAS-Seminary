@@ -4,6 +4,7 @@ import {
   isRoomBackendConfigured, HEARTBEAT_MS, PRESENCE_POLL_MS,
   type RoomPresenceEntry,
 } from '../../services/roomPresenceService';
+import type { JoinRefusal } from '../../services/roomJoin';
 
 /**
  * 房间在线状态（P1-1）。读经室 / 讲道室 / 赞美室 / 交通室共用这一个 hook。
@@ -57,6 +58,8 @@ export interface RoomPresence {
   refresh: () => Promise<void>;
   /** 进房时服务器说语音能不能用；undefined = 还不知道。 */
   voiceAvailable?: boolean;
+  /** 服务器拒绝我进这个房间的原因（被拉黑 / 本场被移出）；null = 没被拒绝。 */
+  refusal: JoinRefusal | null;
 }
 
 /**
@@ -76,6 +79,7 @@ export function useRoomPresence(
   const everLoaded = useRef(false);
   /** 进房时服务器说语音能不能用；undefined = 还不知道。 */
   const [voiceAvailable, setVoiceAvailable] = useState<boolean | undefined>(undefined);
+  const [refusal, setRefusal] = useState<JoinRefusal | null>(null);
   const alive = useRef(true);
 
   const refresh = useCallback(async () => {
@@ -112,6 +116,9 @@ export function useRoomPresence(
       // 顺序不能反：没有 membership 时 presence 接口一律 403。
       const joined = await joinRoom(roomId, password);
       if (!alive.current) return;
+      // 第 2 期：被拉黑 / 本场被移出 → 当面说清楚，不再心跳、轮询（服务器反正都会拒绝）
+      setRefusal(joined?.refusal ?? null);
+      if (joined?.refusal) return;
       setVoiceAvailable(joined?.voiceCapability?.available);
       await sendHeartbeat(roomId);
       if (!alive.current) return;
@@ -157,5 +164,6 @@ export function useRoomPresence(
     leave,
     refresh,
     voiceAvailable,
+    refusal,
   };
 }

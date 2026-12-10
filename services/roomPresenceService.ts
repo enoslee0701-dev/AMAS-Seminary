@@ -7,6 +7,7 @@
 // 没有麦克风 —— 那些能力目前不存在，所以类型里也没有对应字段。
 
 import { fetchAuthed } from './authService';
+import { postJoin, type JoinReply } from './roomJoin';
 
 function apiBase(): string {
   const v = ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL ?? '').toString();
@@ -60,11 +61,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
  * 建立 membership。没有它，后续 presence 接口一律 403。
  * 身份完全来自 JWT —— 这里不发送任何 userId / role / name / avatar。
  */
-export const joinRoom = (roomId: string, password?: string) =>
-  call<{ ok: boolean; roomId: string; memberCount: number; voiceCapability?: { available: boolean } }>(
-    `/api/rooms/${enc(roomId)}/join`,
-    password ? { method: 'POST', body: JSON.stringify({ password }) } : { method: 'POST' },
-  );
+export const joinRoom = async (roomId: string, password?: string): Promise<JoinReply | null> => {
+  const base = apiBase();
+  return base ? postJoin(base, roomId, password) : null;
+};
 
 /**
  * 显式离开房间：解除 membership。

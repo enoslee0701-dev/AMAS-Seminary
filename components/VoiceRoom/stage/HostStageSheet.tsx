@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import Dialog from '../../ui/Dialog';
 import { initialAvatar } from '../../../services/imageFallback';
 import { MIC_MODE_HINT, MIC_MODE_LABEL, type MicMode } from '../../../services/stageService';
 import type { RoomStage } from './useRoomStage';
 import type { StagePerson } from './StageGrid';
 import { runStage } from './stageActions';
+import SafetyAdminDialog from '../safety/SafetyAdminDialog';
 import type { RoomType } from '../types';
 import { matchFormat, readyFormats, stageConfigOf, SILENT_PRAYER_LABEL, LAYOUT_LABEL, MIC_MODE_CHOICES, SPEAK_CHOICES } from '../themes/catalog';
 
@@ -12,7 +13,7 @@ import { matchFormat, readyFormats, stageConfigOf, SILENT_PRAYER_LABEL, LAYOUT_L
  * 语音房 2.0 · 主持的「管理」面板（V-05）。设计文档 §6.4 权限矩阵里主持的那一列。
  *
  *   上麦方式 · 每人发言时长（排麦）· 举手的人（同意 / 不同意）· 已邀请（撤回）
- *   台下在线的人（邀请上麦）· 全员闭麦 · 下一位 · 共同计时
+ *   台下在线的人（邀请上麦）· 全员闭麦 · 下一位 · 共同计时 · 举报与黑名单（第 2 期）
  *
  * 主持只能**闭**别人的麦，这里没有「替别人开麦」的按钮（规则 3）。
  */
@@ -38,8 +39,12 @@ const TIMERS: { label: string; sec: number }[] = [
 ];
 
 const HostStageSheet: React.FC<Props> = ({ stage, people, online, showToast, onClose, dark = true, theme }) => {
+  const [safetyOpen, setSafetyOpen] = useState(false);
   const v = stage.view;
   if (!v) return null;
+  if (safetyOpen) {
+    return <SafetyAdminDialog roomId={v.stage.roomId} people={people} showToast={showToast} onClose={() => setSafetyOpen(false)} dark={dark} />;
+  }
   const s = v.stage;
   const seated = new Set(s.seats.map(x => x.userId).filter(Boolean) as string[]);
   const invited = new Set(s.invites.map(i => i.userId));
@@ -177,6 +182,9 @@ const HostStageSheet: React.FC<Props> = ({ stage, people, online, showToast, onC
           ))}
           {s.timer && <button type="button" className={small} onClick={() => run({ type: 'stop_timer' })}>停止计时</button>}
         </div>
+
+        <p className={sub}>秩序</p>
+        <button type="button" className={small} onClick={() => setSafetyOpen(true)}>举报与黑名单</button>
       </div>
     </Dialog>
   );
