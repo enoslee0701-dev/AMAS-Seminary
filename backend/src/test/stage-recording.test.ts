@@ -2,6 +2,7 @@
  * 语音房第 2 期 · 讲员自录（§5.5 P1；Enos 决定 3：讲员自录本期做，全体录音不做）。
  *
  * 引擎（纯函数）：
+ *   §8「录音必须主持开启」（P2-12）：主持没打开「允许讲员自录」时只有主持自己能录；主持关掉 → 正在录的结束；
  *   只有坐在麦位上的人能开始；同时只有一个人；本人或主持能结束；
  *   录音的人下麦（自己下、被请下、下一位、离线、被移出、麦位变少）→ 自动结束。
  * 接口：
@@ -31,6 +32,8 @@ function ok(r: StageResult): StageState {
 }
 const code = (r: StageResult) => (assert.equal(r.ok, false, 'expected failure'), (r as { code: string }).code);
 const run = (s: StageState, actor: Actor, cmd: StageCommand, now = T0) => ok(applyCommand(s, actor, cmd, now));
+/** 主持打开「允许讲员自录」的新台上（P2-12 起讲员录音要主持先开）。 */
+const allowed = () => run(createStage('r1', T0), host, { type: 'allow_recording', on: true });
 function bringUp(s: StageState, who: Actor, now = T0): StageState {
   s = run(s, who, { type: 'raise_hand' }, now);
   s = run(s, host, { type: 'approve', userId: who.userId }, now);
@@ -39,7 +42,7 @@ function bringUp(s: StageState, who: Actor, now = T0): StageState {
 
 describe('引擎', () => {
   test('★ 台下的人不能录；上麦后能录，全房状态里记着谁、从什么时候', () => {
-    let s = createStage('r1', T0);
+    let s = allowed();
     assert.equal(s.recording, null);
     const off = applyCommand(s, a, { type: 'start_recording' }, T0);
     assert.equal(code(off), 'FORBIDDEN');
@@ -51,7 +54,7 @@ describe('引擎', () => {
   });
 
   test('同时只有一个人录；同一个人再按一次不变', () => {
-    let s = bringUp(bringUp(createStage('r1', T0), a), b);
+    let s = bringUp(bringUp(allowed(), a), b);
     s = run(s, a, { type: 'start_recording' });
     const again = applyCommand(s, a, { type: 'start_recording' }, T0 + 1);
     assert.ok(again.ok && !again.changed);
@@ -59,7 +62,7 @@ describe('引擎', () => {
   });
 
   test('★ 本人或主持能结束；别人不能', () => {
-    let s = bringUp(bringUp(createStage('r1', T0), a), b);
+    let s = bringUp(bringUp(allowed(), a), b);
     s = run(s, a, { type: 'start_recording' });
     assert.equal(code(applyCommand(s, b, { type: 'stop_recording' }, T0)), 'FORBIDDEN');
     const byHost = run(s, host, { type: 'stop_recording' });
@@ -71,7 +74,7 @@ describe('引擎', () => {
   });
 
   test('★ 录音的人下麦（任何原因）→ 录音自动结束', () => {
-    const rec = run(bringUp(createStage('r1', T0), a), a, { type: 'start_recording' });
+    const rec = run(bringUp(allowed(), a), a, { type: 'start_recording' });
     assert.equal(run(rec, a, { type: 'leave_seat' }).recording, null);
     assert.equal(run(rec, host, { type: 'remove_from_stage', userId: 'a' }).recording, null);
     assert.equal(run(rec, host, { type: 'remove_from_room', userId: 'a' }).recording, null);
@@ -79,8 +82,30 @@ describe('引擎', () => {
     assert.equal(run(rec, host, { type: 'set_config', seatCount: 1 }).recording?.userId, 'a', '还坐在 1 号麦就不影响');
   });
 
+  test('★ P2-12 主持没开「允许讲员自录」→ 台上的人不能录，主持自己能录；只有主持能开关', () => {
+    let s = bringUp(createStage('r1', T0), a);
+    assert.equal(s.recordingAllowed, false);
+    const no = applyCommand(s, a, { type: 'start_recording' }, T0);
+    assert.equal(code(no), 'FORBIDDEN');
+    assert.match((no as { message: string }).message, /主持还没有允许/);
+    assert.equal(code(applyCommand(s, a, { type: 'allow_recording', on: true }, T0)), 'FORBIDDEN');
+    s = run(s, host, { type: 'take_seat', seat: 0 });
+    assert.equal(run(s, host, { type: 'start_recording' }).recording?.userId, 'host');
+    s = run(s, host, { type: 'allow_recording', on: true });
+    assert.equal(run(s, a, { type: 'start_recording' }).recording?.userId, 'a');
+  });
+
+  test('★ P2-12 主持关掉「允许讲员自录」→ 正在录的讲员结束；主持自己在录的不受影响', () => {
+    let s = run(bringUp(allowed(), a), a, { type: 'start_recording' });
+    assert.equal(run(s, host, { type: 'allow_recording', on: false }).recording, null);
+    s = run(run(allowed(), host, { type: 'take_seat', seat: 0 }), host, { type: 'start_recording' });
+    const off = run(s, host, { type: 'allow_recording', on: false });
+    assert.equal(off.recording?.userId, 'host');
+    assert.equal(off.recordingAllowed, false);
+  });
+
   test('别的命令不碰录音', () => {
-    let s = bringUp(bringUp(createStage('r1', T0), a), b);
+    let s = bringUp(bringUp(allowed(), a), b);
     s = run(s, a, { type: 'start_recording' });
     s = run(s, host, { type: 'mute_all' });
     s = run(s, b, { type: 'leave_seat' });
@@ -161,6 +186,9 @@ after(async () => {
 describe('接口', () => {
   test('★ 讲员上麦后开始录：听众的台上视图里看得到谁在录；讲员下麦就没了', async () => {
     assert.equal((await cmd(ROOM, owner, { type: 'invite', userId: speaker.supabaseUserId })).status, 200);
+    // P2-12：主持先开「允许讲员自录」；台上视图全房看得到这个开关
+    assert.equal((await cmd(ROOM, speaker, { type: 'allow_recording', on: true })).status, 403);
+    assert.equal((await cmd(ROOM, owner, { type: 'allow_recording', on: true })).json.stage.recordingAllowed, true);
     assert.equal((await cmd(ROOM, speaker, { type: 'accept_invite' })).status, 200);
     const started = await cmd(ROOM, speaker, { type: 'start_recording' });
     assert.equal(started.status, 200);
@@ -175,6 +203,7 @@ describe('接口', () => {
 
   test('★ 房主声明了安全模式（宣教分享）→ 不许录，说原因', async () => {
     assert.equal((await call('POST', `/api/rooms/${MISSION}/safety`, owner, { on: true })).status, 200);
+    await cmd(MISSION, owner, { type: 'allow_recording', on: true });
     await cmd(MISSION, owner, { type: 'invite', userId: speaker.supabaseUserId });
     await cmd(MISSION, speaker, { type: 'accept_invite' });
     const r = await cmd(MISSION, speaker, { type: 'start_recording' });

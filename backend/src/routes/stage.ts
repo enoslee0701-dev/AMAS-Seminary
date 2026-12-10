@@ -56,6 +56,7 @@ export function stageView(s: StageState, me: string, isManager: boolean, now: nu
         : [],
       timer: s.timer,
       recording: s.recording ?? null,
+      recordingAllowed: Boolean(s.recordingAllowed),
       serverNow: now,
     },
     me: {
@@ -125,6 +126,8 @@ export function parseCommand(body: unknown): StageCommand | null {
       }
       return out;
     }
+    case 'allow_recording':
+      return typeof b.on === 'boolean' ? { type, on: b.on } : null;
     case 'start_timer': {
       const seconds = int(b.seconds);
       const userId = b.userId === undefined || b.userId === null ? null : str(b.userId);

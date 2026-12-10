@@ -6,6 +6,7 @@ import { createRoot, type Root } from 'react-dom/client';
  * 讲员自录（语音房第 2 期，§5.5 P1；Enos 决定 3）。
  *
  *   入口：讲道室、坐在麦位上、不是安全模式、这台设备存得了文件、没人在录 → 才有「录我自己的讲道」
+ *         P2-12（§8 录音必须主持开启）：还要主持打开了「允许讲员自录」；主持自己不用开
  *   开始：先说清楚四件事 → 服务器记下「正在录」→ 本机开始录（语音连着就用正在发布的那条音轨）
  *         本机开不了麦 → 告诉服务器结束，说明没录
  *   全房：都看到「某某正在录制自己的讲道」；主持能请停
@@ -42,10 +43,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const view = (over: { seat?: number | null; recording?: { userId: string; since: number } | null; isManager?: boolean; me?: string } = {}): StageView => ({
+const view = (over: { seat?: number | null; recording?: { userId: string; since: number } | null; isManager?: boolean; me?: string; allowed?: boolean } = {}): StageView => ({
   stage: {
     roomId: 'r1', revision: 1, config: { micMode: 'invite', seatCount: 4, speakSeconds: null },
-    seats: [], queue: [], invites: [], timer: null, recording: over.recording ?? null, serverNow: 0,
+    seats: [], queue: [], invites: [], timer: null, recording: over.recording ?? null,
+    recordingAllowed: over.allowed ?? true, serverNow: 0,
   },
   me: {
     userId: over.me ?? 'me', isManager: over.isManager ?? false, seat: over.seat === undefined ? 1 : over.seat,
@@ -80,6 +82,13 @@ describe('入口', () => {
     expect(btn('录我自己的讲道')).toBeUndefined();
     await render(<SelfRecording {...base} canSave={() => false} stage={stageOf(view())} showToast={toast} />);
     expect(btn('录我自己的讲道')).toBeUndefined();
+  });
+
+  it('★ P2-12 主持没开「允许讲员自录」→ 台上的人没有入口；主持自己有', async () => {
+    await render(<SelfRecording {...base} stage={stageOf(view({ allowed: false }))} showToast={() => {}} />);
+    expect(btn('录我自己的讲道')).toBeUndefined();
+    await render(<SelfRecording {...base} stage={stageOf(view({ allowed: false, isManager: true }))} showToast={() => {}} />);
+    expect(btn('录我自己的讲道')).toBeDefined();
   });
 });
 

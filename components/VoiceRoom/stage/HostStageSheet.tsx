@@ -188,6 +188,17 @@ const HostStageSheet: React.FC<Props> = ({ stage, people, online, showToast, onC
           {s.timer && <button type="button" className={small} onClick={() => run({ type: 'stop_timer' })}>停止计时</button>}
         </div>
 
+        {theme === 'preaching' && (
+          <>
+            <p className={sub}>录音</p>
+            <button type="button" aria-pressed={s.recordingAllowed === true} className={chip(s.recordingAllowed === true)}
+              onClick={() => run({ type: 'allow_recording', on: s.recordingAllowed !== true })}>允许讲员录自己的讲道</button>
+            <p className={`text-xs mt-2 ${dark ? 'text-white/70' : 'text-slate-600'}`}>
+              打开后，台上的人可以录自己的讲道（只录本人的麦克风、只存在自己的设备上），全房都会看到「正在录制」。关掉时正在录的会停止。
+            </p>
+          </>
+        )}
+
         {theme && (
           <>
             <p className={sub}>预约</p>

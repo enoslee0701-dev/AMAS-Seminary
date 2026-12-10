@@ -49,7 +49,13 @@ const StageControls: React.FC<Props> = ({ stage, voice, showToast, onOpenManage,
   if (me.invite) {
     main = (
       <>
-        <span className={`${hint} flex-1`}>主持邀请你上麦</span>
+        <span className={`${hint} flex-1`}>
+          主持邀请你上麦
+          {/* §8 录音同意：上麦前再提示一次 */}
+          {s.recording && s.recording.userId !== me.userId && (
+            <span className="block text-xs">台上正在录音：讲员在录自己的讲道，你上麦说话可能被讲员那边的麦克风录进去。</span>
+          )}
+        </span>
         <button type="button" disabled={busy} className={primary}
           onClick={() => { void runStage(stage, { type: 'accept_invite' }, showToast); }}>上麦</button>
         <button type="button" disabled={busy} className={pill}

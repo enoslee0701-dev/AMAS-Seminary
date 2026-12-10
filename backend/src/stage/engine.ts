@@ -17,6 +17,7 @@
  * 6. 被移出本场的人不能再做任何事。
  * 7. 讲员自录（第 2 期，§5.5 P1；Enos 决定 3）：只有坐在麦位上的人能开始，同时只有一个人；
  *    下麦（任何原因）就自动结束；本人或主持可以结束。全房都看得到「正在录制」。
+ *    §8「录音必须主持开启」：主持没打开「允许讲员自录」时，只有主持自己能录；主持关掉 → 正在录的也结束。
  */
 
 export type MicMode = 'free' | 'request' | 'queue' | 'invite';
@@ -77,6 +78,8 @@ export interface StageState {
   timer: StageTimer | null;
   /** 讲员自录；null = 没有人在录。 */
   recording: StageRecording | null;
+  /** 主持是否允许台上的人录自己的讲道（§8 录音必须主持开启）。默认不允许。 */
+  recordingAllowed: boolean;
   /** 本场被移出的人（内存，本场有效）。 */
   removed: string[];
   updatedAt: number;
@@ -110,7 +113,8 @@ export type StageCommand =
   | { type: 'stop_timer' }
   | { type: 'remove_from_room'; userId: string }
   | { type: 'start_recording' }
-  | { type: 'stop_recording' };
+  | { type: 'stop_recording' }
+  | { type: 'allow_recording'; on: boolean };
 
 export type StageCommandType = StageCommand['type'];
 
@@ -118,7 +122,7 @@ export const STAGE_COMMAND_TYPES: readonly StageCommandType[] = [
   'raise_hand', 'lower_hand', 'take_seat', 'leave_seat', 'invite', 'cancel_invite',
   'accept_invite', 'decline_invite', 'approve', 'deny', 'next_speaker', 'remove_from_stage',
   'set_muted', 'mute_all', 'lock_seat', 'unlock_seat', 'set_config', 'start_timer', 'stop_timer',
-  'remove_from_room', 'start_recording', 'stop_recording',
+  'remove_from_room', 'start_recording', 'stop_recording', 'allow_recording',
 ];
 
 export type StageErrorCode =
@@ -159,6 +163,7 @@ export function createStage(roomId: string, now: number, config: Partial<StageCo
     invites: [],
     timer: null,
     recording: null,
+    recordingAllowed: false,
     removed: [],
     updatedAt: now,
   };
@@ -499,6 +504,7 @@ export function applyCommand(
     }
     case 'start_recording': {
       if (!seatOf(s, me)) return err('FORBIDDEN', '上麦以后才能录自己的讲道');
+      if (!manager && !s.recordingAllowed) return err('FORBIDDEN', '主持还没有允许讲员录音');
       if (s.recording?.userId === me) return done(state, s, effects, now, false);
       if (s.recording) return err('RECORDING_BUSY');
       s.recording = { userId: me, since: now };
@@ -508,6 +514,15 @@ export function applyCommand(
       if (!s.recording) return done(state, s, effects, now, false);
       if (s.recording.userId !== me && !manager) return err('FORBIDDEN');
       s.recording = null;
+      break;
+    }
+    case 'allow_recording': {
+      if (!manager) return err('FORBIDDEN');
+      const on = cmd.on === true;
+      if (Boolean(s.recordingAllowed) === on) return done(state, s, effects, now, false);
+      s.recordingAllowed = on;
+      // 关掉：正在录的台上的人也结束（主持自己在录的不受影响——主持录自己不靠这个开关）
+      if (!on && s.recording && s.recording.userId !== me) s.recording = null;
       break;
     }
     default:

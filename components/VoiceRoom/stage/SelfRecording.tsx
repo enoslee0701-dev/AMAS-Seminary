@@ -11,7 +11,7 @@ import { saveFile, type SaveOutcome } from '../../../services/saveFile';
 /**
  * 讲员自录（语音房第 2 期，设计文档 §5.5 P1；Enos 决定 3：讲员自录本期做，全体录音不做）。
  *
- *   谁能录：讲道室里坐在麦位上的人；宣教分享（安全模式）不许录（服务器也拒绝）
+ *   谁能录：讲道室里坐在麦位上的人，且主持打开了「允许讲员自录」（主持自己不用开）；宣教分享（安全模式）不许录（服务器也拒绝）
  *   录什么：只录自己的麦克风（语音已连上时就用正在发布的那条音轨，不另开麦克风）；录音只存在自己的设备上，不上传
  *   全房可见：录音期间所有人都看到「某某正在录制自己的讲道」；主持可以请停
  *   自动结束：讲员下麦、被请下、主持结束 → 本机停止录音，录到的部分照样交给讲员保存
@@ -149,7 +149,8 @@ const SelfRecording: React.FC<Props> = ({
 
   const sub = dark ? 'text-white/70' : 'text-slate-600';
   const small = `min-h-[44px] px-3 rounded-full text-sm font-bold ${dark ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`;
-  const canOffer = theme === 'preaching' && !safety && v.me.seat !== null && !rec && canSave();
+  const canOffer = theme === 'preaching' && !safety && v.me.seat !== null && !rec && canSave()
+    && (v.me.isManager || v.stage.recordingAllowed === true);
   const who = rec ? (rec.userId === me ? '你' : people.get(rec.userId)?.name ?? '讲员') : '';
 
   return (

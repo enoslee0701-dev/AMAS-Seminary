@@ -28,6 +28,8 @@ export interface StageSnapshot {
   timer: StageTimer | null;
   /** 第 2 期讲员自录：谁在录、从什么时候；没有人在录是 null（老服务器不带这个字段）。 */
   recording?: { userId: string; since: number } | null;
+  /** 主持是否允许台上的人录自己的讲道（§8 录音必须主持开启）。 */
+  recordingAllowed?: boolean;
   serverNow: number;
 }
 
@@ -58,7 +60,7 @@ export type StageCommand =
   | { type: 'set_config'; micMode?: MicMode; seatCount?: number; speakSeconds?: number | null }
   | { type: 'start_timer'; label: string; seconds: number; userId?: string | null } | { type: 'stop_timer' }
   | { type: 'remove_from_room'; userId: string }
-  | { type: 'start_recording' } | { type: 'stop_recording' };
+  | { type: 'start_recording' } | { type: 'stop_recording' } | { type: 'allow_recording'; on: boolean };
 
 export type StageErrorCode =
   | 'FORBIDDEN' | 'REMOVED' | 'CONFLICT' | 'SEAT_TAKEN' | 'SEAT_LOCKED' | 'STAGE_FULL'
