@@ -194,6 +194,15 @@ export class LiveKitTransport implements VoiceTransport {
     }
   }
 
+  getMicTrack(): MediaStreamTrack | null {
+    if (!this.room || !this.connected) return null;
+    for (const pub of this.room.localParticipant.audioTrackPublications.values()) {
+      const t = pub.track?.mediaStreamTrack;
+      if (t && t.readyState === 'live') return t;
+    }
+    return null;
+  }
+
   async leave(): Promise<void> {
     if (!this.room) return;
     try { await this.room.disconnect(); } catch { /* ignore */ }

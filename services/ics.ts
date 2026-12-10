@@ -1,3 +1,5 @@
+import { saveFile, type SaveOutcome } from './saveFile';
+
 /**
  * 「加到日历」：生成一个 .ics 日历文件（RFC 5545），交给系统日历，由用户自己的日历来提醒。
  *
@@ -77,24 +79,9 @@ export function buildIcs(e: IcsEvent, now = Date.now()): string {
   return lines.map(icsFold).join('\r\n') + '\r\n';
 }
 
-export type IcsOutcome = 'shared' | 'downloaded' | 'cancelled' | 'unsupported';
+export type IcsOutcome = SaveOutcome;
 
-/**
- * 手机上用系统分享面板（可以选「日历」打开）；浏览器里直接下载 .ics；
- * App 里既不能分享文件、也不能下载时，如实回 unsupported，由界面告诉用户记下时间。
- */
-export async function saveIcs(fileName: string, text: string): Promise<IcsOutcome> {
-  const file = new File([text], fileName, { type: 'text/calendar' });
-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return 'shared'; }
-    catch (err) { if ((err as Error).name === 'AbortError') return 'cancelled'; }
-  }
-  const native = Boolean((window as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.());
-  if (native) return 'unsupported';   // App 内的网页视图不支持下载
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url; a.download = fileName;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return 'downloaded';
+/** 手机上用系统分享面板（可以选「日历」打开）；浏览器里直接下载 .ics；都不行如实回 unsupported。 */
+export function saveIcs(fileName: string, text: string): Promise<IcsOutcome> {
+  return saveFile(new File([text], fileName, { type: 'text/calendar' }));
 }

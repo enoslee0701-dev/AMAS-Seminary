@@ -51,6 +51,7 @@ import {
 import { registerRoom, isBackendConfigured } from '../../services/roomService';
 import { publishRoomProfile } from '../../services/liveDirectoryService';
 import { useHostProfile } from './useHostProfile';
+import SelfRecording from './stage/SelfRecording';
 import { matchFormat, openingConfig } from './themes/catalog';
 import ThemePanels from './themes/ThemePanels';
 import { loadScripture } from '../../services/scriptureService';
@@ -925,6 +926,8 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
               {/* P1-1 真实在线成员。每一项都对应后端 room_presence 的一行记录。 */}
               <StageSection stage={stage} voice={voice} people={people} online={presence.members.map(m => m.userId)}
                 showToast={showToast} manageOpen={manageOpen} onCloseManage={() => setManageOpen(false)} theme={currentType} />
+              {/* 第 2 期：讲员自录（讲道室，全房可见「正在录制」；宣教分享不许录） */}
+              <SelfRecording stage={stage} getMicTrack={voice.getMicTrack} people={people} theme={currentType} safety={safety} showToast={showToast} />
               <RoomMembers presence={presence} meId={authUser?.id} onViewAll={() => setModal('members')} />
               {safety && <MissionSafetyBanner />}
               {safety && isBackendConfigured() && presence.status !== 'unavailable' && (

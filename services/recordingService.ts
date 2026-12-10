@@ -22,19 +22,25 @@ export class SermonRecorder {
   private chunks: Blob[] = [];
   private startTs = 0;
   private mimeType = '';
+  /** 音源是别人给的（如语音房正在发布的麦克风音轨）：停止录音时不能把它关掉。 */
+  private borrowed = false;
 
   isRecording(): boolean {
     return Boolean(this.mediaRecorder && this.mediaRecorder.state === 'recording');
   }
 
-  /** Begin capture. Throws if mic access is denied or MediaRecorder unsupported. */
-  async start(): Promise<void> {
+  /**
+   * Begin capture. Throws if mic access is denied or MediaRecorder unsupported.
+   * `source`：借用已有的音轨（不再开一次麦克风）；停止时不关它。
+   */
+  async start(source?: MediaStream): Promise<void> {
     if (this.isRecording()) return;
     if (typeof MediaRecorder === 'undefined') {
       throw new Error('MediaRecorder API is not available in this WebView.');
     }
     this.mimeType = pickMimeType();
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    this.borrowed = Boolean(source);
+    this.stream = source ?? await navigator.mediaDevices.getUserMedia({ audio: true });
     this.chunks = [];
     this.startTs = performance.now();
     this.mediaRecorder = new MediaRecorder(this.stream, this.mimeType ? { mimeType: this.mimeType } : undefined);
@@ -56,7 +62,7 @@ export class SermonRecorder {
       recorder.addEventListener('stop', done);
       recorder.stop();
     });
-    this.stream?.getTracks().forEach(t => t.stop());
+    if (!this.borrowed) this.stream?.getTracks().forEach(t => t.stop());
     this.stream = null;
     this.mediaRecorder = null;
     const blob = new Blob(this.chunks, { type: this.mimeType || 'audio/webm' });
@@ -73,7 +79,7 @@ export class SermonRecorder {
   /** Discard the in-progress recording and release the mic. */
   cancel(): void {
     try { this.mediaRecorder?.stop(); } catch { /* ignore */ }
-    this.stream?.getTracks().forEach(t => t.stop());
+    if (!this.borrowed) this.stream?.getTracks().forEach(t => t.stop());
     this.stream = null;
     this.mediaRecorder = null;
     this.chunks = [];

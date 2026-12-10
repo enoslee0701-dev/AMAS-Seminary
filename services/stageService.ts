@@ -26,6 +26,8 @@ export interface StageSnapshot {
   queue: string[];
   invites: { userId: string; seat: number | null; expiresAt: number }[];
   timer: StageTimer | null;
+  /** 第 2 期讲员自录：谁在录、从什么时候；没有人在录是 null（老服务器不带这个字段）。 */
+  recording?: { userId: string; since: number } | null;
   serverNow: number;
 }
 
@@ -55,11 +57,12 @@ export type StageCommand =
   | { type: 'lock_seat'; seat: number } | { type: 'unlock_seat'; seat: number }
   | { type: 'set_config'; micMode?: MicMode; seatCount?: number; speakSeconds?: number | null }
   | { type: 'start_timer'; label: string; seconds: number; userId?: string | null } | { type: 'stop_timer' }
-  | { type: 'remove_from_room'; userId: string };
+  | { type: 'remove_from_room'; userId: string }
+  | { type: 'start_recording' } | { type: 'stop_recording' };
 
 export type StageErrorCode =
   | 'FORBIDDEN' | 'REMOVED' | 'CONFLICT' | 'SEAT_TAKEN' | 'SEAT_LOCKED' | 'STAGE_FULL'
-  | 'NOT_FOUND' | 'HANDS_CLOSED' | 'BAD_REQUEST' | 'NETWORK' | 'NOT_CONFIGURED' | 'SERVER';
+  | 'NOT_FOUND' | 'HANDS_CLOSED' | 'RECORDING_BUSY' | 'RECORDING_OFF' | 'BAD_REQUEST' | 'NETWORK' | 'NOT_CONFIGURED' | 'SERVER';
 
 export type StageResult = { ok: true; view: StageView } | { ok: false; code: StageErrorCode; message: string };
 
@@ -73,6 +76,8 @@ export const STAGE_ERROR_TEXT: Record<StageErrorCode, string> = {
   STAGE_FULL: '麦位已满',
   NOT_FOUND: '邀请已过期',
   HANDS_CLOSED: '现在是仅邀请模式，暂不能举手',
+  RECORDING_BUSY: '台上已经有人在录音了',
+  RECORDING_OFF: '这个房间开着安全模式，不能录音',
   BAD_REQUEST: '操作没有成功',
   NETWORK: '网络不太好，这一步没有送到',
   NOT_CONFIGURED: '需要连接服务器才能上麦',

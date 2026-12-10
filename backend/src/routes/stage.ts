@@ -10,6 +10,13 @@ import {
 } from '../stage/engine.js';
 import { stageStore } from '../stage/store.js';
 import { createLiveKitEffectSink, liveKitRoomApiFromConfig } from '../stage/livekitSync.js';
+import { aliasStore } from '../rooms/aliases.js';
+import { liveDirectory } from '../directory/store.js';
+
+/** 房主声明了安全模式，或本场登记的主题是宣教分享 → 不许录音。 */
+function recordingBlocked(roomId: string): boolean {
+  return aliasStore.isSafety(roomId) || liveDirectory.get(roomId)?.theme === 'mission';
+}
 
 /**
  * 语音房 2.0 · Stage 接口（V-03）。设计文档 §7.7。
@@ -26,7 +33,7 @@ import { createLiveKitEffectSink, liveKitRoomApiFromConfig } from '../stage/live
 
 const STATUS: Record<StageErrorCode, number> = {
   FORBIDDEN: 403, REMOVED: 403, CONFLICT: 409, SEAT_TAKEN: 409, SEAT_LOCKED: 409,
-  STAGE_FULL: 409, HANDS_CLOSED: 409, NOT_FOUND: 404, BAD_REQUEST: 400,
+  STAGE_FULL: 409, HANDS_CLOSED: 409, RECORDING_BUSY: 409, NOT_FOUND: 404, BAD_REQUEST: 400,
 };
 
 const SWEEP_MS = 5_000;
@@ -48,6 +55,7 @@ export function stageView(s: StageState, me: string, isManager: boolean, now: nu
         ? s.invites.filter(i => i.expiresAt > now).map(i => ({ userId: i.userId, seat: i.seat, expiresAt: i.expiresAt }))
         : [],
       timer: s.timer,
+      recording: s.recording ?? null,
       serverNow: now,
     },
     me: {
@@ -75,6 +83,7 @@ export function parseCommand(body: unknown): StageCommand | null {
   switch (type) {
     case 'raise_hand': case 'lower_hand': case 'leave_seat': case 'accept_invite':
     case 'decline_invite': case 'next_speaker': case 'mute_all': case 'stop_timer':
+    case 'start_recording': case 'stop_recording':
       return { type } as StageCommand;
     case 'take_seat': case 'lock_seat': case 'unlock_seat': {
       const seat = int(b.seat);
@@ -171,6 +180,11 @@ export function registerStageRoutes(app: Express): void {
         console.error('[stage] target lookup failed:', (e as Error).message);
         return res.status(502).json({ error: 'UPSTREAM', message: '暂时查不到成员信息，请稍后再试' });
       }
+    }
+
+    // 讲员自录：安全模式的房间（宣教分享）一律不许录（§5.9「讲员自录也关闭」）
+    if (cmd.type === 'start_recording' && recordingBlocked(roomId)) {
+      return res.status(403).json({ error: 'RECORDING_OFF', message: '这个房间开着安全模式，不能录音' });
     }
 
     const r = stageStore.apply(roomId, { userId: uid, isManager }, cmd, { expectedRevision });

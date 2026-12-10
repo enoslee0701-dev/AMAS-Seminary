@@ -96,6 +96,12 @@ export interface VoiceTransport {
   setSilenced?(userIds: readonly string[]): void;
 
   /**
+   * 第 2 期「讲员自录」：本机正在发布的麦克风音轨（同一条，不另开麦克风——iOS 网页视图第二次开麦会打断第一条）。
+   * 闭麦时这条音轨是静音的，录到的也是静音。没连上 / 没有发布 / 不支持 → null。
+   */
+  getMicTrack?(): MediaStreamTrack | null;
+
+  /**
    * Subscribe to transport events. Returns an unsubscribe function. Multiple
    * subscribers are supported; each receives an independent copy of events.
    */

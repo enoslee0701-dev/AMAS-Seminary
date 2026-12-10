@@ -15,6 +15,8 @@
  * 4. 0 号是主持位，只有主持（房主或本房同工）能坐。
  * 5. 一个人同时只占一个麦位。
  * 6. 被移出本场的人不能再做任何事。
+ * 7. 讲员自录（第 2 期，§5.5 P1；Enos 决定 3）：只有坐在麦位上的人能开始，同时只有一个人；
+ *    下麦（任何原因）就自动结束；本人或主持可以结束。全房都看得到「正在录制」。
  */
 
 export type MicMode = 'free' | 'request' | 'queue' | 'invite';
@@ -61,6 +63,8 @@ export interface StageTimer {
 }
 
 export interface QueueEntry { userId: string; at: number }
+/** 讲员自录：谁在录、从什么时候开始。录音只在讲员自己的设备上，服务器只记这个「正在录」的事实。 */
+export interface StageRecording { userId: string; since: number }
 export interface Invite { userId: string; seat: number | null; expiresAt: number }
 
 export interface StageState {
@@ -71,6 +75,8 @@ export interface StageState {
   queue: QueueEntry[];
   invites: Invite[];
   timer: StageTimer | null;
+  /** 讲员自录；null = 没有人在录。 */
+  recording: StageRecording | null;
   /** 本场被移出的人（内存，本场有效）。 */
   removed: string[];
   updatedAt: number;
@@ -102,7 +108,9 @@ export type StageCommand =
   | { type: 'set_config'; micMode?: MicMode; seatCount?: number; speakSeconds?: number | null }
   | { type: 'start_timer'; label: string; seconds: number; userId?: string | null }
   | { type: 'stop_timer' }
-  | { type: 'remove_from_room'; userId: string };
+  | { type: 'remove_from_room'; userId: string }
+  | { type: 'start_recording' }
+  | { type: 'stop_recording' };
 
 export type StageCommandType = StageCommand['type'];
 
@@ -110,7 +118,7 @@ export const STAGE_COMMAND_TYPES: readonly StageCommandType[] = [
   'raise_hand', 'lower_hand', 'take_seat', 'leave_seat', 'invite', 'cancel_invite',
   'accept_invite', 'decline_invite', 'approve', 'deny', 'next_speaker', 'remove_from_stage',
   'set_muted', 'mute_all', 'lock_seat', 'unlock_seat', 'set_config', 'start_timer', 'stop_timer',
-  'remove_from_room',
+  'remove_from_room', 'start_recording', 'stop_recording',
 ];
 
 export type StageErrorCode =
@@ -122,6 +130,7 @@ export type StageErrorCode =
   | 'STAGE_FULL'
   | 'NOT_FOUND'       // 邀请过期 / 不在排队里 / 不在麦上
   | 'HANDS_CLOSED'    // 仅邀请模式不能举手
+  | 'RECORDING_BUSY'  // 台上已经有人在录
   | 'BAD_REQUEST';
 
 /** 交给调用方执行的副作用。引擎自己不调 LiveKit。 */
@@ -149,6 +158,7 @@ export function createStage(roomId: string, now: number, config: Partial<StageCo
     queue: [],
     invites: [],
     timer: null,
+    recording: null,
     removed: [],
     updatedAt: now,
   };
@@ -219,6 +229,7 @@ function clone(s: StageState): StageState {
     queue: s.queue.map(x => ({ ...x })),
     invites: s.invites.map(x => ({ ...x })),
     timer: s.timer ? { ...s.timer } : null,
+    recording: s.recording ? { ...s.recording } : null,
     removed: [...s.removed],
   };
 }
@@ -290,6 +301,7 @@ const ERR_TEXT: Record<StageErrorCode, string> = {
   STAGE_FULL: '麦位已满',
   NOT_FOUND: '没有找到对应的邀请或排队',
   HANDS_CLOSED: '现在是仅邀请模式，暂不能举手',
+  RECORDING_BUSY: '台上已经有人在录音了',
   BAD_REQUEST: '请求不合法',
 };
 
@@ -485,6 +497,19 @@ export function applyCommand(
       effects.push({ kind: 'disconnect', userId: cmd.userId });
       break;
     }
+    case 'start_recording': {
+      if (!seatOf(s, me)) return err('FORBIDDEN', '上麦以后才能录自己的讲道');
+      if (s.recording?.userId === me) return done(state, s, effects, now, false);
+      if (s.recording) return err('RECORDING_BUSY');
+      s.recording = { userId: me, since: now };
+      break;
+    }
+    case 'stop_recording': {
+      if (!s.recording) return done(state, s, effects, now, false);
+      if (s.recording.userId !== me && !manager) return err('FORBIDDEN');
+      s.recording = null;
+      break;
+    }
     default:
       return err('BAD_REQUEST', '未知命令');
   }
@@ -493,6 +518,8 @@ export function applyCommand(
 
 function done(prev: StageState, s: StageState, effects: StageEffect[], now: number, changed: boolean): StageResult {
   if (!changed) return { ok: true, state: prev, effects: [], changed: false };
+  // 规则 7：录音的人不在麦位上了（下麦、被请下、换下一位、离线、被移出、麦位变少）→ 录音结束
+  if (s.recording && !seatOf(s, s.recording.userId)) s.recording = null;
   s.revision = prev.revision + 1;
   s.updatedAt = now;
   return { ok: true, state: s, effects, changed: true };
@@ -552,5 +579,5 @@ export function sweep(state: StageState, now: number, online: ReadonlySet<string
 
 /** 房间里还有没有「正在进行」的东西——没有就可以从内存里回收。 */
 export function isIdle(s: StageState): boolean {
-  return s.seats.every(x => !x.userId) && s.queue.length === 0 && s.invites.length === 0 && !s.timer;
+  return s.seats.every(x => !x.userId) && s.queue.length === 0 && s.invites.length === 0 && !s.timer && !s.recording;
 }

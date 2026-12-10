@@ -96,6 +96,8 @@ export interface RoomVoice {
    */
   musicMode?: boolean;
   setMusicMode?: (on: boolean) => Promise<void>;
+  /** 第 2 期讲员自录：本机正在发布的麦克风音轨；没有就是 null（录音改为自己开麦克风）。 */
+  getMicTrack?: () => MediaStreamTrack | null;
   clearError: () => void;
 }
 
@@ -342,6 +344,7 @@ export function useRoomVoice(roomId: string, meId: string, meName: string, serve
     diagnostics,
     joinVoice, leaveVoice, toggleMic, setMic,
     musicMode, ...(musicSupported && state === 'connected' ? { setMusicMode } : {}),
+    getMicTrack: () => transport.current?.getMicTrack?.() ?? null,
     clearError: () => { setError(null); setErrorCode(null); },
   };
 }
