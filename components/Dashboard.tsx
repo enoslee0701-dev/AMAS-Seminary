@@ -8,7 +8,7 @@ import {
 import { ViewState, NewsItem, Course, TheologyCategory, AcademicLevel } from '../types';
 import { STOCK_PHOTOS } from '../services/stockPhotos';
 import { courseThumbnail } from '../services/imageFallback';
-import { readGrowthRole, archImg, ARCHETYPES_BASE } from '../services/growthArchetypes';
+import { readGrowthRole } from '../services/growthArchetypes';
 import { CATALOG_TOTAL } from '../services/catalog';
 import { describeFeed, emptyFeedText, type FeedStatus } from '../services/newsFeed';
 import { readLibraryCache } from '../services/libraryCatalogCache';
@@ -134,13 +134,6 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
   const [showAIChat, setShowAIChat] = useState(false);
   /* 首页那三条公告的来源提示 —— 与公告页同一份实现 */
   const newsNotice = describeFeed(newsStatus);
-  // 定制化神学板块右侧的角色卡自动轮播（每次前进一张，三张成扇形）
-  const [archIdx, setArchIdx] = useState(0);
-  useEffect(() => {
-    if (prefersReducedMotion()) return;
-    const t = setInterval(() => setArchIdx(i => (i + 1) % ARCHETYPES_BASE.length), 2600);
-    return () => clearInterval(t);
-  }, []);
   // Global app search overlay (opened from the navbar search button).
   const [showSearch, setShowSearch] = useState(false);
 
@@ -601,77 +594,6 @@ const Dashboard: React.FC<DashboardProps> = ({ onViewChange, onOpenCollegeItem, 
             })}
           </div>
         </div>
-      </section>
-
-      {/* === 定制化神学 · 12 项事奉倾向（替代原“免费试听”邀请卡） === */}
-      <section className="px-4" style={{ marginTop: 22 }}>
-        <SectionHeader title="定制化神学" action="了解更多" onAction={() => onViewChange(ViewState.CUSTOM_THEOLOGY)} />
-        <button
-          type="button"
-          onClick={() => onViewChange(ViewState.CUSTOM_THEOLOGY)}
-          className="keep-colors w-full text-left active:scale-[0.99] transition-transform"
-          style={{
-            display: 'block', position: 'relative', overflow: 'hidden',
-            padding: '16px 16px 15px', borderRadius: 16, color: 'rgb(var(--fg-white))',
-            background:
-              'radial-gradient(90% 120% at 12% 0%, rgb(var(--bg-gold-300) / .18) 0%, rgb(var(--bg-gold-300) / 0) 42%), linear-gradient(160deg, rgb(var(--bg-navy-950)) 0%, rgb(var(--bg-navy-950)) 100%)',
-            border: '1px solid rgb(var(--bd-gold-300) / .28)',
-            boxShadow: '0 12px 28px rgb(var(--c-navy-950) / .26), 0 2px 6px rgb(var(--c-navy-950) / .1)',
-          }}
-        >
-          {/* 右侧倾向卡：自动轮播的扇形（每 2.6s 前进一张，展示全部 12 项） */}
-          <div aria-hidden style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 152, height: 132, pointerEvents: 'none' }}>
-            {[0, 1, 2].map(slot => {
-              const a = ARCHETYPES_BASE[(archIdx + slot) % ARCHETYPES_BASE.length];
-              return (
-                <img
-                  key={a.key}
-                  src={archImg(a.key)}
-                  alt=""
-                  loading="lazy"
-                  className="animate-fade-in"
-                  style={{
-                    position: 'absolute', width: 74, borderRadius: 8,
-                    left: [0, 39, 78][slot], top: [16, 2, 16][slot],
-                    transform: `rotate(${[-10, 0, 10][slot]}deg)`, zIndex: slot === 1 ? 2 : 1,
-                    border: '1px solid rgb(var(--bd-gold-300) / .45)', boxShadow: '0 10px 22px rgba(0,0,0,.38)',
-                    transition: 'transform .5s ease',
-                  }}
-                />
-              );
-            })}
-          </div>
-
-          <div style={{ position: 'relative', zIndex: 3, paddingRight: 156, minHeight: 138, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-            <p style={{ margin: '0 0 6px', fontSize: 12, fontWeight: 800, letterSpacing: '2px', color: 'rgb(var(--fg-gold-300) / .9)' }}>
-              AMAS CHRISTIAN PROFILE
-            </p>
-            <h3
-              style={{
-                margin: 0, fontSize: 16, fontWeight: 900, lineHeight: 1.45, letterSpacing: '0.4px',
-                background: 'linear-gradient(180deg, rgb(var(--c-orange-200)) 10%, rgb(var(--c-gold-400)) 90%)',
-                WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent',
-              }}
-            >
-              认识你的事奉倾向<br />开启专属成长路径
-            </h3>
-            <p style={{ margin: '7px 0 0', fontSize: '12px', lineHeight: 1.7, color: 'rgb(var(--fg-indigo-50) / .82)', maxWidth: 200 }}>
-              看见你的优势组合，匹配适合的课程、服侍与装备方向
-            </p>
-            <div
-              className="inline-flex items-center justify-center"
-              style={{
-                marginTop: 12, alignSelf: 'flex-start', height: 32, paddingLeft: 16, paddingRight: 12, borderRadius: 16, gap: 4,
-                background: 'linear-gradient(180deg, rgb(var(--bg-gold-200)) 0%, rgb(var(--bg-gold-400)) 100%)', color: 'rgb(var(--fg-navy-800))',
-                fontSize: 12, fontWeight: 800, letterSpacing: '0.3px',
-                boxShadow: '0 6px 14px rgb(var(--c-gold-600) / .32), inset 0 1px 0 rgb(var(--c-white) / .55)',
-              }}
-            >
-              测试我的专属定位
-              <ChevronRight size={14} strokeWidth={2.6} />
-            </div>
-          </div>
-        </button>
       </section>
 
       {/* 精选免费公开课 */}
