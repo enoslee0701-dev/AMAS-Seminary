@@ -1,3 +1,5 @@
+import { createWordFilter, loadBlockedWords } from './wordFilter.js';
+
 /**
  * 语音房 2.0 · 公屏文字、回应、提问、本场禁言（V-06）。设计文档 §6.6、§6.8、§6.9。
  *
@@ -13,8 +15,9 @@
  *           **匿名提问对任何人（包括主持）都不给出提问人**
  *   禁言    主持对某人本场禁言：不能发文字、回应、提问（房主 / 同工不能被禁言，由路由层检查）
  *
- * 敏感词过滤：后端目前**没有**文字内容过滤（§6.6 原写「沿用现有 content-safety」不准确，那是图片与限流）。
- * 这里预留 `TextFilter` 插口，默认只拒绝控制字符；过滤词表由 Enos 决定（BLOCKED V-DEC4）。
+ * 敏感词过滤（V-DEC4，Enos 2026-12-10：自建词表，命中就拦下并告诉发送者）：
+ * `defaultTextFilter` 只拦控制字符；`contentTextFilter` 再加过滤词（live/wordFilter.ts、live/blockedWords.ts）。
+ * 正式的 liveStore 用后者；拦下时回 BLOCKED_TEXT，客户端把原因告诉发送者，输入框里的字留着方便改。
  */
 
 export const LIVE_LIMITS = {
@@ -103,6 +106,9 @@ export type TextFilter = (text: string) => boolean;
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F‪-‮⁦-⁩]/;
 export const defaultTextFilter: TextFilter = text => !CONTROL.test(text);
+const passesWords = createWordFilter(loadBlockedWords());
+/** 控制字符 + 过滤词。公屏、提问、大厅标题和公告都用它。 */
+export const contentTextFilter: TextFilter = text => defaultTextFilter(text) && passesWords(text);
 
 interface RoomLive {
   chat: ChatMessage[];
@@ -367,4 +373,4 @@ export class LiveStore {
   reset(): void { this.rooms.clear(); this.listeners.clear(); }
 }
 
-export const liveStore = new LiveStore();
+export const liveStore = new LiveStore(Date.now, contentTextFilter);

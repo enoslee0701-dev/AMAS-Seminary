@@ -1,4 +1,4 @@
-import { defaultTextFilter } from '../live/store.js';
+import { contentTextFilter, defaultTextFilter } from '../live/store.js';
 
 /**
  * 语音房 2.0 · 直播登记（大厅「正在进行」，V-12）。设计文档 §6.1、§7.5。
@@ -57,6 +57,7 @@ function cleanText(v: unknown, max: number, field: string, required: boolean): {
   if (!t) return required ? { ok: false, message: `${field}不能为空` } : { ok: true, value: null };
   if ([...t].length > max) return { ok: false, message: `${field}最多 ${max} 个字` };
   if (!defaultTextFilter(t)) return { ok: false, message: `${field}里有不能显示的字符` };
+  if (!contentTextFilter(t)) return { ok: false, message: `${field}里有不合适的词语，请修改` };
   return { ok: true, value: t };
 }
 
