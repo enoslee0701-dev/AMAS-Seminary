@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { LIVE_LIMITS, type QuestionView } from '../../../services/liveService';
 import type { RoomLive } from './useRoomLive';
 import type { StagePerson } from '../stage/StageGrid';
+import { useBlocked } from '../../../services/blockList';
 
 /**
  * 语音房 2.0 · 提问（V-06）。设计文档 §6.8。讲道 / 课堂答疑 / 宣教分享用。
@@ -9,6 +10,7 @@ import type { StagePerson } from '../stage/StageGrid';
  *   写问题（≤ 140 字，可匿名）→ 别人点「我也想问」→ 主持按票数看 → 标「已回答」或请提问人上麦。
  *   匿名的问题对任何人（包括主持）都不显示是谁问的，所以也没有「请上麦」。
  *   本场结束即清空，不存档。
+ *   第 2 期：我屏蔽的人署名提的问题不显示（匿名的认不出是谁，照常显示）。
  */
 
 interface Props {
@@ -27,7 +29,9 @@ const QuestionsPanel: React.FC<Props> = ({ live, isManager, people, showToast, o
   const [text, setText] = useState('');
   const [anonymous, setAnonymous] = useState(false);
   const [sending, setSending] = useState(false);
+  const blocked = useBlocked();
   if (live.status !== 'ready') return null;
+  const questions = live.questions.filter(q => q.mine || !q.userId || !blocked.has(q.userId));
 
   const len = [...text].length;
   const over = len > LIVE_LIMITS.questionMaxChars;
@@ -49,7 +53,7 @@ const QuestionsPanel: React.FC<Props> = ({ live, isManager, people, showToast, o
   return (
     <section aria-label="提问" className={`rounded-2xl p-3 ${dark ? 'bg-white/5' : 'bg-white border border-slate-200'}`}>
       <div className="flex items-baseline justify-between mb-2">
-        <h3 className="text-sm font-bold">提问（{live.questions.filter(q => !q.answered).length}）</h3>
+        <h3 className="text-sm font-bold">提问（{questions.filter(q => !q.answered).length}）</h3>
         <span className={`text-xs ${sub}`}>本场结束即清空</span>
       </div>
 
@@ -59,9 +63,9 @@ const QuestionsPanel: React.FC<Props> = ({ live, isManager, people, showToast, o
           <button type="button" className={small} onClick={onOpenHands}>开放举手</button>
         </div>
       )}
-      {live.questions.length === 0 ? <p className={`text-sm ${sub} py-1`}>还没有问题。</p> : (
+      {questions.length === 0 ? <p className={`text-sm ${sub} py-1`}>还没有问题。</p> : (
         <ul className="space-y-3">
-          {live.questions.map(q => (
+          {questions.map(q => (
             <li key={q.id} className={q.answered ? 'opacity-60' : ''}>
               <p className="text-sm leading-relaxed break-words"><bdi dir="auto">{q.text}</bdi></p>
               <p className={`text-xs mt-1 ${sub}`}>

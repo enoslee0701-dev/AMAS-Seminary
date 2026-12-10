@@ -22,6 +22,7 @@ import { PT, prayerCard } from './prayerTheme';
 import { usePrayerSession } from './usePrayerSession';
 import { usePrayerRoomRealtime } from './usePrayerRoomRealtime';
 import { useRoomVoice, type RoomVoice } from './useRoomVoice';
+import { useBlocked } from '../../services/blockList';
 import { useRoomStage } from './stage/useRoomStage';
 import { useRoomLive } from './live/useRoomLive';
 import ChatPanel from './live/ChatPanel';
@@ -571,8 +572,9 @@ const PrayerRoomPanel: React.FC<Props> = ({
   const [stageManage, setStageManage] = useState(false);
   /** V-06 公屏与回应（「🙏 代祷中」「阿们」）：join 成功后启用，只在服务器内存里。 */
   const live = useRoomLive(roomId, backend && joinedOk, { meId, realtimeHealthy: rtHealthy });
-  /** 不在麦位上就不许开麦（服务器也只给台上的人发布权限）。 */
-  const voice = useRoomVoice(roomId, meId, meName, serverVoice, stage.view?.me.canPublish);
+  const blocked = useBlocked();
+  /** 不在麦位上就不许开麦；我屏蔽的人在本机静音（第 2 期）。 */
+  const voice = useRoomVoice(roomId, meId, meName, serverVoice, stage.view?.me.canPublish, blocked);
   voiceRef.current = voice;
   // §4 诊断面板只在 ?voiceDebug=1 且（开发构建 或 显式 VITE_ALLOW_VOICE_DEBUG=1）时可用
   const [showDiag, setShowDiag] = useState(voiceDebugEnabled());
@@ -913,7 +915,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
         )}
         {live.status !== 'off' && (
           <div className="mb-4">
-            <ChatPanel live={live} meId={meId} isManager={Boolean(stage.view?.me.isManager)} people={stagePeople}
+            <ChatPanel roomId={roomId} live={live} meId={meId} isManager={Boolean(stage.view?.me.isManager)} people={stagePeople}
               showToast={showToast} dark={false} />
           </div>
         )}

@@ -173,11 +173,19 @@ describe('公屏', () => {
     expect(text()).toContain('不存档');
   });
 
-  it('听众：只有自己的那条能点开（删除）；别人的不能点', async () => {
+  // 第 2 期（Enos 2026-12-10）改规格：别人的发言也能点开，但听众只有「举报 / 屏蔽」，没有删除、禁言。
+  it('听众：自己的那条能删；别人的点开只有举报和屏蔽，不能删、不能禁言', async () => {
     const live = fakeLive({ chat: [msg('1', 'a', '别人的'), msg('2', ME, '我的')] });
     await render(<ChatPanel live={live} meId={ME} isManager={false} people={people} showToast={() => {}} />);
     expect(btn('我：我的（点开操作）')).toBeTruthy();
-    expect([...document.querySelectorAll('button')].some(b => (b.getAttribute('aria-label') || '').includes('别人的'))).toBe(false);
+    await click(btn('弟兄姊妹：别人的（点开操作）'));
+    expect(btn('删除这条')).toBeFalsy();
+    expect(btn('本场禁言')).toBeFalsy();
+    expect(btn('屏蔽此人')).toBeTruthy();
+    document.body.querySelector<HTMLButtonElement>('[aria-label="关闭"]')?.click();
+    await act(async () => { root!.unmount(); });
+    root = null;
+    await render(<ChatPanel live={live} meId={ME} isManager={false} people={people} showToast={() => {}} />);
     await click(btn('我：我的（点开操作）'));
     expect(btn('本场禁言')).toBeFalsy();
     await click(btn('删除这条'));

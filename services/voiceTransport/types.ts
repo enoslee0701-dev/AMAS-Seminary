@@ -90,6 +90,12 @@ export interface VoiceTransport {
   isMusicMode?(): boolean;
 
   /**
+   * 语音房第 2 期「屏蔽」：在本机把这些人的声音静音（不影响别人，也不通知对方）。
+   * 只有能播放远端声音的 transport（LiveKit）提供。
+   */
+  setSilenced?(userIds: readonly string[]): void;
+
+  /**
    * Subscribe to transport events. Returns an unsubscribe function. Multiple
    * subscribers are supported; each receives an independent copy of events.
    */

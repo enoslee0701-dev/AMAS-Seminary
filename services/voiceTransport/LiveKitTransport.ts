@@ -108,6 +108,8 @@ export class LiveKitTransport implements VoiceTransport {
   private lastSpeaking = new Map<string, boolean>();
   /** 远端音轨挂出来的 <audio> 元素。**不挂就听不到**——livekit-client 不会自己播放远端音频。 */
   private audioEls = new Map<string, HTMLMediaElement[]>();
+  /** 我屏蔽的人：他们的 <audio> 在本机静音（第 2 期）。 */
+  private silenced = new Set<string>();
 
   /** @param opts.baseUrl 只给测试用：不经环境变量指定后端地址。 */
   constructor(private readonly opts: { baseUrl?: string } = {}) {}
@@ -148,10 +150,13 @@ export class LiveKitTransport implements VoiceTransport {
       this.emit('onDisconnected');
     });
     // V-05：远端音频必须挂到 <audio> 上才会出声。原来没有这一步——真机上「连上了但一片安静」。
-    room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+    room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack, _pub?: unknown, participant?: { identity?: string }) => {
       if (track.kind !== 'audio') return;
       const el = track.attach();
       el.setAttribute('data-amas-voice', '');
+      const who = participant?.identity ?? '';
+      el.setAttribute('data-amas-peer', who);
+      el.muted = this.silenced.has(who);
       el.style.display = 'none';
       document.body.appendChild(el);
       const key = track.sid ?? '';
@@ -180,6 +185,13 @@ export class LiveKitTransport implements VoiceTransport {
     }
     this.emit('onConnected');
     this.emitSnapshot();
+  }
+
+  setSilenced(userIds: readonly string[]): void {
+    this.silenced = new Set(userIds);
+    for (const els of this.audioEls.values()) {
+      for (const el of els) el.muted = this.silenced.has(el.getAttribute('data-amas-peer') ?? '');
+    }
   }
 
   async leave(): Promise<void> {

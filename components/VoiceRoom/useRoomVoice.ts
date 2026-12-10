@@ -112,7 +112,11 @@ const ACCEPTANCE_RUN_ID = (globalThis.crypto?.randomUUID?.()
  *   这里同步执行：不在台上就不许开麦，**一旦下麦（或被请下麦）立即关掉本机麦克风**。
  *   undefined = 调用方还没接台上状态，按旧行为处理（只看连接状态）。
  */
-export function useRoomVoice(roomId: string, meId: string, meName: string, serverAvailable?: boolean, canPublish?: boolean): RoomVoice {
+/**
+ * @param silenced 第 2 期「屏蔽」：我屏蔽的人，在本机听不到他们的声音（只有 LiveKit 支持）。
+ */
+export function useRoomVoice(roomId: string, meId: string, meName: string, serverAvailable?: boolean, canPublish?: boolean,
+  silenced?: ReadonlySet<string>): RoomVoice {
   const available = isVoiceEnabled() && serverAvailable !== false;
   const [state, setState] = useState<VoiceState>(available ? 'idle' : 'disabled');
   const [peers, setPeers] = useState<VoicePeer[]>([]);
@@ -303,6 +307,13 @@ export function useRoomVoice(roomId: string, meId: string, meName: string, serve
   useEffect(() => {
     return () => { void teardown(); };
   }, [roomId, teardown]);
+
+  // 屏蔽名单变了、或刚连上：告诉 transport 哪些人的声音在本机静音
+  const silencedKey = silenced ? [...silenced].sort().join(',') : '';
+  useEffect(() => {
+    if (state !== 'connected') return;
+    transport.current?.setSilenced?.(silencedKey ? silencedKey.split(',') : []);
+  }, [state, silencedKey]);
 
   const diagnostics: VoiceDiagnostics = {
     resolvedTransport: resolveTransportKind(),

@@ -5,12 +5,14 @@ import type { RoomStage } from './useRoomStage';
 import type { RoomVoice } from '../useRoomVoice';
 import type { StagePerson } from './StageGrid';
 import { leaveSeat, runStage } from './stageActions';
+import PersonSafetyActions from '../safety/PersonSafetyActions';
 
 /**
  * 点某个麦位后的操作（V-05）。
  *   主持 + 别人的麦位：闭麦（只能闭不能开）· 请下麦 · 移出本场（二次确认）
  *   主持 + 空麦位：坐到这里 · 锁住 / 解锁
  *   自己的麦位：下麦
+ *   别人的麦位（任何人）：举报… · 屏蔽此人；主持另有 拉黑…（第 2 期）
  * 听众点空位（自由麦）直接上麦，不弹这个面板——见 StageSection。
  */
 
@@ -110,6 +112,10 @@ const SeatSheet: React.FC<Props> = ({ seat, stage, voice, people, showToast, onC
         )}
         {!mine && !me.isManager && seat.userId && (
           <p className="text-sm opacity-80">{who}正在台上。</p>
+        )}
+        {!mine && seat.userId && who && (
+          <PersonSafetyActions roomId={stage.view?.stage.roomId} person={{ userId: seat.userId, name: who }} kind="voice"
+            isManager={me.isManager} showToast={showToast} onDone={onClose} dark={dark} />
         )}
       </div>
     </Dialog>

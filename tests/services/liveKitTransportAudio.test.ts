@@ -161,3 +161,23 @@ describe('V-09 音乐模式（敬拜领唱）', () => {
     expect(lp.setMicrophoneEnabled.mock.calls.at(-1)).toEqual([false]);
   });
 });
+
+describe('第 2 期 · 屏蔽的人在本机静音', () => {
+  it('★ 屏蔽名单里的人：音轨挂上就静音；改名单立刻生效；不影响别人', async () => {
+    const t = new LiveKitTransport({ baseUrl: 'http://api.test' });
+    await t.join('r1', 'me', 'me');
+    const room = lk.rooms[0] as FakeRoomT;
+    t.setSilenced(['bad']);
+    room.fire('trackSubscribed', fakeTrack('TR_bad'), {}, { identity: 'bad' });
+    room.fire('trackSubscribed', fakeTrack('TR_ok'), {}, { identity: 'ok' });
+    const el = (who: string) => document.querySelector<HTMLAudioElement>(`audio[data-amas-peer="${who}"]`)!;
+    expect(el('bad').muted).toBe(true);
+    expect(el('ok').muted).toBe(false);
+    t.setSilenced(['ok']);
+    expect(el('bad').muted).toBe(false);
+    expect(el('ok').muted).toBe(true);
+    t.setSilenced([]);
+    expect(el('ok').muted).toBe(false);
+    await t.leave();
+  });
+});

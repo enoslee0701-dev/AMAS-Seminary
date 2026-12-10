@@ -4,6 +4,8 @@ import Dialog from '../../ui/Dialog';
 import { LIVE_LIMITS, type ChatMessage } from '../../../services/liveService';
 import type { RoomLive } from './useRoomLive';
 import type { StagePerson } from '../stage/StageGrid';
+import PersonSafetyActions from '../safety/PersonSafetyActions';
+import { useBlocked } from '../../../services/blockList';
 
 /**
  * 语音房 2.0 · 公屏文字（V-06）。设计文档 §6.6。
@@ -11,9 +13,12 @@ import type { StagePerson } from '../stage/StageGrid';
  *   ≤ 200 字；每人 3 秒 1 条（服务器限）；只在服务器内存里，本场结束就没了——界面上如实写出来。
  *   点一条：自己的可以删；主持可以删任何一条、对发的人本场禁言 / 解除禁言（房主 / 同工不能被禁言，服务器会拒绝）。
  *   名字：发送时服务器从在线名单取的；没有就从在线名单找；都没有写「弟兄姊妹」。
+ *   第 2 期：别人的发言也能点开——举报、屏蔽（任何人），拉黑（主持）。我屏蔽的人的发言不显示，只写隐藏了几条。
  */
 
 interface Props {
+  /** 举报 / 拉黑要用；没有时只能屏蔽。 */
+  roomId?: string;
   live: RoomLive;
   meId: string;
   isManager: boolean;
@@ -22,11 +27,12 @@ interface Props {
   dark?: boolean;
 }
 
-const ChatPanel: React.FC<Props> = ({ live, meId, isManager, people, showToast, dark = true }) => {
+const ChatPanel: React.FC<Props> = ({ roomId, live, meId, isManager, people, showToast, dark = true }) => {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [picked, setPicked] = useState<ChatMessage | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
+  const blocked = useBlocked();
 
   // 新消息到达：滚到底
   useEffect(() => {
@@ -56,7 +62,10 @@ const ChatPanel: React.FC<Props> = ({ live, meId, isManager, people, showToast, 
     else setText('');
   };
 
+  const shown = live.chat.filter(m => m.userId === meId || !blocked.has(m.userId));
+  const hiddenCount = live.chat.length - shown.length;
   const pickedBanned = picked ? live.bannedList.includes(picked.userId) : false;
+  const pickedMine = picked?.userId === meId;
   const sheetBtn = `w-full min-h-[48px] rounded-2xl text-base font-bold ${dark ? 'bg-white/10 text-white' : 'bg-slate-100 text-slate-900'}`;
 
   return (
@@ -65,12 +74,11 @@ const ChatPanel: React.FC<Props> = ({ live, meId, isManager, people, showToast, 
         <h3 className="text-sm font-bold">公屏</h3>
         <span className={`text-xs ${sub}`}>只保留本场最近 100 条，不存档</span>
       </div>
-      {live.chat.length === 0 ? (
+      {shown.length === 0 ? (
         <p className={`text-sm ${sub} py-2`}>还没有人说话。</p>
       ) : (
         <ol ref={listRef} className="max-h-64 overflow-y-auto space-y-1.5" aria-live="polite">
-          {live.chat.map(m => {
-            const canAct = m.userId === meId || isManager;
+          {shown.map(m => {
             const body = (
               <>
                 <span className={`font-bold mr-1.5 ${dark ? 'text-blue-200' : 'text-blue-700'}`}><bdi dir="auto">{nameOf(m)}</bdi></span>
@@ -79,16 +87,18 @@ const ChatPanel: React.FC<Props> = ({ live, meId, isManager, people, showToast, 
             );
             return (
               <li key={m.id} className="text-sm leading-relaxed">
-                {canAct ? (
-                  <button type="button" className="w-full text-left rounded-lg px-1 -mx-1 active:bg-white/10"
-                    aria-label={`${nameOf(m)}：${m.text}（点开操作）`} onClick={() => setPicked(m)}>
-                    {body}
-                  </button>
-                ) : body}
+                <button type="button" className="w-full text-left rounded-lg px-1 -mx-1 active:bg-white/10"
+                  aria-label={`${nameOf(m)}：${m.text}（点开操作）`} onClick={() => setPicked(m)}>
+                  {body}
+                </button>
               </li>
             );
           })}
         </ol>
+      )}
+
+      {hiddenCount > 0 && (
+        <p className={`text-xs mt-1 ${sub}`}>已隐藏 {hiddenCount} 条你屏蔽的人的发言</p>
       )}
 
       {live.banned ? (
@@ -113,17 +123,23 @@ const ChatPanel: React.FC<Props> = ({ live, meId, isManager, people, showToast, 
         <Dialog title={`${nameOf(picked)}的发言`} onClose={() => setPicked(null)} placement="sheet" tone={dark ? 'dark' : 'light'}>
           <div className="flex flex-col gap-3">
             <p className="text-sm opacity-80 break-words"><bdi dir="auto">{picked.text}</bdi></p>
-            <button type="button" className={sheetBtn} onClick={async () => {
-              const r = await live.deleteChat(picked.id);
-              if (r.ok === false) showToast(r.message);
-              setPicked(null);
-            }}>删除这条</button>
-            {isManager && picked.userId !== meId && (
+            {(pickedMine || isManager) && (
+              <button type="button" className={sheetBtn} onClick={async () => {
+                const r = await live.deleteChat(picked.id);
+                if (r.ok === false) showToast(r.message);
+                setPicked(null);
+              }}>删除这条</button>
+            )}
+            {isManager && !pickedMine && (
               <button type="button" className={sheetBtn} onClick={async () => {
                 const r = await live.setBan(picked.userId, !pickedBanned);
                 showToast(r.ok === false ? r.message : pickedBanned ? '已解除禁言' : '已禁言，本场内不能再发文字和回应');
                 setPicked(null);
               }}>{pickedBanned ? '解除禁言' : '本场禁言'}</button>
+            )}
+            {!pickedMine && (
+              <PersonSafetyActions roomId={roomId} person={{ userId: picked.userId, name: nameOf(picked) }} kind="chat"
+                isManager={isManager} showToast={showToast} onDone={() => setPicked(null)} dark={dark} />
             )}
           </div>
         </Dialog>

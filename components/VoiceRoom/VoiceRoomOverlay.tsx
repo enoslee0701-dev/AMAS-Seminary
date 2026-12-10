@@ -10,6 +10,7 @@ import RoomMembers from './RoomMembers';
 import SharedReadingBar from './SharedReadingBar';
 import { useRoomPresence } from './useRoomPresence';
 import { useRoomVoice, type RoomVoice } from './useRoomVoice';
+import { useBlocked } from '../../services/blockList';
 import { usePrayerRoomRealtime } from './usePrayerRoomRealtime';
 import { useRoomStage } from './stage/useRoomStage';
 import { useRoomLive, type RoomLive } from './live/useRoomLive';
@@ -323,9 +324,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
 
     /* 语音与祷告室用同一个 hook：没配语音服务就完全不出现入口，
        点「加入语音」才申请麦克风，进来先静音。祷告室由面板自己管，这里关掉。
-       V-05：不在麦位上就不许开麦（服务器也只给台上的人发布权限）。 */
+       V-05：不在麦位上就不许开麦（服务器也只给台上的人发布权限）。第 2 期：我屏蔽的人在本机静音。 */
+    const blocked = useBlocked();
     const voice = useRoomVoice(activeVoiceRoom.id, meId, meName, isPrayerRoom ? false : presence.voiceAvailable,
-      stage.view?.me.canPublish);
+      stage.view?.me.canPublish, blocked);
     voiceRef.current = voice;
     useEffect(() => {
       if (!voice.error) return;
@@ -1011,7 +1013,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                     ? () => { void runStage(stage, { type: 'set_config', micMode: 'request' }, showToast, { withRevision: true }); }
                     : undefined} />
               )}
-              <ChatPanel live={live} meId={meId} isManager={isStageManager} people={people} showToast={showToast} />
+              <ChatPanel roomId={activeVoiceRoom.id} live={live} meId={meId} isManager={isStageManager} people={people} showToast={showToast} />
             </div>
 
             {/* V-05：有台上状态时，底栏由台上身份决定（举手 / 上麦 / 开关麦 / 下麦 / 管理 / 加入语音）。
