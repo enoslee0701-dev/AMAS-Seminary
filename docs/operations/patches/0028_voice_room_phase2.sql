@@ -12,7 +12,7 @@
 --
 -- 后端用到的：
 --   app_room_reports / app_room_bans  → backend/src/staging/roomSafetyStore.ts（已写，表没建时接口回 503 NOT_READY）
---   app_room_profiles / app_room_schedules → 后续任务（房间资料持久化、预约）
+--   app_room_profiles / app_room_schedules → P2-09 / P2-07 已接上（房间资料持久化、预约）
 --
 -- ⚠ 需审查的一节：最后的「访问控制」。
 --   四张表只给后端（service_role）读写，App 不直连。所以开 RLS、不建任何 policy，并收回 anon / authenticated 的表权限。
@@ -25,9 +25,11 @@ begin;
 create table if not exists public.app_room_profiles (
   room_id      text primary key references public.app_rooms(id) on delete cascade,
   theme        text not null,
-  format       text not null,
+  -- 2026-12-10 P2-09 改：形式可以不选（与大厅登记一致），故允许 null；补 listed（主持选的「在大厅显示」）
+  format       text,
   title        text not null check (char_length(title) between 1 and 40),
   announcement text check (announcement is null or char_length(announcement) <= 200),
+  listed       boolean not null default true,
   safety_mode  boolean not null default false,
   updated_by   uuid not null references public.profiles(id) on delete cascade,
   updated_at   timestamptz not null default now()

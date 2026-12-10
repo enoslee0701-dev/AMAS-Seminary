@@ -88,3 +88,26 @@ export const publishRoomProfile = (roomId: string, profile: RoomProfile) =>
 
 export const unpublishRoomProfile = (roomId: string) =>
   call<true>(`/api/rooms/${enc(roomId)}/live/profile`, () => true, { method: 'DELETE' });
+
+/** 第 2 期：主持现在的资料（本场登记的优先，没有就用服务器存下来的）。没有 → profile: null。只有成员能读。 */
+export interface HostRoomProfile extends RoomProfile {
+  updatedAt: number;
+  source: 'live' | 'saved';
+}
+
+export const fetchRoomProfile = (roomId: string) =>
+  call<{ profile: HostRoomProfile | null }>(`/api/rooms/${enc(roomId)}/profile`, b => {
+    if (!b || typeof b !== 'object' || !('profile' in b)) return null;
+    const x = b as { profile: unknown; source?: unknown };
+    if (x.profile === null) return { profile: null };
+    const p = x.profile as Partial<RoomProfile> & { updatedAt?: unknown };
+    if (!p || typeof p.title !== 'string' || typeof p.theme !== 'string') return null;
+    return {
+      profile: {
+        theme: p.theme, format: typeof p.format === 'string' ? p.format : null, title: p.title,
+        notice: typeof p.notice === 'string' ? p.notice : null, listed: p.listed === true,
+        updatedAt: typeof p.updatedAt === 'number' ? p.updatedAt : 0,
+        source: x.source === 'live' ? 'live' : 'saved',
+      },
+    };
+  });

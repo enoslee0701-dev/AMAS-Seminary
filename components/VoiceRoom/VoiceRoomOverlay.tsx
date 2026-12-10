@@ -50,6 +50,7 @@ import {
 } from '../../services/personalReadingPosition';
 import { registerRoom, isBackendConfigured } from '../../services/roomService';
 import { publishRoomProfile } from '../../services/liveDirectoryService';
+import { useHostProfile } from './useHostProfile';
 import { matchFormat, openingConfig } from './themes/catalog';
 import ThemePanels from './themes/ThemePanels';
 import { loadScripture } from '../../services/scriptureService';
@@ -256,6 +257,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
     const presence = useRoomPresence(activeVoiceRoom.id, authUser?.id, !isPrayerRoom, activeVoiceRoom.password);
     /* V-DEC5：房主进宣教分享房向服务器声明安全模式（化名只在这样的房间收）；切走时关掉。 */
     useDeclareSafety(activeVoiceRoom.id, isHost && isBackendConfigured(), safety);
+    /* 第 2 期：成员看主持现在的标题和公告（手里的卡片可能是旧的）；读不到就用手里的。 */
+    const hostProfile = useHostProfile(activeVoiceRoom.id, !isHost && isBackendConfigured() && presence.status === 'ready');
+    const roomTitle = hostProfile?.title ?? activeVoiceRoom.label;
+    const roomNotice = hostProfile ? hostProfile.notice : activeVoiceRoom.notice;
 
     /**
      * 语音房 2.0（V-05）：台上（麦位 / 举手 / 邀请 / 计时）。服务器是唯一真相源。
@@ -845,11 +850,11 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                     <button
                         type="button"
                         onClick={() => { if (!isDraggingPill.current) setIsRoomMinimized(false); }}
-                        aria-label={`回到${activeVoiceRoom.label}`}
+                        aria-label={`回到${roomTitle}`}
                         className="flex items-center gap-2 pl-4 pr-2 min-h-[44px]"
                     >
                         {React.createElement(THEME_CONFIGS[currentType].icon, { size: 16, className: 'shrink-0' })}
-                        <span className="text-xs font-bold max-w-[96px] truncate">{activeVoiceRoom.label}</span>
+                        <span className="text-xs font-bold max-w-[96px] truncate">{roomTitle}</span>
                     </button>
                     <button
                         type="button"
@@ -892,7 +897,7 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                   <Minimize2 size={20} className="text-white/80" aria-hidden="true" />
                 </button>
                 <h2 className="flex-1 min-w-0 text-center text-base font-bold truncate">
-                  {activeVoiceRoom.label}
+                  <bdi dir="auto">{roomTitle}</bdi>
                   {formatNow && <span className="font-normal text-white/70"> · {formatNow.label}</span>}
                   {(activeVoiceRoom.password || activeVoiceRoom.locked) && <Lock size={12} className="inline ml-1.5 text-white/60" aria-label="有密码" />}
                 </h2>
@@ -911,10 +916,10 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                     onClick={() => { void voice.leaveVoice(); setActiveVoiceRoom(null); }}>回到大厅</button>
                 </div>
               )}
-              {/* V-12 开房时填的公告 */}
-              {activeVoiceRoom.notice && (
+              {/* V-12 开房时填的公告（第 2 期：成员看主持现在的） */}
+              {roomNotice && (
                 <p className="rounded-2xl bg-white/5 px-4 py-3 text-sm text-white/85">
-                  <span className="font-bold">公告：</span><bdi dir="auto">{activeVoiceRoom.notice}</bdi>
+                  <span className="font-bold">公告：</span><bdi dir="auto">{roomNotice}</bdi>
                 </p>
               )}
               {/* P1-1 真实在线成员。每一项都对应后端 room_presence 的一行记录。 */}
