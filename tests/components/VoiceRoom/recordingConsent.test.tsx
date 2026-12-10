@@ -33,11 +33,11 @@ afterEach(() => {
   host?.remove(); root = null; host = null; document.body.innerHTML = '';
 });
 
-const view = (over: { allowed?: boolean; recording?: { userId: string; since: number } | null; invite?: boolean; isManager?: boolean } = {}): StageView => ({
+const view = (over: { allowed?: boolean; enabled?: boolean; recording?: { userId: string; since: number } | null; invite?: boolean; isManager?: boolean } = {}): StageView => ({
   stage: {
     roomId: 'r1', revision: 3, config: { micMode: 'invite', seatCount: 4, speakSeconds: null },
     seats: [{ index: 0, userId: null, locked: false, muted: true }], queue: [], invites: [], timer: null,
-    recording: over.recording ?? null, recordingAllowed: over.allowed ?? false, serverNow: 0,
+    recording: over.recording ?? null, recordingAllowed: over.allowed ?? false, recordingEnabled: over.enabled ?? true, serverNow: 0,
   },
   me: {
     userId: 'me', isManager: over.isManager ?? true, seat: null, muted: true, queuePosition: null,
@@ -69,6 +69,11 @@ describe('主持开关', () => {
 
     act(() => root!.unmount()); root = null;
     await render(<HostStageSheet stage={stageOf(view())} people={new Map()} online={[]} showToast={() => {}} onClose={() => {}} theme="fellowship" />);
+    expect(btn('允许讲员录自己的讲道')).toBeUndefined();
+  });
+
+  it('★ 服务器没开通讲员自录（默认）→ 讲道室也没有这个开关', async () => {
+    await render(<HostStageSheet stage={stageOf(view({ enabled: false }))} people={new Map()} online={[]} showToast={() => {}} onClose={() => {}} theme="preaching" />);
     expect(btn('允许讲员录自己的讲道')).toBeUndefined();
   });
 });

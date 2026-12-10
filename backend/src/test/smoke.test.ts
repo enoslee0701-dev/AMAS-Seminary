@@ -2131,6 +2131,20 @@ test('V-03 Stage：非成员 403；成员拿到默认台上状态，身份是 Su
   assert.equal(hv.me.isManager, true, '自建房的房主是主持');
 });
 
+test('P2-11 讲员自录默认关闭：服务器没开通 → 主持开关、开始录都 403 RECORDING_OFF，视图 recordingEnabled=false', async () => {
+  const host = await p5User('stg-rec-h');
+  const roomId = await p5Room('stg-rec', host, []);
+  const v = (await request('GET', `/api/rooms/${roomId}/stage`, undefined, bearer(host))).json<{ stage: { recordingEnabled?: boolean } }>();
+  assert.equal(v.stage.recordingEnabled, false);
+  const allow = await stageCmd(roomId, host, { type: 'allow_recording', on: true });
+  assert.equal(allow.status, 403);
+  assert.equal(allow.json<{ error: string }>().error, 'RECORDING_OFF');
+  await stageCmd(roomId, host, { type: 'take_seat', seat: 0 });
+  const start = await stageCmd(roomId, host, { type: 'start_recording' });
+  assert.equal(start.status, 403);
+  assert.equal(start.json<{ error: string }>().error, 'RECORDING_OFF');
+});
+
 test('V-03 Stage：举手 → 房主同意 → 本人接受 → 上麦；听众发主持命令 403', async () => {
   const host = await p5User('stg-h2');
   const a = await p5User('stg-a2');

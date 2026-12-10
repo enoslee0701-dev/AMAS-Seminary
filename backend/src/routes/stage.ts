@@ -12,6 +12,7 @@ import { stageStore } from '../stage/store.js';
 import { createLiveKitEffectSink, liveKitRoomApiFromConfig } from '../stage/livekitSync.js';
 import { aliasStore } from '../rooms/aliases.js';
 import { liveDirectory } from '../directory/store.js';
+import { selfRecordingEnabled } from '../stage/recordingFlag.js';
 
 /** 房主声明了安全模式，或本场登记的主题是宣教分享 → 不许录音。 */
 function recordingBlocked(roomId: string): boolean {
@@ -57,6 +58,8 @@ export function stageView(s: StageState, me: string, isManager: boolean, now: nu
       timer: s.timer,
       recording: s.recording ?? null,
       recordingAllowed: Boolean(s.recordingAllowed),
+      /** 这台服务器开通了讲员自录没有（默认没有）；没开通时前端不出现入口与开关。 */
+      recordingEnabled: selfRecordingEnabled(),
       serverNow: now,
     },
     me: {
@@ -185,6 +188,10 @@ export function registerStageRoutes(app: Express): void {
       }
     }
 
+    // 讲员自录默认关闭（等 Enos 决定）
+    if ((cmd.type === 'start_recording' || cmd.type === 'allow_recording') && !selfRecordingEnabled()) {
+      return res.status(403).json({ error: 'RECORDING_OFF', message: '讲员自录还没有开通' });
+    }
     // 讲员自录：安全模式的房间（宣教分享）一律不许录（§5.9「讲员自录也关闭」）
     if (cmd.type === 'start_recording' && recordingBlocked(roomId)) {
       return res.status(403).json({ error: 'RECORDING_OFF', message: '这个房间开着安全模式，不能录音' });

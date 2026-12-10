@@ -30,6 +30,8 @@ export interface StageSnapshot {
   recording?: { userId: string; since: number } | null;
   /** 主持是否允许台上的人录自己的讲道（§8 录音必须主持开启）。 */
   recordingAllowed?: boolean;
+  /** 服务器开通了讲员自录没有（默认没有，等 Enos 决定）；没开通时不出现入口与开关。 */
+  recordingEnabled?: boolean;
   serverNow: number;
 }
 

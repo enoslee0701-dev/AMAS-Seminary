@@ -43,11 +43,11 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-const view = (over: { seat?: number | null; recording?: { userId: string; since: number } | null; isManager?: boolean; me?: string; allowed?: boolean } = {}): StageView => ({
+const view = (over: { seat?: number | null; recording?: { userId: string; since: number } | null; isManager?: boolean; me?: string; allowed?: boolean; enabled?: boolean } = {}): StageView => ({
   stage: {
     roomId: 'r1', revision: 1, config: { micMode: 'invite', seatCount: 4, speakSeconds: null },
     seats: [], queue: [], invites: [], timer: null, recording: over.recording ?? null,
-    recordingAllowed: over.allowed ?? true, serverNow: 0,
+    recordingAllowed: over.allowed ?? true, recordingEnabled: over.enabled ?? true, serverNow: 0,
   },
   me: {
     userId: over.me ?? 'me', isManager: over.isManager ?? false, seat: over.seat === undefined ? 1 : over.seat,
@@ -81,6 +81,11 @@ describe('入口', () => {
     await render(<SelfRecording {...base} safety stage={stageOf(view())} showToast={toast} />);
     expect(btn('录我自己的讲道')).toBeUndefined();
     await render(<SelfRecording {...base} canSave={() => false} stage={stageOf(view())} showToast={toast} />);
+    expect(btn('录我自己的讲道')).toBeUndefined();
+  });
+
+  it('★ 服务器没开通讲员自录（默认，12-10 决定「不用做」）→ 谁都没有入口', async () => {
+    await render(<SelfRecording {...base} stage={stageOf(view({ enabled: false, isManager: true }))} showToast={() => {}} />);
     expect(btn('录我自己的讲道')).toBeUndefined();
   });
 

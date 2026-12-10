@@ -188,7 +188,7 @@ const HostStageSheet: React.FC<Props> = ({ stage, people, online, showToast, onC
           {s.timer && <button type="button" className={small} onClick={() => run({ type: 'stop_timer' })}>停止计时</button>}
         </div>
 
-        {theme === 'preaching' && (
+        {theme === 'preaching' && s.recordingEnabled === true && (
           <>
             <p className={sub}>录音</p>
             <button type="button" aria-pressed={s.recordingAllowed === true} className={chip(s.recordingAllowed === true)}

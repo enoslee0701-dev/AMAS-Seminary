@@ -6,7 +6,8 @@
  *   只有坐在麦位上的人能开始；同时只有一个人；本人或主持能结束；
  *   录音的人下麦（自己下、被请下、下一位、离线、被移出、麦位变少）→ 自动结束。
  * 接口：
- *   全房都看得到 recording（谁在录）；宣教分享 / 房主声明了安全模式的房间 → 不许录。
+ *   默认关闭（12-10 决定记录「讲员自录不用做」）：服务器没设 VOICE_SELF_RECORDING=on → 开始录 / 开关都回 403，视图 recordingEnabled=false；
+ *   开通后：全房都看得到 recording（谁在录）；宣教分享 / 房主声明了安全模式的房间 → 不许录。
  */
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -149,6 +150,7 @@ before(async () => {
       ...process.env, PORT: String(port), APP_SECRET: 'stage-recording-secret', GEMINI_API_KEY: 'dummy',
       LIVEKIT_URL: '', LIVEKIT_API_KEY: '', LIVEKIT_API_SECRET: '', AGORA_APP_ID: '', AGORA_APP_CERTIFICATE: '',
       CORS_ORIGINS: '*', NODE_ENV: 'test', DB_PATH, SUPABASE_URL: sb.origin, SUPABASE_SERVICE_ROLE_KEY: 'stage-recording-service-key',
+      VOICE_SELF_RECORDING: 'on',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -183,12 +185,21 @@ after(async () => {
   for (const s of ['', '-wal', '-shm']) fs.rmSync(DB_PATH + s, { force: true });
 });
 
+test('开关只认 VOICE_SELF_RECORDING=on；不设、乱设都是关', async () => {
+  const { selfRecordingEnabled } = await import('../stage/recordingFlag.js');
+  assert.equal(selfRecordingEnabled({}), false);
+  assert.equal(selfRecordingEnabled({ VOICE_SELF_RECORDING: 'yes' }), false);
+  assert.equal(selfRecordingEnabled({ VOICE_SELF_RECORDING: ' ON ' }), true);
+});
+
 describe('接口', () => {
   test('★ 讲员上麦后开始录：听众的台上视图里看得到谁在录；讲员下麦就没了', async () => {
     assert.equal((await cmd(ROOM, owner, { type: 'invite', userId: speaker.supabaseUserId })).status, 200);
     // P2-12：主持先开「允许讲员自录」；台上视图全房看得到这个开关
     assert.equal((await cmd(ROOM, speaker, { type: 'allow_recording', on: true })).status, 403);
-    assert.equal((await cmd(ROOM, owner, { type: 'allow_recording', on: true })).json.stage.recordingAllowed, true);
+    const allowedView = (await cmd(ROOM, owner, { type: 'allow_recording', on: true })).json.stage;
+    assert.equal(allowedView.recordingAllowed, true);
+    assert.equal(allowedView.recordingEnabled, true);
     assert.equal((await cmd(ROOM, speaker, { type: 'accept_invite' })).status, 200);
     const started = await cmd(ROOM, speaker, { type: 'start_recording' });
     assert.equal(started.status, 200);
