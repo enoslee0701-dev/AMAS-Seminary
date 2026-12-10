@@ -39,10 +39,14 @@ create table if not exists public.app_room_schedules (
   room_id    text not null references public.app_rooms(id) on delete cascade,
   starts_at  timestamptz not null,
   title      text not null check (char_length(title) between 1 and 40),
+  -- 2026-12-10 P2-07 补：主题（大厅按主题筛）+ 要不要在大厅「即将开始」显示（宣教分享由后端强制 false）
+  theme      text not null,
+  listed     boolean not null default true,
   created_by uuid not null references public.profiles(id) on delete cascade,
   created_at timestamptz not null default now()
 );
 create index if not exists idx_app_room_schedules_room on public.app_room_schedules(room_id, starts_at);
+create index if not exists idx_app_room_schedules_listed on public.app_room_schedules(starts_at) where listed;
 
 -- 举报（语音 / 公屏 / 提问 / 其他）
 -- id 用 text：与 app_prayer_share_reports 一样，由后端生成（crypto.randomBytes(9).toString('hex')）。
