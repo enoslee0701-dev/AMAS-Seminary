@@ -128,6 +128,15 @@ export const THEME_CONFIGS: Record<RoomType, { icon: any, color: string, bg: str
 };
 
 /**
+ * 每个主题的说明末尾都有这一段（App Store 1.2：用户得找得到屏蔽和举报）。
+ * 入口只写已经接通的：公屏发言（ChatPanel）、台上麦位（SeatSheet）→ PersonSafetyActions。
+ */
+export const SAFETY_GUIDE: string[] = [
+  '遇到让你不舒服的人：点对方在公屏上的发言，或点台上对方的麦位，可以「屏蔽此人」（只影响你自己，对方不知道），也可以「举报…」给主持。',
+  '情况严重（如危及安全，或问题出在主持本人），举报框里有学院的联系方式，可以直接写信。'
+];
+
+/**
  * 房间页的底色，按主题。祷告室为浅色晨光版（与 PrayerRoomPanel 的 C.page 一致），其余深色。
  * 原来写在 VoiceRoomOverlay 里，挪到这里是为了让「每个主题都有底色」能被测试检查。
  */

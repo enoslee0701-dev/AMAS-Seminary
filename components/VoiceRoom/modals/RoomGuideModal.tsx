@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Dialog from '../../ui/Dialog';
-import { THEME_CONFIGS } from '../constants';
+import { SAFETY_GUIDE, THEME_CONFIGS } from '../constants';
 import type { RoomType } from '../types';
 
 const guideKey = (type: RoomType) => `amas_hide_guide_${type}`;
@@ -41,6 +41,11 @@ const RoomGuideModal: React.FC<{ type: RoomType; onClose: () => void }> = ({ typ
           </li>
         ))}
       </ol>
+      <section aria-label="屏蔽与举报" className="mt-4 rounded-xl bg-slate-50 p-3 space-y-2">
+        {SAFETY_GUIDE.map(tip => (
+          <p key={tip} className="text-sm text-slate-700 leading-relaxed">{tip}</p>
+        ))}
+      </section>
       <label className="flex items-center gap-2.5 min-h-[44px] mt-3 text-sm text-slate-600">
         <input type="checkbox" checked={dontShowAgain} onChange={e => setDontShowAgain(e.target.checked)} className="w-5 h-5 accent-navy-900" />
         不再自动弹出
