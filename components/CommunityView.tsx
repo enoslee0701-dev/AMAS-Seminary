@@ -7,6 +7,7 @@ import { UserProfileModal, THEME_CONFIGS } from './VoiceRoom';
 import PostCard, { type PersonRef } from './community/PostCard';
 import RoomsTab from './community/RoomsTab';
 import LiveNowSection from './community/LiveNowSection';
+import UpcomingSection from './community/UpcomingSection';
 import FeedTab from './community/FeedTab';
 import PrayerTab from './community/PrayerTab';
 import DirectoryTab from './community/DirectoryTab';
@@ -964,7 +965,7 @@ const CommunityView: React.FC<CommunityViewProps> = ({
             
             {/* Rooms View */}
             {activeTab === 'rooms' && (
-                <RoomsTab rooms={displayRooms} onJoin={handleJoinRoom} onCreate={() => setShowCreateRoom(true)} liveNow={theme => <LiveNowSection theme={theme} onJoin={handleJoinRoom} />} />
+                <RoomsTab rooms={displayRooms} onJoin={handleJoinRoom} onCreate={() => setShowCreateRoom(true)} liveNow={theme => <><LiveNowSection theme={theme} onJoin={handleJoinRoom} /><UpcomingSection theme={theme} onJoin={handleJoinRoom} /></>} />
             )}
 
             {/* Feed View */}
