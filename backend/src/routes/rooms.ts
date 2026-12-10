@@ -10,6 +10,7 @@ import { evictVoiceParticipant } from '../realtime/voiceEviction.js';
 import { stagingConfigured } from '../staging/pgData.js';
 import { getRoom, upsertRoom, deleteRoom, deletePresence } from '../staging/roomStore.js';
 import { removedFromSession } from './stage.js';
+import { activeBan } from '../staging/roomSafetyStore.js';
 
 /**
  * 房间注册表（密码 / 房主 / 成员生命周期）。
@@ -156,6 +157,9 @@ export function registerRoomRoutes(app: Express): void {
         if (removedFromSession(roomId, uid)) {
           return res.status(403).json({ error: 'REMOVED_FROM_SESSION' });
         }
+        // 第 2 期：被主持拉黑的人，期限内进不来（表还没建时 activeBan 当作没人被拉黑）
+        const ban = await activeBan(roomId, uid);
+        if (ban) return res.status(403).json({ error: 'BANNED_FROM_ROOM', until: ban.until });
         if (rec.passwordHash) {
           if (!password) return res.status(401).json({ error: 'Password required.' });
           const candidate = hashPassword(password, rec.passwordSalt!);

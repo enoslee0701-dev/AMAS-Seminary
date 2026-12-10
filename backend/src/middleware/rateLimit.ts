@@ -190,3 +190,5 @@ export const uploadLimiter = perUser('upload', 100, 'Too many uploads, please sl
 export const roomPasswordLimiter = perUser('room_password', 10, 'Too many password attempts, please try again later.', true);
 /** 语音房大厅（V-12）：主持上报本场资料。一场里改几次标题够用，刷的会被挡。 */
 export const roomProfileLimiter = perUser('room_profile', 30, 'Too many room profile updates, please slow down.');
+/** 语音房第 2 期：举报、拉黑、解除。正常一场用不了几次，刷的会被挡。 */
+export const roomSafetyLimiter = perUser('room_safety', 30, 'Too many reports, please slow down.');
