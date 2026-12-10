@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { scrollBehavior } from '../../services/motion';
 import PrayerReportsDialog from './PrayerReportsDialog';
+import PrayerShareAnswer from './PrayerShareAnswer';
+import { thankedShares } from '../../services/prayerAnswerService';
 import {
   ClipboardList, BookMarked, Leaf, ChevronRight, Crown, Shield, Lock,
   Users, Trash2, EyeOff, Check, X, Plus as PlusIcon, ChevronLeft, MoreHorizontal,
@@ -540,6 +542,9 @@ const PrayerRoomPanel: React.FC<Props> = ({
    */
   const [loadFailed, setLoadFailed] = useState(false);
   const [reportFor, setReportFor] = useState<string | null>(null);
+  /* 第 2 期：已归档的代祷默认收起；「一起感恩」点过的记在这台设备上 */
+  const [showArchived, setShowArchived] = useState(false);
+  const [thanked, setThanked] = useState<Set<string>>(() => thankedShares());
   const [showReports, setShowReports] = useState(false);
 
   const [ui, dispatch] = useReducer(uiReducer, initialUi);
@@ -1130,7 +1135,7 @@ const PrayerRoomPanel: React.FC<Props> = ({
                   </>
                 )}
               </div>
-            ) : server.shares.map((s, i) => (
+            ) : (showArchived ? server.shares : server.shares.filter(x => !x.archived)).map((s, i) => (
               <div key={s.id} className="flex gap-3 py-3.5 animate-fade-in"
                 style={i ? { borderTop: `1px solid ${PT.divider}` } : undefined}>
                 <Avatar src={s.isAnonymous ? null : undefined} name={s.authorState === 'deleted_account' ? '注' : (s.isAnonymous ? '友' : (s.isMine ? meName : (s.authorName || '弟')))} size={38} />
@@ -1155,6 +1160,9 @@ const PrayerRoomPanel: React.FC<Props> = ({
                   style={{ color: s.hidden ? PT.faint : PT.body, unicodeBidi: 'plaintext', fontStyle: s.hidden ? 'italic' : undefined }}>
                   {s.text}
                 </bdi>
+                  <PrayerShareAnswer roomId={roomId} share={s} isManager={Boolean(server.isManager)}
+                    answersReady={Boolean(server.answersReady)} thanked={thanked.has(s.id)}
+                    onThanked={() => setThanked(thankedShares())} showToast={showToast} onChanged={() => { void refresh(); }} />
 
                   <div className="flex items-center gap-3 mt-2.5">
                     <button onClick={() => toggleIntercede(s)}
@@ -1227,6 +1235,14 @@ const PrayerRoomPanel: React.FC<Props> = ({
                 </div>
               </div>
             ))}
+            {/* 第 2 期：已归档的收起来，可以展开看 */}
+            {server.shares.some(x => x.archived) && (
+              <button type="button" onClick={() => setShowArchived(v => !v)} aria-expanded={showArchived}
+                className="mt-2 w-full rounded-full text-[12px] font-bold"
+                style={{ minHeight: 44, color: PT.gold, background: PT.goldWash }}>
+                {showArchived ? '收起已归档的' : `看已归档的 ${server.shares.filter(x => x.archived).length} 条`}
+              </button>
+            )}
           </div>
 
           <p className="text-[12px] leading-relaxed mt-3 px-1 text-center" style={{ color: PT.faint }}>

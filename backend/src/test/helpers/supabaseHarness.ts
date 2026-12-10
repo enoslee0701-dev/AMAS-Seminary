@@ -432,8 +432,9 @@ export async function startFakeSupabase(): Promise<FakeSupabase> {
               ]) {
                 if (pair.every(k => k in r)) return pair;
               }
-              // 单列主键（room_id 的 reading state、user_id 的状态表）
-              for (const k of ['room_id', 'user_id', 'code']) if (k in r) return [k];
+              // 单列主键（share_id 的代祷状态表、room_id 的 reading state、user_id 的状态表）
+              // share_id 要排在 room_id 前：app_prayer_share_states 两列都有，主键是 share_id
+              for (const k of ['share_id', 'room_id', 'user_id', 'code']) if (k in r) return [k];
               return Object.keys(r);
             };
             const sameKey = (a: Record<string, unknown>, b: Record<string, unknown>): boolean =>

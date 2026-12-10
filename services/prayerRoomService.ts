@@ -50,6 +50,12 @@ export interface PrayerShare {
   /** 已被管理员隐藏。此时 text 已被服务端替换为提示语（作者与 manager 除外）。 */
   hidden?: boolean;
   hiddenReason?: string | null;
+  /** 第 2 期：作者标「已蒙应允」的时间；null = 代祷中。 */
+  answeredAt?: number | null;
+  /** 作者附的一句感恩的话（被隐藏的代祷只给作者与 manager）。 */
+  answerNote?: string | null;
+  /** 已归档：墙上收起来，不删。 */
+  archived?: boolean;
 }
 
 export interface PrayerRoomState {
@@ -60,6 +66,8 @@ export interface PrayerRoomState {
   /** RoomManager = 真人 host 或本房 moderator。决定是否显示治理操作。 */
   isManager?: boolean;
   isModerator?: boolean;
+  /** 第 2 期：「已蒙应允 / 归档」能不能用（服务器的数据表建好了没有）。 */
+  answersReady?: boolean;
   serverTime: number;
 }
 

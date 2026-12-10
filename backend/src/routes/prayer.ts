@@ -17,6 +17,7 @@ import {
   intercede, unintercede, intercessionsFor, intercessionCount,
   createReport, reportsOfRoom, REPORT_REASONS, type ReportReason,
 } from '../staging/prayerStore.js';
+import { statesFor } from '../staging/prayerAnswerStore.js';
 
 /**
  * 祷告室（Prayer Room）后端。
@@ -82,6 +83,11 @@ export function registerPrayerRoutes(app: Express): void {
         ]);
         // 代祷数与「我是否代祷」一次批量取回，不在循环里逐条查。
         const inter = await intercessionsFor(rawShares.map(s => s.id), me);
+        // 第 2 期：已蒙应允 / 已归档。表还没建或读失败 → 全部按「代祷中」，answersReady=false（不让整面墙读不出来）。
+        let answers: Awaited<ReturnType<typeof statesFor>> = { ready: false, states: new Map() };
+        try { answers = await statesFor(rawShares.map(s => s.id)); } catch (e) {
+          console.error('[prayer] answer states read failed:', (e as Error).message);
+        }
 
         const isManager = Boolean(req.room?.isManager);
         // 作者显示名只由服务端解析（规范用户档案），同一作者只查一次。
@@ -119,6 +125,10 @@ export function registerPrayerRoutes(app: Express): void {
             createdAt: s.createdAt,
             intercessions: n.count,
             didIntercede: n.mine,
+            // 第 2 期：被隐藏的代祷，感恩的话与正文同一规矩（只作者与 manager 看得到）
+            answeredAt: answers.states.get(s.id)?.answeredAt ?? null,
+            answerNote: hidden && !isMine && !isManager ? null : answers.states.get(s.id)?.answerNote ?? null,
+            archived: answers.states.get(s.id)?.archivedAt != null,
           };
         });
 
@@ -129,6 +139,7 @@ export function registerPrayerRoutes(app: Express): void {
           isHost: isHostReq(req),
           isManager,
           isModerator: Boolean(req.room?.isModerator),
+          answersReady: answers.ready,
           serverTime: now(),
         });
       } catch (e) {
