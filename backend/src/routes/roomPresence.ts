@@ -2,6 +2,7 @@ import type { Express, Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { requireRoomExists, requireRoomMember, activeUserUuid } from '../middleware/roomAuth.js';
 import { prayerHeartbeatLimiter } from '../middleware/rateLimit.js';
+import { aliasStore } from '../rooms/aliases.js';
 import {
   readPresence, writeHeartbeat, clearPresence,
   PRESENCE_TTL_MS, PRESENCE_HEARTBEAT_MS,
@@ -36,7 +37,8 @@ export function registerRoomPresenceRoutes(app: Express): void {
    * 两个数字必须永远一致，分开算就有机会不一致。
    */
   app.get('/api/rooms/:roomId/presence', ...guards, async (req: Request, res: Response) => {
-    const presence = await readPresence(req.params.roomId);
+    // 宣教分享房化名（V-DEC5）：按看的人换名字，主持多看到真实账号
+    const presence = aliasStore.decorate(req.params.roomId, await readPresence(req.params.roomId), Boolean(req.room?.isManager));
     res.json({
       presence,
       onlineCount: presence.length,

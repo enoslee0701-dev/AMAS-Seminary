@@ -7,6 +7,7 @@ import { config, voiceCapability } from '../config.js';
 import { activeUserUuid, requireRoomExists, requireRoomMember } from '../middleware/roomAuth.js';
 import { canPublish } from '../stage/engine.js';
 import { stageStore } from '../stage/store.js';
+import { aliasStore } from '../rooms/aliases.js';
 import { db } from '../db.js';
 
 /**
@@ -96,7 +97,8 @@ export function registerVoiceRoutes(app: Express): void {
 
       const at = new AccessToken(config.liveKit.apiKey, config.liveKit.apiSecret, {
         identity: safeIdentity,
-        name: name?.slice(0, 64),
+        // 宣教分享房化名：语音里别人看到的也是带标记的化名
+        name: aliasStore.publicName(req.params.roomId, uuid, name ?? '').slice(0, 64) || undefined,
         ttl: VOICE_TOKEN_TTL_SECONDS,
       });
       // §5 最小权限：台上只发布麦克风，台下不发布。

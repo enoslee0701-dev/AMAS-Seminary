@@ -24,6 +24,8 @@ import ReadingRotation, { currentSegment } from './board/ReadingRotation';
 import MemoryRelay, { memoryVerseHidden } from './board/MemoryRelay';
 import ReadingPlanPanel from './board/ReadingPlanPanel';
 import MissionSafetyBanner from './formats/MissionSafetyBanner';
+import MissionAlias from './formats/MissionAlias';
+import { useDeclareSafety } from './formats/useDeclareSafety';
 import { SAFETY_PASSWORD_LENGTH, needsSafetyMode, registerSafetyRoom, safetySwitchGate } from './formats/missionSafety';
 import StageSection from './stage/StageSection';
 import StageControls from './stage/StageControls';
@@ -252,6 +254,8 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
      * 否则同一个房间会有两条心跳链路。
      */
     const presence = useRoomPresence(activeVoiceRoom.id, authUser?.id, !isPrayerRoom, activeVoiceRoom.password);
+    /* V-DEC5：房主进宣教分享房向服务器声明安全模式（化名只在这样的房间收）；切走时关掉。 */
+    useDeclareSafety(activeVoiceRoom.id, isHost && isBackendConfigured(), safety);
 
     /**
      * 语音房 2.0（V-05）：台上（麦位 / 举手 / 邀请 / 计时）。服务器是唯一真相源。
@@ -918,6 +922,9 @@ export const VoiceRoomOverlay: React.FC<VoiceRoomOverlayProps> = ({
                 showToast={showToast} manageOpen={manageOpen} onCloseManage={() => setManageOpen(false)} theme={currentType} />
               <RoomMembers presence={presence} meId={authUser?.id} onViewAll={() => setModal('members')} />
               {safety && <MissionSafetyBanner />}
+              {safety && isBackendConfigured() && presence.status !== 'unavailable' && (
+                <MissionAlias roomId={activeVoiceRoom.id} showToast={showToast} onChanged={() => { void presence.refresh(); }} />
+              )}
 
               {isBibleRoom && (
                 <>

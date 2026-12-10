@@ -2,6 +2,7 @@ import type { Express, Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { activeUserUuid, requireRoomExists, requireRoomMember, roleOf } from '../middleware/roomAuth.js';
 import { readPresence } from '../rooms/presence.js';
+import { aliasStore } from '../rooms/aliases.js';
 import { liveStore, type LiveActor, type LiveErrorCode, type LiveResult } from '../live/store.js';
 
 /**
@@ -35,6 +36,9 @@ function actorOf(req: Request): LiveActor {
 
 /** 发送时的显示名从在线名单取（与房间成员列表同源）；取不到就留空，客户端写「弟兄姊妹」。 */
 async function withName(roomId: string, actor: LiveActor): Promise<LiveActor> {
+  // 宣教分享房化名：公屏人人看得到，一律用带标记的化名、不带头像
+  const alias = aliasStore.aliasOf(roomId, actor.userId);
+  if (alias) return { ...actor, name: `${alias}（化名）`, avatar: null };
   try {
     const me = (await readPresence(roomId)).find(p => p.userId === actor.userId);
     return me ? { ...actor, name: me.name || null, avatar: me.avatar ?? null } : actor;
