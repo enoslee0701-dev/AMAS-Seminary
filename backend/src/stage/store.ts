@@ -46,6 +46,9 @@ export class StageStore {
   /** 只读窥视：不存在就返回 undefined，不创建。 */
   peek(roomId: string): StageState | undefined { return this.rooms.get(roomId); }
 
+  /** 现在内存里有台上状态的房间（LiveKit 回调按房间名反查用）。 */
+  roomIds(): string[] { return [...this.rooms.keys()]; }
+
   apply(roomId: string, actor: Actor, cmd: StageCommand, opts: { expectedRevision?: number } = {}): StageResult {
     const r = applyCommand(this.get(roomId), actor, cmd, this.clock(), opts);
     if (r.ok && r.changed) this.commit(roomId, r.state, r.effects);
