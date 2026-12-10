@@ -134,6 +134,15 @@ describe('公屏', () => {
     expect(isBlocked(BAD)).toBe(false);
   });
 
+  it('★ App Store 1.2：举报框写着情况严重可以直接写信给学院（不只到主持手里）', async () => {
+    await render(<ChatPanel roomId="r1" live={fakeLive({ chat: [msg('1', BAD, '骂人的话', '某人')] })} meId={ME} isManager={false} people={new Map()} showToast={() => {}} />);
+    await click(btn('某人：骂人的话（点开操作）'));
+    await click(btn('举报…'));
+    expect(text()).toContain('情况严重（如危及安全，或问题出在主持本人），也可以直接写信给学院');
+    const mail = [...document.querySelectorAll('a')].find(a => a.getAttribute('href')?.startsWith('mailto:'));
+    expect(mail?.getAttribute('href')).toMatch(/^mailto:[^?]+@[^?]+\?subject=/);
+  });
+
   it('★ 服务器还没开通举报：如实说；勾了「同时屏蔽」的照样在本机屏蔽', async () => {
     const toast = vi.fn();
     safety.reportPerson.mockResolvedValue({ ok: false, code: 'NOT_READY', message: '举报和拉黑还没开通（服务器的数据表还没建好）' });

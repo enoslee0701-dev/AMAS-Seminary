@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { SCHOOL } from '../../../content/school';
 import { blockPerson, unblockPerson, useBlocked } from '../../../services/blockList';
 import {
   BAN_CHOICES, REPORT_DETAIL_MAX, REPORT_REASONS, banPerson, reportPerson,
@@ -112,6 +113,11 @@ const PersonSafetyActions: React.FC<Props> = ({ roomId, person, kind, isManager,
           </label>
         )}
         <p className={`text-xs ${sub}`}>主持看得到被举报的人和原因，看不到是谁举报的。</p>
+        {/* App Store 1.2：举报不只到主持手里——情况严重（危及安全、主持本人有问题）可以直接找学院 */}
+        <p className={`text-xs ${sub}`}>
+          情况严重（如危及安全，或问题出在主持本人），也可以直接写信给学院：
+          <a href={`mailto:${SCHOOL.email}?subject=${encodeURIComponent('语音房举报')}`} className="underline underline-offset-2 font-bold">{SCHOOL.email}</a>
+        </p>
         <button type="button" className={danger} disabled={!reason || busy || len > REPORT_DETAIL_MAX} onClick={submitReport}>提交举报</button>
         <button type="button" className={btn} onClick={() => setMode('menu')}>返回</button>
       </div>
