@@ -9,9 +9,9 @@
 
 | # | 项目 | 仓库路径 | 工作分支 |
 |---|---|---|---|
-| 1 | AMAS App | /Users/macpro/Projects/<填绝对路径> | <看 QUEUE.md 顶部> |
-| 2 | AMAS Web | /Users/macpro/Projects/<填绝对路径> | <看 QUEUE.md 顶部> |
-| 3 | 懂你AI笔记 | /Users/macpro/Projects/<填绝对路径> | <看 QUEUE.md 顶部> |
+| 1 | AMAS App | /Users/macpro/Projects/amas-migration/restored-package-20260912-192006/amas-app/worktrees/db-13c-realtime | <看 QUEUE.md 顶部> |
+| 2 | AMAS Web | /Users/macpro/Projects/amas-migration/restored-package-20260912-192006/amas-web/worktrees/website-cachebust-coverage | <看 QUEUE.md 顶部> |
+| 3 | 懂你AI笔记 | /Users/macpro/Projects/amas-migration/restored-package-20260912-192006/dongni-notes/worktrees/empty-state | <看 QUEUE.md 顶部> |
 
 任务号前缀各项目自己定（`T-012` / `S-084` 都行），下文 `T-xxx` 按各项目实际前缀理解。
 
